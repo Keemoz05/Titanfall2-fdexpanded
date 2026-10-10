@@ -1,0 +1,57 @@
+{
+  "Name": "Local.FDRoguelike",
+  "Description": "Local solo FD rewards, shop and curses. Local checkpoints paused during testing.",
+  "Version": "0.5.9",
+  "LoadPriority": 5,
+  "RequiredOnClient": true,
+  "ConVars": [
+    {
+      "Name": "fd_rl_test_prices",
+      "DefaultValue": "1"
+    },
+    {
+      "Name": "fd_rl_augment_price",
+      "DefaultValue": "1"
+    }
+  ],
+  "Scripts": [
+    {
+      "Path": "fd_rl_shared.nut",
+      "RunOn": "UI || MP"
+    },
+    {
+      "Path": "fd_rl_progression.nut",
+      "RunOn": "SERVER && MP"
+    },
+    {
+      "Path": "fd_rl_monarch.nut",
+      "RunOn": "SERVER && MP"
+    },
+    {
+      "Path": "fd_rl_augments.nut",
+      "RunOn": "SERVER && MP"
+    },
+    {
+      "Path": "fd_rl_server.nut",
+      "RunOn": "SERVER && MP",
+      "ServerCallback": {
+        "After": "FDRL_Init"
+      }
+    },
+    {
+      "Path": "ui/fd_rl_menu.nut",
+      "RunOn": "UI"
+    },
+    {
+      "Path": "fd_rl_tab.nut",
+      "RunOn": "CLIENT && MP"
+    },
+    {
+      "Path": "fd_rl_client.nut",
+      "RunOn": "CLIENT && MP",
+      "ClientCallback": {
+        "After": "FDRL_ClientInit"
+      }
+    }
+  ]
+}

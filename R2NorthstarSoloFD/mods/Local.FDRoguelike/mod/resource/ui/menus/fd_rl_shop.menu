@@ -1,0 +1,398 @@
+resource/ui/menus/fd_rl_shop.menu
+{
+menu
+{
+ControlName Frame
+xpos 0
+ypos 0
+wide f0
+tall f0
+visible 1
+enabled 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+
+Backdrop
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide f0
+tall f0
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos -2
+mouseInputEnabled 0
+}
+
+Title
+{
+ControlName Label
+xpos c-550
+ypos 55
+wide 1100
+tall 65
+visible 1
+enabled 1
+font DefaultBold_53
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "245 216 144 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+Summary
+{
+ControlName Label
+xpos c-550
+ypos 128
+wide 1100
+tall 48
+visible 1
+enabled 1
+font Default_20
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "107 210 255 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+Tab0
+{
+ControlName RuiButton
+xpos c-550
+ypos 195
+wide 345
+tall 48
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+TabAccent0
+{
+ControlName RuiPanel
+xpos c-550
+ypos 195
+wide 345
+tall 48
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Tab1
+{
+ControlName RuiButton
+xpos c-190
+ypos 195
+wide 345
+tall 48
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+TabAccent1
+{
+ControlName RuiPanel
+xpos c-190
+ypos 195
+wide 345
+tall 48
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Tab2
+{
+ControlName RuiButton
+xpos c+170
+ypos 195
+wide 345
+tall 48
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+TabAccent2
+{
+ControlName RuiPanel
+xpos c+170
+ypos 195
+wide 345
+tall 48
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Item0
+{
+ControlName RuiButton
+xpos c-550
+ypos 275
+wide 490
+tall 46
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+ItemAccent0
+{
+ControlName RuiPanel
+xpos c-550
+ypos 275
+wide 490
+tall 46
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Item1
+{
+ControlName RuiButton
+xpos c-550
+ypos 327
+wide 490
+tall 46
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+ItemAccent1
+{
+ControlName RuiPanel
+xpos c-550
+ypos 327
+wide 490
+tall 46
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Item2
+{
+ControlName RuiButton
+xpos c-550
+ypos 379
+wide 490
+tall 46
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+ItemAccent2
+{
+ControlName RuiPanel
+xpos c-550
+ypos 379
+wide 490
+tall 46
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Item3
+{
+ControlName RuiButton
+xpos c-550
+ypos 431
+wide 490
+tall 46
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+ItemAccent3
+{
+ControlName RuiPanel
+xpos c-550
+ypos 431
+wide 490
+tall 46
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Item4
+{
+ControlName RuiButton
+xpos c-550
+ypos 483
+wide 490
+tall 46
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+ItemAccent4
+{
+ControlName RuiPanel
+xpos c-550
+ypos 483
+wide 490
+tall 46
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Item5
+{
+ControlName RuiButton
+xpos c-550
+ypos 535
+wide 490
+tall 46
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+ItemAccent5
+{
+ControlName RuiPanel
+xpos c-550
+ypos 535
+wide 490
+tall 46
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Item6
+{
+ControlName RuiButton
+xpos c-550
+ypos 587
+wide 490
+tall 46
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+ItemAccent6
+{
+ControlName RuiPanel
+xpos c-550
+ypos 587
+wide 490
+tall 46
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Item7
+{
+ControlName RuiButton
+xpos c-550
+ypos 639
+wide 490
+tall 46
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 4
+}
+
+ItemAccent7
+{
+ControlName RuiPanel
+xpos c-550
+ypos 639
+wide 490
+tall 46
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Detail
+{
+ControlName Label
+xpos c-20
+ypos 275
+wide 550
+tall 410
+visible 1
+enabled 1
+font Default_20
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+FooterButtons
+{
+ControlName CNestedPanel
+InheritProperties FooterButtons
+}
+}
+}

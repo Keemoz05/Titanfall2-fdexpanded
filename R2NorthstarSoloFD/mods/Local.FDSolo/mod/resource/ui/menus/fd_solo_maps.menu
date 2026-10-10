@@ -1,0 +1,388 @@
+resource/ui/menus/fd_solo_maps.menu
+{
+menu
+{
+ControlName Frame
+xpos 0
+ypos 0
+wide f0
+tall f0
+visible 1
+enabled 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+Vignette
+{
+ControlName ImagePanel
+InheritProperties MenuVignette
+}
+Title
+{
+ControlName Label
+InheritProperties MenuTitle
+labelText "CHOOSE MAP"
+}
+Map0
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c-550
+ypos 160
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map9
+navDown Map3
+navLeft Map2
+navRight Map1
+}
+Status0
+{
+ControlName Label
+xpos c-550
+ypos 230
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen start checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map1
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c-180
+ypos 160
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map10
+navDown Map4
+navLeft Map0
+navRight Map2
+}
+Status1
+{
+ControlName Label
+xpos c-180
+ypos 230
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen + AI scripts checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map2
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c+190
+ypos 160
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map11
+navDown Map5
+navLeft Map1
+navRight Map0
+}
+Status2
+{
+ControlName Label
+xpos c+190
+ypos 230
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen start checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map3
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c-550
+ypos 275
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map0
+navDown Map6
+navLeft Map5
+navRight Map4
+}
+Status3
+{
+ControlName Label
+xpos c-550
+ypos 345
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen start checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map4
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c-180
+ypos 275
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map1
+navDown Map7
+navLeft Map3
+navRight Map5
+}
+Status4
+{
+ControlName Label
+xpos c-180
+ypos 345
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen start checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map5
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c+190
+ypos 275
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map2
+navDown Map8
+navLeft Map4
+navRight Map3
+}
+Status5
+{
+ControlName Label
+xpos c+190
+ypos 345
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen start checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map6
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c-550
+ypos 390
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map3
+navDown Map9
+navLeft Map8
+navRight Map7
+}
+Status6
+{
+ControlName Label
+xpos c-550
+ypos 460
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen start checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map7
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c-180
+ypos 390
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map4
+navDown Map10
+navLeft Map6
+navRight Map8
+}
+Status7
+{
+ControlName Label
+xpos c-180
+ypos 460
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen + AI scripts checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map8
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c+190
+ypos 390
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map5
+navDown Map11
+navLeft Map7
+navRight Map6
+}
+Status8
+{
+ControlName Label
+xpos c+190
+ypos 460
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen start checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map9
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c-550
+ypos 505
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map6
+navDown Map0
+navLeft Map11
+navRight Map10
+}
+Status9
+{
+ControlName Label
+xpos c-550
+ypos 575
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen start checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map10
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c-180
+ypos 505
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map7
+navDown Map1
+navLeft Map9
+navRight Map11
+}
+Status10
+{
+ControlName Label
+xpos c-180
+ypos 575
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen start checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+Map11
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c+190
+ypos 505
+wide 350
+tall 65
+visible 1
+enabled 1
+navUp Map8
+navDown Map2
+navLeft Map10
+navRight Map9
+}
+Status11
+{
+ControlName Label
+xpos c+190
+ypos 575
+wide 350
+tall 40
+visible 1
+font Default_20
+labelText "Listen start checked / Gameplay pending"
+textAlignment northwest
+wrap 1
+fgcolor "255 255 255 255"
+mouseInputEnabled 0
+}
+
+}
+}

@@ -1,0 +1,173 @@
+#base "titan_atlas.set"
+"titan_atlas_vanguard"
+{
+	aiSettingsFile			"npc_titan_auto_atlas_vanguard" //mp only
+	sp_aiSettingsFile		"npc_titan_atlas_vanguard" //sp only
+	at_aiSettingsFile		"npc_titan_atlas_vanguard_bounty" //at only
+
+	titanCharacterName "vanguard"
+
+    hud_follow_icon     "rui/hud/earn_meter/ajax_follow"
+    hud_guard_icon      "rui/hud/earn_meter/ajax_guard"
+
+    core_building_icon  "rui/titan_loadout/core/titan_core_vanguard"
+    core_ready_icon     "rui/titan_loadout/core/titan_core_vanguard"
+
+    startup_sound		"bt_power_up"
+	execution_anim		"titan_atlas_vanguard"
+
+    readymessage        "#HUD_VANGUARD_READY"
+    readyhint           "#HUD_VANGUARD_READY_HINT"
+
+	"global"
+	{
+		printname			"#NPC_TITAN_AUTO_ATLAS_VANGUARD"
+
+		bodymodel			"models/titans/medium/titan_medium_vanguard.mdl"
+		armsmodel			"models/weapons/arms/pov_titan_medium_vanguard.mdl"
+
+		dodge  1
+		dodgePowerDrain		100
+		powerregenrate 		16.66
+
+		footstep_type			"buddy"
+
+		ClassMods
+		{
+			pas_mobility_dash_capacity
+			{
+				dodge  1
+				powerregenrate		8.33
+			    dodgePowerDrain		50
+			}
+
+			pas_vanguard_shield
+			{
+
+			}
+
+			core_health_upgrade
+			{
+				health			5000++	[$mp]
+			}
+			fd_health_upgrade
+			{
+				health			2500++	[$mp]
+			}
+			turbo_titan
+			{
+				dodge  1
+				powerregenrate		20.825
+			    dodgePowerDrain		50
+			}
+		
+fdrl_dash_1
+{
+dodgeSpeed "*1.2"
+dodgeStopSpeed "*1.2"
+}
+
+fdrl_dash_2
+{
+dodgeSpeed "*1.4"
+dodgeStopSpeed "*1.4"
+}
+
+fdrl_dash_3
+{
+dodgeSpeed "*1.6"
+dodgeStopSpeed "*1.6"
+}
+
+fdrl_dash_4
+{
+dodgeSpeed "*1.8"
+dodgeStopSpeed "*1.8"
+}
+
+fdrl_dash_5
+{
+dodgeSpeed "*2.0"
+dodgeStopSpeed "*2.0"
+}
+
+fdrl_dash_6
+{
+dodgeSpeed "*2.2"
+dodgeStopSpeed "*2.2"
+}
+
+fdrl_dash_8
+{
+dodgeSpeed "*2.6"
+dodgeStopSpeed "*2.6"
+}
+
+fdrl_dash_10
+{
+dodgeSpeed "*3.0"
+dodgeStopSpeed "*3.0"
+}
+
+fdrl_curse_dash
+{
+dodgeSpeed "*0.8"
+dodgeStopSpeed "*0.8"
+}
+
+fdrl_category_mobility_2
+{
+powerregenrate "*1.05"
+}
+fdrl_category_mobility_4
+{
+powerregenrate "*1.10"
+}
+
+
+fdrl_monarch_1
+{
+dodgeSpeed "*1.1"
+dodgeStopSpeed "*1.1"
+}
+
+fdrl_monarch_2
+{
+dodgeSpeed "*1.2"
+dodgeStopSpeed "*1.2"
+}
+
+fdrl_monarch_3
+{
+dodgeSpeed "*1.3"
+dodgeStopSpeed "*1.3"
+}
+
+fdrl_monarch_4
+{
+dodgeSpeed "*1.4"
+dodgeStopSpeed "*1.4"
+}
+
+fdrl_monarch_5
+{
+dodgeSpeed "*1.5"
+dodgeStopSpeed "*1.5"
+}
+
+fdrl_monarch_6
+{
+dodgeSpeed "*1.6"
+dodgeStopSpeed "*1.6"
+}
+
+fdrl_monarch_7
+{
+dodgeSpeed "*1.7"
+dodgeStopSpeed "*1.7"
+}
+
+}
+	}
+}
+

@@ -1,0 +1,352 @@
+untyped
+globalize_all_functions
+
+const array<string> FDSOLO_MAPS = [ "mp_angel_city", "mp_black_water_canal", "mp_colony02", "mp_drydock", "mp_forwardbase_kodai", "mp_glitch", "mp_grave", "mp_homestead", "mp_relic02", "mp_rise", "mp_thaw", "mp_wargames" ]
+const array<string> FDSOLO_PLAYLISTS = [ "fd_easy", "fd_normal", "fd_hard", "fd_master", "fd_insane" ]
+const array<string> FDSOLO_DIFFICULTIES = [ "Easy", "Regular", "Hard", "Master", "Insane" ]
+
+#if UI
+struct
+{
+    var menu
+    var maps
+    var difficulty
+    bool starting = false
+    bool connected = false
+    bool host = false
+    bool returnPending = false
+    int attempt = 0
+    string address = ""
+    string message = ""
+} soloUI
+#endif
+#if SERVER
+bool soloServerEnding = false
+#endif
+
+bool function FDSolo_ValidPair( string mapName, string playlist )
+{
+    return FDSOLO_MAPS.contains( mapName ) && FDSOLO_PLAYLISTS.contains( playlist )
+}
+
+#if UI
+
+void function FDSolo_AddMenus()
+{
+    // Direct LAN connects and local hosting must also work before online consent.
+    SetConVarBool( "ns_auth_allow_insecure", true )
+    SetConVarInt( "fd_solo_port", FDSolo_LaunchPort() )
+    AddMenu( "FDSoloMenu", $"resource/ui/menus/fd_solo.menu", FDSolo_InitMenu )
+    AddMenu( "FDSoloMapsMenu", $"resource/ui/menus/fd_solo_maps.menu", FDSolo_InitMaps )
+    AddMenu( "FDSoloDifficultyMenu", $"resource/ui/menus/fd_solo_difficulty.menu", FDSolo_InitDifficulty )
+}
+
+int function FDSolo_LaunchPort()
+{
+    // Networking binds before UI scripts; hostport alone does not rebind it.
+    return Dev_CommandLineHasParm( "-port" ) ? Dev_CommandLineParmValue( "-port" ).tointeger() : 37015
+}
+
+void function FDSolo_Text( var menu, string name, string text )
+{
+    RuiSetString( Hud_GetRui( Hud_GetChild( menu, name ) ), "buttonText", text )
+}
+
+void function FDSolo_InitMenu()
+{
+    soloUI.menu = GetMenu( "FDSoloMenu" )
+    AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Map" ), UIE_CLICK, void function( var b ) { if ( !soloUI.starting ) AdvanceMenu( soloUI.maps ) } )
+    AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Difficulty" ), UIE_CLICK, void function( var b ) { if ( !soloUI.starting ) AdvanceMenu( soloUI.difficulty ) } )
+    AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Start" ), UIE_CLICK, void function( var b ) { FDSolo_Start() } )
+    AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Back" ), UIE_CLICK, void function( var b ) { FDSolo_Back() } )
+    AddMenuEventHandler( soloUI.menu, eUIEvent.MENU_OPEN, FDSolo_Draw )
+    AddMenuEventHandler( soloUI.menu, eUIEvent.MENU_NAVIGATE_BACK, FDSolo_Back )
+    AddMenuFooterOption( soloUI.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+}
+
+void function FDSolo_InitMaps()
+{
+    soloUI.maps = GetMenu( "FDSoloMapsMenu" )
+    foreach ( int index, string mapName in FDSOLO_MAPS )
+    {
+        string selected = mapName
+        var b = Hud_GetChild( soloUI.maps, "Map" + index )
+        FDSolo_Text( soloUI.maps, "Map" + index, Localize( GetMapDisplayName( mapName ) ) )
+        AddButtonEventHandler( b, UIE_CLICK, void function( var button ) : ( selected )
+        { SetConVarString( "fd_solo_map", selected ); CloseActiveMenu() } )
+    }
+    AddMenuFooterOption( soloUI.maps, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+}
+
+void function FDSolo_InitDifficulty()
+{
+    soloUI.difficulty = GetMenu( "FDSoloDifficultyMenu" )
+    foreach ( int index, string playlist in FDSOLO_PLAYLISTS )
+    {
+        string selected = playlist
+        FDSolo_Text( soloUI.difficulty, "Difficulty" + index, FDSOLO_DIFFICULTIES[index] )
+        AddButtonEventHandler( Hud_GetChild( soloUI.difficulty, "Difficulty" + index ), UIE_CLICK, void function( var button ) : ( selected )
+        { SetConVarString( "fd_solo_playlist", selected ); CloseActiveMenu() } )
+    }
+    AddMenuFooterOption( soloUI.difficulty, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+}
+
+string function FDSolo_MapStatus( string mapName )
+{
+    if ( mapName == "mp_homestead" || mapName == "mp_black_water_canal" ) return "Listen start + AI scripts checked / Gameplay pending"
+    return "Listen start checked / Gameplay pending"
+}
+
+void function FDSolo_Draw()
+{
+    string mapName = GetConVarString( "fd_solo_map" )
+    string playlist = GetConVarString( "fd_solo_playlist" )
+    if ( !FDSOLO_MAPS.contains( mapName ) ) { mapName = "mp_black_water_canal"; SetConVarString( "fd_solo_map", mapName ) }
+    if ( !FDSOLO_PLAYLISTS.contains( playlist ) ) { playlist = "fd_hard"; SetConVarString( "fd_solo_playlist", playlist ) }
+    FDSolo_Text( soloUI.menu, "Map", Localize( GetMapDisplayName( mapName ) ) + "  >" )
+    FDSolo_Text( soloUI.menu, "Difficulty", FDSOLO_DIFFICULTIES[FDSOLO_PLAYLISTS.find( playlist )] + "  >" )
+    FDSolo_Text( soloUI.menu, "Start", soloUI.starting ? "Starting match..." : "Start" )
+    FDSolo_Text( soloUI.menu, "Back", "Back" )
+    RuiSetImage( Hud_GetRui( Hud_GetChild( soloUI.menu, "MapImage" ) ), "basicImage", GetMapImageForMapName( mapName ) )
+    Hud_SetText( Hud_GetChild( soloUI.menu, "Status" ), FDSolo_MapStatus( mapName ) )
+    Hud_SetText( Hud_GetChild( soloUI.menu, "Message" ), soloUI.message )
+    foreach ( string name in [ "Map", "Difficulty", "Start" ] ) Hud_SetEnabled( Hud_GetChild( soloUI.menu, name ), !soloUI.starting )
+    SetBlurEnabled( false )
+}
+
+void function FDSolo_Open( var button )
+{
+    if ( soloUI.starting || IsFullyConnected() ) return
+    soloUI.message = ""
+    AdvanceMenu( soloUI.menu )
+}
+
+void function FDSolo_Back()
+{
+    if ( soloUI.starting )
+    {
+        // Before engine map loading takes control, Back cancels this attempt.
+        soloUI.attempt++
+        soloUI.starting = false
+        SetConVarBool( "fd_solo_active", false )
+        soloUI.message = "Start cancelled."
+        FDSolo_Draw()
+        return
+    }
+    CloseActiveMenu()
+}
+
+void function FDSolo_Start()
+{
+    if ( soloUI.starting || IsFullyConnected() ) return
+    string mapName = GetConVarString( "fd_solo_map" )
+    string playlist = GetConVarString( "fd_solo_playlist" )
+    if ( !FDSolo_ValidPair( mapName, playlist ) ) { soloUI.message = "Choose an installed FD map and difficulty."; FDSolo_Draw(); return }
+    int port = GetConVarInt( "fd_solo_port" )
+    if ( port < 1024 || port > 65535 ) { soloUI.message = "Invalid local port. Set fd_solo_port to 1024-65535."; FDSolo_Draw(); return }
+    if ( port != FDSolo_LaunchPort() ) { soloUI.message = "Port changes need a restart. Update your launch port before restarting Northstar."; FDSolo_Draw(); return }
+    FDRL_ClearSessionUI()
+    soloUI.starting = true
+    soloUI.message = "Starting match..."
+    soloUI.attempt++
+    int attempt = soloUI.attempt
+    FDSolo_Draw()
+    thread FDSolo_Launch( mapName, playlist, port, attempt )
+}
+
+void function FDSolo_Launch( string mapName, string playlist, int port, int attempt )
+{
+    WaitFrame()
+    if ( attempt != soloUI.attempt || !soloUI.starting ) return
+    SetConVarBool( "ns_auth_allow_insecure", true )
+    SetConVarBool( "ns_report_server_to_masterserver", false )
+    SetConVarBool( "ns_report_sp_server_to_masterserver", false )
+    SetConVarBool( "ns_should_return_to_lobby", false )
+    SetConVarBool( "fd_solo_active", true )
+    SetConVarBool( "fd_solo_return", true )
+    soloUI.returnPending = true
+    SetConVarInt( "fd_solo_session", GetConVarInt( "fd_solo_session" ) + 1 )
+    SetConVarInt( "hostport", port )
+    SetConVarInt( "ns_fd_min_numplayers_to_start", 1 )
+    ClientCommand( "setplaylist " + playlist )
+    ClientCommand( "mp_gamemode fd" )
+    // map creates a new SERVER VM; native wave retries do not reload it.
+    ClientCommand( "map " + mapName )
+    float deadline = Time() + 60.0
+    while ( Time() < deadline && attempt == soloUI.attempt )
+    {
+        if ( IsFullyConnected() ) { soloUI.starting = false; return }
+        WaitFrame()
+    }
+    if ( attempt != soloUI.attempt ) return
+    soloUI.starting = false
+    SetConVarBool( "fd_solo_active", false )
+    SetConVarBool( "fd_solo_return", false )
+    soloUI.message = "Match did not start. Check the local port and Northstar logs, then try again."
+    if ( GetTopNonDialogMenu() == soloUI.menu ) FDSolo_Draw()
+}
+
+void function FDSolo_MainMenuOpen()
+{
+    soloUI.connected = false
+    soloUI.host = false
+    soloUI.address = ""
+    if ( !soloUI.returnPending && !GetConVarBool( "fd_solo_return" ) ) return
+    soloUI.returnPending = false
+    SetConVarBool( "fd_solo_return", false )
+    SetConVarBool( "fd_solo_active", false )
+    soloUI.attempt++
+    soloUI.starting = false
+    thread FDSolo_OpenAfterReturn()
+    FDRL_ClearSessionUI()
+}
+
+void function FDSolo_OpenAfterReturn()
+{
+    // Shutdown can finish after MainMenu opens. Wait for the engine to settle.
+    wait 0.5
+    while ( IsFullyConnected() ) WaitFrame()
+    CloseAllDialogs()
+    AdvanceMenu( soloUI.menu )
+    print( "[FDSOLO] Returned to map and difficulty selection" )
+}
+
+void function FDSolo_Connection( string address, bool host )
+{
+    soloUI.connected = true
+    soloUI.host = host
+    soloUI.address = address
+    soloUI.returnPending = true
+    SetConVarBool( "fd_solo_return", true )
+}
+
+void function FDSolo_ShowConnection( var button )
+{
+    if ( !soloUI.connected ) return
+    DialogData data
+    data.header = "FRONTIER DEFENSE / LAN"
+    data.message = "Direct connect: " + soloUI.address + "\nFriends need the same FD mods.\nConsole: connect " + soloUI.address
+    if ( soloUI.address.find( "LAN-IP:" ) == 0 ) data.message = "LAN address could not be detected. Set fd_solo_lan_hint to this PC's LAN IPv4 address.\nPort: " + GetConVarInt( "hostport" )
+    AddDialogButton( data, "#OK" )
+    OpenDialog( data )
+}
+
+bool function FDSolo_HasConnection()
+{
+    return soloUI.connected
+}
+
+bool function FDSolo_LeaveMenu()
+{
+    if ( !soloUI.connected && !GetConVarBool( "fd_solo_active" ) ) return false
+    DialogData data
+    data.header = soloUI.host ? "END LOCAL MATCH?" : "LEAVE MATCH?"
+    data.message = soloUI.host ? "This ends the match for everyone." : "The host's match continues."
+    AddDialogButton( data, "#CANCEL" )
+    AddDialogButton( data, "#YES", FDSolo_ConfirmLeave )
+    OpenDialog( data )
+    return true
+}
+
+void function FDSolo_ConfirmLeave()
+{
+    CloseAllDialogs()
+    if ( soloUI.host ) ClientCommand( "cmd fd_solo_stop" )
+    else FDSolo_ReturnToSelection()
+}
+
+void function FDSolo_ReturnToSelection()
+{
+    soloUI.returnPending = true
+    SetConVarBool( "fd_solo_return", true )
+    soloUI.starting = false
+    soloUI.attempt++
+    CloseAllDialogs()
+    ClientCommand( "disconnect" )
+}
+#endif
+
+#if SERVER
+void function FDSolo_ServerInit()
+{
+    if ( GAMETYPE != "fd" || !GetConVarBool( "fd_solo_active" ) ) return
+    SetConVarBool( "ns_should_return_to_lobby", false )
+    AddClientCommandCallback( "fd_solo_info", FDSolo_InfoCommand )
+    AddClientCommandCallback( "fd_solo_stop", FDSolo_StopCommand )
+    AddCallback_OnClientConnected( void function( entity p ) { thread FDSolo_InfoDelayed( p ) } )
+    AddCallback_GameStateEnter( eGameState.Postmatch, FDSolo_Postmatch )
+    print( "[FDSOLO] New local run " + GetConVarInt( "fd_solo_session" ) + " " + GetMapName() + " / " + GetCurrentPlaylistName() )
+}
+
+bool function FDSolo_StopCommand( entity p, array<string> args )
+{
+    if ( !NSIsPlayerLocalPlayer( p ) ) return true
+    FDSolo_EndLocalMatch()
+    return true
+}
+
+string function FDSolo_Address()
+{
+    int ip = GetConVarInt( "hostip" )
+    string address = ""
+    if ( ip != 0 ) address = ( ( ip >> 24 ) & 255 ) + "." + ( ( ip >> 16 ) & 255 ) + "." + ( ( ip >> 8 ) & 255 ) + "." + ( ip & 255 )
+    if ( address == "" || address == "127.0.0.1" ) address = GetConVarString( "fd_solo_lan_hint" )
+    return address + ":" + GetConVarInt( "hostport" )
+}
+
+void function FDSolo_InfoDelayed( entity p )
+{
+    p.EndSignal( "OnDestroy" )
+    wait 3.0
+    FDSolo_InfoCommand( p, [] )
+}
+
+bool function FDSolo_InfoCommand( entity p, array<string> args )
+{
+    ServerToClientStringCommand( p, "FDSoloInfo " + FDSolo_Address() + " " + ( NSIsPlayerLocalPlayer( p ) ? "1" : "0" ) )
+    return true
+}
+
+void function FDSolo_Postmatch()
+{
+    thread FDSolo_Finish()
+}
+
+void function FDSolo_Finish()
+{
+    // Preserve native result/fade time, then leave before native lobby/rotation.
+    wait GAME_POSTMATCH_LENGTH
+    FDSolo_EndLocalMatch()
+}
+
+void function FDSolo_EndLocalMatch()
+{
+    if ( soloServerEnding ) return
+    soloServerEnding = true
+    foreach ( entity p in GetPlayerArray() )
+        if ( !NSIsPlayerLocalPlayer( p ) ) ServerToClientStringCommand( p, "FDSoloReturn" )
+    thread FDSolo_DisconnectHost()
+}
+
+void function FDSolo_DisconnectHost()
+{
+    wait 0.5
+    foreach ( entity p in GetPlayerArray() )
+        if ( NSIsPlayerLocalPlayer( p ) ) ServerToClientStringCommand( p, "FDSoloReturn" )
+}
+#endif
+
+#if CLIENT
+void function FDSolo_ClientInit()
+{
+    if ( GAMETYPE != "fd" ) return
+    AddServerToClientStringCommandCallback( "FDSoloInfo", FDSolo_InfoReceived )
+    AddServerToClientStringCommandCallback( "FDSoloReturn", void function( array<string> args ) { RunUIScript( "FDSolo_ReturnToSelection" ) } )
+    // The server also sends after connect; no unsupported command sent to other FD servers.
+}
+
+void function FDSolo_InfoReceived( array<string> args )
+{
+    if ( args.len() == 2 ) RunUIScript( "FDSolo_Connection", args[0], args[1] == "1" )
+}
+#endif

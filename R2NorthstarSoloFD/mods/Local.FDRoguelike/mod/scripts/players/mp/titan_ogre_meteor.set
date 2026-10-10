@@ -1,0 +1,117 @@
+#base "titan_ogre.set"
+"titan_ogre_meteor"
+{
+	aiSettingsFile			"npc_titan_auto_ogre_meteor" //mp only
+	sp_aiSettingsFile		"npc_titan_ogre_meteor" //sp only
+	at_aiSettingsFile		"npc_titan_ogre_meteor_bounty" //at only
+
+	titanCharacterName "scorch"
+
+    hud_follow_icon     "rui/hud/earn_meter/ogre_follow"
+    hud_guard_icon      "rui/hud/earn_meter/ogre_guard"
+
+    core_building_icon  "rui/titan_loadout/core/titan_core_flame_wave"
+    core_ready_icon     "rui/titan_loadout/core/titan_core_flame_wave"
+
+    startup_sound		"scorch_power_up"
+	execution_anim		"titan_ogre_meteor"
+
+    readymessage        "#HUD_SCORCH_READY"
+    readyhint           "#HUD_SCORCH_READY_HINT"
+
+	"global"
+	{
+		printname			"#NPC_TITAN_AUTO_OGRE_METEOR"
+
+		bodymodel			"models/titans/heavy/titan_heavy_ogre.mdl" [$mp]
+		bodymodel			"models/titans/heavy/sp_titan_heavy_ogre.mdl" [$sp]
+
+		armsmodel			"models/weapons/arms/pov_titan_heavy_ogre.mdl"
+
+		dodge  1
+		dodgePowerDrain		100
+		powerregenrate 10
+
+	    footstep_type			"scorch"
+
+		ClassMods
+		{
+			pas_mobility_dash_capacity
+			{
+				powerregenrate 		20
+			}
+			fd_health_upgrade
+			{
+				health			2500++	[$mp]
+			}
+			turbo_titan
+			{
+				powerregenrate		50
+			}
+		
+fdrl_dash_1
+{
+dodgeSpeed "*1.2"
+dodgeStopSpeed "*1.2"
+}
+
+fdrl_dash_2
+{
+dodgeSpeed "*1.4"
+dodgeStopSpeed "*1.4"
+}
+
+fdrl_dash_3
+{
+dodgeSpeed "*1.6"
+dodgeStopSpeed "*1.6"
+}
+
+fdrl_dash_4
+{
+dodgeSpeed "*1.8"
+dodgeStopSpeed "*1.8"
+}
+
+fdrl_dash_5
+{
+dodgeSpeed "*2.0"
+dodgeStopSpeed "*2.0"
+}
+
+fdrl_dash_6
+{
+dodgeSpeed "*2.2"
+dodgeStopSpeed "*2.2"
+}
+
+fdrl_dash_8
+{
+dodgeSpeed "*2.6"
+dodgeStopSpeed "*2.6"
+}
+
+fdrl_dash_10
+{
+dodgeSpeed "*3.0"
+dodgeStopSpeed "*3.0"
+}
+
+fdrl_curse_dash
+{
+dodgeSpeed "*0.8"
+dodgeStopSpeed "*0.8"
+}
+
+fdrl_category_mobility_2
+{
+powerregenrate "*1.05"
+}
+fdrl_category_mobility_4
+{
+powerregenrate "*1.10"
+}
+
+}
+	}
+}

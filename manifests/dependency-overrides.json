@@ -1,0 +1,192 @@
+[
+  {
+    "mod": "Northstar.Client",
+    "files": [
+      {
+        "path": "mod/scripts/vscripts/ui/_menus.nut",
+        "before_sha256_lf": "339d63dbe01527fad3993a6ee82e79c6ece1ae00f1d34a131f80e25548e5faab",
+        "after_sha256_lf": "9a2dd22ead8b2e4493c2184798ca350d016e17b8520da56da7733507d6018bdb"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/menu_ingame.nut",
+        "before_sha256_lf": "2c469dcb14de2658c0a83183f82caff168c6f7b7a724360b17f06db35cba0a0b",
+        "after_sha256_lf": "96f9284a88dca1da82c61d490fdec17e3add07c0c7656cd1b151cb9957f56d29"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/menu_main.nut",
+        "before_sha256_lf": "7dee2a139241a8f7050e82781636c917617ac92710fdbdd3fa8c93618bc86567",
+        "after_sha256_lf": "fe1c0ce1a887ab05e3f91fcdee555a5b817fc4f8af5bc5bb648c41195dd1f6df"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/panel_mainmenu.nut",
+        "before_sha256_lf": "c69c57101fea0acc7622ecc9bfe4b3f9042e240789c0bef4c37a781389c78354",
+        "after_sha256_lf": "89a077af0823b89a1cddb88426c9dc1cd08aa7e08cb5cb9e8ce23b70fd3c56d3"
+      }
+    ]
+  },
+  {
+    "mod": "Northstar.Custom",
+    "files": [
+      {
+        "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
+        "before_sha256_lf": "885ae07b86b9bb0b8329f11a5df83135f563dae1f164cbc5105102855b8de5b4",
+        "after_sha256_lf": "40c6d10de2c7b704be498216461d2d1ae55a356a0d0c42924addc483e26bfa5b"
+      },
+      {
+        "path": "mod/scripts/vscripts/rodeo/_rodeo_titan.gnut",
+        "before_sha256_lf": "c1fb39f6b8faf9244e3b714fc552f9d0e96d7b8213fd61ed2720180dccaaab91",
+        "after_sha256_lf": "f5650f4856c2de68a59af76c9e81d9f89d939f14f03579e7fa8e5f1be7c70ba4"
+      }
+    ]
+  },
+  {
+    "mod": "Northstar.CustomServers",
+    "files": [
+      {
+        "path": "mod/cfg/autoexec_ns_server.cfg",
+        "before_sha256_lf": "f1fd41d43d0b6d7370bb7494044231db331babfa709617155adac86f22d87dff",
+        "after_sha256_lf": "0ab7604fc137343f156bee051b741ab453079cd839bb0595caac8eccb84683d4"
+      },
+      {
+        "path": "mod/scripts/vscripts/_anim.gnut",
+        "before_sha256_lf": "46ff9231e2b4a9ace0f3729cc64355b1edc43228bf3c56629c13fc58278adef3",
+        "after_sha256_lf": "30af6eb89fe93d9396e83f53c8844571f5509dac9213b15fa2ead4080fd049c5"
+      },
+      {
+        "path": "mod/scripts/vscripts/_loadouts_mp.gnut",
+        "before_sha256_lf": "bbf89a6e095f73a96d512198afd27782450438eac0911cda176ceaff241e0de0",
+        "after_sha256_lf": "0df1e9fe007b704f9a448745e7bc19d9817ed44b37ac087e41b22766b98aa3af"
+      },
+      {
+        "path": "mod/scripts/vscripts/_on_spawned.gnut",
+        "before_sha256_lf": "9d144bb4abb62c9bd15cac027493ff25767cdf20e7fdae515fa3550f7b6cb73f",
+        "after_sha256_lf": "ed9e48f910c99fdbdf99a707988b87bd08332b48f54a9226d0f5b289ca2ae7b9"
+      },
+      {
+        "path": "mod/scripts/vscripts/_utility_shared.nut",
+        "before_sha256_lf": "5397adb8368bb8f0e70d425a1b33ea6821d00a67bcea48b9a6617295ee782240",
+        "after_sha256_lf": "7c1ea952270c2e12be1f9db8d56162d2f3a66f9e539bc38e4d97266a2685b975"
+      },
+      {
+        "path": "mod/scripts/vscripts/earn_meter/sv_earn_meter.gnut",
+        "before_sha256_lf": "f9725c759a70f242fd27a312e1e1460a29a870ed66d9c22d0a3d78cc9ccd833b",
+        "after_sha256_lf": "d8ea9e09452362072886515e839cd77849f9c76ebd264e6c3d1ac0c32bf62db4"
+      },
+      {
+        "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
+        "before_sha256_lf": "098de6498029c8a74499f9d250c5d6f212fef4ea3084c9a627bbebebb189a8ab",
+        "after_sha256_lf": "4048654a056fe43df97c7453b5320f58e1b36248142914630442137afa4da4b6"
+      },
+      {
+        "path": "mod/scripts/vscripts/rodeo/_rodeo_titan.gnut",
+        "before_sha256_lf": "7648628cb37630bbd2a199c6bf0b487bb19284074d89034e44131aedc31c416d",
+        "after_sha256_lf": "cd11ed553ce25fd5ae112bff49cf9c616c75a9f3f4c43593966e905e89fb3800"
+      },
+      {
+        "path": "mod/scripts/vscripts/titan/_replacement_titans.gnut",
+        "before_sha256_lf": "19e4ee82af80aec45181c68c8daf0cd0f7f8cee70db6c5410040123c3cafb0b2",
+        "after_sha256_lf": "0e1e02c2260e59aa2caa422529cd10280a17c38e2e30b22a60217c2b2af92c24"
+      },
+      {
+        "path": "mod/scripts/vscripts/titan/_titan_health.gnut",
+        "before_sha256_lf": "58d51695947a93c4c65d5fc788e0e36802b92121391a606449339fcd785a5c64",
+        "after_sha256_lf": "77018c94d3495505935ad545401e90b95265ba35065d965d31f3e34085b050b8"
+      }
+    ]
+  },
+  {
+    "mod": "peepee.Titanframework",
+    "files": [
+      {
+        "path": "mod/resource/ui/menus/edittitanloadout.menu",
+        "before_sha256_lf": "51ede6f66f063c9697bb9bc68637102ffccd459fd7b94f72c6a4f33d42f5b670",
+        "after_sha256_lf": "1fa505461a88f12a045a9cac1ec353c3fa05d4d81ae937495b656a0c0329af46"
+      },
+      {
+        "path": "mod/resource/ui/menus/fd_aegis_detail.res",
+        "before_sha256_lf": null,
+        "after_sha256_lf": "6310ffc1daf86254c5d5f06cbf9b050aec0e3b216604bd5bee4c3516ea62b2b2"
+      },
+      {
+        "path": "mod/resource/ui/menus/panels/fd_aegis_detail.res",
+        "before_sha256_lf": null,
+        "after_sha256_lf": "443c41474d9cdada2aceeb8f36ae14ba63c97b32679ba7f19a0eb612b4f85323"
+      },
+      {
+        "path": "mod/resource/ui/menus/team_titan_select.menu",
+        "before_sha256_lf": "4ec7360519105edab3d77f0a8bc333679313cb58191c060d2a872279ea230e30",
+        "after_sha256_lf": "10c0ae0d0efb07097c0999aefd32c66a19c218236c732934e07cd6fb25502730"
+      },
+      {
+        "path": "mod/resource/ui/menus/titanloadouts.menu",
+        "before_sha256_lf": null,
+        "after_sha256_lf": "edd177db72d98aa0648f297b259c6b9c6e1051d02526e40ddc783562339f4c39"
+      },
+      {
+        "path": "mod/scripts/vscripts/sh_loadouts.nut",
+        "before_sha256_lf": "68e5eeeaa873329612b01a3d8c69eda46b851a43f9148d196535b5b0cb696500",
+        "after_sha256_lf": "2f3bd52fb94806553d398c6ba37cf66a686da243f20bc2991de739adf7045f53"
+      },
+      {
+        "path": "mod/scripts/vscripts/sh_loadouts_common.gnut",
+        "before_sha256_lf": "cadcee22c29cea8053b9ae41aae6d0ca688da3eae5d71b8f6ce75912148933fd",
+        "after_sha256_lf": "12e37e44dead434d3d98466d9d2bb74c4f0bc09fea39ecdd9f5e7acfd5f0c527"
+      },
+      {
+        "path": "mod/scripts/vscripts/titanframework/fd_framework_bridge.gnut",
+        "before_sha256_lf": null,
+        "after_sha256_lf": "1d730fdda0bdc55e8648e3b16ea2ead5f77afc96ff4c722fbd991daa285bfcb0"
+      },
+      {
+        "path": "mod/scripts/vscripts/titanframework/io_persistence/client/io_persistence_util.gnut",
+        "before_sha256_lf": "2323fdfeef2d81aa6fc7c0b5c79d3a6ec193c045ba1c67221252a4455e57896c",
+        "after_sha256_lf": "bc839b9f645ffeb4770b9476a8c07a4eda12c801df3c81855d6a793f7b94aaa7"
+      },
+      {
+        "path": "mod/scripts/vscripts/titanframework/io_persistence/server/io_persistence_server.gnut",
+        "before_sha256_lf": "d7cfaac65600db0ec7cae308463220a6c0c7394e9fee8c95be03198b00e0737a",
+        "after_sha256_lf": "35e4b9276a6173ff64aa13ffb8e6f19d00d5404ed93f002e0460de1623ba1d9b"
+      },
+      {
+        "path": "mod/scripts/vscripts/titanframework/ui/framework_custom_loadouts_menu.gnut",
+        "before_sha256_lf": "897a881b2a4545c38aeaa3d5f9af7104d0a362717efcd1a2acab541cf97eb318",
+        "after_sha256_lf": "bb53ec1aa843c9d280d67ff82aeca408dd5852b623d5912c272fde98324f8d5b"
+      },
+      {
+        "path": "mod/scripts/vscripts/titanframework/ui/t_loadout_menu/framework_edit_custom_titan_loadout_menu.gnut",
+        "before_sha256_lf": "7874698a036bb1d676778009528da6f5297484c246109c095aedaec96845ed7c",
+        "after_sha256_lf": "7c7168d0fe0ed83d96f2125306193c199313ab315b15146c68bd4b6d9b0f002f"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/menu_edit_loadout_titan.nut",
+        "before_sha256_lf": "e7450e9ee11ae335b5ee108d99b78215128245092147a276d9307fc4a7ff17da",
+        "after_sha256_lf": "030db1ea85eb162b9d2f298e8962d5e63081b9c4b9842f054d48de454eefbf9e"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/menu_edit_titan_loadouts.nut",
+        "before_sha256_lf": "1f3d9228d189299d3f9415559a7ca58c5539ce275081e084d0e2b72062299dff",
+        "after_sha256_lf": "09ddc8851809f0b71d85a0a38b642605473de315d5c2de414c451555f201e3f5"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/menu_team_titan_select.nut",
+        "before_sha256_lf": "3e9e823b64b5e43a47d41c320eaa3b148efe116efb557d849e38fe3fb8f754c0",
+        "after_sha256_lf": "a22040cdba1ee365c0ae38607da3c858a6cfdea2f481e0fea3baaa36b1d2ecef"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/menu_titan_loadouts.nut",
+        "before_sha256_lf": "172fce8804d2d49f8ed4a2a85366170a38d14d4f1055fcab333d69de123895b3",
+        "after_sha256_lf": "ea5633277e79441339f2b7a9e13c7f666d3c633d0957e47681a5e7b7bbf09714"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/menu_titan_loadouts_shared.nut",
+        "before_sha256_lf": "9216e9b62a3123377476aa55f775a864fcacd61a26f17c33b5c0465243ab7691",
+        "after_sha256_lf": "a782a309e778f61bd414f9720d6b9cb753ab41a9fc2c8a7e112c3f78dcce2fe8"
+      },
+      {
+        "path": "mod.json",
+        "before_sha256_lf": "08188afee63b5805ed35bd24c204509628045a03d1bb95b35688aaf3e0a06c6f",
+        "after_sha256_lf": "8c0f860f79ef31950c5ee0f3c7dc659d1537accbb52a431d757d7d99b2ef80fc"
+      }
+    ]
+  }
+]

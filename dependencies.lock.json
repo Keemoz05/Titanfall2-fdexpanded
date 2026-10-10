@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "game_version": "2.0.11.0",
+  "dependencies": [
+    {
+      "id": "northstar-runtime",
+      "version": "1.31.13",
+      "archive": "Northstar.release.v1.31.13.zip",
+      "url": "https://github.com/R2Northstar/Northstar/releases/download/v1.31.13/Northstar.release.v1.31.13.zip",
+      "sha256": "e622b96e7609912060a61ba3eed382eeafd6cc7b62c105ea609a36bc36e75322"
+    },
+    {
+      "id": "frontier-defense",
+      "version": "4aa67111af32542530436c617f0c8f90e3b4dbf6",
+      "archive": "FrontierDefense-4aa67111.zip",
+      "url": "https://github.com/Zanieon/NorthstarMods/archive/4aa67111af32542530436c617f0c8f90e3b4dbf6.zip",
+      "sha256": "65848ece8e05c63c4531b79397d72c5cb766dda5245834f9c5d6b270f731f236"
+    },
+    {
+      "id": "titanframework",
+      "version": "2.4.5",
+      "archive": "The_Peepeepoopoo_man-Titanframework-2.4.5.zip",
+      "url": "https://thunderstore.io/package/download/The_Peepeepoopoo_man/Titanframework/2.4.5/",
+      "sha256": "f949c0217c9eb7b3982fc13f2385ff0f3a8f9cafd4796a76e07ca9b4ff550739"
+    },
+    {
+      "id": "archon",
+      "version": "1.7.1",
+      "archive": "GalacticMoblin-MoblinArchon-1.7.1.zip",
+      "url": "https://thunderstore.io/package/download/GalacticMoblin/MoblinArchon/1.7.1/",
+      "sha256": "d65795a299dcd2c810af861f15e40025a689a81682a0a7758af08a120983b113"
+    },
+    {
+      "id": "brute4",
+      "version": "1.8.15",
+      "archive": "Dinorush-DinorushBrute4-1.8.15.zip",
+      "url": "https://thunderstore.io/package/download/Dinorush/DinorushBrute4/1.8.15/",
+      "sha256": "0e3d6abec4dcf913bfe31440816f976394c1a68be725eca177ab574b6d9e70b5"
+    }
+  ]
+}

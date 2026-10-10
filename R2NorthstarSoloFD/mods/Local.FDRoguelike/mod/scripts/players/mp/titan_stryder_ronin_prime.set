@@ -1,0 +1,87 @@
+#base "titan_stryder_leadwall.set"
+"titan_stryder_ronin_prime"
+{
+	isPrime				1
+
+	execution_anim		"titan_stryder_ronin_prime"
+
+	aiSettingsFile			"npc_titan_auto_stryder_ronin_prime" //mp only
+	at_aiSettingsFile		"npc_titan_stryder_ronin_bounty" //at only
+
+	"global"
+	{
+		bodymodel			"models/titans/light/titan_light_ronin_prime.mdl" [$mp]
+		bodymodel			"models/titans/light/sp_titan_light_locust.mdl" [$sp]
+
+		armsmodel			"models/weapons/arms/pov_titan_light_ronin_prime.mdl" [$mp]
+		armsmodel			"models/weapons/arms/pov_titan_light_locust.mdl" [$sp]
+	
+ClassMods
+{
+
+fdrl_dash_1
+{
+dodgeSpeed "*1.2"
+dodgeStopSpeed "*1.2"
+}
+
+fdrl_dash_2
+{
+dodgeSpeed "*1.4"
+dodgeStopSpeed "*1.4"
+}
+
+fdrl_dash_3
+{
+dodgeSpeed "*1.6"
+dodgeStopSpeed "*1.6"
+}
+
+fdrl_dash_4
+{
+dodgeSpeed "*1.8"
+dodgeStopSpeed "*1.8"
+}
+
+fdrl_dash_5
+{
+dodgeSpeed "*2.0"
+dodgeStopSpeed "*2.0"
+}
+
+fdrl_dash_6
+{
+dodgeSpeed "*2.2"
+dodgeStopSpeed "*2.2"
+}
+
+fdrl_dash_8
+{
+dodgeSpeed "*2.6"
+dodgeStopSpeed "*2.6"
+}
+
+fdrl_dash_10
+{
+dodgeSpeed "*3.0"
+dodgeStopSpeed "*3.0"
+}
+
+fdrl_curse_dash
+{
+dodgeSpeed "*0.8"
+dodgeStopSpeed "*0.8"
+}
+
+fdrl_category_mobility_2
+{
+powerregenrate "*1.05"
+}
+fdrl_category_mobility_4
+{
+powerregenrate "*1.10"
+}
+
+}
+}
+}

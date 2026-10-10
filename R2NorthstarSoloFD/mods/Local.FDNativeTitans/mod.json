@@ -1,0 +1,13 @@
+{
+  "Name": "Local.FDNativeTitans",
+  "Description": "Native friendly Titans with quiet patrols, reachable firing positions and blocked-target recovery.",
+  "Version": "0.4.1",
+  "LoadPriority": 3,
+  "Scripts": [
+    {
+      "Path": "fd_native_titans.nut",
+      "RunOn": "SERVER && MP",
+      "ServerCallback": { "After": "FDTitanGuard_Init" }
+    }
+  ]
+}

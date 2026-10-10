@@ -1,0 +1,29 @@
+# Third-party notices
+
+Project maintainer: **the repository owner**. Git authorship for the initial project
+commit should belong only to the repository owner.
+
+Dependencies are downloaded separately; their original authors retain their
+credits. This document does not add them as commit co-authors or claim ownership
+of their code/assets.
+
+| Dependency | Author/project | Source |
+| --- | --- | --- |
+| Northstar runtime | R2Northstar contributors | https://github.com/R2Northstar/Northstar |
+| Frontier Defense NorthstarMods | R2Northstar contributors and Zanieon's FD branch | https://github.com/Zanieon/NorthstarMods |
+| TitanFramework | The_Peepeepoopoo_man / JMM889901 | https://github.com/JMM889901/peepee.TitanFramework |
+| Archon | GalacticMoblin | https://github.com/GalacticMoblin/Moblin.Archon |
+| Brute4 | Dinorush | https://github.com/Dinorush/Brute4 |
+| Titanfall 2 native scripts/resources | Respawn Entertainment / Electronic Arts | Supplied by the player's game installation |
+
+The pinned NorthstarMods baseline includes an MIT notice, preserved at
+licenses/NorthstarMods-MIT.txt. Tracked local/dependency overrides include adapted native
+and dependency material. That notice is not a blanket license for original game
+material or every community package.
+
+The repository keeps runtime-required native weapon/player/UI overrides.
+Original game archives, executables, extracted baseline libraries and community
+asset bundles are not included. Verify the applicable distribution terms for any
+material you choose to publish. No new license has been assigned to the project's
+original code; the repository owner should choose one explicitly before an
+open-source release. Retain all applicable upstream notices.

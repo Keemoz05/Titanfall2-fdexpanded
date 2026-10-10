@@ -1,0 +1,445 @@
+resource/ui/menus/fd_rl_reward.menu
+{
+menu
+{
+ControlName Frame
+xpos 0
+ypos 0
+zpos 100
+wide f0
+tall f0
+visible 1
+enabled 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+
+Backdrop
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide f0
+tall f0
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos -2
+mouseInputEnabled 0
+}
+
+Title
+{
+ControlName Label
+xpos c-510
+ypos 65
+wide 1100
+tall 65
+visible 1
+enabled 1
+font DefaultBold_53
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "245 216 144 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+Summary
+{
+ControlName Label
+xpos c-510
+ypos 140
+wide 1100
+tall 72
+visible 1
+enabled 1
+font Default_20
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardBorder0
+{
+ControlName RuiPanel
+xpos c-510
+ypos 235
+wide 320
+tall 465
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Select0
+{
+ControlName RuiButton
+xpos c-510
+ypos 235
+wide 320
+tall 465
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 1
+}
+
+CardFill0
+{
+ControlName RuiPanel
+xpos c-506
+ypos 239
+wide 312
+tall 457
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 2
+mouseInputEnabled 0
+}
+
+CardAccent0
+{
+ControlName RuiPanel
+xpos c-506
+ypos 239
+wide 312
+tall 7
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 3
+mouseInputEnabled 0
+}
+
+CardIcon0
+{
+ControlName RuiPanel
+xpos c-408
+ypos 265
+wide 116
+tall 116
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 3
+mouseInputEnabled 0
+}
+
+CardCategory0
+{
+ControlName Label
+xpos c-488
+ypos 400
+wide 276
+tall 35
+visible 1
+enabled 1
+font DefaultBold_20
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardTitle0
+{
+ControlName Label
+xpos c-488
+ypos 444
+wide 276
+tall 65
+visible 1
+enabled 1
+font DefaultBold_24
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "245 216 144 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardDetail0
+{
+ControlName Label
+xpos c-488
+ypos 525
+wide 276
+tall 150
+visible 1
+enabled 1
+font Default_20
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardBorder1
+{
+ControlName RuiPanel
+xpos c-160
+ypos 235
+wide 320
+tall 465
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Select1
+{
+ControlName RuiButton
+xpos c-160
+ypos 235
+wide 320
+tall 465
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 1
+}
+
+CardFill1
+{
+ControlName RuiPanel
+xpos c-156
+ypos 239
+wide 312
+tall 457
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 2
+mouseInputEnabled 0
+}
+
+CardAccent1
+{
+ControlName RuiPanel
+xpos c-156
+ypos 239
+wide 312
+tall 7
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 3
+mouseInputEnabled 0
+}
+
+CardIcon1
+{
+ControlName RuiPanel
+xpos c-58
+ypos 265
+wide 116
+tall 116
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 3
+mouseInputEnabled 0
+}
+
+CardCategory1
+{
+ControlName Label
+xpos c-138
+ypos 400
+wide 276
+tall 35
+visible 1
+enabled 1
+font DefaultBold_20
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardTitle1
+{
+ControlName Label
+xpos c-138
+ypos 444
+wide 276
+tall 65
+visible 1
+enabled 1
+font DefaultBold_24
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "245 216 144 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardDetail1
+{
+ControlName Label
+xpos c-138
+ypos 525
+wide 276
+tall 150
+visible 1
+enabled 1
+font Default_20
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardBorder2
+{
+ControlName RuiPanel
+xpos c+190
+ypos 235
+wide 320
+tall 465
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+
+Select2
+{
+ControlName RuiButton
+xpos c+190
+ypos 235
+wide 320
+tall 465
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 1
+}
+
+CardFill2
+{
+ControlName RuiPanel
+xpos c+194
+ypos 239
+wide 312
+tall 457
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 2
+mouseInputEnabled 0
+}
+
+CardAccent2
+{
+ControlName RuiPanel
+xpos c+194
+ypos 239
+wide 312
+tall 7
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 3
+mouseInputEnabled 0
+}
+
+CardIcon2
+{
+ControlName RuiPanel
+xpos c+292
+ypos 265
+wide 116
+tall 116
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 3
+mouseInputEnabled 0
+}
+
+CardCategory2
+{
+ControlName Label
+xpos c+212
+ypos 400
+wide 276
+tall 35
+visible 1
+enabled 1
+font DefaultBold_20
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardTitle2
+{
+ControlName Label
+xpos c+212
+ypos 444
+wide 276
+tall 65
+visible 1
+enabled 1
+font DefaultBold_24
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "245 216 144 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardDetail2
+{
+ControlName Label
+xpos c+212
+ypos 525
+wide 276
+tall 150
+visible 1
+enabled 1
+font Default_20
+labelText ""
+textAlignment northwest
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+FooterButtons
+{
+ControlName CNestedPanel
+InheritProperties FooterButtons
+}
+}
+}

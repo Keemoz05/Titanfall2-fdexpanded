@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "profile": "R2NorthstarSoloFD",
+  "mods_root": "R2NorthstarSoloFD/mods",
+  "local_mods": [
+    "Local.FDNativeTitans",
+    "Local.FDPowers",
+    "Local.FDQuickTest",
+    "Local.FDRoguelike",
+    "Local.FDSolo"
+  ],
+  "dependency_overrides": "manifests/dependency-overrides.json",
+  "note": "The installed tracked files are the authoritative source; built profiles are disposable outputs."
+}

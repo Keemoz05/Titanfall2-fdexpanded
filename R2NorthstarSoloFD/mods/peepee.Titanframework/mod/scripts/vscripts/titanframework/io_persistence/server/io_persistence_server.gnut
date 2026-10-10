@@ -1,0 +1,378 @@
+globalize_all_functions
+
+//its just easier to make this global ngl
+global struct frameworkLoadoutBuffer {
+    int totalBatches = 0
+    //Dedup tomfoolery because i send it from ui and client
+    // Why *do* i do that?
+    array<int> seenBatches = []
+    string titanName = ""
+    table<string, string> config
+}
+
+global struct globalPlayerCustomLoadouts
+{
+    table<entity, string> playerSelectedModdedLoadout //player, loadoutName
+    table<entity, table<string, frameworkPersistentTitanLoadout> > playerLoadouts
+    table<entity, table<int, frameworkPilotLoadoutOverrides> > playerPilotLoadoutOverrides
+    table<entity, table<string, frameworkLoadoutBuffer > > playerLoadoutCommandsBuffer
+}
+global globalPlayerCustomLoadouts frameworkPlayerLoadouts
+void function frameworkIOPersistInit()
+{
+    AddClientCommandCallback("titanFrameworkNewLoadout", registerNewTitanLoadoutFromClient)
+    AddClientCommandCallback("FrameworkNewPilotLoadout", registerNewPilotLoadoutFromClient)
+    AddClientCommandCallback("titanFrameworkSelectLoadout", selectModdedTitanLoadoutFromClient)
+    AddClientCommandCallback("setFrameworkTitanLoadoutFromClass", setFrameworkTitanLoadoutFromClass)
+    AddClientCommandCallback("SetFrameworkTitanLoadoutValue", setFrameworkTitanLoadoutValue)
+}
+
+
+bool function PlayerHasModdedTitanLoadout(entity player)
+{
+    if(!(player in frameworkPlayerLoadouts.playerSelectedModdedLoadout))
+        return false
+    return frameworkPlayerLoadouts.playerSelectedModdedLoadout[player] != ""
+}
+bool function PlayerModdedLoadoutExists(entity player, string indexName)
+{
+    if(!(player in frameworkPlayerLoadouts.playerLoadouts))
+        return false
+    return indexName in frameworkPlayerLoadouts.playerLoadouts[player]
+}
+string function GetPlayerActiveModdedLoadoutName(entity player)
+{
+    if(!(player in frameworkPlayerLoadouts.playerSelectedModdedLoadout))
+        return ""
+    return frameworkPlayerLoadouts.playerSelectedModdedLoadout[player]
+}
+frameworkPersistentTitanLoadout function GetPlayerActiveModdedLoadout(entity player)
+{
+    return frameworkPlayerLoadouts.playerLoadouts[player][frameworkPlayerLoadouts.playerSelectedModdedLoadout[player]]
+}
+frameworkPersistentTitanLoadout function GetPlayerModdedLoadout(entity player, string indexName)
+{
+    return frameworkPlayerLoadouts.playerLoadouts[player][indexName]
+}
+bool function selectModdedTitanLoadoutFromClient(entity player, array<string> args)
+{
+    if( args.len() < 1 )
+        return false
+    string fileName = args[0]
+    if (fileName == "default")
+    {
+        frameworkPlayerLoadouts.playerSelectedModdedLoadout[player] <- ""
+        return true
+    }
+    if( !(player in frameworkPlayerLoadouts.playerLoadouts) || !(fileName in frameworkPlayerLoadouts.playerLoadouts[player]) )
+        return false
+    frameworkPlayerLoadouts.playerSelectedModdedLoadout[player] <- fileName
+    return true
+}
+bool function setFrameworkTitanLoadoutFromClass( entity player, array<string> args )
+{
+    string fileName = args[0]
+    string titanClass = args[1]
+    if( !(player in frameworkPlayerLoadouts.playerLoadouts) || !(fileName in frameworkPlayerLoadouts.playerLoadouts[player]) )
+        return false
+    print("Setting titan loadout from class " + titanClass + " " + fileName)
+	frameworkPersistentTitanLoadout loadout
+	if(GetModdedTitanClasses().contains(titanClass))
+    {
+		loadout = createClientFrameworkLoadoutFromLoadoutDef( GetModdedTitanByClassNoPersist(titanClass))
+        foreach(string persistentValue, int itemType in GetModdedTitanLoadoutPassiveTypes(titanClass))
+        {
+            if(!TrySetTitanLoadoutValue(loadout.loadout, persistentValue, GetAllItemsOfType( itemType )[0].ref))
+            {
+                loadout.additionalVars[persistentValue] <- GetAllItemsOfType( itemType )[0].ref
+            }
+        }
+        foreach(string persistentValue, CustomPersistentVar value in GetModdedTitanData(titanClass).ValidationOverrides)
+        {
+            if(!TrySetTitanLoadoutValue(loadout.loadout, persistentValue, value.defaultValue))
+            {
+                loadout.additionalVars[persistentValue] <- value.defaultValue
+            }
+        }
+        
+    }    //Major todo, make this actually use titandata instead of loadout def, so extra values are supported
+	else if (IsBaseTitan(titanClass))
+		loadout = createClientFrameworkLoadoutFromLoadoutDef( GetBaseTitanByClassNoPersist(titanClass))
+	else
+	{
+		print("Trying to use titan class select with an invalid titan class")
+		return false
+	}
+    loadout.fileName = fileName
+    frameworkPlayerLoadouts.playerLoadouts[player][fileName] <- loadout
+    if(shouldPrintDevStuff())
+    {
+        PrintTitanLoadout(loadout.loadout)
+        PrintTitanLoadout(GetTitanLoadoutForPlayer(player))
+    }
+    return true
+}
+bool function setFrameworkTitanLoadoutValue(entity player, array<string> args)
+{
+    if( args.len() < 3 )
+        return false
+    string fileName = args[0]
+    string property = args[1]
+    string value = args[2]
+    if( !(player in frameworkPlayerLoadouts.playerLoadouts) || !(fileName in frameworkPlayerLoadouts.playerLoadouts[player]) )
+        return false
+    frameworkPersistentTitanLoadout loadout = frameworkPlayerLoadouts.playerLoadouts[player][fileName]
+    table<string, bool functionref(string value, string property, TitanLoadoutDef acceptedLoadout)> PersistentVars
+    if( GetModdedTitanClasses().contains( loadout.titanName ) )
+    {
+        PersistentVars = GetModdedTitanData(loadout.titanName).derivedData.PersistentValuesValidation
+    }
+    else if(IsBaseTitan(loadout.titanName))
+    {
+        PersistentVars = getBaseLoadoutValidationTable()
+    } 
+    if( shouldPrintDevStuff() )
+    {
+        print("Setting titan loadout value " + property + " to " + value)
+        PrintTitanLoadout(loadout.loadout)
+    }
+    if( !(property in PersistentVars) )
+        return false
+    if( shouldPrintDevStuff() )
+        print("Property is valid")
+    if( !PersistentVars[property](value, property, loadout.loadout) )
+        return false
+    if( shouldPrintDevStuff() )
+        print("Value passes validation")
+    if( !TrySetTitanLoadoutValue(loadout.loadout, property, value) )
+    {
+        loadout.additionalVars[property] <- value
+        return true
+    }
+    UpdateDerivedFrameworkLoadoutValues(loadout)
+    return true
+}
+bool function registerNewTitanLoadoutFromClient(entity player, array<string> args)
+{
+    if( args.len() < 7 || args.len() % 2 != 0 )
+    {
+        ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + "#REJECTED #INVALIDFORMAT #TOOFEWARGS" )
+        return false;
+    }
+    if( args[2] != "fileName")
+    {
+        ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + "#REJECTED #INVALIDFORMAT #NOFILENAME" )
+        return false;
+    }
+    if( args[0] != "titanName" )
+    {
+        //Why get this here, the key only needs loadout name
+        ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + args[3] + " #REJECTED #INVALIDFORMAT #NOTITANNAME" )
+        return false;
+    }
+    table<string, bool functionref(string value, string property, TitanLoadoutDef acceptedLoadout)> PersistentVars
+    bool modded
+    if( GetModdedTitanClasses().contains(args[1] ) )
+    {
+        modded = true
+        PersistentVars = GetModdedTitanData(args[1]).derivedData.PersistentValuesValidation
+    }
+    else if(IsBaseTitan(args[1]))
+    {
+        PersistentVars = getBaseLoadoutValidationTable()
+    } 
+    else 
+    {
+        ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + args[3] + " #REJECTED #INVALIDLOADOUT #INVALIDTITANNAME " + args[1] )
+        return false;
+    }
+    int batch = args[5].tointeger()
+    // tointeger is 0 on non-number... I think?
+    if( batch <= 0) {
+        ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + args[3] + " #REJECTED #INVALIDFORMAT #INVALIDBATCH" )
+        return false
+    }
+    if( !(player in frameworkPlayerLoadouts.playerLoadoutCommandsBuffer))
+        frameworkPlayerLoadouts.playerLoadoutCommandsBuffer[player] <- {}
+
+    frameworkLoadoutBuffer loadoutBuffer
+    if( !(args[3] in frameworkPlayerLoadouts.playerLoadoutCommandsBuffer[player]) ){
+        loadoutBuffer.titanName = args[1]
+    } else
+        loadoutBuffer = frameworkPlayerLoadouts.playerLoadoutCommandsBuffer[player][args[3]]
+
+    if (loadoutBuffer.seenBatches.contains(batch)) {
+        //Duplicate, probably another VM
+        return true;
+    }
+    int configStart = 6
+    if (args[6] == "batches") {
+        if (args[7].tointeger() <= 0) {
+            ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + args[3] + " #REJECTED #INVALIDFORMAT #INVALIDBATCHES" )
+            return false
+        }
+        int totalBatches = args[7].tointeger()
+        configStart = 8
+        loadoutBuffer.totalBatches = totalBatches
+    }
+    for(int i = configStart; i < args.len(); i += 2) {
+        if (args[i] in loadoutBuffer.config) {
+            print("MAYBE NOT GOOD: Duplicate config key detected in loadout buffer: " + args[i])
+            print("MAYBE NOT GOOD: This should never happen and means I probably broke something, the most recent value will be used: " + args[i+1])
+        }
+        loadoutBuffer.config[args[i]] <- args[i+1]
+    }
+    loadoutBuffer.seenBatches.append(batch)
+    frameworkPlayerLoadouts.playerLoadoutCommandsBuffer[player][args[3]] <- loadoutBuffer
+    // Actually check that we have them all BEFORE running validation shit, yeah thats a good idea, a rarity in my case
+    // That said, not an excuse to let bad validation cause server crashes, alas I don't care to test this so oh well lol
+    if(loadoutBuffer.totalBatches > 0 && loadoutBuffer.seenBatches.len() == loadoutBuffer.totalBatches){
+        return parseLoadoutFromBuffer(player, args[3], loadoutBuffer)
+    }
+    else {
+        ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + args[3] + " #PENDING #BATCHES_INCOMPLETE" )
+    }
+    return true
+}
+
+bool function parseLoadoutFromBuffer(entity player, string loadoutName, frameworkLoadoutBuffer buffer) {
+
+    table<string, bool functionref(string value, string property, TitanLoadoutDef acceptedLoadout)> PersistentVars
+    bool modded
+    if( GetModdedTitanClasses().contains(buffer.titanName ) )
+    {
+        modded = true
+        PersistentVars = GetModdedTitanData(buffer.titanName).derivedData.PersistentValuesValidation
+    }
+    else if(IsBaseTitan(buffer.titanName))
+    {
+        PersistentVars = getBaseLoadoutValidationTable()
+    } 
+    else 
+    {
+        //Don't like moving this here, put it before we buffer shit
+        ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + loadoutName + " #REJECTED #INVALIDLOADOUT #INVALIDTITANNAME " + buffer.titanName )
+        return false;
+    }
+
+
+    frameworkPersistentTitanLoadout PersistLoadout
+    TitanLoadoutDef loadout
+    PersistLoadout.fileName = loadoutName
+    PersistLoadout.titanName = buffer.titanName
+    loadout = PersistLoadout.loadout
+    if(modded)
+        overrideTitanLoadoutWithTitanLoadout(loadout, GetModdedTitanByClassNoPersist(buffer.titanName))
+    else
+        overrideTitanLoadoutWithTitanLoadout(loadout, GetBaseTitanByClassNoPersist(buffer.titanName))
+    loadout.titanClass = buffer.titanName
+    table<string, string> config = buffer.config
+    if( !("select" in config))
+    {
+        ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + loadoutName + " #REJECTED #INVALIDFORMAT #NOSELECT" )
+        return false
+    }
+    bool select = false
+    foreach(string key, string value in config)
+    {
+        if ( key in PersistentVars)
+        {
+            switch(key)
+            {
+                case "skinIndex":
+                case "primeSkinIndex":
+                case "primarySkinIndex":
+                    // SetTitanLoadoutValue(loadout, GetCorrectCamoProperty(args[i]), args[args.find(GetCorrectCamoProperty(args[i])) + 1])
+                    // This looks dubious, not as sketchy as before but does this actually like, work?
+                    SetTitanLoadoutValue(loadout, GetCorrectCamoProperty(key), config[GetCorrectCamoProperty(key)])
+                    break
+                case "select":
+                    if (value == "yes")
+                        select = true
+            }
+            if( !PersistentVars[key](value, key, loadout) )
+            {
+                ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + loadoutName + " #REJECTED #INVALIDLOADOUT #FAILEDVALIDATION " + key + " " + value  )
+                return false;
+            }
+            else
+            {
+                if(!TrySetTitanLoadoutValue(loadout, key, value))  
+                {
+                    PersistLoadout.additionalVars[key] = value
+                }
+            }
+        }
+        
+    }
+    PersistLoadout.loadout.frameworkLoadoutRef = PersistLoadout.fileName
+    PersistLoadout.loadout.ownerPlayer = player
+    if( !(player in frameworkPlayerLoadouts.playerLoadouts) )
+    {
+        table<string, frameworkPersistentTitanLoadout> new
+        frameworkPlayerLoadouts.playerLoadouts[player] <- new 
+    }
+    if(select)
+        frameworkPlayerLoadouts.playerSelectedModdedLoadout[player] <- PersistLoadout.fileName
+    if( !(player in frameworkPlayerLoadouts.playerLoadouts ) )
+        frameworkPlayerLoadouts.playerLoadouts[player] <- {}
+    UpdateDerivedFrameworkLoadoutValues(PersistLoadout)
+    frameworkPlayerLoadouts.playerLoadouts[player][PersistLoadout.fileName] <- PersistLoadout
+    ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + loadoutName + " #ACCEPTED" )
+
+    delete frameworkPlayerLoadouts.playerLoadoutCommandsBuffer[player][loadoutName]
+    return true
+}
+
+bool function registerNewPilotLoadoutFromClient(entity player, array<string> args)
+{
+    if(args.len() < 2)
+        return false
+    if(args.len() % 2 != 0 )
+        return false
+    //TODO: Handle responding to client
+    //For now just ignore bad values rather than rejecting the entire loadout
+    if(args[0] != "pilot")
+    {
+        return false
+    }
+    int index = args[1].tointeger()
+    if ( index < 0 || index >= NUM_PERSISTENT_PILOT_LOADOUTS || args[1] != string( index ) )
+        return false
+    // An empty valid slot is a clear operation, not an unknown command.
+    frameworkPilotLoadoutOverrides loadout
+    for( int i = 2; i < args.len(); i+= 2 ) 
+    {
+        print("Checking " + args[i] + " " + args[i+1])
+        if( ValidPilotLoadoutValue(args[i+1], args[i]) )
+        {
+            print("Valid")
+            loadout.loadout[args[i]] <- args[i+1]
+        }
+    }
+    ValidatePilotTableForWeapons(loadout)
+    
+    if( !(player in frameworkPlayerLoadouts.playerPilotLoadoutOverrides) )
+    {
+        frameworkPlayerLoadouts.playerPilotLoadoutOverrides[player] <- {}
+    }
+    frameworkPlayerLoadouts.playerPilotLoadoutOverrides[player][index] <- loadout
+    return true
+}
+void function ApplyPilotLoadoutOverrides(entity player, int index, PilotLoadoutDef loadout)
+{
+    if(index < NUM_PERSISTENT_PILOT_LOADOUTS)
+    {
+        if( !(player in frameworkPlayerLoadouts.playerPilotLoadoutOverrides) || !(index in frameworkPlayerLoadouts.playerPilotLoadoutOverrides[player]))
+            return
+        foreach( string key, string value in frameworkPlayerLoadouts.playerPilotLoadoutOverrides[player][index].loadout)
+        {
+            //print("Overriding loadout value " + key + " with value " + value)
+            //ResolveInvalidLoadoutChildValues( player, "pilot", index, key, value )
+            print("Overriding loadout value " + key + " with value " + value)
+            if(value == "none")
+                value = ""
+            SetPilotLoadoutValue( loadout, key, value )
+        }
+    }
+}

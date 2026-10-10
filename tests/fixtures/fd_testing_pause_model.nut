@@ -1,0 +1,47 @@
+global function FDRL_TestTestingPause
+
+void function FDRL_TestTestingPause()
+{
+    FDSelectionCheck( !FDRL_LOCAL_CHECKPOINTS_ENABLED, "Local persistence disabled" )
+    string uid = "testing_pause"
+    table stale = FDRL_NewDocument( uid )
+    stale.generation = 9
+    stale.run.completed = 3
+    stale.run.nextWave = 3
+    stale.run.cash = 1234
+    stale.run.builds.ion.augments = [ "shield_gate" ]
+    stale.run.builds.ion.ranks.reload = 5
+    stale.profile.pdata = { xp = 999 }
+    file.loading[uid] <- true
+    FDRL_Loaded( uid, stale )
+    local live = file.stateByUID[uid]
+    FDSelectionCheck( live.generation == 0 && live.run.completed == 0 && live.run.nextWave == 0 && live.run.cash == 0, "Stale wave and cash ignored" )
+    FDSelectionCheck( live.run.builds.ion.augments.len() == 0 && live.run.builds.ion.ranks.reload == 0 && live.profile.pdata.len() == 0, "Old custom build and saved profile ignored" )
+    FDSelectionCheck( !( uid in file.loading ), "Fresh initialization finishes synchronously" )
+    FDRL_WriteCheckpoint( null, stale )
+    FDSelectionCheck( !( uid in file.writing ) && file.documents[uid].generation == 0, "Writer returns before starting I/O" )
+    file.loading[uid] <- true
+    FDRL_LoadPrevious( uid )
+    FDSelectionCheck( file.stateByUID[uid].run.completed == 0, "Previous-file fallback also disabled" )
+    FDRL_TestIO( "write" )
+    FDSelectionCheck( !file.verifyIO, "Diagnostic cannot write while persistence is paused" )
+    live = file.stateByUID[uid]
+    live.run.builds.ion.augments.append( "shield_gate" )
+    live.run.builds.ion.ranks.reload = 2
+    live.run.claimed = 1
+    FDRL_Cleanup()
+    FDRL_Playing()
+    FDSelectionCheck( file.stateByUID[uid].run.builds.ion.augments.contains( "shield_gate" ) && file.stateByUID[uid].run.builds.ion.ranks.reload == 2 && file.stateByUID[uid].run.claimed == 1, "Retry cleanup keeps live ownership, purchases and claim marker" )
+    FDSelectionCheck( FDTitanTeam_RespawnDeadline( false, 0.0, 10.0 ) == 0.0, "Initial/retry drop has no delay" )
+    FDSelectionCheck( FDTitanTeam_RespawnDeadline( true, 0.0, 10.0 ) == -1.0, "Living slot arms death detection" )
+    float deadline = FDTitanTeam_RespawnDeadline( false, -1.0, 10.0 )
+    FDSelectionCheck( deadline == 70.0, "Destruction starts 60-second deadline" )
+    FDSelectionCheck( FDTitanTeam_RespawnDeadline( false, deadline, 69.99 ) == deadline && 69.99 < deadline, "Repeated checks keep deadline; no early replacement" )
+    FDSelectionCheck( FDTitanTeam_RespawnDeadline( false, deadline, 70.0 ) == deadline && 70.0 >= deadline, "Replacement eligible at sixty seconds" )
+    FDSelectionCheck( FDTitanTeam_RespawnDeadline( false, deadline, 90.0 ) == deadline, "Blocked landing does not restart countdown" )
+    FDSelectionCheck( FDTitanTeam_RespawnDeadline( false, -1.0, 25.0 ) == 85.0 && deadline == 70.0, "Slots have independent deadlines" )
+    FDSelectionCheck( FDTitanTeam_RespawnDeadline( false, FDTitanTeam_RespawnDeadline( true, deadline, 80.0 ), 100.0 ) == 160.0, "Later destruction gets a fresh minute" )
+    delete file.stateByUID[uid]
+    delete file.documents[uid]
+    print( "[FDSELECT-VERIFY] PASS testing pause: stale saves ignored, writer disabled, retry state retained, independent 60s replacement deadlines" )
+}

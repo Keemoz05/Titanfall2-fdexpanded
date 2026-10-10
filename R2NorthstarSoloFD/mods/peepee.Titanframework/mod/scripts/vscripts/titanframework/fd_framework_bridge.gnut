@@ -1,0 +1,354 @@
+untyped
+globalize_all_functions
+
+string function FDFW_Type( var type )
+{
+    if ( type == "#DEFAULT_TITAN_1" ) return "archon"
+    if ( type == "#DEFAULT_TITAN_6" ) return "brute4"
+    if ( type == "monarch" ) return "vanguard"
+    return expect string( type )
+}
+
+frameworkPersistentTitanLoadout function FDFW_DefaultLoadout( string type )
+{
+    TitanLoadoutDef base = GetModdedTitanClasses().contains( type ) ? GetModdedTitanByClassNoPersist( type ) : GetBaseTitanByClassNoPersist( type )
+    frameworkPersistentTitanLoadout loadout = createClientFrameworkLoadoutFromLoadoutDef( base )
+    if ( GetModdedTitanClasses().contains( type ) )
+    {
+        foreach ( string field, int itemType in GetModdedTitanLoadoutPassiveTypes( type ) )
+            if ( !TrySetTitanLoadoutValue( loadout.loadout, field, GetAllItemsOfType( itemType )[0].ref ) )
+                loadout.additionalVars[field] <- GetAllItemsOfType( itemType )[0].ref
+        foreach ( string field, CustomPersistentVar value in GetModdedTitanData( type ).ValidationOverrides )
+            if ( !TrySetTitanLoadoutValue( loadout.loadout, field, value.defaultValue ) )
+                loadout.additionalVars[field] <- value.defaultValue
+    }
+    UpdateDerivedFrameworkLoadoutValues( loadout )
+    return loadout
+}
+
+table function FDFW_Snapshot( frameworkPersistentTitanLoadout loadout )
+{
+    return { fileName = loadout.fileName, titanName = loadout.titanName, loadoutName = loadout.loadoutName,
+        loadout = TitanLoadoutDefToTable( loadout.loadout ), additionalVars = clone loadout.additionalVars }
+}
+
+bool function FDFW_ValidSnapshot( var data )
+{
+    try
+    {
+        if ( typeof data != "table" ) return false
+        if ( !data.len() ) return true
+        if ( typeof data.fileName != "string" || typeof data.titanName != "string" || typeof data.loadoutName != "string" || typeof data.loadout != "table" || typeof data.additionalVars != "table" ) return false
+        if ( !GetModdedTitanClasses().contains( expect string( data.titanName ) ) && !IsBaseTitan( expect string( data.titanName ) ) ) return false
+        int index = GetModdedLoadoutNameIndex( expect string( data.fileName ) )
+        if ( index < 0 || index > 10000 || data.fileName != "T_LOADOUT_" + index + ".json" || data.loadout.titanClass != data.titanName ) return false
+        frameworkPersistentTitanLoadout loadout = FDFW_DefaultLoadout( expect string( data.titanName ) )
+        table defaults = TitanLoadoutDefToTable( loadout.loadout )
+        if ( defaults.len() != data.loadout.len() ) return false
+        foreach ( key, value in defaults )
+            if ( !( key in data.loadout ) || typeof data.loadout[key] != typeof value ) return false
+        foreach ( key, value in data.additionalVars )
+            if ( typeof key != "string" || !( typeof value == "string" || typeof value == "int" || typeof value == "bool" ) ) return false
+        TableToTitanLoadoutInplace( loadout.loadout, expect table( data.loadout ) )
+        return true
+    }
+    catch ( ex ) { return false }
+}
+
+frameworkPersistentTitanLoadout function FDFW_FromSnapshot( var data )
+{
+    if ( !FDFW_ValidSnapshot( data ) || data.len() == 0 ) throw "Valid framework checkpoint required"
+    frameworkPersistentTitanLoadout loadout = FDFW_DefaultLoadout( expect string( data.titanName ) )
+    loadout.fileName = expect string( data.fileName )
+    loadout.loadoutName = expect string( data.loadoutName )
+    TableToTitanLoadoutInplace( loadout.loadout, expect table( data.loadout ) )
+    loadout.additionalVars = clone expect table( data.additionalVars )
+    loadout.loadout.frameworkLoadoutRef = loadout.fileName
+    UpdateDerivedFrameworkLoadoutValues( loadout )
+    return loadout
+}
+
+#if SERVER
+table function FDFW_CaptureServer( entity player )
+{
+    return PlayerHasModdedTitanLoadout( player ) ? FDFW_Snapshot( GetPlayerActiveModdedLoadout( player ) ) : {}
+}
+
+void function FDFW_RestoreServer( entity player, var data )
+{
+    frameworkPlayerLoadouts.playerSelectedModdedLoadout[player] <- ""
+    if ( !data.len() ) return
+    frameworkPersistentTitanLoadout loadout = FDFW_FromSnapshot( data )
+    loadout.loadout.ownerPlayer = player
+    if ( !( player in frameworkPlayerLoadouts.playerLoadouts ) )
+        frameworkPlayerLoadouts.playerLoadouts[player] <- {}
+    frameworkPlayerLoadouts.playerLoadouts[player][loadout.fileName] <- loadout
+    frameworkPlayerLoadouts.playerSelectedModdedLoadout[player] = loadout.fileName
+}
+#endif
+
+#if UI
+string function FDFW_NativeTitanLabel( int index )
+{
+    array<string> names = [ "Ion", "Scorch", "Northstar", "Ronin", "Tone", "Legion", "Monarch" ]
+    return index >= 0 && index < names.len() ? names[index] : ""
+}
+
+void function FDFW_NativeRowNames( var menu )
+{
+    for ( int i = 0; i < 7; i++ )
+        RuiSetString( Hud_GetRui( Hud_GetChild( menu, "Button" + i ) ), "buttonText", FDFW_NativeTitanLabel( i ) )
+}
+
+void function FDFW_ClearAegisDetail( var panel )
+{
+    var rui = Hud_GetRui( Hud_GetChild( panel, "FDProperties" ) )
+    RuiSetString( rui, "upgradeName", "" )
+    RuiSetString( rui, "upgradeDesc", "" )
+    RuiSetString( rui, "unlockString", "" )
+    RuiSetBool( rui, "compactMode", true )
+    var menu = Hud_GetParent( Hud_GetParent( panel ) )
+    if ( Hud_HasChild( menu, "FDFWAegisDetail" ) ) Hud_Hide( Hud_GetChild( menu, "FDFWAegisDetail" ) )
+}
+
+void function FDFW_ShowAegisDetail( var panel, string type, ItemDisplayData item )
+{
+    FDFW_ClearAegisDetail( panel )
+    var menu = Hud_GetParent( Hud_GetParent( panel ) )
+    if ( !Hud_HasChild( menu, "FDFWAegisDetail" ) ) return
+    var detail = Hud_GetChild( menu, "FDFWAegisDetail" )
+    string text = GetModdedTitanClasses().contains( type ) ? FDFW_AegisDescription( type, item ) : Localize( item.desc )
+    if ( IsSubItemLocked( GetUIPlayer(), item.ref, item.parentRef ) )
+        text += "\n" + GetItemUnlockReqText( item.ref, item.parentRef )
+    Hud_SetText( Hud_GetChild( detail, "Title" ), Localize( item.name ) )
+    Hud_SetText( Hud_GetChild( detail, "Description" ), text )
+    Hud_Show( detail )
+}
+
+// Two native list rows point to framework kits. Native persistent slots stay at seven.
+string function FDFW_DirectRef( string type )
+{
+    string result = ""
+    int lowest = 10001
+    foreach ( string ref, frameworkPersistentTitanLoadout entry in clientframeworkPersistentTitanLoadouts.loadouts )
+    {
+        int index = GetModdedLoadoutNameIndex( ref )
+        if ( entry.titanName == type && index < lowest ) { result = ref; lowest = index }
+    }
+    return result
+}
+
+int function FDFW_DirectIndex( string ref )
+{
+    return GetModdedLoadoutNameIndex( ref ) + FRAMEWORK_TITAN_OFFSET
+}
+
+void function FDFW_SelectDirect( string ref )
+{
+    setModdedTitanLoadoutIndex( ref )
+    // CLIENT sends the full selected kit after this synchronized index change.
+    uiGlobal.titanSpawnLoadoutIndex = FDFW_DirectIndex( ref )
+}
+
+void function FDFW_EditDirect( string ref )
+{
+    FDFW_SelectDirect( ref )
+    int index = FDFW_DirectIndex( ref )
+    SetEditLoadout( "titan", index )
+    RunMenuClientFunction( "SetEditingTitanLoadoutIndex", index )
+    AdvanceMenu( GetMenu( GetTitanEditLoadoutMenu( GetModdedPersistentTitanLoadout( ref ).titanName ) ) )
+}
+
+
+bool function FDFW_IsFDContext()
+{
+    return Lobby_IsFDMode() || GetCurrentPlaylistVarString( "mp_gamemode", "" ) == "fd" || GetCurrentPlaylistName().find( "fd_" ) == 0
+}
+
+void function FDFW_PreviewDirect( var menu, string ref )
+{
+    frameworkPersistentTitanLoadout kit = GetModdedPersistentTitanLoadout( ref )
+    var panel = Hud_GetChild( menu, "TitanLoadoutDisplay" )
+    UpdateTitanLoadoutPanel( panel, kit.loadout )
+    if ( FDFW_IsFDContext() )
+        UpdateFDPanel( Hud_GetChild( panel, "TitanLoadoutFD" ), FDFW_DirectIndex( ref ), true )
+    else
+        UpdateFrameworkTitanXP( Hud_GetChild( panel, "TitanXP" ), kit, false )
+    RHud_SetText( Hud_GetChild( menu, "UnlockReq" ), "" )
+    FDFW_SetLoadoutMode( panel, FDFW_IsFDContext() )
+    RunMenuClientFunction( "UpdateTitanModel", FDFW_DirectIndex( ref ) )
+}
+
+asset function FDFW_SelectionPlaceholder( string type )
+{
+    var data = GetDataTable( $"datatable/titan_properties.rpak" )
+    string base = type == "#DEFAULT_TITAN_1" ? "ion" : "northstar"
+    int row = GetDataTableRowMatchingStringValue( data, GetDataTableColumnByName( data, "titanRef" ), base )
+    return GetDataTableAsset( data, row, GetDataTableColumnByName( data, "loadoutIconFD" ) )
+}
+
+void function FDFW_SetLoadoutMode( var panel, bool fd )
+{
+    if ( !fd ) FDFW_ClearAegisDetail( Hud_GetChild( panel, "TitanLoadoutFD" ) )
+    var titanloadout = Hud_GetChild( panel, "TitanLoadout" )
+    Hud_SetVisible( titanloadout, !fd )
+    foreach ( string name in [ "AntirodeoHint", "AntirodeoHintPC", "AntirodeoName", "AntirodeoTitle", "CoreHint", "CoreHintPC", "CoreName", "CoreTitle", "ImgTitanAntirodeoIcon", "ImgTitanCoreIcon", "ImgTitanOrdnanceIcon", "ImgTitanPrimaryImage", "ImgTitanSpecialIcon", "LblTitanAntirodeoDesc", "LblTitanCoreDesc", "LblTitanOrdnanceDesc", "LblTitanPrimaryDesc", "LblTitanSpecialDesc", "OrdnanceHint", "OrdnanceHintPC", "OrdnanceName", "OrdnanceTitle", "SpecialHint", "SpecialHintPC", "SpecialName", "SpecialTitle", "TitanLoadoutBG", "WeaponName" ] )
+        if ( Hud_HasChild( titanloadout, name ) ) Hud_SetVisible( Hud_GetChild( titanloadout, name ), !fd )
+    var titanxp = Hud_GetChild( panel, "TitanXP" )
+    Hud_SetVisible( titanxp, !fd )
+    foreach ( string name in [ "HintIcon", "TitanCurrentLevel", "TitanDamageDisplay", "TitanDamageLabel", "TitanDifficultyDisplay", "TitanDifficultyLabel", "TitanDurabilityDisplay", "TitanDurabilityLabel", "TitanHint", "TitanInfoBG", "TitanLevelPips", "TitanMobilityDisplay", "TitanMobilityLabel", "TitanName" ] )
+        if ( Hud_HasChild( titanxp, name ) ) Hud_SetVisible( Hud_GetChild( titanxp, name ), !fd )
+    var aegis = Hud_GetChild( panel, "TitanLoadoutFD" )
+    Hud_SetVisible( aegis, fd )
+    Hud_SetVisible( Hud_GetChild( aegis, "FDProperties" ), fd )
+    for ( int i = 0; i < 7; i++ )
+    {
+        var container = Hud_GetChild( aegis, "BtnSub" + i )
+        Hud_SetVisible( container, fd )
+        if ( !fd )
+            foreach ( string child in [ "FullButton", "PassiveButton", "PassiveImage" ] ) Hud_Hide( Hud_GetChild( container, child ) )
+    }
+}
+
+void function FDFW_InitDirectList( var menu, bool editing )
+{
+    FDFW_NativeRowNames( menu )
+    foreach ( int offset, string type in [ "#DEFAULT_TITAN_1", "#DEFAULT_TITAN_6" ] )
+    {
+        var button = Hud_GetChild( menu, "Button" + ( 7 + offset ) )
+        button.s.loadoutID <- ""
+        Hud_AddEventHandler( button, UIE_GET_FOCUS, void function( var b ) : ( menu )
+        {
+            string ref = expect string( b.s.loadoutID )
+            if ( ref == "" ) return
+            FDFW_PreviewDirect( menu, ref )
+        } )
+        Hud_AddEventHandler( button, UIE_CLICK, void function( var b ) : ( editing )
+        {
+            string ref = expect string( b.s.loadoutID )
+            if ( ref == "" || !IsFullyConnected() ) return
+            EmitUISound( "Menu_LoadOut_Titan_Select" )
+            if ( editing ) { FDFW_EditDirect( ref ); return }
+            FDFW_SelectDirect( ref )
+            if ( !IsLobby() ) uiGlobal.updateTitanSpawnLoadout = true
+            if ( IsLobby() ) CloseActiveMenu(); else CloseAllInGameMenus()
+        } )
+    }
+    Hud_SetNavDown( Hud_GetChild( menu, "Button8" ), Hud_GetChild( menu, "Button0" ) )
+    Hud_SetNavUp( Hud_GetChild( menu, "Button0" ), Hud_GetChild( menu, "Button8" ) )
+    AddMenuEventHandler( menu, eUIEvent.MENU_OPEN, void function() : ( menu ) { thread FDFW_OpenDirectList( menu ) } )
+    FDFW_InitAegisHints( Hud_GetChild( Hud_GetChild( menu, "TitanLoadoutDisplay" ), "TitanLoadoutFD" ) )
+}
+
+void function FDFW_OpenDirectList( var menu )
+{
+    FDFW_NativeRowNames( menu )
+    // The framework reads kit files asynchronously at startup.
+    while ( clientframeworkPersistentTitanLoadouts.filesToLoad.len() > 0 )
+    {
+        wait 0.1
+        if ( uiGlobal.activeMenu != menu ) return
+    }
+    FDFW_EnsureDefaultLoadouts()
+    foreach ( int offset, string type in [ "#DEFAULT_TITAN_1", "#DEFAULT_TITAN_6" ] )
+    {
+        var b = Hud_GetChild( menu, "Button" + ( 7 + offset ) )
+        string ref = FDFW_DirectRef( type )
+        b.s.loadoutID = ref
+        Hud_SetVisible( b, ref != "" )
+        Hud_SetEnabled( b, ref != "" )
+        Hud_SetLocked( b, false )
+        RuiSetString( Hud_GetRui( b ), "buttonText", offset == 0 ? "Archon" : "Brute4" )
+        Hud_SetSelected( b, ref != "" && GetCurrentModdedPersistentTitanLoadoutIndex() == ref )
+        if ( ref != "" && GetCurrentModdedPersistentTitanLoadoutIndex() == ref ) Hud_SetFocused( b )
+    }
+    FDFW_NativeRowNames( menu )
+}
+
+var function FDFW_AegisButton( var container, ItemDisplayData item, string type, int index )
+{
+    if ( type == "#DEFAULT_TITAN_6" )
+        return setupPassiveButtonIconForImageAndIsModded( container, FD_GetUpgradesForTitanClass( "northstar" )[index].image, false )
+    return setupPassiveButtonIconForPassive( container, item, type, "FDUpgrade" )
+}
+
+string function FDFW_AegisDescription( string type, ItemDisplayData item )
+{
+    if ( type == "#DEFAULT_TITAN_6" ) return "Placeholder: " + Localize( item.desc )
+    string desc = Localize( item.desc )
+    return desc == "" || desc == item.desc ? "Aegis upgrade description pending." : desc
+}
+
+void function FDFW_InitAegisHints( var panel )
+{
+    for ( int i = 0; i < 7; i++ )
+    {
+        var container = Hud_GetChild( panel, "BtnSub" + i )
+        container.s.fdType <- ""
+        foreach ( string child in [ "FullButton", "PassiveButton" ] )
+        {
+            var button = Hud_GetChild( container, child )
+            button.s.fdAegisPanel <- panel
+            button.s.fdAegisContainer <- container
+            button.s.fdAegisIndex <- i
+            Hud_AddEventHandler( button, UIE_GET_FOCUS, FDFW_AegisFocus )
+            Hud_AddEventHandler( button, UIE_LOSE_FOCUS, void function( var b ) : ( panel )
+            { FDFW_ClearAegisDetail( panel ) } )
+        }
+    }
+}
+
+void function FDFW_AegisFocus( var button )
+{
+    var container = button.s.fdAegisContainer
+    string type = expect string( container.s.fdType )
+    if ( type == "" ) return
+    int index = expect int( button.s.fdAegisIndex )
+    array<ItemDisplayData> upgrades = FD_GetUpgradesForTitanClass( type )
+    if ( index < 0 || index >= upgrades.len() ) return
+    FDFW_ShowAegisDetail( button.s.fdAegisPanel, type, upgrades[index] )
+}
+#endif
+
+#if CLIENT || UI
+void function FDFW_EnsureDefaultLoadouts()
+{
+    // Wait for existing files before choosing unused slots. Never replace user kits.
+    if ( clientframeworkPersistentTitanLoadouts.filesToLoad.len() > 0 ) return
+    foreach ( string type in [ "#DEFAULT_TITAN_1", "#DEFAULT_TITAN_6" ] )
+    {
+        if ( !GetModdedTitanClasses().contains( type ) ) continue
+        bool exists = false
+        foreach ( frameworkPersistentTitanLoadout entry in clientframeworkPersistentTitanLoadouts.loadouts )
+            if ( entry.titanName == type ) exists = true
+        if ( exists ) continue
+        frameworkPersistentTitanLoadout loadout = FDFW_DefaultLoadout( type )
+        int index = 0
+        while ( ( "T_LOADOUT_" + index + ".json" ) in clientframeworkPersistentTitanLoadouts.loadouts ) index++
+        loadout.fileName = "T_LOADOUT_" + index + ".json"
+        loadout.loadout.frameworkLoadoutRef = loadout.fileName
+        loadout.loadoutName = type == "#DEFAULT_TITAN_1" ? "Archon" : "Brute4"
+        saveTitanLoadout( loadout )
+    }
+}
+
+void function FDFW_ApplyClientSnapshot( string json )
+{
+    local packet = DecodeJSON( json, true )
+    if ( !( "action" in packet ) || packet.action != "framework" ) return
+    local data = packet.customLoadout
+    if ( !FDFW_ValidSnapshot( data ) ) return
+    // Server already restored the checkpoint. Do not send a second selection command.
+    if ( data.len() )
+    {
+        frameworkPersistentTitanLoadout loadout = FDFW_FromSnapshot( data )
+        clientframeworkPersistentTitanLoadouts.loadouts[loadout.fileName] <- loadout
+        clientframeworkPersistentTitanLoadouts.moddedLoadoutIndex = loadout.fileName
+        #if UI
+        uiGlobal.titanSpawnLoadoutIndex = GetModdedLoadoutNameIndex( loadout.fileName ) + FRAMEWORK_TITAN_OFFSET
+        #endif
+    }
+    else
+        clientframeworkPersistentTitanLoadouts.moddedLoadoutIndex = ""
+}
+#endif

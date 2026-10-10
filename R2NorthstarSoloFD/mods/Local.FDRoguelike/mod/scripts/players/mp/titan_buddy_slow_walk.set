@@ -1,0 +1,96 @@
+#base "titan_buddy_spare.set"
+"titan_buddy_slow_walk"
+{
+	"global"
+	{
+		cockpit_spring_originDamping 	9
+		cockpit_spring_originConstant 	15
+		cockpit_spring_yawDamping 		9
+		cockpit_spring_yawConstant 		15
+		cockpit_spring_pitchDamping 	9
+		cockpit_spring_pitchConstant 	15
+		cockpit_spring_rollDamping 		9
+		cockpit_spring_rollConstant 	15
+
+		cockpit_stepJolt_origin		"0.0  0.0  60.0"
+		cockpit_stepJolt_angles		"50.0  20.0  40.0"
+	
+ClassMods
+{
+
+fdrl_dash_1
+{
+dodgeSpeed "*1.2"
+dodgeStopSpeed "*1.2"
+}
+
+fdrl_dash_2
+{
+dodgeSpeed "*1.4"
+dodgeStopSpeed "*1.4"
+}
+
+fdrl_dash_3
+{
+dodgeSpeed "*1.6"
+dodgeStopSpeed "*1.6"
+}
+
+fdrl_dash_4
+{
+dodgeSpeed "*1.8"
+dodgeStopSpeed "*1.8"
+}
+
+fdrl_dash_5
+{
+dodgeSpeed "*2.0"
+dodgeStopSpeed "*2.0"
+}
+
+fdrl_dash_6
+{
+dodgeSpeed "*2.2"
+dodgeStopSpeed "*2.2"
+}
+
+fdrl_dash_8
+{
+dodgeSpeed "*2.6"
+dodgeStopSpeed "*2.6"
+}
+
+fdrl_dash_10
+{
+dodgeSpeed "*3.0"
+dodgeStopSpeed "*3.0"
+}
+
+fdrl_curse_dash
+{
+dodgeSpeed "*0.8"
+dodgeStopSpeed "*0.8"
+}
+
+fdrl_category_mobility_2
+{
+powerregenrate "*1.05"
+}
+fdrl_category_mobility_4
+{
+powerregenrate "*1.10"
+}
+
+}
+}
+	"crouch"
+	{
+		footstepInterval		2200
+	}
+
+	"stand"
+	{
+		footstepInterval		2200
+	}
+}
+

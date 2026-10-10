@@ -1,0 +1,132 @@
+#base "mp_titanweapon_xo16.txt"
+WeaponData
+{
+	"leveled_pickup"								"1"
+
+	"viewmodel"   									"models/weapons/titan_xo16_shorty/atpov_xo16shorty.mdl"
+	"playermodel" 									"models/weapons/titan_xo16_shorty/w_xo16shorty.mdl"
+
+	dof_zoom_focusArea_horizontal					0.04
+	dof_zoom_focusArea_top							0.04
+	dof_zoom_focusArea_bottom						-0.04
+
+Mods
+{
+
+fdrl_reload_1
+{
+"reload_time" "*0.833333333"
+"reloadempty_time" "*0.833333333"
+}
+
+fdrl_reload_2
+{
+"reload_time" "*0.714285714"
+"reloadempty_time" "*0.714285714"
+}
+
+fdrl_reload_3
+{
+"reload_time" "*0.625000000"
+"reloadempty_time" "*0.625000000"
+}
+
+fdrl_reload_4
+{
+"reload_time" "*0.555555556"
+"reloadempty_time" "*0.555555556"
+}
+
+fdrl_reload_5
+{
+"reload_time" "*0.500000000"
+"reloadempty_time" "*0.500000000"
+}
+
+fdrl_reload_6
+{
+"reload_time" "*0.454545455"
+"reloadempty_time" "*0.454545455"
+}
+
+fdrl_reload_8
+{
+"reload_time" "*0.384615385"
+"reloadempty_time" "*0.384615385"
+}
+
+fdrl_reload_10
+{
+"reload_time" "*0.333333333"
+"reloadempty_time" "*0.333333333"
+}
+
+fdrl_curse_reload
+{
+"reload_time" "*1.25"
+"reloadempty_time" "*1.25"
+}
+
+fdrl_category_reload_2
+{
+"reload_time" "*0.952380952"
+"reloadempty_time" "*0.952380952"
+}
+
+fdrl_category_reload_4
+{
+"reload_time" "*0.909090909"
+"reloadempty_time" "*0.909090909"
+}
+
+fdrl_reload_augment
+{
+"reload_time" "*0.909090909"
+"reloadempty_time" "*0.909090909"
+}
+
+
+fdrl_monarch_reload_1
+{
+"reload_time" "*0.909090909"
+"reloadempty_time" "*0.909090909"
+}
+
+fdrl_monarch_reload_2
+{
+"reload_time" "*0.833333333"
+"reloadempty_time" "*0.833333333"
+}
+
+fdrl_monarch_reload_3
+{
+"reload_time" "*0.769230769"
+"reloadempty_time" "*0.769230769"
+}
+
+fdrl_monarch_reload_4
+{
+"reload_time" "*0.714285714"
+"reloadempty_time" "*0.714285714"
+}
+
+fdrl_monarch_reload_5
+{
+"reload_time" "*0.666666667"
+"reloadempty_time" "*0.666666667"
+}
+
+fdrl_monarch_reload_6
+{
+"reload_time" "*0.625000000"
+"reloadempty_time" "*0.625000000"
+}
+
+fdrl_monarch_reload_7
+{
+"reload_time" "*0.588235294"
+"reloadempty_time" "*0.588235294"
+}
+
+}
+}

@@ -1,0 +1,128 @@
+WeaponData
+{
+	// General
+	"printname"   									"#WPN_TITAN_ROCKET_AMMO_SWAP"
+	"shortprintname"  								"#WPN_TITAN_ROCKET_AMMO_SWAP_SHORT"
+	"description" 									"#WPN_TITAN_ROCKET_AMMO_SWAP_DESC"
+	"longdesc"										"#WPN_TITAN_ROCKET_AMMO_SWAP_LONGDESC"
+
+	"menu_icon"										"rui/titan_loadout/tactical/titan_tactical_ammo_swap_menu"
+	"hud_icon"										"rui/titan_loadout/tactical/titan_tactical_ammo_swap"
+
+	"weaponClass" 									"titan"
+	//"weaponType"									"tactical"
+	"fire_mode"   									"offhand_instant"
+
+	"OnWeaponPrimaryAttack"							"OnWeaponPrimaryAttack_rocketeer_ammo_swap"
+	"OnWeaponNpcPrimaryAttack"						"OnWeaponNpcPrimaryAttack_rocketeer_ammo_swap"
+
+	"damage_type" 									"none"
+
+	// Sound
+	"sound_dryfire"									"titan_dryfire"
+
+	// Ammo
+	"ammo_stockpile_max"							"200"
+	"ammo_clip_size"   								"200"
+	"ammo_default_total"							"200"
+	"ammo_no_remove_from_clip"						"1"
+
+	// Behavior
+	"fire_rate"   									"0.03"
+	"breaks_cloak"									"1"
+
+	// NPC
+	"npc_min_range"   								"100"
+	"npc_max_range"   								"1500"
+	"npc_min_burst"   								"1"
+	"npc_max_burst"   								"1"
+
+	"npc_rest_time_between_bursts_min"				"30"
+	"npc_rest_time_between_bursts_max"				"40"
+
+	Mods
+	{
+
+	
+fdrl_cd_titan_1
+{
+"regen_ammo_refill_rate" "*1.052631579"
+"regen_ammo_refill_start_delay" "*0.950000000"
+"charge_cooldown_time" "*0.950000000"
+"charge_cooldown_delay" "*0.950000000"
+}
+
+fdrl_cd_titan_2
+{
+"regen_ammo_refill_rate" "*1.111111111"
+"regen_ammo_refill_start_delay" "*0.900000000"
+"charge_cooldown_time" "*0.900000000"
+"charge_cooldown_delay" "*0.900000000"
+}
+
+fdrl_cd_titan_3
+{
+"regen_ammo_refill_rate" "*1.176470588"
+"regen_ammo_refill_start_delay" "*0.850000000"
+"charge_cooldown_time" "*0.850000000"
+"charge_cooldown_delay" "*0.850000000"
+}
+
+fdrl_cd_titan_4
+{
+"regen_ammo_refill_rate" "*1.250000000"
+"regen_ammo_refill_start_delay" "*0.800000000"
+"charge_cooldown_time" "*0.800000000"
+"charge_cooldown_delay" "*0.800000000"
+}
+
+fdrl_cd_titan_5
+{
+"regen_ammo_refill_rate" "*1.333333333"
+"regen_ammo_refill_start_delay" "*0.750000000"
+"charge_cooldown_time" "*0.750000000"
+"charge_cooldown_delay" "*0.750000000"
+}
+
+fdrl_cd_titan_6
+{
+"regen_ammo_refill_rate" "*1.428571429"
+"regen_ammo_refill_start_delay" "*0.700000000"
+"charge_cooldown_time" "*0.700000000"
+"charge_cooldown_delay" "*0.700000000"
+}
+
+fdrl_cd_titan_7
+{
+"regen_ammo_refill_rate" "*1.538461538"
+"regen_ammo_refill_start_delay" "*0.650000000"
+"charge_cooldown_time" "*0.650000000"
+"charge_cooldown_delay" "*0.650000000"
+}
+
+fdrl_cd_titan_8
+{
+"regen_ammo_refill_rate" "*1.666666667"
+"regen_ammo_refill_start_delay" "*0.600000000"
+"charge_cooldown_time" "*0.600000000"
+"charge_cooldown_delay" "*0.600000000"
+}
+
+fdrl_cd_titan_9
+{
+"regen_ammo_refill_rate" "*1.818181818"
+"regen_ammo_refill_start_delay" "*0.550000000"
+"charge_cooldown_time" "*0.550000000"
+"charge_cooldown_delay" "*0.550000000"
+}
+
+fdrl_cd_titan_10
+{
+"regen_ammo_refill_rate" "*2.000000000"
+"regen_ammo_refill_start_delay" "*0.500000000"
+"charge_cooldown_time" "*0.500000000"
+"charge_cooldown_delay" "*0.500000000"
+}
+
+}
+}

@@ -1,0 +1,47 @@
+# Solo Frontier Defense working rules
+
+Use simple English. Explain what changed and what still needs player testing.
+
+Read the [README](README.md), [current plan](docs/design/FD-Roguelike-Plan.md)
+and [remaining work](docs/design/FD-Roguelike-TODO.md). Keep feature details there.
+Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
+
+## Files and launch
+
+- Edit the live files in `R2NorthstarSoloFD/mods`. Keep one source copy.
+- Open `NorthstarLauncher.exe` and use the in-game Solo Frontier Defense menu.
+  `R2Northstar` is a folder link to `R2NorthstarSoloFD`.
+- Keep all five local mods. Keep the three upstream FD mods together, using the
+  versions in `dependencies.lock.json`. List changed upstream files in
+  `manifests/dependency-overrides.json`.
+- Old fallback profiles and retired bot plugins were removed. Do not restore them.
+- Keep current documentation under `docs`. Git must exclude game binaries,
+  saves, settings, logs, caches, backups and temporary test copies.
+- Only the user receives author credit. Do not name assistants as contributors
+  or commit co-authors. Do not commit, upload or open a pull request without a request.
+
+## Game rules to preserve
+
+- New Starts create fresh runs. Retries keep cash, purchases, rewards and Titan
+  builds. Never grant the same wave reward twice. Keep the normal three retries.
+- Saving and automatic resume are paused. Keep existing save files; do not enable
+  saving without the user's request.
+- Each player has separate builds for each Titan type. Only the selected build
+  applies. Keep pilot upgrades separate and retain the planned one-combo limit.
+- Keep normal abilities. Added Titan powers use keys 1–9 and separate cooldowns.
+- Keep three friendly NPC Titans: one guards the Harvester and two hunt enemies.
+  Destroyed friendlies return after 60 seconds; initial and retry drops have no
+  added delay. Keep the first retry Titan's one-time health/shield refill.
+- Follow the current plan for rewards, Monarch and upgrades. Twenty waves remain
+  planned. Reuse game fonts, icons and menus; do not redesign an approved layout
+  without approval. A layout proposal alone does not authorize coding.
+
+## Testing and limits
+
+- Test with fresh copies under `.fd-preparation/testing`. Keep results under
+  `.fd-preparation/test-results`, then remove temporary copies. Keep reusable tests.
+- Leave the user's game/server processes alone. Stop only processes started by
+  your own test. Do not launch the game just to organize files.
+- Make failed checks report clearly. Startup checks do not prove gameplay works.
+  The user confirms controls, combat, retries, full matches and LAN play.
+- Do not change antivirus, firewall, router or Steam/EA settings.

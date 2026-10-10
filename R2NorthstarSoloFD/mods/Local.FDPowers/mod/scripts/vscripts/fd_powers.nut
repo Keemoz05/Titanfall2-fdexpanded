@@ -1,0 +1,421 @@
+global function FDPowers_Init
+global function FDPowers_OnWallCreated
+global function FDPowers_WallCommand
+global function FDPowers_RepairShield
+global function FDPowers_FlightVelocity
+global function FDPowers_FlightCommand
+global function FDPowers_SetBuild
+
+const FD_POWER_WALL = "mp_titanability_particle_wall"
+const FD_POWER_REPAIR_FRACTION = 0.10
+const FD_POWER_FLIGHT_DURATION = 6.0
+const FD_POWER_FLIGHT_COOLDOWN = 18.0
+const FD_POWER_FLIGHT_SPEED = 250.0
+
+struct FDPowerState
+{
+    bool legionWall = false
+    bool fieldRepair = false
+    bool ionFlight = false
+    bool flying = false
+    float flightReadyAt = 0.0
+    float flightEndsAt = 0.0
+    float nextFlightHudAt = 0.0
+    float dashUntil = 0.0
+    float wallReadyAt = 0.0
+    float wallEndsAt = 0.0
+}
+
+struct FDPowerWall
+{
+    entity owner
+    entity wall
+}
+
+struct
+{
+    table<entity, table<string, FDPowerState> > players
+    table<entity, string> activeType
+    array<FDPowerWall> walls
+} file
+
+void function FDPowers_Init()
+{
+    if ( GAMETYPE != "fd" )
+        return
+    PrecacheWeapon( FD_POWER_WALL )
+    PrecacheParticleSystem( $"P_xo_jet_fly_large" )
+    PrecacheParticleSystem( $"P_xo_jet_fly_small" )
+    RegisterSignal( "FDPowers_StopFlight" )
+    AddClientCommandCallback( "fd_power_legion", FDPowers_LegionCommand )
+    AddClientCommandCallback( "fd_power_ion", FDPowers_IonCommand )
+    AddClientCommandCallback( "fd_flight", FDPowers_FlightCommand )
+    AddClientCommandCallback( "fd_power_test_core", FDPowers_TestCoreCommand )
+    AddClientCommandCallback( "fd_power_status", FDPowers_StatusCommand )
+    AddClientCommandCallback( "fd_power_reset", FDPowers_ResetCommand )
+    AddCallback_OnClientDisconnected( FDPowers_Disconnected )
+    AddCallback_OnRoundEndCleanup( FDPowers_RoundCleanup )
+    thread FDPowers_Manager()
+    print( "[FDPOWER] Ready v0.5.0. Flight/Wall use saved direct keys; native kits retained." )
+}
+
+FDPowerState function FDPowers_State( entity player )
+{
+    if ( !( player in file.players ) ) file.players[player] <- {}
+    string type = FDRL_Type( player )
+    if ( !( type in file.players[player] ) )
+    {
+        FDPowerState state
+        file.players[player][type] <- state
+    }
+    return file.players[player][type]
+}
+
+bool function FDPowers_Allowed( entity player )
+{
+    return GAMETYPE == "fd" && IsValidPlayer( player ) && player.GetTeam() == TEAM_MILITIA && GetGameState() == eGameState.Playing
+}
+
+void function FDPowers_Message( entity player, string message )
+{
+    print( "[FDPOWER] " + message )
+    if ( player in file.players )
+        FDPowers_State( player ).nextFlightHudAt = Time() + 4.5
+    if ( IsValidPlayer( player ) )
+        SendHudMessage( player, message, -1, 0.34, 110, 225, 255, 255, 0.1, 4.0, 0.2 )
+}
+
+bool function FDPowers_LegionCommand( entity player, array<string> args )
+{
+    if ( !FDPowers_Allowed( player ) )
+        return true
+    FDPowerState state = FDPowers_State( player )
+    FDPowers_Message( player, "Choose Particle Wall and then Field Repair through rewards or cmd fd_shop. They are separate run augments." )
+    return true
+}
+
+bool function FDPowers_WallCommand( entity player, array<string> args )
+{
+    if ( !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() || !FDRL_HasAugment( player, "legion_wall" ) ) return true
+    if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || !IsValid( player.GetTitanSoul() ) ) return true
+    FDPowerState state = FDPowers_State( player )
+    if ( Time() < state.wallReadyAt ) return true
+    // Native wall helper needs no offhand replacement. Gun Shield and other slots stay intact.
+    state.wallReadyAt = Time() + 10.0
+    state.wallEndsAt = Time() + 6.0
+    vector angles = player.CameraAngles()
+    angles.x = 0
+    CreateParticleWallForOwnerFromDirection( player, 6.0, AnglesToForward( angles ) )
+    state.nextFlightHudAt = 0.0
+    return true
+}
+
+int function FDPowers_RepairShield( entity titan )
+{
+    if ( !IsValid( titan ) || !IsAlive( titan ) || !titan.IsTitan() )
+        return 0
+    entity soul = titan.GetTitanSoul()
+    if ( !IsValid( soul ) )
+        return 0
+    int before = soul.GetShieldHealth()
+    int maximum = soul.GetShieldHealthMax()
+    int after = minint( maximum, before + int( maximum * FD_POWER_REPAIR_FRACTION ) )
+    soul.SetShieldHealth( after )
+    return after - before
+}
+
+// Called only after the native wall helper has created a real vortex_sphere.
+void function FDPowers_OnWallCreated( entity owner, entity wall )
+{
+    if ( !FDPowers_Allowed( owner ) || !IsValid( wall ) || !owner.IsTitan() )
+        return
+    if ( !FDRL_HasAugment( owner, "legion_wall" ) ) return
+    bool repair = FDRL_HasAugment( owner, "field_repair" )
+    if ( !( owner in file.players ) )
+        return
+    foreach ( record in file.walls )
+        if ( record.wall == wall )
+            return
+    FDPowerWall record
+    record.owner = owner
+    record.wall = wall
+    file.walls.append( record )
+    if ( repair )
+    {
+        int restored = FDPowers_RepairShield( owner )
+        FDPowers_Message( owner, "Field Repair: +" + restored + " shield" )
+    }
+}
+
+// The roguelike manager supplies only the equipped type's build. These are session flags,
+// not the durable ownership store; cleanup must not delete the per-type run build.
+void function FDPowers_SetBuild( entity player, bool wall, bool repair, bool flight )
+{
+    string type = FDRL_Type( player )
+    if ( player in file.activeType && file.activeType[player] != type ) player.Signal( "FDPowers_StopFlight" )
+    file.activeType[player] <- type
+    FDPowerState state = FDPowers_State( player )
+    if ( state.ionFlight && !flight && state.flying ) player.Signal( "FDPowers_StopFlight" )
+    state.legionWall = wall
+    state.fieldRepair = repair && wall
+    state.ionFlight = flight
+}
+
+void function FDPowers_Manager()
+{
+    while ( true )
+    {
+        foreach ( player in GetPlayerArray() )
+            if ( player in file.players )
+            {
+                FDPowers_FlightHUD( player )
+            }
+        for ( int i = file.walls.len() - 1; i >= 0; i-- )
+            if ( !IsValid( file.walls[i].wall ) )
+                file.walls.remove( i )
+        wait 0.5
+    }
+}
+
+void function FDPowers_DestroyWalls( entity owner = null )
+{
+    for ( int i = file.walls.len() - 1; i >= 0; i-- )
+    {
+        if ( owner != null && file.walls[i].owner != owner )
+            continue
+        if ( IsValid( file.walls[i].wall ) )
+            file.walls[i].wall.Destroy()
+        file.walls.remove( i )
+    }
+}
+
+void function FDPowers_RoundCleanup()
+{
+    foreach ( player, builds in file.players )
+        if ( IsValid( player ) )
+            player.Signal( "FDPowers_StopFlight" )
+    FDPowers_DestroyWalls()
+}
+
+void function FDPowers_Disconnected( entity player )
+{
+    if ( IsValid( player ) )
+        player.Signal( "FDPowers_StopFlight" )
+    FDPowers_DestroyWalls( player )
+    if ( player in file.players )
+        delete file.players[player]
+    if ( player in file.activeType ) delete file.activeType[player]
+}
+
+bool function FDPowers_ResetCommand( entity player, array<string> args )
+{
+    FDPowers_Message( player, "Unfinished runs resume automatically. Custom builds reset after victory or total defeat; retries keep them." )
+    return true
+}
+
+bool function FDPowers_StatusCommand( entity player, array<string> args )
+{
+    if ( !FDPowers_Allowed( player ) )
+        return true
+    FDPowerState state = FDPowers_State( player )
+    string message = "Wall=" + state.legionWall + " key=" + FDRL_AbilityKey( player, "legion_wall" ) + " cooldown=" + format( "%.1f", max( 0.0, state.wallReadyAt - Time() ) ) + " | Flight=" + state.ionFlight + " key=" + FDRL_AbilityKey( player, "ion_flight" ) + " | flying=" + state.flying + " cooldown=" + format( "%.1f", max( 0.0, state.flightReadyAt - Time() ) )
+    if ( player.IsTitan() )
+    {
+        entity defensive = player.GetOffhandWeapon( OFFHAND_SPECIAL )
+        message += " | " + GetTitanCharacterName( player ) + " | defense=" + ( IsValid( defensive ) ? defensive.GetWeaponClassName() : "none" )
+    }
+    FDPowers_Message( player, message )
+    return true
+}
+
+bool function FDPowers_IonCommand( entity player, array<string> args )
+{
+    if ( !FDPowers_Allowed( player ) )
+        return true
+    FDPowerState state = FDPowers_State( player )
+    FDPowers_Message( player, "Choose Borrowed Flight through rewards or cmd fd_shop. Use its assigned key or cmd fd_flight." )
+    return true
+}
+
+bool function FDPowers_FlightCommand( entity player, array<string> args )
+{
+    if ( !FDPowers_Allowed( player ) || !( player in file.players ) )
+        return true
+    FDPowerState state = FDPowers_State( player )
+    if ( !FDRL_HasAugment( player, "ion_flight" ) )
+        return true
+    if ( state.flying )
+    {
+        player.Signal( "FDPowers_StopFlight" )
+        return true
+    }
+    if ( !IsAlive( player ) || !player.IsTitan() || FDRL_TitanType( player ) == "northstar" )
+    {
+        FDPowers_Message( player, "Flight requires a compatible Titan." )
+        return true
+    }
+    if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() )
+        return true
+    if ( !IsValid( player.GetTitanSoul() ) )
+        return true
+    if ( Time() < state.flightReadyAt )
+    {
+        FDPowers_Message( player, "Flight cooldown: " + format( "%.1f", state.flightReadyAt - Time() ) + "s" )
+        return true
+    }
+    // Commit before starting the thread: repeated input cannot start parallel flights.
+    state.flying = true
+    state.flightEndsAt = Time() + FD_POWER_FLIGHT_DURATION
+    state.flightReadyAt = state.flightEndsAt + FD_POWER_FLIGHT_COOLDOWN
+    state.nextFlightHudAt = 0.0
+    thread FDPowers_Flight( player, state, player.GetTitanSoul() )
+    return true
+}
+
+// Borrow Northstar's acceleration curve for takeoff, then hold altitude.
+// This is an additional scripted active power; no engine offhand slot is consumed.
+vector function FDPowers_FlightVelocity( vector current, float elapsed )
+{
+    if ( elapsed < 0.5 )
+        current.z = GraphCapped( elapsed, 0.0, 0.5, 225.0, 450.0 )
+    else if ( elapsed < 1.25 )
+        current.z = GraphCapped( elapsed, 0.5, 1.25, 450.0, 0.0 )
+    else
+        current.z = 0.0
+    vector horizontal = <current.x, current.y, 0>
+    if ( Length( horizontal ) > FD_POWER_FLIGHT_SPEED )
+    {
+        horizontal = Normalize( horizontal ) * FD_POWER_FLIGHT_SPEED
+        current.x = horizontal.x
+        current.y = horizontal.y
+    }
+    return current
+}
+
+void function FDPowers_Flight( entity player, FDPowerState state, entity soul )
+{
+    player.EndSignal( "OnDestroy" )
+    player.EndSignal( "OnDeath" )
+    player.EndSignal( "TitanEjectionStarted" )
+    player.EndSignal( "DisembarkingTitan" )
+    player.EndSignal( "OnSyncedMelee" )
+    player.EndSignal( "FDPowers_StopFlight" )
+    svGlobal.levelEnt.EndSignal( "CleanUpEntitiesForRoundEnd" )
+    array<entity> flightFX
+    float startedAt = Time()
+    // Read the active settings once. Cleanup does not overwrite a newly spawned pilot/Titan.
+    // GetPlayerSettingsField returns a boxed float. A float(...) conversion on
+    // that value raises "Cannot cast type float to float" in this game's VM.
+    float normalAirSpeed = expect float( player.GetPlayerSettingsField( "airSpeed" ) )
+    float normalAirAcceleration = expect float( player.GetPlayerSettingsField( "airAcceleration" ) )
+    float normalGravity = expect float( player.GetPlayerSettingsField( "gravityScale" ) )
+
+    OnThreadEnd( function() : ( player, state, soul, flightFX, normalAirSpeed, normalAirAcceleration, normalGravity )
+    {
+        state.flying = false
+        state.flightEndsAt = 0.0
+        // Cancel/interrupt never clears cooldown. It starts from the actual end of flight.
+        state.flightReadyAt = Time() + FD_POWER_FLIGHT_COOLDOWN
+        foreach ( fx in flightFX )
+            if ( IsValid( fx ) )
+                fx.Destroy()
+        if ( IsValid( player ) )
+        {
+            StopSoundOnEntity( player, "titan_flight_hover_1p" )
+            StopSoundOnEntity( player, "titan_flight_hover_3p" )
+            if ( player.IsTitan() && player.GetTitanSoul() == soul )
+            {
+                player.kv.airSpeed = normalAirSpeed
+                player.kv.airAcceleration = normalAirAcceleration
+                player.kv.gravity = normalGravity
+                if ( IsAlive( player ) )
+                {
+                    EmitSoundOnEntityOnlyToPlayer( player, player, "titan_flight_descent_1p" )
+                    EmitSoundOnEntityExceptToPlayer( player, player, "titan_flight_descent_3p" )
+                }
+            }
+        }
+        print( "[FDPOWER] Flight ended; movement restored; cooldown=" + FD_POWER_FLIGHT_COOLDOWN )
+    } )
+
+    player.kv.airSpeed = FD_POWER_FLIGHT_SPEED
+    player.kv.airAcceleration = 540
+    player.kv.gravity = 0.0
+    // Do not change the native offhand/dodge lock flags: Laser Core owns those while firing.
+    // Check each attachment separately; Ion does not promise Northstar's full thruster set.
+    array<string> attachments = [ "FX_L_BOT_THRUST", "FX_R_BOT_THRUST", "FX_L_TOP_THRUST", "FX_R_TOP_THRUST" ]
+    foreach ( int i, string name in attachments )
+    {
+        int attachment = player.LookupAttachment( name )
+        if ( attachment <= 0 )
+            continue
+        asset effect = i < 2 ? $"P_xo_jet_fly_large" : $"P_xo_jet_fly_small"
+        flightFX.append( StartParticleEffectOnEntity_ReturnEntity( player, GetParticleSystemIndex( effect ), FX_PATTACH_POINT_FOLLOW, attachment ) )
+    }
+    EmitSoundOnEntityOnlyToPlayer( player, player, "titan_flight_liftoff_1p" )
+    EmitSoundOnEntityExceptToPlayer( player, player, "titan_flight_liftoff_3p" )
+    EmitSoundOnEntityOnlyToPlayer( player, player, "titan_flight_hover_1p" )
+    EmitSoundOnEntityExceptToPlayer( player, player, "titan_flight_hover_3p" )
+    print( "[FDPOWER] Flight started: 6 seconds; primary, core and offhands retained." )
+    float previousDashPower = player.GetDodgePower()
+    while ( Time() < state.flightEndsAt )
+    {
+        if ( !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() || player.GetTitanSoul() != soul || player.ContextAction_IsActive() || player.GetParent() != null )
+            break
+        entity harvester = GetGlobalNetEnt( "FD_activeHarvester" )
+        if ( IsValid( harvester ) && !IsHarvesterAlive( harvester ) )
+            break
+        bool afterburner = FDRL_HasAugment( player, "afterburner" )
+        vector velocity = player.GetVelocity()
+        // Keep native dash bursts; ordinary flight still uses its cruise limit.
+        float dashPower = player.GetDodgePower()
+        if ( afterburner && dashPower < previousDashPower - 0.1 ) state.dashUntil = Time() + 0.3
+        previousDashPower = dashPower
+        if ( afterburner && Time() < state.dashUntil ) velocity.z = 0.0
+        else velocity = FDPowers_FlightVelocity( velocity, Time() - startedAt )
+        player.SetVelocity( velocity )
+        WaitFrame()
+    }
+}
+
+void function FDPowers_FlightHUD( entity player )
+{
+    FDPowerState state = FDPowers_State( player )
+    if ( !( state.ionFlight || state.legionWall ) || !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() || Time() < state.nextFlightHudAt )
+        return
+    state.nextFlightHudAt = Time() + 1.0
+    string status = ""
+    if ( state.ionFlight )
+    {
+        status = FDRL_AbilityKey( player, "ion_flight" ) + ": FLIGHT "
+        if ( state.flying ) status += format( "%.1f", max( 0.0, state.flightEndsAt - Time() ) ) + "s | press again to descend"
+        else if ( Time() < state.flightReadyAt ) status += format( "%.0f", state.flightReadyAt - Time() ) + "s cooldown"
+        else status += "READY"
+    }
+    if ( state.legionWall )
+    {
+        if ( status != "" ) status += "\n"
+        status += FDRL_AbilityKey( player, "legion_wall" ) + ": WALL "
+        if ( Time() < state.wallEndsAt ) status += format( "%.0f", state.wallEndsAt - Time() ) + "s active"
+        else if ( Time() < state.wallReadyAt ) status += format( "%.0f", state.wallReadyAt - Time() ) + "s cooldown"
+        else status += "READY"
+    }
+    SendHudMessage( player, status, 0.03, 0.70, 110, 225, 255, 255, 0.0, 1.1, 0.0 )
+}
+
+bool function FDPowers_TestCoreCommand( entity player, array<string> args )
+{
+    if ( !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() || FDRL_Titanless( player ) )
+        return true
+    string type = GetTitanCharacterName( player )
+    bool monarch = type == "vanguard" && FDRL_Run( player ) != null
+    bool ion = type == "ion" && player in file.players && FDPowers_State( player ).ionFlight
+    if ( !monarch && !ion )
+        return true
+    entity soul = player.GetTitanSoul()
+    if ( !IsValid( soul ) || player.ContextAction_IsActive() || player.GetPlayerNetInt( EARNMETER_MODE ) == eEarnMeterMode.CORE_ACTIVE || soul.GetCoreChargeExpireTime() > Time() )
+        return true
+    SoulTitanCore_SetNextAvailableTime( soul, 1.0 )
+    FDPowers_Message( player, monarch ? "TEST: Upgrade Core ready. Use your normal core button." : "TEST: Laser Core ready. Use your normal core button." )
+    return true
+}

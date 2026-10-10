@@ -1,0 +1,100 @@
+#base "mp_titanweapon_predator_cannon.txt"
+WeaponData
+{
+	// General
+    "shortprintname"                              	"Siege Mode"
+
+	"menu_icon"										"r2_ui/menus/loadout_icons/titan_weapon/titan_weapon_40mm"
+	"hud_icon"										"r2_ui/menus/loadout_icons/titan_weapon/titan_weapon_40mm"
+
+	// Models
+	"viewmodel"   									"models/weapons/titan_predator/atpov_titan_predator_siege.mdl"
+	"playermodel" 									"models/weapons/titan_predator/w_titan_predator.mdl"
+
+	"attack_button_presses_ads"						"0"
+	"regen_ammo_refill_rate"						"60.0"
+	"regen_ammo_refill_start_delay"					"0.0"
+	"reload_enabled"  								"0"
+
+	"fire_rate"										"10"
+
+	//"deploy_time"									"2.5"
+	"raise_time"									"2.5"
+
+Mods
+{
+
+fdrl_reload_1
+{
+"reload_time" "*0.833333333"
+"reloadempty_time" "*0.833333333"
+}
+
+fdrl_reload_2
+{
+"reload_time" "*0.714285714"
+"reloadempty_time" "*0.714285714"
+}
+
+fdrl_reload_3
+{
+"reload_time" "*0.625000000"
+"reloadempty_time" "*0.625000000"
+}
+
+fdrl_reload_4
+{
+"reload_time" "*0.555555556"
+"reloadempty_time" "*0.555555556"
+}
+
+fdrl_reload_5
+{
+"reload_time" "*0.500000000"
+"reloadempty_time" "*0.500000000"
+}
+
+fdrl_reload_6
+{
+"reload_time" "*0.454545455"
+"reloadempty_time" "*0.454545455"
+}
+
+fdrl_reload_8
+{
+"reload_time" "*0.384615385"
+"reloadempty_time" "*0.384615385"
+}
+
+fdrl_reload_10
+{
+"reload_time" "*0.333333333"
+"reloadempty_time" "*0.333333333"
+}
+
+fdrl_curse_reload
+{
+"reload_time" "*1.25"
+"reloadempty_time" "*1.25"
+}
+
+fdrl_category_reload_2
+{
+"reload_time" "*0.952380952"
+"reloadempty_time" "*0.952380952"
+}
+
+fdrl_category_reload_4
+{
+"reload_time" "*0.909090909"
+"reloadempty_time" "*0.909090909"
+}
+
+fdrl_reload_augment
+{
+"reload_time" "*0.909090909"
+"reloadempty_time" "*0.909090909"
+}
+
+}
+}

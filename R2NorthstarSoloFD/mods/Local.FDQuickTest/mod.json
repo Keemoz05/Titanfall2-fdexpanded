@@ -1,0 +1,15 @@
+{
+  "Name": "Local.FDQuickTest",
+  "Description": "Local FD testing: immediate human Titan drop and roster status. AI pilot helpers retired.",
+  "Version": "0.3.0",
+  "LoadPriority": 2,
+  "Scripts": [
+    {
+      "Path": "fd_quick_test.nut",
+      "RunOn": "SERVER && MP",
+      "ServerCallback": {
+        "After": "FDQuickTest_Init"
+      }
+    }
+  ]
+}

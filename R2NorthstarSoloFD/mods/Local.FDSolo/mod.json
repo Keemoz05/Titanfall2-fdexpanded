@@ -1,0 +1,21 @@
+{
+  "Name": "Local.FDSolo",
+  "Description": "Native Solo Frontier Defense selection and local listen hosting with LAN friends.",
+  "Version": "0.1.0",
+  "LoadPriority": 6,
+  "RequiredOnClient": true,
+  "ConVars": [
+    { "Name": "fd_solo_map", "DefaultValue": "mp_black_water_canal", "Flags": "ARCHIVE_PLAYERPROFILE" },
+    { "Name": "fd_solo_playlist", "DefaultValue": "fd_hard", "Flags": "ARCHIVE_PLAYERPROFILE" },
+    { "Name": "fd_solo_port", "DefaultValue": "37016", "Flags": "ARCHIVE_PLAYERPROFILE" },
+    { "Name": "fd_solo_active", "DefaultValue": "0" },
+    { "Name": "fd_solo_return", "DefaultValue": "0" },
+    { "Name": "fd_solo_session", "DefaultValue": "0" },
+    { "Name": "fd_solo_lan_hint", "DefaultValue": "LAN-IP", "Flags": "ARCHIVE_PLAYERPROFILE" }
+  ],
+  "Scripts": [
+    { "Path": "fd_solo.nut", "RunOn": "UI || MP",
+      "ServerCallback": { "After": "FDSolo_ServerInit" },
+      "ClientCallback": { "After": "FDSolo_ClientInit" } }
+  ]
+}

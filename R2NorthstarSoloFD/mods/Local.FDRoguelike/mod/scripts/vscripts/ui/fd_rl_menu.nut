@@ -1,0 +1,320 @@
+untyped
+
+global function FDRL_AddMenus
+global function FDRL_UIState
+global function FDRL_ClearSessionUI
+
+struct
+{
+    var reward
+    var shop
+    table state
+    bool choosing = false
+    int focused = -1
+    string rewardRenderSignature = ""
+    int section = 0
+    string message = ""
+    bool rewardDismissed = false
+    int dismissedWave = -1
+    string dismissedType = ""
+} file
+
+void function FDRL_ClearSessionUI()
+{
+    file.state.clear()
+    file.choosing = false
+    file.focused = -1
+    file.rewardRenderSignature = ""
+    file.rewardDismissed = false
+    file.dismissedWave = -1
+    file.dismissedType = ""
+    file.message = ""
+}
+
+void function FDRL_AddMenus()
+{
+    AddMenu( "FDRLRewardMenu", $"resource/ui/menus/fd_rl_reward.menu", FDRL_InitReward )
+    AddMenu( "FDRLShopMenu", $"resource/ui/menus/fd_rl_shop.menu", FDRL_InitShop )
+}
+
+void function FDRL_ButtonText( var menu, string name, string text )
+{
+    RuiSetString( Hud_GetRui( Hud_GetChild( menu, name ) ), "buttonText", text )
+}
+
+void function FDRL_InitReward()
+{
+    file.reward = GetMenu( "FDRLRewardMenu" )
+    for ( int i = 0; i < 3; i++ )
+    {
+        int index = i
+        AddButtonEventHandler( Hud_GetChild( file.reward, "Select" + i ), UIE_CLICK, void function( var button ) : ( index )
+        { FDRL_Choose( index ) } )
+        AddButtonEventHandler( Hud_GetChild( file.reward, "Select" + i ), UIE_GET_FOCUS, void function( var button ) : ( index )
+        { FDRL_RewardFocus( index ) } )
+        AddButtonEventHandler( Hud_GetChild( file.reward, "Select" + i ), UIE_LOSE_FOCUS, void function( var button ) : ( index )
+        { if ( file.focused == index ) FDRL_RewardFocus( -1 ) } )
+    }
+    AddMenuEventHandler( file.reward, eUIEvent.MENU_OPEN, void function()
+    { SetBlurEnabled( false ); file.rewardRenderSignature = ""; FDRL_DrawReward() } )
+    AddMenuEventHandler( file.reward, eUIEvent.MENU_NAVIGATE_BACK, void function()
+    { FDRL_RewardBack() } )
+    AddMenuFooterOption( file.reward, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+}
+
+void function FDRL_RewardBack()
+{
+    if ( file.choosing ) return
+    if ( file.state.len() && !file.state.claimed )
+    {
+        file.rewardDismissed = true
+        file.dismissedWave = expect int( file.state.wave )
+        file.dismissedType = expect string( file.state.type )
+    }
+    CloseActiveMenu()
+}
+
+bool function FDRL_CanOpenReward()
+{
+    // Native Titan selection, editors, submenus and dialogs keep their own input.
+    #if UI
+    if ( IsDialog( uiGlobal.activeMenu ) || IsLobby() ) return false
+    #endif
+    var top = GetTopNonDialogMenu()
+    return top == null || top == file.reward || top == file.shop
+}
+
+void function FDRL_InitShop()
+{
+    file.shop = GetMenu( "FDRLShopMenu" )
+    for ( int i = 0; i < 3; i++ )
+    {
+        int section = i
+        AddButtonEventHandler( Hud_GetChild( file.shop, "Tab" + i ), UIE_CLICK, void function( var button ) : ( section )
+        { file.section = section; FDRL_DrawShop() } )
+    }
+    for ( int i = 0; i < 8; i++ )
+    {
+        int index = i
+        AddButtonEventHandler( Hud_GetChild( file.shop, "Item" + i ), UIE_CLICK, void function( var button ) : ( index ) { FDRL_ShopClick( index ) } )
+    }
+    AddMenuEventHandler( file.shop, eUIEvent.MENU_OPEN, void function() { SetBlurEnabled( false ); FDRL_DrawShop() } )
+    AddMenuFooterOption( file.shop, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+}
+
+void function FDRL_UIState( string json )
+{
+    try { file.state = DecodeJSON( json, true ) }
+    catch ( ex ) { return }
+    string action = expect string( file.state.action )
+    if ( action == "framework" )
+    {
+        #if UI
+        FDFW_ApplyClientSnapshot( json )
+        #endif
+        file.state.clear()
+        return
+    }
+    if ( action == "chosen" || action == "acquired" )
+    {
+        if ( GetTopNonDialogMenu() == file.reward ) CloseActiveMenu()
+        if ( action == "acquired" && GetTopNonDialogMenu() == file.shop ) CloseActiveMenu()
+        file.choosing = false
+        return
+    }
+    bool mustChoose = "mustChoose" in file.state && expect bool( file.state.mustChoose )
+    if ( action == "reward" || action == "shop" || file.dismissedWave != file.state.wave || file.dismissedType != file.state.type )
+        file.rewardDismissed = false
+    if ( mustChoose && file.choosing && action != "reward" ) return
+    if ( ( action == "reward" && !file.state.claimed ) || mustChoose )
+    {
+        if ( !FDRL_CanOpenReward() || file.rewardDismissed ) return
+        file.choosing = false
+        if ( GetTopNonDialogMenu() == file.shop ) CloseActiveMenu()
+        if ( GetTopNonDialogMenu() != file.reward )
+        {
+            // Open over gameplay, without reopening a native editor after the claim.
+            #if UI
+            CloseAllInGameMenus()
+            #endif
+            AdvanceMenu( file.reward )
+        }
+    }
+    else if ( action == "shop" )
+    {
+        if ( GetTopNonDialogMenu() == file.reward ) CloseActiveMenu()
+        if ( GetTopNonDialogMenu() != file.shop ) AdvanceMenu( file.shop )
+    }
+    if ( GetTopNonDialogMenu() == file.reward ) FDRL_DrawReward()
+    else if ( GetTopNonDialogMenu() == file.shop ) FDRL_DrawShop()
+}
+
+string function FDRL_Counts()
+{
+    if ( !file.state.len() ) return ""
+    local c = file.state.counts
+    return "Defense " + c.Defense + " | Mobility " + c.Mobility + " | Firepower " + c["Firepower"] + " | Core " + c.Core
+}
+
+void function FDRL_Tint( var menu, string name, vector color, float alpha )
+{
+    var rui = Hud_GetRui( Hud_GetChild( menu, name ) )
+    RuiSetFloat3( rui, "basicImageColor", color )
+    RuiSetFloat( rui, "basicImageAlpha", alpha )
+}
+
+void function FDRL_DrawReward()
+{
+    if ( !file.state.len() ) return
+    // Keep unchanged updates from rewriting an active native button during a click.
+    string signature = EncodeJSON( { wave = file.state.wave, total = file.state.total, type = file.state.type,
+        offers = file.state.offers, counts = file.state.counts, claimed = file.state.claimed, choosing = file.choosing } )
+    if ( signature == file.rewardRenderSignature ) return
+    file.rewardRenderSignature = signature
+    var menu = file.reward
+    FDRL_Tint( menu, "Backdrop", <0.01, 0.025, 0.04>, 0.62 )
+    Hud_SetText( Hud_GetChild( menu, "Title" ), "CHOOSE AN AUGMENT" )
+    Hud_SetText( Hud_GetChild( menu, "Summary" ), "Before wave " + ( file.state.wave + 1 ) + " / " + file.state.total + " | " + ( file.state.type == "vanguard" ? "Monarch" : expect string( file.state.type ) ) + "\n" + FDRL_Counts() )
+    for ( int i = 0; i < 3; i++ )
+    {
+        string id = i < file.state.offers.len() ? expect string( file.state.offers[i] ) : "cash"
+        string category = FDRL_Category( id )
+        vector color = FDRL_CategoryColor( category )
+        string detail = FDRL_Description( id )
+        if ( category == "Pilot" ) detail += "\n\nPassive pilot augment. Retained across Titan changes."
+        else if ( id != "cash" )
+        {
+            int count = expect int( file.state.counts[category] )
+            detail += "\n\n" + ( category == "Firepower" ? "Firepower" : category ) + ": " + count + " -> " + ( count + 1 )
+        }
+        FDRL_Tint( menu, "CardBorder" + i, file.focused == i ? color : <0.80, 0.64, 0.33>, 1.0 )
+        FDRL_Tint( menu, "CardFill" + i, <0.025, 0.11, 0.13>, 0.96 )
+        FDRL_Tint( menu, "CardAccent" + i, color, 1.0 )
+        var icon = Hud_GetRui( Hud_GetChild( menu, "CardIcon" + i ) )
+        RuiSetImage( icon, "basicImage", StringToAsset( FDRL_CategoryIconPath( category ) ) )
+        RuiSetFloat3( icon, "basicImageColor", color )
+        RuiSetFloat( icon, "basicImageAlpha", 1.0 )
+        Hud_SetText( Hud_GetChild( menu, "CardCategory" + i ), category == "Firepower" ? "FIREPOWER" : category.toupper() )
+        Hud_SetColor( Hud_GetChild( menu, "CardCategory" + i ), int( color.x * 255 ), int( color.y * 255 ), int( color.z * 255 ), 255 )
+        Hud_SetText( Hud_GetChild( menu, "CardTitle" + i ), FDRL_Name( id ) )
+        Hud_SetText( Hud_GetChild( menu, "CardDetail" + i ), detail )
+        FDRL_ButtonText( menu, "Select" + i, "" )
+        var button = Hud_GetChild( menu, "Select" + i )
+        bool enabled = !file.choosing && !file.state.claimed
+        if ( Hud_IsEnabled( button ) != enabled ) Hud_SetEnabled( button, enabled )
+    }
+}
+
+void function FDRL_RewardFocus( int index )
+{
+    if ( file.focused == index ) return
+    int previous = file.focused
+    file.focused = index
+    // Hover changes only the borders, leaving button/content/input state intact.
+    if ( previous >= 0 ) FDRL_Tint( file.reward, "CardBorder" + previous, <0.80, 0.64, 0.33>, 1.0 )
+    if ( index >= 0 && file.state.len() && index < file.state.offers.len() )
+        FDRL_Tint( file.reward, "CardBorder" + index, FDRL_CategoryColor( FDRL_Category( file.state.offers[index] ) ), 1.0 )
+}
+
+void function FDRL_Choose( int index )
+{
+    if ( !file.state.len() || file.choosing || file.state.claimed || index < 0 || index >= file.state.offers.len() ) return
+    file.choosing = true
+    ClientCommand( "fd_rl choose " + file.state.wave + " " + index + " " + file.state.type )
+    // Server remains authoritative; closing does not grant locally or pause play.
+    if ( GetTopNonDialogMenu() == file.reward ) CloseActiveMenu()
+}
+
+void function FDRL_DrawShop()
+{
+    if ( !file.state.len() ) return
+    var menu = file.shop
+    FDRL_Tint( menu, "Backdrop", <0.025, 0.04, 0.065>, 0.92 )
+    Hud_SetText( Hud_GetChild( menu, "Title" ), "FD SHOP" )
+    Hud_SetText( Hud_GetChild( menu, "Summary" ), "Wave " + ( file.state.wave + 1 ) + " / " + file.state.total + " | Coins: " + file.state.cash + " | Titan: " + file.state.type )
+    array<string> labels = [ "Armory", "Upgrades", "Augments & curses" ]
+    array<vector> colors = [ <0.30,0.78,1.0>, <0.30,0.95,0.65>, <0.78,0.53,1.0> ]
+    for ( int i = 0; i < 3; i++ )
+    {
+        FDRL_ButtonText( menu, "Tab" + i, labels[i] )
+        FDRL_Tint( menu, "TabAccent" + i, colors[i], file.section == i ? 0.32 : 0.10 )
+    }
+    array<string> items
+    string detail
+    if ( file.section == 0 )
+    {
+        items = [ "OPEN ARMORY" ]
+        detail = ""
+    }
+    else if ( file.section == 1 )
+    {
+        local t = file.state.ranks
+        local p = file.state.pilotRanks
+        items = [ "TITAN RELOAD: " + t.reload + "/10", "TITAN DASH SPEED: " + t.dash + "/10", "TITAN MAX HEALTH: " + t.health + "/10", "TITAN MAX SHIELD: " + t.shield + "/10", "TITAN ABILITY COOLDOWN: " + t.ability + "/10", "TITAN DASH RECHARGE: " + t.dash_recharge + "/10", "PILOT RELOAD: " + p.reload + "/10", "PILOT TACTICAL RECHARGE: " + p.tactical + "/10" ]
+        detail = file.state.upgradePrice + " coin per rank. Cap: 10.\n\nTitan ability cooldown: -5% per rank.\nOther stats/recharge: +20% per rank."
+    }
+    else
+    {
+        items = [ "REROLL CURSE: 200", "BUY AUGMENT: " + file.state.augmentPrice, "REROLL OFFER: 1" ]
+        detail = FDRL_Name( file.state.sale ) + "\n" + FDRL_Description( file.state.sale ) + ( file.state.saleBought ? "\nSold. Reroll for a new offer." : "" ) + "\n\nCurse: " + FDRL_CurseText( file.state.activeCurse )
+        if ( file.state.curse != file.state.activeCurse ) detail += "\nNext wave: " + FDRL_CurseText( file.state.curse )
+        detail += "\nCurse reroll: between waves, Medium+."
+    }
+    for ( int i = 0; i < 8; i++ )
+    {
+        var button = Hud_GetChild( menu, "Item" + i )
+        Hud_SetVisible( button, i < items.len() )
+        Hud_SetVisible( Hud_GetChild( menu, "ItemAccent" + i ), i < items.len() )
+        if ( i >= items.len() ) continue
+        FDRL_ButtonText( menu, "Item" + i, items[i] )
+        FDRL_Tint( menu, "ItemAccent" + i, colors[file.section], 0.18 )
+        bool enabled = expect bool( file.state.canBuy )
+        if ( file.section == 1 )
+        {
+            array<string> stats = [ "reload", "dash", "health", "shield", "ability", "dash_recharge", "reload", "tactical" ]
+            local ranks = file.state.ranks
+            if ( i >= 6 ) ranks = file.state.pilotRanks
+            enabled = enabled && ranks[stats[i]] < 10 && file.state.cash >= file.state.upgradePrice
+            if ( i < 6 && "titanless" in file.state && file.state.titanless ) enabled = false
+        }
+        if ( file.section == 2 )
+        {
+            if ( i == 0 ) enabled = enabled && expect bool( file.state.canCurse ) && file.state.cash >= 200
+            if ( i == 1 ) enabled = enabled && !file.state.saleBought && file.state.cash >= file.state.augmentPrice
+            if ( i == 2 ) enabled = enabled && file.state.cash >= 1 && ( "canReroll" in file.state ? expect bool( file.state.canReroll ) : !( "titanless" in file.state && file.state.titanless ) )
+        }
+        Hud_SetEnabled( button, enabled )
+    }
+    Hud_SetText( Hud_GetChild( menu, "Detail" ), detail )
+}
+
+string function FDRL_CurseText( var id )
+{
+    switch ( id )
+    {
+        case "slow_reload": return "Heavy Magazines: reload speed -20%"
+        case "slow_dash": return "Heavy Chassis: Titan dash speed -20%"
+        case "weak_shield": return "Fragile Shields: max Titan shield -20%"
+    }
+    return "None"
+}
+
+void function FDRL_ShopClick( int index )
+{
+    if ( !file.state.len() ) return
+    if ( file.section == 0 )
+    {
+        if ( index == 0 ) { CloseActiveMenu(); OpenBoostStore() }
+    }
+    else if ( file.section == 1 )
+    {
+        array<string> stats = [ "reload", "dash", "health", "shield", "ability", "dash_recharge", "reload", "tactical" ]
+        if ( index < stats.len() ) ClientCommand( "fd_rl upgrade " + ( index < 6 ? "titan" : "pilot" ) + " " + stats[index] + " " + file.state.type )
+    }
+    else
+    {
+        if ( index == 0 ) ClientCommand( "fd_rl curse" )
+        if ( index == 1 ) ClientCommand( "fd_rl buy " + file.state.wave + " " + file.state.type )
+        if ( index == 2 ) ClientCommand( "fd_rl reroll " + file.state.wave + " " + file.state.type )
+    }
+}
