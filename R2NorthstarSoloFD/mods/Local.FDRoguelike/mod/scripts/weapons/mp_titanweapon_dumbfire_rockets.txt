@@ -199,6 +199,12 @@ WeaponData
 
 	Mods
 	{
+fdrl_addon
+{
+"shared_energy_cost" "0"
+"fire_mode" "auto"
+}
+
 		clustermissile_fast_recharge
 		{
 			"fire_rate"   									"*2.2"

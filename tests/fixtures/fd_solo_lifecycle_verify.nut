@@ -2,6 +2,11 @@ untyped
 global function FDSoloLifecycleVerify_Init
 void function FDSoloLifecycleVerify_Init()
 {
+    array<string> difficulties = [ "fd_easy", "fd_normal", "fd_hard", "fd_master", "fd_insane" ]
+    int expectedDifficulty = difficulties.find( GetConVarString( "fd_solo_playlist" ) )
+    if ( expectedDifficulty < 0 || difficultyLevel != expectedDifficulty || FD_GetDifficultyLevel() != expectedDifficulty )
+        throw "FDSOLO-VERIFY selected difficulty mismatch: expected=" + expectedDifficulty + " actual=" + difficultyLevel + " playlistVar=" + FD_GetDifficultyLevel()
+    print( "[FDSOLO-VERIFY] PASS selected difficulty " + expectedDifficulty + " / " + GetCurrentPlaylistName() )
     FDRL_VerifySoloIdentities()
     AddClientCommandCallback( "fd_solo_verify_postmatch", bool function( entity p, array<string> args ) { SetGameState( eGameState.Postmatch ); return true } )
     thread FDSoloLifecycleVerify_Run()

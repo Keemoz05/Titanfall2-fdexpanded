@@ -13,6 +13,8 @@ global const int KEY_6 = 6
 global const int KEY_7 = 7
 global const int KEY_8 = 8
 global const int KEY_9 = 9
+global const int KEY_LSHIFT = 10
+global const int KEY_RSHIFT = 11
 struct
 {
     table menus
@@ -41,6 +43,8 @@ void function Hud_SetColor( var control, int r, int g, int b, int a ) {}
 void function SetBlurEnabled( bool enabled ) {}
 void function Hud_SetText( var control, string value ) { control.text = value }
 void function Hud_SetEnabled( var control, bool value ) { control.enabled = value }
+bool function Hud_IsEnabled( var control ) { return expect bool( control.enabled ) }
+void function Hud_SetAlpha( var control, int alpha ) {}
 void function Hud_SetVisible( var control, bool value ) { control.visible = value }
 void function AddButtonEventHandler( var control, int event, void functionref( var ) callback ) { if ( event == UIE_CLICK ) file.clicks[control] <- callback }
 void function AddMenuEventHandler( var menu, int event, void functionref() callback )
@@ -53,6 +57,7 @@ void function FDRLStub_ClientCommand( string command ) { file.command = command;
 void function OpenBoostStore() {}
 void function AddServerToClientStringCommandCallback( string name, void functionref( array<string> ) callback ) { if ( name == "fd_rl_state" ) file.receive = callback }
 void function RegisterButtonPressedCallback( int key, void functionref( entity ) callback ) { file.keys[key] <- callback }
+void function RegisterButtonReleasedCallback( int key, void functionref( entity ) callback ) {}
 void function RunUIScript( string name, string json ) { FDRL_UIState( json ) }
 void function FDRL_UIVerify()
 {
@@ -73,7 +78,7 @@ void function FDRL_UIVerify()
     FDRL_UIState( EncodeJSON( payload ) )
     Assert( file.top == reward, "Periodic update restores a dismissed pending overlay" )
     file.clicks[Hud_GetChild( reward, "Select0" )]( null )
-    Assert( file.command == "fd_rl choose 0 0 ion" && file.top == null, "One card click sends the choice and closes the overlay" )
+    Assert( file.command == "cmd fd_rl choose 0 0 ion" && file.top == null, "One card click sends the choice and closes the overlay" )
     int count = file.commandCount
     file.clicks[Hud_GetChild( reward, "Select1" )]( null )
     Assert( file.commandCount == count, "Repeated clicks cannot submit a second pending reward" )
@@ -115,7 +120,7 @@ void function FDRL_UIVerify()
     FDRL_UIState( EncodeJSON( payload ) )
     Assert( file.top == null, "Claimed reward cannot reopen disabled cards" )
     FDRL_ClientInit()
-    Assert( file.keys.len() == 9, "Direct ability keys 1-9 registered without paging" )
+    Assert( file.keys.len() == 11, "Direct ability keys 1-9 and both Shift modifiers registered" )
     payload.action = "reward"
     payload.claimed = false
     payload.mustChoose = true

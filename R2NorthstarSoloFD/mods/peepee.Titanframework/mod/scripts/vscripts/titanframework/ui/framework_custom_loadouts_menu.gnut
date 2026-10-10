@@ -350,8 +350,7 @@ void function OnFrameworkLoadoutButton_Press( var button )
         MenuCreateNewTitan(button)
         return
     }
-    setModdedTitanLoadoutIndex( expect string(button.s.loadoutID) )
-    ClientCommand( "titanFrameworkSelectLoadout " + button.s.loadoutID )
+    FDFW_SelectDirect( expect string(button.s.loadoutID) )
     int index = GetModdedLoadoutNameIndex( expect string(button.s.loadoutID) )
     SetEditLoadout( "titan", index + FRAMEWORK_TITAN_OFFSET )
     RunMenuClientFunction( "SetEditingTitanLoadoutIndex", index + FRAMEWORK_TITAN_OFFSET )
@@ -379,8 +378,6 @@ void function OnFrameworkSubMenuButton_Click( var button )
     CloseSubmenu()
     string ref = expect string(button.s.loadoutID)
     int id = GetModdedLoadoutNameIndex( ref ) + FRAMEWORK_TITAN_OFFSET
-    setModdedTitanLoadoutIndex( ref )
-    DescribeNewTitanLoadoutToServer( GetModdedPersistentTitanLoadout(ref) )
     FrameworkLTSCallback_TitanButton_OnClick(button, id)
 }
 void function MenuCreateNewTitan(var button)

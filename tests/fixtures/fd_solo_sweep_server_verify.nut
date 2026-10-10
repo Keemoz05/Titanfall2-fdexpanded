@@ -13,7 +13,9 @@ void function FDSoloSweepServer_Run()
         {
             if ( !p.hasConnected ) continue
             if ( !NSIsPlayerLocalPlayer( p ) || !GetConVarBool( "fd_solo_active" ) || WaveSpawnEvents.len() == 0 ) throw "Sweep host/wave registry wrong"
-            if ( !FDSolo_ValidPair( GetMapName(), GetCurrentPlaylistName() ) || difficultyLevel != FD_GetDifficultyLevel() ) throw "Difficulty registry wrong"
+            array<string> difficulties = [ "fd_easy", "fd_normal", "fd_hard", "fd_master", "fd_insane" ]
+            int expectedDifficulty = difficulties.find( GetConVarString( "fd_solo_playlist" ) )
+            if ( !FDSolo_ValidPair( GetMapName(), GetCurrentPlaylistName() ) || expectedDifficulty < 0 || difficultyLevel != expectedDifficulty || FD_GetDifficultyLevel() != expectedDifficulty ) throw "Selected difficulty wrong: expected=" + expectedDifficulty + " actual=" + difficultyLevel
             print( "[FDSOLO-VERIFY] PASS native wave registry " + GetMapName() + " / " + GetCurrentPlaylistName() + " waves=" + WaveSpawnEvents.len() + " LAN=" + FDSolo_Address() )
             SetConVarInt( "fd_solo_verify_done", 1 )
             return

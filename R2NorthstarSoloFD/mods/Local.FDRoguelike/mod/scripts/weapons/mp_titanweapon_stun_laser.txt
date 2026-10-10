@@ -316,6 +316,12 @@ WeaponData
 
 	Mods
 	{
+fdrl_addon
+{
+"shared_energy_cost" "0"
+"fire_mode" "auto"
+}
+
 		dev_mod_low_recharge
 		{
 			"charge_cooldown_time"							"*0.2"

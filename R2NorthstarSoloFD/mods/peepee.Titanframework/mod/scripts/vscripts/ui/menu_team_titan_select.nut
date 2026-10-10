@@ -28,6 +28,7 @@ struct
 	bool isReady = false
 	bool menuOpened = false
 	bool allowSelection = false
+	int previewLoadoutIndex = 0
 
 	array<var> titanButtons
 	array<var> titanUpgradeButtons
@@ -55,7 +56,6 @@ void function InitTeamTitanSelectMenu()
 	AddMenuEventHandler( file.menu, eUIEvent.MENU_CLOSE, OnTeamTitanSelectMenu_Close )
 
 	RegisterSignal( "TTSMenuClosed" )
-	RegisterSignal( "Delayed_RequestTitanLoadout" )
 
 	float margin = 10.0
 	float totalWidth = 0.0
@@ -90,14 +90,12 @@ void function InitTeamTitanSelectMenu()
             {
                 string ref = FDFW_DirectRef( type )
                 if ( ref == "" ) return
-                FDFW_SelectDirect( ref )
                 FrameworkLTSCallback_TitanButton_OnClick( b, FDFW_DirectIndex( ref ) )
             } )
             Hud_AddEventHandler( button, UIE_GET_FOCUS, void function( var b ) : ( type )
             {
                 string ref = FDFW_DirectRef( type )
                 if ( ref == "" ) return
-                FDFW_SelectDirect( ref )
                 FrameworkLTSCallback_TitanButton_OnFocused( b, FDFW_DirectIndex( ref ), GetModdedPersistentTitanLoadout( ref ).loadout )
             } )
         }
@@ -486,10 +484,7 @@ void function TitanButton_OnClick( var button )
 		return
 	}
 
-	setModdedTitanLoadoutIndex( "" )
-	uiGlobal.titanSpawnLoadoutIndex = scriptID
-	Signal( uiGlobal.signalDummy, "Delayed_RequestTitanLoadout" )
-	ClientCommand( "RequestTitanLoadout " + uiGlobal.titanSpawnLoadoutIndex )
+	FDFW_SelectNative( scriptID )
 	BeginEditMode( button )
 }
 void function FrameworkLTSCallback_TitanButton_OnClick(var button, int id)
@@ -500,13 +495,10 @@ void function FrameworkLTSCallback_TitanButton_OnClick(var button, int id)
 		return
 	}
 
-	uiGlobal.titanSpawnLoadoutIndex = id
-	Signal( uiGlobal.signalDummy, "Delayed_RequestTitanLoadout" )
-	if( uiGlobal.titanSpawnLoadoutIndex < FRAMEWORK_TITAN_OFFSET )
-	{
-		setModdedTitanLoadoutIndex( "" )
-		ClientCommand( "RequestTitanLoadout " + uiGlobal.titanSpawnLoadoutIndex )
-	}//Setting for framework loadouts is done earlier
+	if ( id < FRAMEWORK_TITAN_OFFSET )
+		FDFW_SelectNative( id )
+	else
+		FDFW_SelectDirect( GetModdedLoadoutNameFromIndex( id, "titan" ) )
 	BeginEditMode( button )
 }
 void function FrameworkLTSCallback_TitanButton_OnFocused(var button, int loadoutIndex, TitanLoadoutDef loadout)
@@ -522,6 +514,7 @@ void function TitanButton_OnFocused( var button )
 }
 void function TitanButton_OnFocused_Internal(var button, int scriptID, TitanLoadoutDef loadout)
 {
+	file.previewLoadoutIndex = scriptID
 	var rui = Hud_GetRui( Hud_GetChild( file.menu, "TitanName" ) )
 
 
@@ -587,9 +580,7 @@ void function TitanButton_OnFocused_Internal(var button, int scriptID, TitanLoad
 
 	if ( !Hud_IsLocked( button ) )
 	{
-		if ( scriptID < FRAMEWORK_TITAN_OFFSET ) setModdedTitanLoadoutIndex( "" )
-		uiGlobal.titanSpawnLoadoutIndex = scriptID
-		thread Delayed_RequestTitanLoadout( uiGlobal.titanSpawnLoadoutIndex )
+		// Focus previews a kit. Only a click changes the next Titanfall.
 		SetLabelRuiText( Hud_GetChild( file.menu, "TitanSelectTitle" ), "#MENU_TITAN_SELECT" )
 	}
 	else
@@ -656,27 +647,13 @@ string function GetTitanAvailableText( entity player, string titanClass )
 	return "#MENU_TITAN_SELECT_HINT"
 }
 
-void function Delayed_RequestTitanLoadout( int index )
-{
-	Signal( uiGlobal.signalDummy, "Delayed_RequestTitanLoadout" )
-	EndSignal( uiGlobal.signalDummy, "Delayed_RequestTitanLoadout" )
-	wait 0.5
-	if( uiGlobal.titanSpawnLoadoutIndex < FRAMEWORK_TITAN_OFFSET )
-	{
-		setModdedTitanLoadoutIndex( "" )
-		ClientCommand( "RequestTitanLoadout " + uiGlobal.titanSpawnLoadoutIndex )
-	}
-	else
-		ClientCommand( "titanFrameworkSelectLoadout " + GetModdedLoadoutNameFromIndex( index, "titan") )
-}
-
 void function TitanUpgradeButton_OnFocused( var button )
 {
 	if ( file.menuMode == eTTSMenuMode.DEFAULT )
 		return
 
 	int scriptID = int( Hud_GetScriptID( Hud_GetParent( button ) ) )
-	TitanLoadoutDef loadout = GetCachedTitanLoadout( uiGlobal.titanSpawnLoadoutIndex )
+	TitanLoadoutDef loadout = GetCachedTitanLoadout( file.isReady ? uiGlobal.titanSpawnLoadoutIndex : file.previewLoadoutIndex )
 	array<ItemDisplayData> titanUpgrades = FD_GetUpgradesForTitanClass( loadout.titanClass )
 
 	ItemDisplayData item = titanUpgrades[ scriptID ]
@@ -728,11 +705,6 @@ void function BeginEditMode( var button )
 	if ( uiGlobal.activeMenu == file.menu )
 		UI_SetPresentationType( ePresentationType.TITAN_CENTER_SELECTED )
 
-	Signal( uiGlobal.signalDummy, "Delayed_RequestTitanLoadout" )
-	if ( uiGlobal.titanSpawnLoadoutIndex < FRAMEWORK_TITAN_OFFSET )
-		ClientCommand( "RequestTitanLoadout " + uiGlobal.titanSpawnLoadoutIndex )
-	else
-		ClientCommand( "titanFrameworkSelectLoadout " + GetModdedLoadoutNameFromIndex( uiGlobal.titanSpawnLoadoutIndex, "titan" ) )
 	RunMenuClientFunction( "UpdateTitanModel", uiGlobal.titanSpawnLoadoutIndex )
 
 	var subText = Hud_GetChild( file.menu, "MenuSubTitle" )
@@ -839,7 +811,7 @@ void function TTSMenuModeDefault()
 
 var function FindValidTitanButton()
 {
-    // Focus the equipped custom row first; focusing Ion would clear its selection.
+    // Keep the preview on the equipped row when selection opens.
     string selected = GetCurrentModdedPersistentTitanLoadoutIndex()
     for ( int i = 7; i < file.titanButtons.len(); i++ )
     {

@@ -67,6 +67,7 @@ bool function selectModdedTitanLoadoutFromClient(entity player, array<string> ar
     if( !(player in frameworkPlayerLoadouts.playerLoadouts) || !(fileName in frameworkPlayerLoadouts.playerLoadouts[player]) )
         return false
     frameworkPlayerLoadouts.playerSelectedModdedLoadout[player] <- fileName
+    if ( !IsLobby() ) EarnMeterMP_SetTitanLoadout( player )
     return true
 }
 bool function setFrameworkTitanLoadoutFromClass( entity player, array<string> args )
@@ -272,7 +273,14 @@ bool function parseLoadoutFromBuffer(entity player, string loadoutName, framewor
         ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + loadoutName + " #REJECTED #INVALIDFORMAT #NOSELECT" )
         return false
     }
-    bool select = false
+    // Selection is transfer metadata, not a Titan property in PersistentVars.
+    // Ignoring it accepted the kit but left the previous native Titan selected.
+    if ( config["select"] != "yes" && config["select"] != "no" )
+    {
+        ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + loadoutName + " #REJECTED #INVALIDFORMAT #INVALIDSELECT" )
+        return false
+    }
+    bool select = config["select"] == "yes"
     foreach(string key, string value in config)
     {
         if ( key in PersistentVars)
@@ -286,9 +294,6 @@ bool function parseLoadoutFromBuffer(entity player, string loadoutName, framewor
                     // This looks dubious, not as sketchy as before but does this actually like, work?
                     SetTitanLoadoutValue(loadout, GetCorrectCamoProperty(key), config[GetCorrectCamoProperty(key)])
                     break
-                case "select":
-                    if (value == "yes")
-                        select = true
             }
             if( !PersistentVars[key](value, key, loadout) )
             {
@@ -318,6 +323,7 @@ bool function parseLoadoutFromBuffer(entity player, string loadoutName, framewor
         frameworkPlayerLoadouts.playerLoadouts[player] <- {}
     UpdateDerivedFrameworkLoadoutValues(PersistLoadout)
     frameworkPlayerLoadouts.playerLoadouts[player][PersistLoadout.fileName] <- PersistLoadout
+    if ( select && !IsLobby() ) EarnMeterMP_SetTitanLoadout( player )
     ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + loadoutName + " #ACCEPTED" )
 
     delete frameworkPlayerLoadouts.playerLoadoutCommandsBuffer[player][loadoutName]

@@ -32,12 +32,18 @@ void function FDNativeUIVerify_Run()
             SetConVarInt( "ns_has_agreed_to_send_token", 0 )
             FDSolo_Open( null )
             if ( GetTopNonDialogMenu() != menu ) throw "Solo menu did not open"
-            foreach ( string name in [ "Map", "Difficulty", "Start", "Back", "MapImage", "Status", "Message" ] )
+            foreach ( string name in [ "Map", "Difficulty", "Start", "Back", "MapImage", "FeaturesTitle", "Features", "Credit", "Message" ] )
                 if ( !Hud_IsVisible( Hud_GetChild( menu, name ) ) ) throw "Missing menu control " + name
             var maps = GetMenu( "FDSoloMapsMenu" )
             AdvanceMenu( maps )
             for ( int i = 0; i < 12; i++ )
+            {
                 if ( !Hud_IsEnabled( Hud_GetChild( maps, "Map" + i ) ) ) throw "Missing installed map"
+                if ( !Hud_IsVisible( Hud_GetChild( maps, "MapImage" + i ) ) || Hud_GetUTF8Text( Hud_GetChild( maps, "MapName" + i ) ) == "" ) throw "Missing map thumbnail/name " + i
+                var card = Hud_GetChild( maps, "Map" + i )
+                var pos = Hud_GetAbsPos( card )
+                if ( pos[0] < 0 || pos[1] < 0 || pos[0] + Hud_GetWidth( card ) > Hud_GetWidth( maps ) || pos[1] + Hud_GetHeight( card ) > Hud_GetHeight( maps ) - 40 ) throw "Map thumbnail outside menu/footer " + i
+            }
             UICodeCallback_NavigateBack()
             AdvanceMenu( GetMenu( "FDSoloDifficultyMenu" ) )
             for ( int i = 0; i < 5; i++ )
@@ -85,6 +91,8 @@ void function FDNativeUIVerify_Run()
         deadline = Time() + 65.0
         while ( GetConVarInt( "fd_solo_verify_done" ) == 0 && Time() < deadline ) wait 0.1
         if ( GetConVarInt( "fd_solo_verify_done" ) != 1 ) throw "Server lifecycle check did not pass"
+        // Run the editor/reward checks once, after the initial setup is complete.
+        if ( fdSoloVerifyStage == 0 ) FDRL_TestNativeMenus()
         print( "[FDSOLO-VERIFY] PASS production Start without online consent; duplicate guard; fresh server run stage " + fdSoloVerifyStage )
         fdSoloVerifyStage++
         fdSoloVerifyRunning = false

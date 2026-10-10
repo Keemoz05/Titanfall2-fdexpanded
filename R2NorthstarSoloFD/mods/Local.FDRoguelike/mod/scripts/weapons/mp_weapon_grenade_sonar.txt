@@ -240,6 +240,12 @@ WeaponData
 
 	Mods
 	{
+fdrl_addon
+{
+"shared_energy_cost" "0"
+"fire_mode" "auto"
+}
+
 //		pas_ordnance_pack
 //		{
 //			"regen_ammo_refill_rate"   						"3++"

@@ -162,16 +162,20 @@ float function FDTitanTeam_RespawnDeadline( bool alive, float deadline, float no
 
 vector ornull function FDTitanGuard_FindHome( vector harvesterPos )
 {
-    array<vector> offsets = [ < 480, 0, 0 >, < -480, 0, 0 >, < 0, 480, 0 >, < 0, -480, 0 >,
-        < 480, 480, 0 >, < -480, 480, 0 >, < 480, -480, 0 >, < -480, -480, 0 > ]
-    foreach ( vector offset in offsets )
+    array<vector> directions = [ < 1, 0, 0 >, < -1, 0, 0 >, < 0, 1, 0 >, < 0, -1, 0 >,
+        < 0.707, 0.707, 0 >, < -0.707, 0.707, 0 >, < 0.707, -0.707, 0 >, < -0.707, -0.707, 0 > ]
+    // Raised Harvesters and nearby walls (notably War Games) can put every
+    // original 480-unit probe outside the Titan mesh. Search nearby rings and
+    // the floor below, rather than waiting forever on the same eight points.
+    foreach ( float radius in [ 480.0, 800.0, 1120.0, 1440.0 ] )
+    foreach ( vector direction in directions )
     {
-        vector ornull point = NavMesh_ClampPointForHullWithExtents( harvesterPos + offset, HULL_TITAN, < 160, 160, 256 > )
+        vector ornull point = NavMesh_ClampPointForHullWithExtents( harvesterPos + direction * radius, HULL_TITAN, < 256, 256, 768 > )
         if ( point == null )
             continue
         expect vector( point )
-        float distance = Distance( harvesterPos, point )
-        if ( distance < 300.0 || distance > 850.0 )
+        float distance = Distance2D( harvesterPos, point )
+        if ( distance < 300.0 || distance > 1800.0 || fabs( point.z - harvesterPos.z ) > 768.0 )
             continue
         bool occupied = false
         // Reserve landing points while hotdrops are overhead. NPC origins can be in the sky.

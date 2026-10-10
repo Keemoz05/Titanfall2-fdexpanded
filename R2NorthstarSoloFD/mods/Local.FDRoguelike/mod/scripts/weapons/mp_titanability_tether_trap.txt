@@ -122,6 +122,12 @@ WeaponData
 
 	Mods
 	{
+fdrl_addon
+{
+"shared_energy_cost" "0"
+"fire_mode" "auto"
+}
+
 		npc_normal_difficulty
 		{
 			"npc_rest_time_between_bursts_min"				"*2"

@@ -4,20 +4,36 @@ Use the source-built FD profile and restart after source changes. Start with
 Homestead / Easy, then Black Water Canal / Hard.
 
 1. Open NorthstarLauncher.exe and choose Solo Frontier Defense. Check all 12 map
-   entries, five difficulties, remembered selection, Back and one-click Start.
+   entries with native images/names and no test-status text, five difficulties,
+   remembered selection, Back and one-click Start. Check that the feature summary
+   and Developed by Keemoz0 credit fit without overlap. Check
+   visible button backgrounds, initial Start focus and Cancel Start during launch.
+   Start Hard after Easy and confirm the match HUD shows Hard. Check Regular,
+   Master and Insane as well.
 2. Select a native Titan, Archon and Brute4. Check labels/Aegis text, correct weapons,
    hotdrop, embark, normal inputs, HUD, core use and switching back to a native type.
+   During the same run, choose Tone then Brute4 in both loadout menus. The next
+   drop must have Brute4's quad rockets. Try rapid changes and selecting while
+   embarked: the current Titan stays the same and the next drop uses the clicked
+   type. Focus/hover another setup row without clicking; selection must stay put.
+   Switch back to an upgraded type and confirm its owned build and cash remain.
 3. Confirm one Harvester defender and two attackers. Check combat, patrol/return,
    rooftop Mortar Spectres, air threats and each slot's 60-second replacement delay.
-4. Click a reward normally. It should grant once and close promptly. Hover/state
+   On War Games / Regular, check that all three land clear of players and walls,
+   the defender remains near the Harvester and both attackers reach the lanes.
+4. Click a reward once on its icon, title, description and empty card area across
+   several waves. Check all three cards and controller selection. Each should
+   grant once and close promptly. Hover/state
    updates should not disrupt clicks. Dismiss with Back, reopen through Armory and
    confirm the same offers. The next wave must still require a valid choice.
 5. Buy an upgrade/augment as a pilot, then call a Titan. Check immediate stats,
    per-type ownership, type switching, assigned keys, independent added cooldowns
    and preserved native abilities. Check the Tab strip and native scoreboard.
-6. Check Reserve before doom, Gate's 80% reduction/3-second indicator, Thrusters on
-   actual doomed entry, Flight/Afterburner and separate Wall/Repair. Verify damage
-   and lifecycle behavior through death/embark/ejection rather than status alone.
+6. Confirm Emergency Reserve never appears and normal damage can enter doom. Check
+   Gate's 80% reduction/3-second indicator, Thrusters on doomed entry, Flight/Afterburner
+   and separate Wall/Repair. Field Repair must add 50% maximum shield per new wall,
+   capped at full. Second Wind must refill shields fully only on actual core use,
+   without healing health or repeated callback refills. Verify through death/embark/ejection.
 7. Check Pilot Battery Raider: faster stealing, capacity three, increased removal/
    grenade damage and normal animation speed after an interrupted rodeo. Check
    Titanless eligibility and ownership through death/type changes/retry.
@@ -35,3 +51,31 @@ Homestead / Easy, then Black Water Canal / Hard.
 Close old dedicated servers before using the default 37016 port. Do not treat a
 successful initialization as a completed match. Record map/difficulty, mod versions,
 steps, expected/actual behavior and useful log excerpts when reporting an issue.
+
+## Augment expansion (0.6.0)
+
+- Acquire more than nine added powers. Use 1–9 and Shift+1–9; test left/right Shift,
+  releasing Shift before the number, and pilot 4/5 after ejecting. Scroll Tab with
+  Up/Down; inspect every owned augment without changing the scoreboard layout.
+- Hold Heat/Vortex, release early and hold until timeout. Catch/refire shots,
+  check the native arm animation and first-person/world shield effects;
+  try native shields, melee, primary fire, phase, Flight and embark/disembark.
+  Confirm all original weapons return with the same ammo/mods, including both backups.
+- Cast borrowed Fire Wall on Scorch and another chassis. Check Scorch's native
+  arm animation, one fire wall per press, native damage and return to the same
+  active weapon. Test the normal shield/Fire Wall separately from their borrowed
+  copies and confirm independent cooldowns. Test firing, reload, weapon switching,
+  phase, core use and disembark during either borrowed animation.
+- Enter native doom with Last Stand: full shield once, unchanged doomed health,
+  ordinary shield damage afterwards, no refill on repeat callback/retry cleanup.
+  Actual Titan death rearms it. Executions/forced death must still destroy the Titan.
+- Execute with Cover/Thief, including Monarch's battery execution: one battery
+  benefit, native smoke at the finish spot; interrupted executions give neither.
+  Actual Titan destruction releases two rocket drones for 30s, never on retry cleanup.
+- Earn 125% with Reserve, then 500% with four distinct Core augments. Activate
+  duration cores at 100/200/500%, and instant/Monarch cores repeatedly while retaining
+  remaining charge. Test Emergency at 50%, Overdrive/Extended damage and duration,
+  Encore once without a chain, full Second Wind on each successful activation.
+- Test all three Pilot choices separately: 4/5, native tactical duplicates,
+  independent cooldowns, no broken cloak/phase/grapple after death or embark,
+  Phase Embark, one-combo offers/stale grants, Titanless eligibility and retry ownership.

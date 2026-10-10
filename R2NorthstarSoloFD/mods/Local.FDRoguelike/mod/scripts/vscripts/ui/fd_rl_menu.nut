@@ -48,6 +48,9 @@ void function FDRL_InitReward()
     for ( int i = 0; i < 3; i++ )
     {
         int index = i
+        // The hit target stays above the card art, with its native paint hidden.
+        // Changing alpha preserves mouse/controller input and the approved visuals.
+        Hud_SetAlpha( Hud_GetChild( file.reward, "Select" + i ), 0 )
         AddButtonEventHandler( Hud_GetChild( file.reward, "Select" + i ), UIE_CLICK, void function( var button ) : ( index )
         { FDRL_Choose( index ) } )
         AddButtonEventHandler( Hud_GetChild( file.reward, "Select" + i ), UIE_GET_FOCUS, void function( var button ) : ( index )
@@ -220,7 +223,7 @@ void function FDRL_Choose( int index )
 {
     if ( !file.state.len() || file.choosing || file.state.claimed || index < 0 || index >= file.state.offers.len() ) return
     file.choosing = true
-    ClientCommand( "fd_rl choose " + file.state.wave + " " + index + " " + file.state.type )
+    ClientCommand( "cmd fd_rl choose " + file.state.wave + " " + index + " " + file.state.type )
     // Server remains authoritative; closing does not grant locally or pause play.
     if ( GetTopNonDialogMenu() == file.reward ) CloseActiveMenu()
 }

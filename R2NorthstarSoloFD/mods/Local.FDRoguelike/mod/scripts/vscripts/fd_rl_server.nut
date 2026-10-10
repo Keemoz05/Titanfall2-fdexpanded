@@ -25,16 +25,18 @@ global function FDRL_HasAugment
 global function FDRL_PilotHasAugment
 global function FDRL_PilotBatteryCapacity
 global function FDRL_PilotRodeoScale
+global function FDRL_CategoryStep
+global function FDRL_ApplyEntityStats
 
-const int FDRL_SAVE_VERSION = 6
+const int FDRL_SAVE_VERSION = 8
 // Testing pause: retain live retry state, but never read or write local checkpoints.
 const bool FDRL_LOCAL_CHECKPOINTS_ENABLED = false
 const int FDRL_CASH_REWARD = 100
 const array<string> FDRL_NATIVE_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard" ]
 const array<string> FDRL_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard", "archon", "brute4" ]
 const array<string> FDRL_STATS = [ "reload", "dash", "health", "shield", "ability", "dash_recharge" ]
-const array<string> FDRL_POOL = [ "ion_flight", "legion_wall", "field_repair", "second_wind", "emergency_reserve", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider" ]
-const array<string> FDRL_RETIRED = [ "reinforced_hull", "shield_capacitor", "dash_drive", "quick_thrusters", "rapid_loader", "tactical_cycle", "core_dynamo" ]
+const array<string> FDRL_POOL = [ "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "core_reserve", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
+const array<string> FDRL_RETIRED = [ "reinforced_hull", "shield_capacitor", "dash_drive", "quick_thrusters", "rapid_loader", "tactical_cycle", "core_dynamo", "emergency_reserve", "long_stride" ]
 const array<string> FDRL_CURSES = [ "slow_reload", "slow_dash", "weak_shield" ]
 const array<string> FDRL_LOADOUT_FIELDS = [ "name", "titanClass", "primaryMod", "special", "antirodeo", "passive1", "passive2", "passive3", "passive4", "passive5", "passive6", "skinIndex", "camoIndex", "decalIndex", "primarySkinIndex", "primaryCamoIndex", "titanExecution", "isPrime", "primeSkinIndex", "primeCamoIndex", "primeDecalIndex", "showArmBadge" ]
 
@@ -69,20 +71,23 @@ void function FDRL_Init()
     AddClientCommandCallback( "fd_shop", FDRL_ShopCommand )
     AddClientCommandCallback( "fd_rl_status", FDRL_StatusCommand )
     FDRL_AugmentInit()
+    FDRL_LifelinesInit()
+    FDRL_ExpansionInit()
+    FDRL_CoreInit()
     AddCallback_OnClientConnected( FDRL_Connected )
     AddCallback_OnClientDisconnected( FDRL_Disconnected )
     AddCallback_OnRoundEndCleanup( FDRL_Cleanup )
     AddCallback_OnPlayerRespawned( FDRL_Respawned )
     AddCallback_GameStateEnter( eGameState.Playing, FDRL_Playing )
     thread FDRL_Manager()
-    print( "[FDRL] v0.5.9 ready. Local checkpoints disabled for testing. cmd fd_shop; cmd fd_rl_status. Prices: testing=" + GetConVarInt( "fd_rl_test_prices" ) )
+    print( "[FDRL] v0.6.0 ready. Local checkpoints disabled for testing. cmd fd_shop; cmd fd_rl_status. Prices: testing=" + GetConVarInt( "fd_rl_test_prices" ) )
 }
 
 table function FDRL_NewRun()
 {
     table builds
     foreach ( string type in FDRL_TYPES )
-        builds[type] <- { augments = [], ranks = { reload = 0, dash = 0, health = 0, shield = 0, ability = 0, dash_recharge = 0 }, free = [], sale = "", saleBought = false, rerolls = 0, reserveUsed = false, reserveLifetime = 0, abilityKeys = {} }
+        builds[type] <- { augments = [], ranks = { reload = 0, dash = 0, health = 0, shield = 0, ability = 0, dash_recharge = 0 }, free = [], sale = "", saleBought = false, rerolls = 0, abilityKeys = {}, lastStandUsed = false, coreCharge = 0.0, encoreReady = false }
     return { completed = 0, nextWave = 0, prepared = -1, claimed = -1, seed = RandomIntRange( 1, 1000000 ),
         equipped = "ion", loadoutIndex = 0, loadout = {}, builds = builds, pilotRanks = { reload = 0, tactical = 0 }, pilotAugments = [],
         cash = 0, reserve = 0, retries = 3, curse = "", activeCurse = "", scheduled = -1,
@@ -246,10 +251,8 @@ bool function FDRL_Validate( var data, var uid )
             foreach ( string type in FDRL_TYPES )
             {
                 local b = data.run.builds[type]
-                // Keep a consumed legacy use consumed until real death; never refresh on migration.
+                // Validate the historical field before removing it; Reserve is retired.
                 if ( "reserveWave" in b && ( typeof b.reserveWave != "int" || b.reserveWave < -1 || b.reserveWave > 20 ) ) return false
-                b.reserveUsed <- "reserveWave" in b && b.reserveWave >= 0
-                b.reserveLifetime <- 0
                 if ( "reserveWave" in b ) delete b.reserveWave
                 b.abilityKeys <- {}
                 for ( int i = expect int( b.augments.len() ) - 1; i >= 0; i-- )
@@ -264,11 +267,45 @@ bool function FDRL_Validate( var data, var uid )
             data.version = 5
         }
         if ( data.version == 5 ) { data.run.pilotAugments <- []; data.version = 6 }
+        if ( data.version == 6 )
+        {
+            foreach ( string type in FDRL_TYPES )
+            {
+                local b = data.run.builds[type]
+                for ( int i = expect int( b.augments.len() ) - 1; i >= 0; i-- )
+                    if ( FDRL_RETIRED.contains( expect string( b.augments[i] ) ) ) b.augments.remove( i )
+                // Keep card positions, cash, seed and reward markers. Never grant another pick.
+                for ( int i = 0; i < b.free.len(); i++ )
+                    if ( FDRL_RETIRED.contains( expect string( b.free[i] ) ) ) b.free[i] = "cash"
+                if ( FDRL_RETIRED.contains( expect string( b.sale ) ) ) b.sale = "cash"
+                foreach ( string key in [ "reserveWave", "reserveUsed", "reserveLifetime" ] )
+                    if ( key in b ) delete b[key]
+            }
+            data.version = 7
+        }
+        if ( data.version == 7 )
+        {
+            foreach ( string type in FDRL_TYPES )
+            {
+                data.run.builds[type].lastStandUsed <- false
+                data.run.builds[type].coreCharge <- 0.0
+                data.run.builds[type].encoreReady <- false
+            }
+            data.version = 8
+        }
         if ( data.version != FDRL_SAVE_VERSION || data.uid != uid || typeof data.generation != "int" || data.generation < 0 )
             return false
         local r = data.run
-        if ( typeof r.pilotAugments != "array" || r.pilotAugments.len() > 1 ) return false
-        foreach ( id in r.pilotAugments ) if ( id != "battery_raider" ) return false
+        if ( typeof r.pilotAugments != "array" || r.pilotAugments.len() > 2 ) return false
+        int comboCount = 0
+        array pilotSeen
+        foreach ( id in r.pilotAugments )
+        {
+            if ( !FDRL_IsPilotAugment( id ) || pilotSeen.contains( id ) ) return false
+            pilotSeen.append( id )
+            if ( FDRL_IsPilotCombo( id ) ) comboCount++
+        }
+        if ( comboCount > 1 ) return false
         if ( !FDRL_MonarchValid( r.monarch ) ) return false
         if ( typeof r.defender != "string" || !( r.defender == "" || FDRL_NATIVE_TYPES.contains( expect string( r.defender ) ) ) ) return false
         if ( !FDFW_ValidSnapshot( r.customLoadout ) ) return false
@@ -287,12 +324,13 @@ bool function FDRL_Validate( var data, var uid )
         foreach ( string type in FDRL_TYPES )
         {
             local b = r.builds[type]
-            if ( typeof b.augments != "array" || typeof b.free != "array" || b.free.len() > 3 || typeof b.saleBought != "bool" || typeof b.rerolls != "int" || b.rerolls < 0 || typeof b.reserveUsed != "bool" || typeof b.reserveLifetime != "int" || b.reserveLifetime < 0 || !FDRL_ValidAbilityKeys( b ) )
+            if ( typeof b.lastStandUsed != "bool" || typeof b.encoreReady != "bool" || !( typeof b.coreCharge == "float" || typeof b.coreCharge == "int" ) || b.coreCharge < 0 || b.coreCharge > 5.0 ) return false
+            if ( typeof b.augments != "array" || typeof b.free != "array" || b.free.len() > 3 || typeof b.saleBought != "bool" || typeof b.rerolls != "int" || b.rerolls < 0 || !FDRL_ValidAbilityKeys( b ) )
                 return false
             array seen
             foreach ( id in b.augments )
             {
-                if ( typeof id != "string" || id == "battery_raider" || !FDRL_POOL.contains( expect string( id ) ) || seen.contains( id ) )
+                if ( typeof id != "string" || FDRL_IsPilotAugment( id ) || !FDRL_POOL.contains( expect string( id ) ) || seen.contains( id ) )
                     return false
                 seen.append( id )
             }
@@ -508,11 +546,32 @@ bool function FDRL_Compatible( var id, var type, var b )
         case "legion_wall": return true
         case "field_repair": return expect bool( b.augments.contains( "legion_wall" ) )
         case "afterburner": return type != "northstar" && expect bool( b.augments.contains( "ion_flight" ) )
-        case "emergency_reserve":
         case "shield_gate":
         case "titanless":
         case "emergency_thrusters":
         case "second_wind": return true
+        case "backup_xo16": return type != "vanguard"
+        case "backup_leadwall": return type != "ronin"
+        case "last_stand":
+        case "execution_cover":
+        case "energy_siphon":
+        case "heat_shield":
+        case "vortex_shield":
+        case "tether_trap":
+        case "phase_dash":
+        case "arc_wave":
+        case "fire_wall":
+        case "laser_shot":
+        case "cluster_missile":
+        case "tripwire":
+        case "salvage_drones":
+        case "battery_thief":
+        case "core_reserve":
+        case "overdrive":
+        case "extended_operation":
+        case "emergency_activation":
+        case "encore":
+            return true
         case "cash": return true
     }
     return false
@@ -538,7 +597,12 @@ float function FDRL_PilotRodeoScale( entity player, entity titan )
 
 bool function FDRL_OfferEligible( var r, var type, var id )
 {
-    if ( id == "battery_raider" ) return !expect bool( r.pilotAugments.contains( id ) )
+    if ( FDRL_IsPilotAugment( id ) )
+    {
+        if ( r.pilotAugments.contains( id ) ) return false
+        if ( FDRL_IsPilotCombo( id ) ) foreach ( owned in r.pilotAugments ) if ( FDRL_IsPilotCombo( owned ) ) return false
+        return true
+    }
     return !r.titanless && FDRL_Compatible( id, type, r.builds[type] )
 }
 
@@ -774,7 +838,7 @@ bool function FDRL_Grant( entity player, var id, var type )
     if ( id == "cash" ) { AddMoneyToPlayer( player, FDRL_CASH_REWARD ); return true }
     local b = r.builds[type]
     if ( !FDRL_OfferEligible( r, type, id ) ) return false
-    if ( id == "battery_raider" )
+    if ( FDRL_IsPilotAugment( id ) )
     {
         if ( !FDRL_GrantPilotAugment( r, id ) ) return false
         FDRL_Apply( player )
@@ -789,15 +853,15 @@ bool function FDRL_Grant( entity player, var id, var type )
 
 bool function FDRL_GrantPilotAugment( var run, var id )
 {
-    if ( id != "battery_raider" || run.pilotAugments.contains( id ) ) return false
+    if ( !FDRL_IsPilotAugment( id ) || !FDRL_OfferEligible( run, run.equipped, id ) ) return false
     run.pilotAugments.append( id )
     // Replace now-ineligible shared cards in place; retain all other rolls.
     foreach ( string chassis in FDRL_TYPES )
     {
         local offers = run.builds[chassis]
         for ( int i = 0; i < offers.free.len(); i++ )
-            if ( offers.free[i] == id ) offers.free[i] = "cash"
-        if ( offers.sale == id ) offers.sale = "cash"
+            if ( FDRL_IsPilotAugment( offers.free[i] ) && !FDRL_OfferEligible( run, chassis, offers.free[i] ) ) offers.free[i] = "cash"
+        if ( FDRL_IsPilotAugment( offers.sale ) && !FDRL_OfferEligible( run, chassis, offers.sale ) ) offers.sale = "cash"
     }
     return true
 }
@@ -918,6 +982,7 @@ void function FDRL_PushUI( entity player, var action )
     if ( !FDRL_PendingChoice( r ) && action == "reward" ) action = "update"
     table payload = { action = action, wave = r.prepared, total = WaveSpawnEvents.len(), type = type, cash = GetPlayerMoney( player ),
         augments = b.augments, pilotAugments = r.pilotAugments, abilityKeys = b.abilityKeys,
+        coreMinimum = b.encoreReady ? 0.0 : b.augments.contains( "emergency_activation" ) && [ "ion", "northstar", "ronin", "legion", "brute4" ].contains( type ) ? 0.5 : 1.0,
         offers = b.free, claimed = r.claimed == r.prepared, mustChoose = mustChoose, ranks = b.ranks, pilotRanks = r.pilotRanks, counts = counts,
         sale = b.sale, saleBought = b.saleBought || b.sale == "cash" || !FDRL_OfferEligible( r, type, b.sale ), canReroll = FDRL_Eligible( r, type ).len() > 0, titanless = r.titanless,
         curse = r.curse, activeCurse = r.activeCurse, canCurse = file.intermission && r.curse != "" && difficultyLevel != eFDDifficultyLevel.EASY,
@@ -944,11 +1009,20 @@ void function FDRL_CoreUsed( entity titan )
     if ( !b.augments.contains( "second_wind" ) ) return
     entity soul = titan.GetTitanSoul()
     if ( !IsValid( soul ) ) return
+    FDRL_SecondWindRepair( soul )
+}
+
+void function FDRL_SecondWindRepair( entity soul )
+{
     // Native successful-use callback is the event; charge reaching 100% does not grant repair.
-    if ( "fdrlLastRepair" in soul.s && Time() - soul.s.fdrlLastRepair < 1.0 ) return
+    if ( "fdrlCoreSerial" in soul.s )
+    {
+        if ( "fdrlLastRepairSerial" in soul.s && soul.s.fdrlLastRepairSerial == soul.s.fdrlCoreSerial ) return
+        soul.s.fdrlLastRepairSerial <- soul.s.fdrlCoreSerial
+    }
+    else if ( "fdrlLastRepair" in soul.s && Time() - soul.s.fdrlLastRepair < 1.0 ) return
     soul.s.fdrlLastRepair <- Time()
-    int maximum = soul.GetShieldHealthMax()
-    soul.SetShieldHealth( minint( maximum, soul.GetShieldHealth() + int( maximum * 0.1 ) ) )
+    soul.SetShieldHealth( soul.GetShieldHealthMax() )
 }
 
 void function FDRL_Manager()
@@ -981,8 +1055,14 @@ void function FDRL_Apply( entity player )
     string type = FDRL_Type( player )
     local b = r.builds[type]
     FDPowers_SetBuild( player, !r.titanless && expect bool( b.augments.contains( "legion_wall" ) ), !r.titanless && expect bool( b.augments.contains( "field_repair" ) ), !r.titanless && expect bool( b.augments.contains( "ion_flight" ) ) )
-    if ( player.IsTitan() ) FDRL_MonarchRestore( player, r )
-    if ( player.IsTitan() ) FDRL_AttachLifetime( player, b )
+    if ( player.IsTitan() )
+    {
+        FDRL_MonarchRestore( player, r )
+        FDRL_LifelinesAttach( player, r )
+        FDRL_ExpansionApply( player, r )
+        FDRL_CoreAttach( player )
+    }
+    else FDRL_PilotApply( player, r )
     FDRL_ApplyEntityStats( player, player.IsTitan() ? b.ranks : r.pilotRanks, r.activeCurse, player.IsTitan() ? b : null )
     if ( player.IsTitan() ) FDRL_RefillRetryTitan( player, player )
     entity pet = player.GetPetTitan()
@@ -992,7 +1072,9 @@ void function FDRL_Apply( entity player )
         if ( petType in r.builds )
         {
             FDRL_MonarchRestore( pet, r )
-            FDRL_AttachLifetime( pet, r.builds[petType] )
+            FDRL_LifelinesAttach( pet, r )
+            FDRL_ExpansionApply( pet, r )
+            FDRL_CoreAttach( pet )
             FDRL_ApplyEntityStats( pet, r.builds[petType].ranks, r.activeCurse, r.builds[petType] )
             FDRL_RefillRetryTitan( player, pet )
         }
@@ -1105,6 +1187,7 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
     }
     foreach ( entity weapon in ent.GetMainWeapons() )
     {
+        if ( "fdrlCarrier" in weapon.s ) continue
         array<string> oldMods = weapon.GetMods()
         array<string> mods
         foreach ( string mod in oldMods ) if ( mod.find( "fdrl_" ) != 0 ) mods.append( mod )
@@ -1305,10 +1388,10 @@ void function FDRL_TestModel()
     Assert( !FDRL_Compatible( "legion_wall", "legion", r.builds.legion ), "Duplicate excluded" )
     Assert( FDRL_Compatible( "afterburner", "ion", r.builds.ion ) && !FDRL_Compatible( "afterburner", "legion", r.builds.legion ), "Afterburner only follows Ion Flight" )
     table categories = FDRL_NewRun()
-    categories.builds.ion.augments = [ "emergency_reserve", "shield_gate" ]
+    categories.builds.ion.augments = [ "legion_wall", "shield_gate" ]
     Assert( FDRL_CategoryBonus( FDRL_CategoryStep( categories.builds.ion, "Defense" ) ) == 0.05, "Two Defense augments give five percent" )
-    categories.builds.ion.augments.extend( [ "legion_wall", "field_repair" ] )
-    Assert( FDRL_CategoryBonus( FDRL_CategoryStep( categories.builds.ion, "Defense" ) ) == 0.10, "Four Defense augments give ten percent total" )
+    categories.builds.ion.augments.append( "field_repair" )
+    Assert( FDRL_CategoryBonus( FDRL_CategoryStep( categories.builds.ion, "Defense" ) ) == 0.05 && FDRL_CategoryBonus( 4 ) == 0.10, "Three installed Defense augments retain five percent; four milestone remains ten percent" )
     categories.builds.ion.augments = [ "ion_flight", "emergency_thrusters", "afterburner" ]
     Assert( FDRL_CategoryStep( categories.builds.ion, "Mobility" ) == 2, "Three selected Mobility augments retain the two-augment bonus" )
     categories.titanless = true
@@ -1333,7 +1416,7 @@ void function FDRL_TestModel()
     delete version2.run.builds.archon
     delete version2.run.builds.brute4
     version2.run.monarch = { count = 4, scaling = 1, owned = [ 1,4,8,2 ] }
-    Assert( FDRL_Validate( version2, "solo" ) && version2.version == FDRL_SAVE_VERSION && version2.run.monarch.count == 4 && !version2.run.builds.ion.reserveUsed, "Schema two migration retains Monarch state and initializes lifetime marker" )
+    Assert( FDRL_Validate( version2, "solo" ) && version2.version == FDRL_SAVE_VERSION && version2.run.monarch.count == 4 && !( "reserveUsed" in version2.run.builds.ion ), "Schema two migration retains Monarch state and removes retired lifetime marker" )
     local copy = DecodeJSON( EncodeJSON( doc ), true )
     copy.run.builds.ion.ranks.reload = 10
     Assert( doc.run.builds.ion.ranks.reload == 3, "Checkpoint is an independent copy" )

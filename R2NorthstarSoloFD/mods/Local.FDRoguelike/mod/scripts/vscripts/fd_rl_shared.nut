@@ -1,3 +1,6 @@
+global function FDRL_IsPilotCombo
+global function FDRL_IsPilotAugment
+global function FDRL_KeyLabel
 global function FDRL_CategoryColor
 global function FDRL_CategoryIconPath
 global function FDRL_Name
@@ -32,12 +35,35 @@ string function FDRL_Name( var id )
 {
     switch ( id )
     {
+        case "last_stand": return "Last Stand"
+        case "execution_cover": return "Execution Cover"
+        case "energy_siphon": return "Borrowed Energy Siphon"
+        case "heat_shield": return "Borrowed Heat Shield"
+        case "vortex_shield": return "Borrowed Vortex Shield"
+        case "tether_trap": return "Borrowed Tether Trap"
+        case "phase_dash": return "Borrowed Phase Dash"
+        case "backup_xo16": return "Backup Gun: XO-16"
+        case "backup_leadwall": return "Backup Gun: Leadwall"
+        case "arc_wave": return "Borrowed Arc Wave"
+        case "fire_wall": return "Borrowed Fire Wall"
+        case "laser_shot": return "Borrowed Laser Shot"
+        case "cluster_missile": return "Borrowed Cluster Missile"
+        case "tripwire": return "Borrowed Tripwire"
+        case "salvage_drones": return "Salvage Drones"
+        case "battery_thief": return "Battery Thief"
+        case "core_reserve": return "Core Reserve"
+        case "overdrive": return "Overdrive"
+        case "extended_operation": return "Extended Operation"
+        case "emergency_activation": return "Emergency Activation"
+        case "encore": return "Encore"
+        case "movement_demon": return "Movement Demon"
+        case "cloak_phase": return "Cloak + Phase Shift"
+        case "pulse_holo": return "Pulse Blade + Holo Pilot + Phase Embark"
         case "ion_flight": return "Borrowed Flight"
         case "legion_wall": return "Particle Wall"
         case "field_repair": return "Field Repair"
         case "second_wind": return "Second Wind"
         case "emergency_thrusters": return "Emergency Thrusters"
-        case "emergency_reserve": return "Emergency Reserve"
         case "shield_gate": return "Shield Gate"
         case "afterburner": return "Afterburner"
         case "titanless": return "Titanless"
@@ -51,12 +77,35 @@ string function FDRL_Description( var id )
 {
     switch ( id )
     {
+        case "last_stand": return "Enter doomed: refill shields once per Titan life."
+        case "execution_cover": return "Complete an execution: leave native Electric Smoke."
+        case "energy_siphon": return "Added key: Energy Siphon. Cooldown: 12s."
+        case "heat_shield": return "Hold added key: Heat Shield, up to 4s. Cooldown: 12s."
+        case "vortex_shield": return "Hold added key: catch and release shots, up to 4s. Cooldown: 12s."
+        case "tether_trap": return "Added key: Tether Trap. Cooldown: 12s."
+        case "phase_dash": return "Added key: Phase Dash. Cooldown: 12s."
+        case "backup_xo16": return "Add a native XO-16. Switch with normal weapon controls."
+        case "backup_leadwall": return "Add a native Leadwall. Switch with normal weapon controls."
+        case "arc_wave": return "Added key: Arc Wave. Cooldown: 10s."
+        case "fire_wall": return "Added key: Fire Wall. Cooldown: 10s."
+        case "laser_shot": return "Added key: Laser Shot. Cooldown: 10s."
+        case "cluster_missile": return "Added key: Cluster Missile. Cooldown: 12s."
+        case "tripwire": return "Added key: Tripwire. Cooldown: 12s."
+        case "salvage_drones": return "Real Titan death releases two rocket drones for 30s."
+        case "battery_thief": return "Complete an execution: apply one native battery directly."
+        case "core_reserve": return "Store up to 125% charge; four Core augments allow 500%."
+        case "overdrive": return "Core damage +50%; duration -25%."
+        case "extended_operation": return "Core duration +50%; damage -25%."
+        case "emergency_activation": return "Duration cores start at 50% with proportional duration."
+        case "encore": return "One free second core: half duration, or half instant damage. No chain."
+        case "movement_demon": return "4: Stim (6s/25s). 5: Grapple (15s cooldown)."
+        case "cloak_phase": return "4: Cloak (8s/25s). 5: Phase Shift (2s/20s)."
+        case "pulse_holo": return "4: Pulse Blade (25s). 5: Holo Pilot (20s). Native Phase Embark."
         case "ion_flight": return "Added key: fly for 6s. Then wait 18s."
         case "legion_wall": return "Added key: deploy Particle Wall for 6s. Cooldown: 10s."
-        case "field_repair": return "Each new Wall restores 10% shield. Needs Particle Wall."
-        case "second_wind": return "Use a core: restore 10% shield."
+        case "field_repair": return "Each new Wall restores 50% maximum shield. Needs Particle Wall."
+        case "second_wind": return "Use a core: refill shields to 100%."
         case "emergency_thrusters": return "Enter doomed: +50% movement speed for 3s."
-        case "emergency_reserve": return "Once per Titan lifetime, avoid doom with 10% health."
         case "shield_gate": return "Shield breaks: 80% less damage for 3s. Full recharge resets it."
         case "afterburner": return "Dash during flight. Uses normal dash charges. Needs Borrowed Flight."
         case "titanless": return "No Titan. 2x health/tactical recharge, Amped Weapons, +50% reload. Hard+: unlimited reserves."
@@ -70,13 +119,36 @@ string function FDRL_Category( var id )
 {
     switch ( id )
     {
+        case "last_stand": return "Defense"
+        case "execution_cover": return "Defense"
+        case "energy_siphon": return "Defense"
+        case "heat_shield": return "Defense"
+        case "vortex_shield": return "Defense"
+        case "tether_trap": return "Defense"
+        case "phase_dash": return "Mobility"
+        case "backup_xo16": return "Firepower"
+        case "backup_leadwall": return "Firepower"
+        case "arc_wave": return "Firepower"
+        case "fire_wall": return "Firepower"
+        case "laser_shot": return "Firepower"
+        case "cluster_missile": return "Firepower"
+        case "tripwire": return "Firepower"
+        case "salvage_drones": return "Firepower"
+        case "battery_thief": return "Firepower"
+        case "core_reserve": return "Core"
+        case "overdrive": return "Core"
+        case "extended_operation": return "Core"
+        case "emergency_activation": return "Core"
+        case "encore": return "Core"
+        case "movement_demon": return "Pilot"
+        case "cloak_phase": return "Pilot"
+        case "pulse_holo": return "Pilot"
         case "battery_raider": return "Pilot"
         case "afterburner":
         case "emergency_thrusters":
         case "ion_flight": return "Mobility"
         case "titanless": return "Firepower"
         case "legion_wall":
-        case "emergency_reserve":
         case "shield_gate":
         case "field_repair": return "Defense"
         case "second_wind": return "Core"
@@ -111,3 +183,16 @@ string function FDRL_CategoryIconPath( string category )
     return "rui/hud/gametype_icons/bounty_hunt/bh_bonus_icon"
 }
 
+
+bool function FDRL_IsPilotCombo( var id )
+{
+    return id == "movement_demon" || id == "cloak_phase" || id == "pulse_holo"
+}
+bool function FDRL_IsPilotAugment( var id )
+{
+    return id == "battery_raider" || FDRL_IsPilotCombo( id )
+}
+string function FDRL_KeyLabel( int slot )
+{
+    return slot > 9 ? "Shift+" + ( slot - 9 ) : "" + slot
+}

@@ -12,12 +12,17 @@ struct
     array<string> augments
     bool ready = false
     string pending = ""
+    int offset = 0
+    string heading = ""
+    table keys
 } file
 
 void function FDRL_TabInit()
 {
     // The native client callback runs after scoreboard and player HUD setup.
     AddCallback_OnClientScriptInit( FDRL_TabCreate )
+    RegisterButtonPressedCallback( KEY_UP, void function( entity player ) { FDRL_TabScroll( -1 ) } )
+    RegisterButtonPressedCallback( KEY_DOWN, void function( entity player ) { FDRL_TabScroll( 1 ) } )
 }
 
 void function FDRL_TabCreate( entity player )
@@ -48,18 +53,33 @@ void function FDRL_TabState( string json )
     if ( "pilotAugments" in packet )
         foreach ( id in packet.pilotAugments ) file.augments.append( expect string( id ) )
     foreach ( id in packet.augments ) file.augments.append( expect string( id ) )
-    Hud_SetText( file.title, "EQUIPPED AUGMENTS - " + ( packet.titanless ? "PILOT" : packet.type.toupper() ) )
-    for ( int i = 0; i < file.augments.len() && i < 9; i++ )
+    file.heading = "EQUIPPED AUGMENTS - " + ( packet.titanless ? "PILOT" : packet.type.toupper() )
+    file.keys = expect table( packet.abilityKeys )
+    file.offset = minint( file.offset, maxint( 0, file.augments.len() - 9 ) )
+    FDRL_TabRender()
+    if ( clGlobal.showingScoreboard ) FDRL_TabShow()
+}
+
+void function FDRL_TabScroll( int direction )
+{
+    if ( !file.ready || !clGlobal.showingScoreboard ) return
+    file.offset = minint( maxint( 0, file.offset + direction ), maxint( 0, file.augments.len() - 9 ) )
+    FDRL_TabRender()
+    FDRL_TabShow()
+}
+
+void function FDRL_TabRender()
+{
+    Hud_SetText( file.title, file.augments.len() == 0 ? "EQUIPPED AUGMENTS - NONE" : file.heading + ( file.augments.len() > 9 ? " | UP/DOWN: SCROLL" : "" ) )
+    for ( int i = 0; i + file.offset < file.augments.len() && i < 9; i++ )
     {
-        string id = file.augments[i]
+        string id = file.augments[i + file.offset]
         string name = FDRL_Name( id )
-        if ( id in packet.abilityKeys ) name += " [" + packet.abilityKeys[id] + "]"
+        if ( id in file.keys ) name += " [" + FDRL_KeyLabel( expect int( file.keys[id] ) ) + "]"
         Hud_SetText( file.names[i], name )
         Hud_SetText( file.descriptions[i], FDRL_TabDescription( id ) )
         RuiSetImage( Hud_GetRui( file.icons[i] ), "basicImage", StringToAsset( FDRL_CategoryIconPath( FDRL_Category( id ) ) ) )
     }
-    if ( file.augments.len() == 0 ) Hud_SetText( file.title, "EQUIPPED AUGMENTS - NONE" )
-    if ( clGlobal.showingScoreboard ) FDRL_TabShow()
 }
 
 string function FDRL_TabDescription( string id )
@@ -68,10 +88,9 @@ string function FDRL_TabDescription( string id )
     {
         case "ion_flight": return "Fly 6s. Cooldown 18s."
         case "legion_wall": return "Wall 6s. Cooldown 10s."
-        case "field_repair": return "New Wall: +10% shield."
-        case "second_wind": return "Core use: +10% shield."
+        case "field_repair": return "New Wall: +50% max shield."
+        case "second_wind": return "Core use: 100% shield."
         case "emergency_thrusters": return "Doomed: +50% speed, 3s."
-        case "emergency_reserve": return "Avoid doom once: 10% health."
         case "shield_gate": return "Shield break: -80% damage, 3s."
         case "afterburner": return "Normal dashes while flying."
         case "titanless": return "2x pilot health/tactical. Amped."
@@ -86,7 +105,7 @@ void function FDRL_TabShow()
     Hud_Show( file.background )
     for ( int i = 0; i < 9; i++ )
     {
-        bool visible = i < file.augments.len()
+        bool visible = i + file.offset < file.augments.len()
         Hud_SetVisible( file.icons[i], visible )
         Hud_SetVisible( file.names[i], visible )
         Hud_SetVisible( file.descriptions[i], visible )

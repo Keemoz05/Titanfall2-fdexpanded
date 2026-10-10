@@ -89,7 +89,10 @@ visible 1
 enabled 1
 InheritProperties RuiSmallButton
 classname ModButton
-zpos 1
+zpos 6
+mouseInputEnabled 1
+navLeft Select2
+navRight Select1
 }
 
 CardFill0
@@ -213,7 +216,10 @@ visible 1
 enabled 1
 InheritProperties RuiSmallButton
 classname ModButton
-zpos 1
+zpos 6
+mouseInputEnabled 1
+navLeft Select0
+navRight Select2
 }
 
 CardFill1
@@ -337,7 +343,10 @@ visible 1
 enabled 1
 InheritProperties RuiSmallButton
 classname ModButton
-zpos 1
+zpos 6
+mouseInputEnabled 1
+navLeft Select1
+navRight Select0
 }
 
 CardFill2

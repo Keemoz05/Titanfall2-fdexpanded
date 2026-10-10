@@ -16,41 +16,110 @@ Vignette
 {
 ControlName ImagePanel
 InheritProperties MenuVignette
+mouseInputEnabled 0
 }
 Title
 {
 ControlName Label
 InheritProperties MenuTitle
 labelText "CHOOSE MAP"
+mouseInputEnabled 0
+}
+MapImage0
+{
+ControlName RuiPanel
+xpos c-550
+ypos 150
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground0
+{
+ControlName RuiPanel
+xpos c-550
+ypos 269
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName0
+{
+ControlName Label
+xpos c-550
+ypos 272
+wide 350
+tall 30
+visible 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
+fgcolor "255 255 255 255"
+zpos 2
+mouseInputEnabled 0
 }
 Map0
 {
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c-550
-ypos 160
+ypos 150
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map9
 navDown Map3
 navLeft Map2
 navRight Map1
 }
-Status0
+MapImage1
+{
+ControlName RuiPanel
+xpos c-180
+ypos 150
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground1
+{
+ControlName RuiPanel
+xpos c-180
+ypos 269
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName1
 {
 ControlName Label
-xpos c-550
-ypos 230
+xpos c-180
+ypos 272
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen start checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map1
@@ -58,29 +127,56 @@ Map1
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c-180
-ypos 160
+ypos 150
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map10
 navDown Map4
 navLeft Map0
 navRight Map2
 }
-Status1
+MapImage2
+{
+ControlName RuiPanel
+xpos c+190
+ypos 150
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground2
+{
+ControlName RuiPanel
+xpos c+190
+ypos 269
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName2
 {
 ControlName Label
-xpos c-180
-ypos 230
+xpos c+190
+ypos 272
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen + AI scripts checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map2
@@ -88,29 +184,56 @@ Map2
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c+190
-ypos 160
+ypos 150
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map11
 navDown Map5
 navLeft Map1
 navRight Map0
 }
-Status2
+MapImage3
+{
+ControlName RuiPanel
+xpos c-550
+ypos 315
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground3
+{
+ControlName RuiPanel
+xpos c-550
+ypos 434
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName3
 {
 ControlName Label
-xpos c+190
-ypos 230
+xpos c-550
+ypos 437
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen start checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map3
@@ -118,29 +241,56 @@ Map3
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c-550
-ypos 275
+ypos 315
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map0
 navDown Map6
 navLeft Map5
 navRight Map4
 }
-Status3
+MapImage4
+{
+ControlName RuiPanel
+xpos c-180
+ypos 315
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground4
+{
+ControlName RuiPanel
+xpos c-180
+ypos 434
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName4
 {
 ControlName Label
-xpos c-550
-ypos 345
+xpos c-180
+ypos 437
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen start checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map4
@@ -148,29 +298,56 @@ Map4
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c-180
-ypos 275
+ypos 315
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map1
 navDown Map7
 navLeft Map3
 navRight Map5
 }
-Status4
+MapImage5
+{
+ControlName RuiPanel
+xpos c+190
+ypos 315
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground5
+{
+ControlName RuiPanel
+xpos c+190
+ypos 434
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName5
 {
 ControlName Label
-xpos c-180
-ypos 345
+xpos c+190
+ypos 437
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen start checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map5
@@ -178,29 +355,56 @@ Map5
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c+190
-ypos 275
+ypos 315
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map2
 navDown Map8
 navLeft Map4
 navRight Map3
 }
-Status5
+MapImage6
+{
+ControlName RuiPanel
+xpos c-550
+ypos 480
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground6
+{
+ControlName RuiPanel
+xpos c-550
+ypos 599
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName6
 {
 ControlName Label
-xpos c+190
-ypos 345
+xpos c-550
+ypos 602
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen start checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map6
@@ -208,29 +412,56 @@ Map6
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c-550
-ypos 390
+ypos 480
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map3
 navDown Map9
 navLeft Map8
 navRight Map7
 }
-Status6
+MapImage7
+{
+ControlName RuiPanel
+xpos c-180
+ypos 480
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground7
+{
+ControlName RuiPanel
+xpos c-180
+ypos 599
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName7
 {
 ControlName Label
-xpos c-550
-ypos 460
+xpos c-180
+ypos 602
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen start checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map7
@@ -238,29 +469,56 @@ Map7
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c-180
-ypos 390
+ypos 480
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map4
 navDown Map10
 navLeft Map6
 navRight Map8
 }
-Status7
+MapImage8
+{
+ControlName RuiPanel
+xpos c+190
+ypos 480
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground8
+{
+ControlName RuiPanel
+xpos c+190
+ypos 599
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName8
 {
 ControlName Label
-xpos c-180
-ypos 460
+xpos c+190
+ypos 602
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen + AI scripts checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map8
@@ -268,29 +526,56 @@ Map8
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c+190
-ypos 390
+ypos 480
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map5
 navDown Map11
 navLeft Map7
 navRight Map6
 }
-Status8
+MapImage9
+{
+ControlName RuiPanel
+xpos c-550
+ypos 645
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground9
+{
+ControlName RuiPanel
+xpos c-550
+ypos 764
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName9
 {
 ControlName Label
-xpos c+190
-ypos 460
+xpos c-550
+ypos 767
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen start checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map9
@@ -298,29 +583,56 @@ Map9
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c-550
-ypos 505
+ypos 645
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map6
 navDown Map0
 navLeft Map11
 navRight Map10
 }
-Status9
+MapImage10
+{
+ControlName RuiPanel
+xpos c-180
+ypos 645
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground10
+{
+ControlName RuiPanel
+xpos c-180
+ypos 764
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName10
 {
 ControlName Label
-xpos c-550
-ypos 575
+xpos c-180
+ypos 767
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen start checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map10
@@ -328,29 +640,56 @@ Map10
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c-180
-ypos 505
+ypos 645
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map7
 navDown Map1
 navLeft Map9
 navRight Map11
 }
-Status10
+MapImage11
+{
+ControlName RuiPanel
+xpos c+190
+ypos 645
+wide 350
+tall 153
+visible 1
+enabled 1
+rui "ui/basic_menu_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
+MapNameBackground11
+{
+ControlName RuiPanel
+xpos c+190
+ypos 764
+wide 350
+tall 34
+visible 1
+rui "ui/knowledgebase_panel.rpak"
+zpos 1
+mouseInputEnabled 0
+}
+MapName11
 {
 ControlName Label
-xpos c-180
-ypos 575
+xpos c+190
+ypos 767
 wide 350
-tall 40
+tall 30
 visible 1
-font Default_20
-labelText "Listen start checked / Gameplay pending"
-textAlignment northwest
-wrap 1
+font Default_21_DropShadow
+labelText ""
+textAlignment center
 fgcolor "255 255 255 255"
+zpos 2
 mouseInputEnabled 0
 }
 Map11
@@ -358,31 +697,22 @@ Map11
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c+190
-ypos 505
+ypos 645
 wide 350
-tall 65
+tall 153
 visible 1
 enabled 1
+zpos 3
+mouseInputEnabled 1
 navUp Map8
 navDown Map2
 navLeft Map10
 navRight Map9
 }
-Status11
+FooterButtons
 {
-ControlName Label
-xpos c+190
-ypos 575
-wide 350
-tall 40
-visible 1
-font Default_20
-labelText "Listen start checked / Gameplay pending"
-textAlignment northwest
-wrap 1
-fgcolor "255 255 255 255"
-mouseInputEnabled 0
+ControlName CNestedPanel
+InheritProperties FooterButtons
 }
-
 }
 }

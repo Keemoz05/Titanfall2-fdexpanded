@@ -1,7 +1,7 @@
 {
   "Name": "Local.FDPowers",
   "Description": "Run-owned FD Flight and Particle Wall add-ons with independent per-type cooldowns.",
-  "Version": "0.5.0",
+  "Version": "0.6.0",
   "LoadPriority": 4,
   "RequiredOnClient": true,
   "Scripts": [

@@ -52,6 +52,13 @@ void function FDSolo_Text( var menu, string name, string text )
     RuiSetString( Hud_GetRui( Hud_GetChild( menu, name ) ), "buttonText", text )
 }
 
+void function FDSolo_Tint( string name, vector color, float alpha )
+{
+    var rui = Hud_GetRui( Hud_GetChild( soloUI.menu, name ) )
+    RuiSetFloat3( rui, "basicImageColor", color )
+    RuiSetFloat( rui, "basicImageAlpha", alpha )
+}
+
 void function FDSolo_InitMenu()
 {
     soloUI.menu = GetMenu( "FDSoloMenu" )
@@ -59,7 +66,11 @@ void function FDSolo_InitMenu()
     AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Difficulty" ), UIE_CLICK, void function( var b ) { if ( !soloUI.starting ) AdvanceMenu( soloUI.difficulty ) } )
     AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Start" ), UIE_CLICK, void function( var b ) { FDSolo_Start() } )
     AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Back" ), UIE_CLICK, void function( var b ) { FDSolo_Back() } )
-    AddMenuEventHandler( soloUI.menu, eUIEvent.MENU_OPEN, FDSolo_Draw )
+    AddMenuEventHandler( soloUI.menu, eUIEvent.MENU_OPEN, void function()
+    {
+        FDSolo_Draw()
+        Hud_SetFocused( Hud_GetChild( soloUI.menu, "Start" ) )
+    } )
     AddMenuEventHandler( soloUI.menu, eUIEvent.MENU_NAVIGATE_BACK, FDSolo_Back )
     AddMenuFooterOption( soloUI.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
 }
@@ -69,12 +80,25 @@ void function FDSolo_InitMaps()
     soloUI.maps = GetMenu( "FDSoloMapsMenu" )
     foreach ( int index, string mapName in FDSOLO_MAPS )
     {
+        int card = index
         string selected = mapName
         var b = Hud_GetChild( soloUI.maps, "Map" + index )
-        FDSolo_Text( soloUI.maps, "Map" + index, Localize( GetMapDisplayName( mapName ) ) )
+        Hud_SetText( Hud_GetChild( soloUI.maps, "MapName" + index ), GetMapDisplayName( mapName ) )
+        RuiSetImage( Hud_GetRui( Hud_GetChild( soloUI.maps, "MapImage" + index ) ), "basicImage", GetMapImageForMapName( mapName ) )
+        FDSolo_Text( soloUI.maps, "Map" + index, "" )
+        Hud_SetAlpha( b, 0 ) // Keep the full thumbnail clickable; names/images draw separately.
+        AddButtonEventHandler( b, UIE_GET_FOCUS, void function( var button ) : ( card )
+        { Hud_SetColor( Hud_GetChild( soloUI.maps, "MapName" + card ), 80, 200, 255, 255 ) } )
+        AddButtonEventHandler( b, UIE_LOSE_FOCUS, void function( var button ) : ( card )
+        { Hud_SetColor( Hud_GetChild( soloUI.maps, "MapName" + card ), 255, 255, 255, 255 ) } )
         AddButtonEventHandler( b, UIE_CLICK, void function( var button ) : ( selected )
         { SetConVarString( "fd_solo_map", selected ); CloseActiveMenu() } )
     }
+    AddMenuEventHandler( soloUI.maps, eUIEvent.MENU_OPEN, void function()
+    {
+        int index = FDSOLO_MAPS.find( GetConVarString( "fd_solo_map" ) )
+        Hud_SetFocused( Hud_GetChild( soloUI.maps, "Map" + maxint( 0, index ) ) )
+    } )
     AddMenuFooterOption( soloUI.maps, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
 }
 
@@ -91,12 +115,6 @@ void function FDSolo_InitDifficulty()
     AddMenuFooterOption( soloUI.difficulty, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
 }
 
-string function FDSolo_MapStatus( string mapName )
-{
-    if ( mapName == "mp_homestead" || mapName == "mp_black_water_canal" ) return "Listen start + AI scripts checked / Gameplay pending"
-    return "Listen start checked / Gameplay pending"
-}
-
 void function FDSolo_Draw()
 {
     string mapName = GetConVarString( "fd_solo_map" )
@@ -105,10 +123,12 @@ void function FDSolo_Draw()
     if ( !FDSOLO_PLAYLISTS.contains( playlist ) ) { playlist = "fd_hard"; SetConVarString( "fd_solo_playlist", playlist ) }
     FDSolo_Text( soloUI.menu, "Map", Localize( GetMapDisplayName( mapName ) ) + "  >" )
     FDSolo_Text( soloUI.menu, "Difficulty", FDSOLO_DIFFICULTIES[FDSOLO_PLAYLISTS.find( playlist )] + "  >" )
-    FDSolo_Text( soloUI.menu, "Start", soloUI.starting ? "Starting match..." : "Start" )
-    FDSolo_Text( soloUI.menu, "Back", "Back" )
+    FDSolo_Text( soloUI.menu, "Start", soloUI.starting ? "Starting match..." : "Start New Run" )
+    FDSolo_Text( soloUI.menu, "Back", soloUI.starting ? "Cancel Start" : "Back" )
+    foreach ( string name in [ "MapFill", "DifficultyFill", "BackFill" ] ) FDSolo_Tint( name, <0.07, 0.10, 0.13>, 0.90 )
+    FDSolo_Tint( "StartFill", <0.10, 0.28, 0.38>, soloUI.starting ? 0.45 : 0.92 )
     RuiSetImage( Hud_GetRui( Hud_GetChild( soloUI.menu, "MapImage" ) ), "basicImage", GetMapImageForMapName( mapName ) )
-    Hud_SetText( Hud_GetChild( soloUI.menu, "Status" ), FDSolo_MapStatus( mapName ) )
+    Hud_SetText( Hud_GetChild( soloUI.menu, "Features" ), "Three friendly Titans defend and hunt.\n33 augments add Titan powers and Pilot skills.\nKeep a separate build for every Titan type.\nUpgrade stats and gear in the Armory." )
     Hud_SetText( Hud_GetChild( soloUI.menu, "Message" ), soloUI.message )
     foreach ( string name in [ "Map", "Difficulty", "Start" ] ) Hud_SetEnabled( Hud_GetChild( soloUI.menu, name ), !soloUI.starting )
     SetBlurEnabled( false )
@@ -169,7 +189,9 @@ void function FDSolo_Launch( string mapName, string playlist, int port, int atte
     SetConVarInt( "hostport", port )
     SetConVarInt( "ns_fd_min_numplayers_to_start", 1 )
     ClientCommand( "setplaylist " + playlist )
-    ClientCommand( "mp_gamemode fd" )
+    // Difficulty lives on the inherited gamemode, not just the playlist label.
+    // The engine resolves fd_easy/normal/hard/master/insane to the fd script mode.
+    ClientCommand( "mp_gamemode " + playlist )
     // map creates a new SERVER VM; native wave retries do not reload it.
     ClientCommand( "map " + mapName )
     float deadline = Time() + 60.0

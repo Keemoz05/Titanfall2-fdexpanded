@@ -1468,6 +1468,8 @@ void function Rodeo_ApplyBatteryDelayed( entity player, table<string,bool> e )
 
 void function Rodeo_GiveExecutingTitanABattery( entity attacker )
 {
+    entity fdrlSoul = attacker.GetTitanSoul()
+    if ( IsValid( fdrlSoul ) && "fdrlExecutionBatteryApplied" in fdrlSoul.s ) fdrlSoul.s.fdrlExecutionBatteryApplied = true
 	Rodeo_ApplyBatteryToTitan( null, attacker )
 	MessagePlayerGivingBatteryToTitan( attacker, attacker, eEventNotifications.Rodeo_TitanPickedUpBattery, -1, false )
 }

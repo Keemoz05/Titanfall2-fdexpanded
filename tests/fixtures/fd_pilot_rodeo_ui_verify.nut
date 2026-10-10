@@ -13,7 +13,7 @@ void function FDRL_TestPilotRodeoUI()
     var reward = GetMenu( "FDRLRewardMenu" )
     if ( Hud_GetChild( reward, "CardTitle0" ).text != "Battery Raider" || Hud_GetChild( reward, "CardCategory0" ).text != "PILOT" ) throw "Pilot card text/category missing"
     file.clicks[Hud_GetChild( reward, "Select0" )]( null )
-    if ( file.command != "fd_rl choose 0 0 ion" ) throw "Pilot card click routing failed"
+    if ( file.command != "cmd fd_rl choose 0 0 ion" ) throw "Pilot card click routing failed"
     payload.claimed = true
     payload.mustChoose = false
     payload.action = "chosen"

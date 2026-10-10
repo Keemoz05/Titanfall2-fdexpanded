@@ -5,9 +5,10 @@ global function FDPowers_RepairShield
 global function FDPowers_FlightVelocity
 global function FDPowers_FlightCommand
 global function FDPowers_SetBuild
+global function FDPowers_HUDText
 
 const FD_POWER_WALL = "mp_titanability_particle_wall"
-const FD_POWER_REPAIR_FRACTION = 0.10
+const FD_POWER_REPAIR_FRACTION = 0.50
 const FD_POWER_FLIGHT_DURATION = 6.0
 const FD_POWER_FLIGHT_COOLDOWN = 18.0
 const FD_POWER_FLIGHT_SPEED = 250.0
@@ -56,7 +57,7 @@ void function FDPowers_Init()
     AddCallback_OnClientDisconnected( FDPowers_Disconnected )
     AddCallback_OnRoundEndCleanup( FDPowers_RoundCleanup )
     thread FDPowers_Manager()
-    print( "[FDPOWER] Ready v0.5.0. Flight/Wall use saved direct keys; native kits retained." )
+    print( "[FDPOWER] Ready v0.6.0. Flight/Wall use saved direct keys; native kits retained." )
 }
 
 FDPowerState function FDPowers_State( entity player )
@@ -168,7 +169,7 @@ void function FDPowers_Manager()
         foreach ( player in GetPlayerArray() )
             if ( player in file.players )
             {
-                FDPowers_FlightHUD( player )
+                // The roguelike manager presents all added powers together.
             }
         for ( int i = file.walls.len() - 1; i >= 0; i-- )
             if ( !IsValid( file.walls[i].wall ) )
@@ -380,14 +381,18 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul )
 
 void function FDPowers_FlightHUD( entity player )
 {
+    string status = FDPowers_HUDText( player )
+    if ( status != "" ) SendHudMessage( player, status, 0.03, 0.70, 110, 225, 255, 255, 0.0, 1.1, 0.0 )
+}
+
+string function FDPowers_HUDText( entity player )
+{
     FDPowerState state = FDPowers_State( player )
-    if ( !( state.ionFlight || state.legionWall ) || !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() || Time() < state.nextFlightHudAt )
-        return
-    state.nextFlightHudAt = Time() + 1.0
+    if ( !( state.ionFlight || state.legionWall ) || !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() ) return ""
     string status = ""
     if ( state.ionFlight )
     {
-        status = FDRL_AbilityKey( player, "ion_flight" ) + ": FLIGHT "
+        status = FDRL_KeyLabel( FDRL_AbilityKey( player, "ion_flight" ) ) + ": FLIGHT "
         if ( state.flying ) status += format( "%.1f", max( 0.0, state.flightEndsAt - Time() ) ) + "s | press again to descend"
         else if ( Time() < state.flightReadyAt ) status += format( "%.0f", state.flightReadyAt - Time() ) + "s cooldown"
         else status += "READY"
@@ -395,12 +400,12 @@ void function FDPowers_FlightHUD( entity player )
     if ( state.legionWall )
     {
         if ( status != "" ) status += "\n"
-        status += FDRL_AbilityKey( player, "legion_wall" ) + ": WALL "
+        status += FDRL_KeyLabel( FDRL_AbilityKey( player, "legion_wall" ) ) + ": WALL "
         if ( Time() < state.wallEndsAt ) status += format( "%.0f", state.wallEndsAt - Time() ) + "s active"
         else if ( Time() < state.wallReadyAt ) status += format( "%.0f", state.wallReadyAt - Time() ) + "s cooldown"
         else status += "READY"
     }
-    SendHudMessage( player, status, 0.03, 0.70, 110, 225, 255, 255, 0.0, 1.1, 0.0 )
+    return status
 }
 
 bool function FDPowers_TestCoreCommand( entity player, array<string> args )

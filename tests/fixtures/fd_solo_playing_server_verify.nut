@@ -11,14 +11,27 @@ void function FDPlayingServer_Run()
     {
         foreach ( entity p in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
         {
-            if ( GetGameState() != eGameState.Playing || !IsAlive( p ) || p.GetParent() || !PlayerHasModdedTitanLoadout( p ) ) continue
+            bool spawnSweep = GetConVarInt( "fd_solo_verify_spawn_sweep" ) == 1
+            if ( GetGameState() != eGameState.Playing || !IsAlive( p ) || p.GetParent() || ( !spawnSweep && !PlayerHasModdedTitanLoadout( p ) ) ) continue
             int friends = 0
+            int landed = 0
             foreach ( entity npc in GetNPCArray() )
-                if ( IsAlive( npc ) && npc.IsTitan() && npc.GetTeam() == TEAM_MILITIA && !IsValid( npc.GetBossPlayer() ) ) friends++
-            if ( friends != 3 ) continue
+                if ( IsAlive( npc ) && npc.IsTitan() && npc.GetTeam() == TEAM_MILITIA && !IsValid( npc.GetBossPlayer() ) )
+                {
+                    friends++
+                    if ( !npc.e.isHotDropping ) landed++
+                }
+            if ( friends != 3 || ( spawnSweep && landed != 3 ) ) continue
             entity harvester = GetGlobalNetEnt( "FD_activeHarvester" )
             if ( !IsValid( harvester ) || !IsHarvesterAlive( harvester ) ) throw "No living Harvester"
-            string expectedType = GetMapName() == "mp_homestead" ? "#DEFAULT_TITAN_1" : "#DEFAULT_TITAN_6"
+            if ( spawnSweep )
+            {
+                if ( GetCurrentPlaylistName() != "fd_normal" ) throw "Spawn sweep difficulty mismatch"
+                print( "[FDSOLO-VERIFY] PASS three landed ownerless friendly Titans, living pilot/Harvester in Playing " + GetMapName() + " / fd_normal" )
+                SetConVarInt( "fd_solo_verify_done", 1 )
+                return
+            }
+            string expectedType = GetConVarString( "fd_solo_verify_map" ) == "" && GetMapName() == "mp_homestead" ? "#DEFAULT_TITAN_1" : "#DEFAULT_TITAN_6"
             frameworkPersistentTitanLoadout kit = GetPlayerActiveModdedLoadout( p )
             if ( kit.titanName != expectedType ) continue
             print( "[FDSOLO-VERIFY] PASS normal listen Playing, living pilot/Harvester and exactly three ownerless friendly NPC Titans " + GetMapName() )

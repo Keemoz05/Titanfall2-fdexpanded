@@ -1,33 +1,103 @@
 global function FDRL_ClientInit
+global function FDRL_ClientCoreMinimum
 
 struct
 {
     int serial = -1
     int total = 0
     table<int, string> chunks
+    bool leftShift = false
+    bool rightShift = false
+    table<int, int> heldKeys
+    float coreMinimum = 1.0
 } file
 
 void function FDRL_ClientInit()
 {
     if ( GAMETYPE != "fd" ) return
     AddServerToClientStringCommandCallback( "fd_rl_state", FDRL_StateCommand )
+    AddServerToClientStringCommandCallback( "fd_rl_core_min", FDRL_CoreMinimumCommand )
     #if CLIENT
     FDRL_TabInit()
+    AddServerToClientStringCommandCallback( "fd_rl_animation", FDRL_AnimationCommand )
+    RegisterSignal( "FDRL_StopBorrowedAnimation" )
     RegisterSignal( "FDRL_StopGateHUD" )
     AddServerToClientStringCommandCallback( "fd_rl_gate", FDRL_GateCommand )
     #endif
     array<int> keys = [ KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9 ]
+    RegisterButtonPressedCallback( KEY_LSHIFT, void function( entity player ) { file.leftShift = true } )
+    RegisterButtonReleasedCallback( KEY_LSHIFT, void function( entity player ) { file.leftShift = false } )
+    RegisterButtonPressedCallback( KEY_RSHIFT, void function( entity player ) { file.rightShift = true } )
+    RegisterButtonReleasedCallback( KEY_RSHIFT, void function( entity player ) { file.rightShift = false } )
     for ( int i = 0; i < keys.len(); i++ )
     {
         int slot = i + 1
         RegisterButtonPressedCallback( keys[i], void function( entity player ) : ( slot )
         {
-            if ( IsValid( player ) && player.IsTitan() ) player.ClientCommand( "fd_ability " + slot )
+            if ( !IsValid( player ) ) return
+            int assigned = player.IsTitan() && ( file.leftShift || file.rightShift ) ? slot + 9 : slot
+            file.heldKeys[slot] <- assigned
+            player.ClientCommand( "fd_ability " + assigned )
+        } )
+        RegisterButtonReleasedCallback( keys[i], void function( entity player ) : ( slot )
+        {
+            if ( !IsValid( player ) || !( slot in file.heldKeys ) ) return
+            player.ClientCommand( "fd_ability " + file.heldKeys[slot] + " up" )
+            delete file.heldKeys[slot]
         } )
     }
 }
 
 #if CLIENT
+void function FDRL_AnimationCommand( array<string> args )
+{
+    if ( args.len() != 2 ) return
+    string name = args[0]
+    string sequence = args[1]
+    if ( !( [ "mp_titanweapon_fdrl_heat_shield", "mp_titanweapon_fdrl_vortex_shield", "mp_titanweapon_fdrl_flame_wall", "mp_titanweapon_fdrl_stun_laser", "mp_titanweapon_fdrl_laser_lite", "mp_titanweapon_fdrl_arc_wave", "mp_titanweapon_fdrl_dumbfire_rockets", "mp_weapon_fdrl_grenade_sonar" ].contains( name ) ) ) return
+    string expectedSequence = name == "mp_weapon_fdrl_grenade_sonar" ? "toss_seq" : ( name == "mp_titanweapon_fdrl_heat_shield" || name == "mp_titanweapon_fdrl_vortex_shield" ? "charge_seq" : "attack_seq" )
+    if ( sequence != expectedSequence ) return
+    entity player = GetLocalClientPlayer()
+    if ( !IsValid( player ) || !IsAlive( player ) || player.IsTitan() == ( name == "mp_weapon_fdrl_grenade_sonar" ) ) return
+    player.Signal( "FDRL_StopBorrowedAnimation" )
+    thread FDRL_BorrowedAnimation( player, name, sequence )
+}
+
+void function FDRL_BorrowedAnimation( entity player, string name, string sequence )
+{
+    player.EndSignal( "OnDestroy" )
+    player.EndSignal( "OnDeath" )
+    player.EndSignal( "FDRL_StopBorrowedAnimation" )
+    // Allow the selected carrier and model to arrive together over the network.
+    float deadline = Time() + 1.0
+    while ( Time() < deadline )
+    {
+        bool pilot = name == "mp_weapon_fdrl_grenade_sonar"
+        if ( player.IsTitan() == pilot ) return
+        entity weapon = player.GetActiveWeapon()
+        entity viewModel = player.GetViewModelEntity()
+        if ( IsValid( weapon ) && weapon.GetWeaponClassName() == name && weapon.IsReadyToFire() && IsValid( viewModel ) && viewModel.GetModelName() == weapon.GetWeaponInfoFileKeyFieldAsset( "viewmodel" ) && viewModel.Anim_HasSequence( sequence ) )
+        {
+            // Let the native weapon controller play its charge/fire animation.
+            // A separate input source leaves the player's mouse source intact.
+            player.ClientCommand( "+attack -2" )
+            OnThreadEnd( void function() : ( player )
+            {
+                if ( IsValid( player ) ) player.ClientCommand( "-attack -2" )
+            } )
+            if ( pilot )
+            {
+                wait 0.2
+                player.ClientCommand( "-attack -2" )
+            }
+            while ( IsValid( weapon ) && IsValid( viewModel ) && player.IsTitan() != pilot && player.GetActiveWeapon() == weapon && viewModel.GetModelName() == weapon.GetWeaponInfoFileKeyFieldAsset( "viewmodel" ) )
+                WaitFrame()
+            return
+        }
+        WaitFrame()
+    }
+}
+
 void function FDRL_GateCommand( array<string> args )
 {
     if ( args.len() != 1 ) return
@@ -77,6 +147,8 @@ void function FDRL_StateCommand( array<string> args )
         string encoded = ""
         for ( int i = 0; i < total; i++ ) encoded += file.chunks[i]
         string json = FDRL_HexDecode( encoded )
+        var packet = DecodeJSON( json, true )
+        if ( "coreMinimum" in expect table( packet ) ) file.coreMinimum = expect table( packet ).coreMinimum == 0 ? 0.0 : expect table( packet ).coreMinimum == 0.5 ? 0.5 : 1.0
         #if CLIENT
         FDFW_ApplyClientSnapshot( json )
         FDRL_TabState( json )
@@ -85,4 +157,15 @@ void function FDRL_StateCommand( array<string> args )
         file.chunks.clear()
     }
     catch ( ex ) { print( "[FDRL] Invalid menu state packet: " + ex ) }
+}
+
+float function FDRL_ClientCoreMinimum( entity player )
+{
+    return file.coreMinimum
+}
+
+void function FDRL_CoreMinimumCommand( array<string> args )
+{
+    if ( args.len() != 1 ) return
+    file.coreMinimum = args[0] == "0" ? 0.0 : args[0] == "0.5" ? 0.5 : 1.0
 }

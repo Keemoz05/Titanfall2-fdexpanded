@@ -183,10 +183,7 @@ void function OnLoadoutButton_Activate( var button )
 			uiGlobal.updateTitanSpawnLoadout = true
 	}
 
-	uiGlobal.titanSpawnLoadoutIndex = loadoutIndex
-	if ( loadoutIndex < FRAMEWORK_TITAN_OFFSET ) setModdedTitanLoadoutIndex( "" )
-	ClientCommand( "RequestTitanLoadout " + loadoutIndex )
-	setModdedTitanLoadoutIndex("")
+	FDFW_SelectNative( loadoutIndex )
 
 	if ( IsLobby() )
 		CloseActiveMenu()

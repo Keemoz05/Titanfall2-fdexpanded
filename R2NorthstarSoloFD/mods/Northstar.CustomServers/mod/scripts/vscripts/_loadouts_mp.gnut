@@ -147,15 +147,15 @@ bool function ClientCommandCallback_RequestTitanLoadout( entity player, array<st
 
 	// Native selection must leave TitanFramework's previous custom loadout.
 	int requestedIndex = args[0].tointeger()
-	if ( requestedIndex >= 0 && requestedIndex < NUM_PERSISTENT_TITAN_LOADOUTS )
-		FDFW_RestoreServer( player, {} )
+	if ( requestedIndex < 0 || requestedIndex >= NUM_PERSISTENT_TITAN_LOADOUTS || args[0] != string( requestedIndex ) )
+		return true
+	FDFW_RestoreServer( player, {} )
 
 	#if DEV
 	print( player + " RequestTitanLoadoutLoadout " + args[0] )
 	#endif
 
-	// insecure, could be used to set invalid spawnloadout index potentially
-	SetPersistentSpawnLoadoutIndex( player, "titan", args[0].tointeger() )
+	SetPersistentSpawnLoadoutIndex( player, "titan", requestedIndex )
 	
 	if ( !IsLobby() )
 		EarnMeterMP_SetTitanLoadout( player )

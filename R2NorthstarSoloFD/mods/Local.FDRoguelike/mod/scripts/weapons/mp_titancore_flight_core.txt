@@ -1,0 +1,129 @@
+WeaponData
+{
+	"printname"										"#TITANCORE_FLIGHT"
+	"shortprintname"								"#TITANCORE_FLIGHT_SHORT"
+	"description"									"#TITANCORE_FLIGHT_DESC"
+	"longdesc"										"#TITANCORE_FLIGHT_DESC"
+
+	"menu_icon"										"rui/titan_loadout/core/titan_core_flight"
+	"hud_icon"										"rui/titan_loadout/core/titan_core_flight"
+
+	// General
+	"weaponClass" 									"titan"
+	"weaponType"									"titan_core"
+	"fire_mode"   									"offhand_instant"
+
+	"OnWeaponSustainedDischargeBegin"				"OnAbilityStart_FlightCore"
+	"OnWeaponSustainedDischargeEnd"					"OnAbilityEnd_FlightCore"
+
+	"damage_type" 									"none"
+
+	// Ammo
+	"ammo_stockpile_max"							"200"
+	"ammo_clip_size"   								"200"
+	"ammo_default_total"							"200"
+
+	"sustained_discharge_duration"					"6.0" // core duration
+	"sustained_discharge_pulse_frequency"			"0.5"
+	"sustained_discharge_require_input"				"0"
+
+	"npc_rest_time_between_bursts_min"				"30"
+	"npc_rest_time_between_bursts_max"				"30"
+
+	// Behavior
+	"core_build_time"								"150"
+	"chargeup_time"									"0.0"
+	"core_duration"									"6.0"
+	"passive"										"PAS_FUSION_CORE"
+
+	"readymessage"									"#HUD_CORE_ONLINE_ATLAS_FLIGHT"
+	"readyhint"										"#HUD_CORE_ONLINE_ATLAS_FLIGHT_HINT"
+
+	"dialog_core_online"							"flightCoreOnline"
+	"dialog_core_activated"							"flightCoreActivated"
+
+Mods
+{
+fdrl_duration_half
+{
+"core_duration" "*0.25"
+"sustained_discharge_duration" "*0.25"
+}
+fdrl_duration_0
+{
+"core_duration" "*1.0001692397"
+"sustained_discharge_duration" "*1.0001692397"
+}
+fdrl_duration_1
+{
+"core_duration" "*1.0003385081"
+"sustained_discharge_duration" "*1.0003385081"
+}
+fdrl_duration_2
+{
+"core_duration" "*1.0006771307"
+"sustained_discharge_duration" "*1.0006771307"
+}
+fdrl_duration_3
+{
+"core_duration" "*1.0013547199"
+"sustained_discharge_duration" "*1.0013547199"
+}
+fdrl_duration_4
+{
+"core_duration" "*1.0027112751"
+"sustained_discharge_duration" "*1.0027112751"
+}
+fdrl_duration_5
+{
+"core_duration" "*1.0054299011"
+"sustained_discharge_duration" "*1.0054299011"
+}
+fdrl_duration_6
+{
+"core_duration" "*1.0108892861"
+"sustained_discharge_duration" "*1.0108892861"
+}
+fdrl_duration_7
+{
+"core_duration" "*1.0218971487"
+"sustained_discharge_duration" "*1.0218971487"
+}
+fdrl_duration_8
+{
+"core_duration" "*1.0442737824"
+"sustained_discharge_duration" "*1.0442737824"
+}
+fdrl_duration_9
+{
+"core_duration" "*1.0905077327"
+"sustained_discharge_duration" "*1.0905077327"
+}
+fdrl_duration_10
+{
+"core_duration" "*1.1892071150"
+"sustained_discharge_duration" "*1.1892071150"
+}
+fdrl_duration_11
+{
+"core_duration" "*1.4142135624"
+"sustained_discharge_duration" "*1.4142135624"
+}
+fdrl_duration_12
+{
+"core_duration" "*2.0000000000"
+"sustained_discharge_duration" "*2.0000000000"
+}
+fdrl_duration_14
+{
+"core_duration" "*16.0"
+"sustained_discharge_duration" "*16.0"
+}
+fdrl_duration_13
+{
+"core_duration" "*4.0000000000"
+"sustained_discharge_duration" "*4.0000000000"
+}
+
+}
+}

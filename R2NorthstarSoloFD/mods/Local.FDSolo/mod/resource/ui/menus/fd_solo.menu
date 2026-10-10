@@ -34,7 +34,8 @@ visible 1
 enabled 1
 rui "ui/basic_image.rpak"
 mouseInputEnabled 0
-}MapLabel
+}
+MapLabel
 {
 ControlName Label
 xpos c+40
@@ -42,11 +43,11 @@ ypos 154
 wide 500
 tall 40
 visible 1
-font Default_32
-labelText "Map"
+font Default_24
+labelText "MAP"
 textAlignment northwest
 wrap 1
-fgcolor "255 255 255 255"
+fgcolor "107 210 255 255"
 mouseInputEnabled 0
 }
 Map
@@ -56,13 +57,27 @@ InheritProperties RuiSmallButton
 xpos c+40
 ypos 205
 wide 510
-tall 60
+tall 66
 visible 1
 enabled 1
 navUp Back
 navDown Difficulty
 navLeft Map
 navRight Map
+zpos 4
+}
+MapFill
+{
+ControlName RuiPanel
+xpos c+40
+ypos 205
+wide 510
+tall 66
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
 }
 DifficultyLabel
 {
@@ -72,11 +87,11 @@ ypos 285
 wide 500
 tall 40
 visible 1
-font Default_32
-labelText "Difficulty"
+font Default_24
+labelText "DIFFICULTY"
 textAlignment northwest
 wrap 1
-fgcolor "255 255 255 255"
+fgcolor "107 210 255 255"
 mouseInputEnabled 0
 }
 Difficulty
@@ -86,27 +101,26 @@ InheritProperties RuiSmallButton
 xpos c+40
 ypos 336
 wide 510
-tall 60
+tall 66
 visible 1
 enabled 1
 navUp Map
 navDown Start
 navLeft Difficulty
 navRight Difficulty
+zpos 4
 }
-Status
+DifficultyFill
 {
-ControlName Label
-xpos c-550
-ypos 482
-wide 540
-tall 70
+ControlName RuiPanel
+xpos c+40
+ypos 336
+wide 510
+tall 66
 visible 1
-font Default_24
-labelText ""
-textAlignment northwest
-wrap 1
-fgcolor "255 255 255 255"
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
 mouseInputEnabled 0
 }
 Start
@@ -114,59 +128,115 @@ Start
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c+40
-ypos 433
+ypos 440
 wide 510
-tall 60
+tall 74
 visible 1
 enabled 1
 navUp Difficulty
 navDown Back
 navLeft Start
 navRight Start
+zpos 4
+}
+StartFill
+{
+ControlName RuiPanel
+xpos c+40
+ypos 440
+wide 510
+tall 74
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
 }
 Back
 {
 ControlName RuiButton
 InheritProperties RuiSmallButton
 xpos c+40
-ypos 510
+ypos 536
 wide 510
-tall 60
+tall 54
 visible 1
 enabled 1
 navUp Start
 navDown Map
 navLeft Back
 navRight Back
+zpos 4
+}
+BackFill
+{
+ControlName RuiPanel
+xpos c+40
+ypos 536
+wide 510
+tall 54
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
 }
 Message
 {
 ControlName Label
-xpos c-550
+xpos c+40
 ypos 610
-wide 1100
-tall 90
+wide 510
+tall 130
 visible 1
-font Default_24
+font Default_20
 labelText ""
 textAlignment northwest
 wrap 1
 fgcolor "255 255 255 255"
 mouseInputEnabled 0
 }
-RunRule
+FeaturesTitle
 {
 ControlName Label
 xpos c-550
-ypos 735
-wide 1100
-tall 60
+ypos 492
+wide 540
+tall 40
+visible 1
+font Default_28
+labelText "NEW FEATURES"
+textAlignment northwest
+fgcolor "107 210 255 255"
+mouseInputEnabled 0
+}
+Features
+{
+ControlName Label
+xpos c-550
+ypos 540
+wide 540
+tall 190
 visible 1
 font Default_24
-labelText "Start begins a new run. Wave retries keep your build."
+labelText ""
 textAlignment northwest
 wrap 1
-fgcolor "255 255 255 255"
+fgcolor "225 236 240 255"
+mouseInputEnabled 0
+}
+Credit
+{
+ControlName Label
+xpos c-550
+ypos 765
+wide 1100
+tall 40
+visible 1
+font Default_24
+labelText "Developed by Keemoz0"
+textAlignment northwest
+fgcolor "107 210 255 255"
 mouseInputEnabled 0
 }
 

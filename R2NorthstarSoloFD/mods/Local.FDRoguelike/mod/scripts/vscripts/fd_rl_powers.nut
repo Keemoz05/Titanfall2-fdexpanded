@@ -1,0 +1,442 @@
+untyped
+
+global function FDRL_ExpansionInit
+global function FDRL_ExpansionApply
+global function FDRL_ExpansionPower
+global function FDRL_PilotPower
+global function FDRL_PilotApply
+global function FDRL_NativeCarrier
+global function FDRL_NativeAttack
+global function FDRL_NativeDefense
+global function FDRL_StopCarriers
+
+void function FDRL_ExpansionInit()
+{
+    RegisterSignal( "FDRL_ReleaseShield" )
+    foreach ( string name in [ "mp_titanweapon_fdrl_stun_laser", "mp_titanweapon_fdrl_laser_lite", "mp_titanweapon_fdrl_arc_wave", "mp_titanweapon_fdrl_dumbfire_rockets", "mp_weapon_fdrl_grenade_sonar" ] ) PrecacheWeapon( name )
+    foreach ( string name in [ "mp_titanweapon_stun_laser", "mp_titanweapon_heat_shield", "mp_titanweapon_vortex_shield", "mp_titanweapon_fdrl_heat_shield", "mp_titanweapon_fdrl_vortex_shield", "mp_titanweapon_fdrl_flame_wall", "mp_titanability_tether_trap", "mp_titanweapon_arc_wave", "mp_titanweapon_flame_wall", "mp_titanweapon_laser_lite", "mp_titanweapon_dumbfire_rockets", "mp_titanability_laser_trip", "mp_titanweapon_xo16_vanguard", "mp_titanweapon_leadwall", "mp_weapon_grenade_sonar" ] ) PrecacheWeapon( name )
+    thread FDRL_ExpansionHUD()
+}
+
+string function FDRL_PowerWeapon( string id )
+{
+    switch ( id )
+    {
+        case "energy_siphon": return "mp_titanweapon_fdrl_stun_laser"
+        case "heat_shield": return "mp_titanweapon_fdrl_heat_shield"
+        case "vortex_shield": return "mp_titanweapon_fdrl_vortex_shield"
+        case "tether_trap": return "mp_titanability_tether_trap"
+        case "arc_wave": return "mp_titanweapon_fdrl_arc_wave"
+        case "fire_wall": return "mp_titanweapon_fdrl_flame_wall"
+        case "laser_shot": return "mp_titanweapon_fdrl_laser_lite"
+        case "cluster_missile": return "mp_titanweapon_fdrl_dumbfire_rockets"
+        case "tripwire": return "mp_titanability_laser_trip"
+    }
+    return ""
+}
+
+entity function FDRL_NativeCarrier( entity owner, string name )
+{
+    entity weapon = CreateWeaponEntityByName( name, owner.EyePosition(), owner.GetAngles() )
+    // These casts are server-command driven; prevent a disabled carrier from
+    // automatically attaching to a player through its physical pickup trigger.
+    weapon.AllowUse( false )
+    weapon.s.fdrlCarrier <- true
+    weapon.SetMods( [ "fdrl_addon" ] )
+    // Players have only three main inventory slots. Keep the exact inactive gun
+    // while a full inventory lends its slot to the disabled carrier.
+    if ( owner.IsPlayer() && owner.GetMainWeapons().len() >= 3 )
+    {
+        entity inactive = owner.GetMainWeapons().top()
+        if ( inactive == owner.GetActiveWeapon() ) inactive = owner.GetMainWeapons()[0]
+        weapon.s.fdrlDisplaced <- owner.TakeWeapon_NoDelete( inactive.GetWeaponClassName() )
+    }
+    weapon.s.fdrlCarrierOwner <- owner
+    owner.GiveExistingWeapon( weapon )
+    return weapon
+}
+
+void function FDRL_DestroyCarrier( entity weapon, float delay )
+{
+    wait delay
+    FDRL_RemoveCarrier( weapon )
+}
+
+void function FDRL_RemoveCarrier( entity weapon )
+{
+    if ( !IsValid( weapon ) ) return
+    entity owner = expect entity( weapon.s.fdrlCarrierOwner )
+    entity stored = "fdrlDisplaced" in weapon.s ? expect entity( weapon.s.fdrlDisplaced ) : null
+    entity previous = "fdrlReturnWeapon" in weapon.s ? expect entity( weapon.s.fdrlReturnWeapon ) : null
+    bool restoreActive = IsValid( owner ) && owner.GetActiveWeapon() == weapon
+    if ( IsValid( owner ) ) owner.TakeWeapon_NoDelete( weapon.GetWeaponClassName() )
+    weapon.Destroy()
+    if ( IsValid( stored ) )
+    {
+        if ( IsValid( owner ) && IsAlive( owner ) ) owner.GiveExistingWeapon( stored )
+        else stored.Destroy()
+    }
+    if ( restoreActive && IsValid( previous ) && IsAlive( owner ) && owner.GetMainWeapons().contains( previous ) )
+    {
+        owner.SetActiveWeaponByName( previous.GetWeaponClassName() )
+        owner.DeployWeapon()
+    }
+}
+
+void function FDRL_StopCarriers( entity owner )
+{
+    if ( "fdrlHeldShield" in owner.s ) owner.Signal( "FDRL_ReleaseShield" )
+    foreach ( entity weapon in owner.GetMainWeapons() )
+        if ( "fdrlCarrier" in weapon.s ) FDRL_RemoveCarrier( weapon )
+}
+
+void function FDRL_NativeAttack( entity owner, entity weapon, string id )
+{
+    WeaponPrimaryAttackParams attack
+    attack.pos = owner.EyePosition()
+    attack.dir = owner.GetPlayerOrNPCViewVector()
+    switch ( id )
+    {
+        case "energy_siphon": OnWeaponPrimaryAttack_titanweapon_stun_laser( weapon, attack ); break
+        case "tether_trap": OnWeaponPrimaryAttack_titanweapon_tether_trap( weapon, attack ); break
+        case "arc_wave": OnWeaponPrimaryAttack_titanweapon_arc_wave( weapon, attack ); break
+        case "fire_wall": OnWeaponPrimaryAttack_FlameWall( weapon, attack ); break
+        case "laser_shot": OnWeaponPrimaryAttack_titanweapon_laser_lite( weapon, attack ); break
+        case "cluster_missile": OnWeaponPrimaryAttack_titanweapon_dumbfire_rockets( weapon, attack ); break
+        case "tripwire": OnWeaponPrimaryAttack_titanweapon_laser_trip( weapon, attack ); break
+        case "pulse_blade":
+            entity grenade = weapon.FireWeaponGrenade( attack.pos, attack.dir * 1800.0, <0,0,0>, 10.0, DF_EXPLOSION, DF_EXPLOSION, false, true, true )
+            if ( IsValid( grenade ) ) Grenade_Init( grenade, weapon )
+            break
+    }
+}
+
+void function FDRL_ExpansionPower( entity player, string id, bool release )
+{
+    if ( release )
+    {
+        if ( ( id == "heat_shield" || id == "vortex_shield" ) && "fdrlHeldShield" in player.s && player.s.fdrlHeldShield == id ) player.Signal( "FDRL_ReleaseShield" )
+        return
+    }
+    if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || !IsValid( player.GetTitanSoul() ) ) return
+    local build = FDRL_Run( player ).builds[FDRL_TitanType( player )]
+    if ( !( "powerReady" in build ) ) build.powerReady <- {}
+    if ( id in build.powerReady && build.powerReady[id] > Time() ) return
+    bool held = id == "heat_shield" || id == "vortex_shield"
+    if ( "fdrlHeldShield" in player.s || IsVortexing( player ) ) return
+    // One borrowed carrier may lend an inventory slot at a time. A second cast
+    // must wait for that exact gun to return rather than displace the carrier.
+    foreach ( entity carried in player.GetMainWeapons() ) if ( "fdrlCarrier" in carried.s ) return
+    entity active = player.GetActiveWeapon()
+    if ( IsValid( active ) && active.IsWeaponOffhand() ) return
+    float cooldown = ( id == "arc_wave" || id == "fire_wall" || id == "laser_shot" ) ? 10.0 : 12.0
+    cooldown *= 1.0 - 0.05 * expect int( build.ranks.ability )
+    build.powerReady[id] <- Time() + cooldown
+    if ( id == "phase_dash" )
+    {
+        PhaseShift( player, 0.0, 1.0 )
+        SetPlayerVelocityFromInput( player, 1000.0, <0,0,200> )
+        return
+    }
+    string name = FDRL_PowerWeapon( id )
+    if ( name == "" ) return
+    entity weapon = FDRL_NativeCarrier( player, name )
+    if ( held )
+    {
+        player.s.fdrlHeldShield <- id
+        thread FDRL_HeldShield( player, weapon, id, active )
+    }
+    else
+    {
+        if ( id == "fire_wall" )
+        {
+            thread FDRL_AnimatedFireWall( player, weapon, active )
+            return
+        }
+        if ( id == "energy_siphon" || id == "arc_wave" || id == "laser_shot" || id == "cluster_missile" )
+            thread FDRL_AnimatedAttack( player, weapon, active )
+        else
+        {
+            FDRL_NativeAttack( player, weapon, id )
+            thread FDRL_DestroyCarrier( weapon, 0.2 )
+        }
+    }
+}
+
+bool function FDRL_EquipPresentation( entity player, entity weapon, entity primary, string sequence )
+{
+    weapon.s.fdrlReturnWeapon <- primary
+    // Native callbacks cast once; primary input cannot recast this carrier.
+    weapon.SetWeaponPrimaryClipCount( 1 )
+    weapon.AllowUse( true )
+    player.SetActiveWeaponByName( weapon.GetWeaponClassName() )
+    player.DeployWeapon()
+    asset model = weapon.GetWeaponInfoFileKeyFieldAsset( "viewmodel" )
+    float deadline = Time() + 1.0
+    while ( Time() < deadline )
+    {
+        entity viewModel = player.GetViewModelEntity()
+        if ( player.GetActiveWeapon() == weapon && IsValid( viewModel ) && viewModel.GetModelName() == model && viewModel.Anim_HasSequence( sequence ) )
+        {
+            // First-person playback belongs to the client, like the cockpit.
+            ServerToClientStringCommand( player, "fd_rl_animation " + weapon.GetWeaponClassName() + " " + sequence )
+            return true
+        }
+        WaitFrame()
+    }
+    print( "[FDRL] Borrowed native model did not deploy: " + weapon.GetWeaponClassName() )
+    return false
+}
+
+void function FDRL_AnimatedFireWall( entity player, entity weapon, entity primary )
+{
+    player.EndSignal( "OnDestroy" )
+    player.EndSignal( "OnDeath" )
+    player.EndSignal( "OnChangedPlayerClass" )
+    weapon.EndSignal( "OnDestroy" )
+    OnThreadEnd( void function() : ( weapon ) { if ( IsValid( weapon ) ) thread FDRL_RemoveCarrier( weapon ) } )
+    if ( !FDRL_EquipPresentation( player, weapon, primary, "attack_seq" ) ) return
+    FDRL_NativeAttack( player, weapon, "fire_wall" )
+    float duration = player.GetViewModelEntity().GetSequenceDuration( "attack_seq" )
+    wait duration + weapon.GetWeaponSettingFloat( eWeaponVar.charge_time )
+}
+
+void function FDRL_AnimatedAttack( entity player, entity weapon, entity primary )
+{
+    player.EndSignal( "OnDestroy" )
+    player.EndSignal( "OnDeath" )
+    player.EndSignal( "OnChangedPlayerClass" )
+    weapon.EndSignal( "OnDestroy" )
+    OnThreadEnd( void function() : ( weapon ) { if ( IsValid( weapon ) ) thread FDRL_RemoveCarrier( weapon ) } )
+    string sequence = weapon.GetWeaponClassName() == "mp_weapon_fdrl_grenade_sonar" ? "toss_seq" : "attack_seq"
+    if ( !FDRL_EquipPresentation( player, weapon, primary, sequence ) ) return
+    float deadline = Time() + 2.0
+    while ( !( "fdrlPresentationFired" in weapon.s ) && Time() < deadline && player.GetActiveWeapon() == weapon ) WaitFrame()
+    if ( !( "fdrlPresentationFired" in weapon.s ) )
+    {
+        print( "[FDRL] Borrowed native controller did not fire: " + weapon.GetWeaponClassName() )
+        return
+    }
+    wait player.GetViewModelEntity().GetSequenceDuration( sequence )
+}
+
+void function FDRL_HeldShield( entity player, entity weapon, string id, entity primary )
+{
+    player.EndSignal( "OnDestroy" )
+    player.EndSignal( "OnDeath" )
+    player.EndSignal( "OnChangedPlayerClass" )
+    player.EndSignal( "FDRL_ReleaseShield" )
+    weapon.EndSignal( "OnDestroy" )
+    OnThreadEnd( void function() : ( player, weapon, id, primary )
+    {
+        if ( IsValid( weapon ) )
+        {
+            if ( id == "vortex_shield" && IsValid( player ) && IsAlive( player ) && player.IsTitan() )
+            {
+                WeaponPrimaryAttackParams attack
+                attack.pos = player.EyePosition()
+                attack.dir = player.GetPlayerOrNPCViewVector()
+                OnWeaponPrimaryAttack_titanweapon_vortex_shield( weapon, attack )
+            }
+            if ( id == "vortex_shield" ) OnWeaponDeactivate_titanweapon_vortex_shield( weapon )
+            else OnWeaponDeactivate_titanweapon_heat_shield( weapon )
+            thread FDRL_RemoveCarrier( weapon )
+        }
+        if ( IsValid( player ) && "fdrlHeldShield" in player.s )
+        {
+            delete player.s.fdrlHeldShield
+            if ( IsAlive( player ) && player.IsTitan() && !player.ContextAction_IsActive() && player.GetParent() == null ) player.DeployWeapon()
+        }
+    } )
+    // Equip the native shield viewmodel so its arm animation and muzzle_flash
+    // attachment are present. Keep the native first-person particle effect.
+    weapon.SetWeaponChargeFraction( 0.0 )
+    if ( !FDRL_EquipPresentation( player, weapon, primary, "charge_seq" ) ) return
+    if ( id == "vortex_shield" ) OnWeaponChargeBegin_titanweapon_vortex_shield( weapon )
+    else OnWeaponChargeBegin_titanweapon_heat_shield( weapon )
+    float until = Time() + 4.0
+    while ( Time() < until && !FDRL_IsCleanup() && !player.IsPhaseShifted() && player.GetActiveWeapon() == weapon ) WaitFrame()
+}
+
+void function FDRL_NativeDefense( entity weapon )
+{
+    if ( "fdrlCarrier" in weapon.s ) return
+    entity owner = weapon.GetWeaponOwner()
+    if ( IsValid( owner ) && "fdrlHeldShield" in owner.s ) owner.Signal( "FDRL_ReleaseShield" )
+}
+
+void function FDRL_ExpansionApply( entity titan, var run )
+{
+    local build = run.builds[FDRL_TitanType( titan )]
+    // A temporarily displaced backup is still owned and will return on release.
+    foreach ( entity carried in titan.GetMainWeapons() ) if ( "fdrlCarrier" in carried.s ) return
+    foreach ( string id, string name in { backup_xo16 = "mp_titanweapon_xo16_vanguard", backup_leadwall = "mp_titanweapon_leadwall" } )
+    {
+        if ( !build.augments.contains( id ) ) continue
+        bool carried = false
+        foreach ( entity weapon in titan.GetMainWeapons() ) if ( weapon.GetWeaponClassName() == name ) carried = true
+        if ( !carried ) titan.GiveWeapon( name )
+    }
+}
+
+void function FDRL_PilotApply( entity player, var run )
+{
+    bool owned = expect bool( run.pilotAugments.contains( "pulse_holo" ) )
+    if ( owned && !( "fdrlPhaseEmbark" in player.s ) )
+    {
+        player.s.fdrlPhaseEmbark <- !PlayerHasPassive( player, ePassives.PAS_FAST_EMBARK )
+        GivePassive( player, ePassives.PAS_FAST_EMBARK )
+    }
+    if ( !owned && "fdrlPhaseEmbark" in player.s )
+    {
+        if ( player.s.fdrlPhaseEmbark ) TakePassive( player, ePassives.PAS_FAST_EMBARK )
+        delete player.s.fdrlPhaseEmbark
+    }
+}
+
+void function FDRL_PilotPower( entity player, int slot, bool release )
+{
+    if ( release )
+    {
+        if ( slot == 5 && "fdrlAddedGrapple" in player.s ) player.s.fdrlAddedGrapple = false
+        return
+    }
+    if ( ( slot != 4 && slot != 5 ) || player.ContextAction_IsActive() || player.GetParent() != null ) return
+    local run = FDRL_Run( player )
+    string combo = ""
+    foreach ( id in run.pilotAugments ) if ( FDRL_IsPilotCombo( id ) ) combo = expect string( id )
+    if ( combo == "" ) return
+    if ( !( "pilotReady" in run ) ) run.pilotReady <- {}
+    if ( !( "pilotActive" in run ) ) run.pilotActive <- {}
+    if ( slot in run.pilotReady && run.pilotReady[slot] > Time() ) return
+    if ( player.IsPhaseShifted() ) return
+    float cooldown = 20.0
+    if ( combo == "movement_demon" )
+    {
+        if ( slot == 4 )
+        {
+            if ( StatusEffect_Get( player, eStatusEffect.speed_boost ) > 0.0 ) return
+            StimPlayer( player, 6.0 )
+            run.pilotActive[slot] <- Time() + 6.0
+            cooldown = 25.0
+        }
+        else
+        {
+            if ( player.HasGrapple() || "fdrlAddedGrapple" in player.s ) return
+            thread FDRL_AddedGrapple( player )
+            cooldown = 15.0
+        }
+    }
+    if ( combo == "cloak_phase" )
+    {
+        if ( slot == 4 )
+        {
+            if ( IsCloaked( player ) ) return
+            EnableCloak( player, 8.0 )
+            run.pilotActive[slot] <- Time() + 8.0
+            cooldown = 25.0
+        }
+        else
+        {
+            PhaseShift( player, 0.0, 2.0 )
+            run.pilotActive[slot] <- Time() + 2.0
+        }
+    }
+    if ( combo == "pulse_holo" )
+    {
+        if ( slot == 4 )
+        {
+            entity weapon = FDRL_NativeCarrier( player, "mp_weapon_fdrl_grenade_sonar" )
+            thread FDRL_AnimatedAttack( player, weapon, player.GetActiveWeapon() )
+            cooldown = 25.0
+        }
+        else
+        {
+            if ( !PlayerCanUseDecoy( player ) ) return
+            CreateHoloPilotDecoys( player, 1 )
+        }
+    }
+    run.pilotReady[slot] <- Time() + cooldown
+}
+
+void function FDRL_AddedGrapple( entity player )
+{
+    float nativePower = player.GetSuitGrapplePower()
+    float started = Time()
+    player.s.fdrlAddedGrapple <- true
+    player.EndSignal( "OnDestroy" )
+    player.EndSignal( "OnDeath" )
+    player.EndSignal( "OnChangedPlayerClass" )
+    OnThreadEnd( void function() : ( player, nativePower )
+    {
+        if ( !IsValid( player ) ) return
+        if ( "fdrlAddedGrapple" in player.s ) delete player.s.fdrlAddedGrapple
+        if ( IsAlive( player ) && !player.IsTitan() )
+        {
+            // Keep the normal tactical's meter independent of the added cast.
+            player.SetSuitGrapplePower( nativePower )
+        }
+    } )
+    player.SetSuitGrapplePower( 200.0 )
+    player.Grapple( player.GetPlayerOrNPCViewVector() )
+    wait 0.1
+    while ( player.HasGrapple() && player.s.fdrlAddedGrapple && Time() < started + 8.0 )
+    {
+        player.SetSuitGrapplePower( 200.0 )
+        WaitFrame()
+    }
+    if ( player.HasGrapple() )
+    {
+        player.SetSuitGrapplePower( 0.0 )
+        WaitFrame()
+    }
+}
+
+void function FDRL_ExpansionHUD()
+{
+    while ( true )
+    {
+        foreach ( entity player in GetPlayerArray() )
+        {
+            if ( !IsAlive( player ) ) continue
+            local run = FDRL_Run( player )
+            if ( run == null ) continue
+            string text = ""
+            if ( player.IsTitan() && !run.titanless )
+            {
+                text = FDPowers_HUDText( player )
+                if ( text != "" ) text += "\n"
+                local build = run.builds[FDRL_TitanType( player )]
+                if ( build.encoreReady ) text += "Core: ENCORE READY\n"
+                foreach ( id, key in build.abilityKeys )
+                {
+                    if ( id == "ion_flight" || id == "legion_wall" ) continue
+                    float remaining = "powerReady" in build && id in build.powerReady ? max( 0.0, expect float( build.powerReady[id] ) - Time() ) : 0.0
+                    string status = remaining > 0 ? string( int( ceil( remaining ) ) ) + "s" : "READY"
+                    if ( "fdrlHeldShield" in player.s && player.s.fdrlHeldShield == id ) status = "ACTIVE"
+                    text += FDRL_KeyLabel( expect int( key ) ) + " " + FDRL_Name( id ) + ": " + status + "\n"
+                }
+                if ( FDRL_CategoryStep( build, "Core" ) == 4 || build.augments.contains( "core_reserve" ) )
+                    text += "Core charge: " + int( player.GetTitanSoul().GetNextCoreChargeAvailable() * 100 ) + "%\n"
+            }
+            if ( !player.IsTitan() ) foreach ( id in run.pilotAugments )
+            {
+                if ( !FDRL_IsPilotCombo( id ) ) continue
+                array<string> names = id == "movement_demon" ? [ "Stim", "Grapple" ] : id == "cloak_phase" ? [ "Cloak", "Phase Shift" ] : [ "Pulse Blade", "Holo Pilot" ]
+                for ( int slot = 4; slot <= 5; slot++ )
+                {
+                    float remaining = "pilotReady" in run && slot in run.pilotReady ? max( 0.0, expect float( run.pilotReady[slot] ) - Time() ) : 0.0
+                    bool active = "pilotActive" in run && slot in run.pilotActive && run.pilotActive[slot] > Time()
+                    if ( id == "movement_demon" && slot == 4 ) active = active && StatusEffect_Get( player, eStatusEffect.speed_boost ) > 0.0
+                    if ( id == "movement_demon" && slot == 5 ) active = "fdrlAddedGrapple" in player.s
+                    if ( id == "cloak_phase" && slot == 4 ) active = IsCloaked( player )
+                    if ( id == "cloak_phase" && slot == 5 ) active = player.IsPhaseShifted()
+                    if ( id == "pulse_holo" && slot == 5 ) active = GetDecoyActiveCountForPlayer( player ) > 0
+                    text += slot + " " + names[slot - 4] + ": " + ( active ? "ACTIVE" : remaining > 0 ? string( int( ceil( remaining ) ) ) + "s" : "READY" ) + "\n"
+                }
+            }
+            if ( text != "" ) SendHudMessage( player, text, 0.03, 0.42, 110, 225, 255, 255, 0.0, 0.6, 0.0 )
+        }
+        wait 0.5
+    }
+}

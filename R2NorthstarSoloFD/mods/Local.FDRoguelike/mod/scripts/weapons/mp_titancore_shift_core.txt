@@ -1,0 +1,155 @@
+WeaponData
+{
+	"printname"										"#WPN_TITAN_SWORD"
+	"shortprintname"								"#WPN_TITAN_SWORD"
+	"description"									"#WPN_TITAN_SWORD_DESC"
+	"longdesc"										"#WPN_TITAN_SWORD_LONGDESC"
+
+	"menu_icon"										"rui/titan_loadout/core/titan_core_sword"
+	"hud_icon"										"rui/titan_loadout/core/titan_core_sword"
+
+	// General
+	"weaponClass" 									"titan"
+	"weaponType"									"titan_core"
+	"fire_mode"   									"offhand_instant"
+
+	"OnWeaponPrimaryAttack"							"OnAbilityStart_Shift_Core"
+	"OnWeaponChargeBegin"							"OnCoreCharge_Shift_Core"
+	"OnWeaponChargeEnd"								"OnCoreChargeEnd_Shift_Core"
+
+	"damage_type" 									"none"
+	"fire_rate"										"0.0"	// prevent triggering a fire animation event on client
+
+	// Ammo
+	"ammo_stockpile_max"							"200"
+	"ammo_clip_size"   								"200"
+	"ammo_default_total"							"200"
+
+	"damage_protection"								"0"
+
+	"play_offhand_charging_anim"  					"1"
+
+	MP_BASE
+	{
+		"core_duration"								"12.0" //Needs to match charge_cooldown_delay
+		"charge_cooldown_delay"   					"12.0"
+		"charge_cooldown_time"						"13.0"
+	}
+
+	SP_BASE
+	{
+		"core_duration"								"20.0" //Needs to match charge_cooldown_delay
+		"charge_cooldown_delay"   					"20.0"
+		"charge_cooldown_time"						"21.0"
+	}
+
+
+	// Behavior
+	"core_build_time"								"120"
+	"chargeup_time"									"0.75"	// also update ACT_MP_OFFHAND_CHARGING time in qc
+	"passive"										"PAS_SHIFT_CORE"
+
+	"readymessage"									"#HUD_CORE_ONLINE_STRYDER_SHIFT"
+	"readyhint"										"#HUD_CORE_ONLINE_STRYDER_SHIFT_HINT"
+
+	// Charge settings
+	"charge_time" 									"0.75" // chargeup time // also update update ACT_MP_OFFHAND_CHARGING time in qc
+	"charge_end_forces_fire"  						"1"
+	"charge_require_input"							"0"
+
+	"dialog_core_online"							"swordCoreOnline"
+	"dialog_core_activated"							"swordCoreActivated"
+
+	"npc_rest_time_between_bursts_min"				"20"
+	"npc_rest_time_between_bursts_max"				"20"
+
+	Mods
+	{
+fdrl_duration_half
+{
+"core_duration" "*0.25"
+"sustained_discharge_duration" "*0.25"
+}
+fdrl_duration_0
+{
+"core_duration" "*1.0001692397"
+"sustained_discharge_duration" "*1.0001692397"
+}
+fdrl_duration_1
+{
+"core_duration" "*1.0003385081"
+"sustained_discharge_duration" "*1.0003385081"
+}
+fdrl_duration_2
+{
+"core_duration" "*1.0006771307"
+"sustained_discharge_duration" "*1.0006771307"
+}
+fdrl_duration_3
+{
+"core_duration" "*1.0013547199"
+"sustained_discharge_duration" "*1.0013547199"
+}
+fdrl_duration_4
+{
+"core_duration" "*1.0027112751"
+"sustained_discharge_duration" "*1.0027112751"
+}
+fdrl_duration_5
+{
+"core_duration" "*1.0054299011"
+"sustained_discharge_duration" "*1.0054299011"
+}
+fdrl_duration_6
+{
+"core_duration" "*1.0108892861"
+"sustained_discharge_duration" "*1.0108892861"
+}
+fdrl_duration_7
+{
+"core_duration" "*1.0218971487"
+"sustained_discharge_duration" "*1.0218971487"
+}
+fdrl_duration_8
+{
+"core_duration" "*1.0442737824"
+"sustained_discharge_duration" "*1.0442737824"
+}
+fdrl_duration_9
+{
+"core_duration" "*1.0905077327"
+"sustained_discharge_duration" "*1.0905077327"
+}
+fdrl_duration_10
+{
+"core_duration" "*1.1892071150"
+"sustained_discharge_duration" "*1.1892071150"
+}
+fdrl_duration_11
+{
+"core_duration" "*1.4142135624"
+"sustained_discharge_duration" "*1.4142135624"
+}
+fdrl_duration_12
+{
+"core_duration" "*2.0000000000"
+"sustained_discharge_duration" "*2.0000000000"
+}
+fdrl_duration_14
+{
+"core_duration" "*16.0"
+"sustained_discharge_duration" "*16.0"
+}
+fdrl_duration_13
+{
+"core_duration" "*4.0000000000"
+"sustained_discharge_duration" "*4.0000000000"
+}
+
+		fd_duration
+		{
+			"core_duration"								"24.0" //Needs to match charge_cooldown_delay
+			"charge_cooldown_delay"   					"24.0"
+		}
+	}
+}

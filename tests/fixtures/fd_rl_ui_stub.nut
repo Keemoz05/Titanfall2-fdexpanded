@@ -41,6 +41,8 @@ void function Hud_SetColor( var control, int r, int g, int b, int a ) {}
 void function SetBlurEnabled( bool enabled ) {}
 void function Hud_SetText( var control, string value ) { control.text = value }
 void function Hud_SetEnabled( var control, bool value ) { control.enabled = value }
+bool function Hud_IsEnabled( var control ) { return control.enabled }
+void function Hud_SetAlpha( var control, int alpha ) {}
 void function Hud_SetVisible( var control, bool value ) { control.visible = value }
 void function AddButtonEventHandler( var control, int event, void functionref( var ) callback ) { if ( event == UIE_CLICK ) file.clicks[control] <- callback }
 void function AddMenuEventHandler( var menu, int event, void functionref() callback )
@@ -76,7 +78,7 @@ void function FDRL_UIVerify()
     FDRL_UIState( EncodeJSON( payload ) )
     Assert( file.top == reward, "Periodic update restores a dismissed pending overlay" )
     file.clicks[Hud_GetChild( reward, "Select0" )]( null )
-    Assert( file.command == "fd_rl choose 0 0 ion" && file.top == null, "One card click sends the choice and closes the overlay" )
+    Assert( file.command == "cmd fd_rl choose 0 0 ion" && file.top == null, "One card click sends the choice and closes the overlay" )
     int count = file.commandCount
     file.clicks[Hud_GetChild( reward, "Select1" )]( null )
     Assert( file.commandCount == count, "Repeated clicks cannot submit a second pending reward" )

@@ -5,7 +5,7 @@ void function FDRL_TestPilotRodeo()
     foreach ( string type in FDRL_TYPES )
     {
         if ( !FDRL_Eligible( r, type ).contains( "battery_raider" ) ) throw "Missing pilot offer: " + type
-        r.builds[type].free = [ "battery_raider", "emergency_reserve", "cash" ]
+        r.builds[type].free = [ "battery_raider", "shield_gate", "cash" ]
         r.builds[type].sale = "battery_raider"
     }
     r.titanless = true
@@ -18,7 +18,7 @@ void function FDRL_TestPilotRodeo()
     foreach ( string type in FDRL_TYPES )
     {
         if ( FDRL_OfferEligible( r, type, "battery_raider" ) || FDRL_Eligible( r, type ).len() ) throw "Owned pilot offer still eligible"
-        if ( r.builds[type].free[0] != "cash" || r.builds[type].free[1] != "emergency_reserve" || r.builds[type].sale != "cash" ) throw "Shared stale offers not removed in place"
+        if ( r.builds[type].free[0] != "cash" || r.builds[type].free[1] != "shield_gate" || r.builds[type].sale != "cash" ) throw "Shared stale offers not removed in place"
         if ( r.builds[type].augments.len() || FDRL_CategoryStep( r.builds[type], "Firepower" ) ) throw "Pilot ownership leaked into Titan milestones"
     }
     r.titanless = false
@@ -29,7 +29,7 @@ void function FDRL_TestPilotRodeo()
     delete legacy.run.pilotAugments
     legacy.run.builds.ion.ranks.reload = 7
     legacy.run.builds.ion.free = [ "legion_wall", "cash", "shield_gate" ]
-    if ( !FDRL_Validate( legacy, "legacy" ) || legacy.version != 6 || legacy.run.pilotAugments.len() || legacy.run.builds.ion.ranks.reload != 7 || legacy.run.builds.ion.free[0] != "legion_wall" ) throw "Schema 5 migration lost state"
+    if ( !FDRL_Validate( legacy, "legacy" ) || legacy.version != FDRL_SAVE_VERSION || legacy.run.pilotAugments.len() || legacy.run.builds.ion.ranks.reload != 7 || legacy.run.builds.ion.free[0] != "legion_wall" ) throw "Schema 5 migration lost state"
     if ( FDRL_NewDocument( "fresh" ).run.pilotAugments.len() ) throw "New run retains pilot ownership"
     if ( FDRL_LOCAL_CHECKPOINTS_ENABLED ) throw "Checkpoint pause changed"
     print( "[FDRODEO-VERIFY] PASS nine chassis/Titanless offers, single pilot grant, shared stale offers, milestones, type retention, fresh run, schema migration, checkpoint pause" )

@@ -18,7 +18,8 @@ Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
 - Keep current documentation under `docs`. Git must exclude game binaries,
   saves, settings, logs, caches, backups and temporary test copies.
 - Only the user receives author credit. Do not name assistants as contributors
-  or commit co-authors. Do not commit, upload or open a pull request without a request.
+  or commit co-authors. The user always commits manually. Do not create commits.
+  Do not upload or open a pull request without a request.
 
 ## Game rules to preserve
 
@@ -28,7 +29,7 @@ Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
   saving without the user's request.
 - Each player has separate builds for each Titan type. Only the selected build
   applies. Keep pilot upgrades separate and retain the planned one-combo limit.
-- Keep normal abilities. Added Titan powers use keys 1–9 and separate cooldowns.
+- Keep normal abilities. Added Titan powers use keys 1–9, then Shift+1–9, and separate cooldowns.
 - Keep three friendly NPC Titans: one guards the Harvester and two hunt enemies.
   Destroyed friendlies return after 60 seconds; initial and retry drops have no
   added delay. Keep the first retry Titan's one-time health/shield refill.

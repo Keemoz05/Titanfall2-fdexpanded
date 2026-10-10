@@ -145,9 +145,10 @@ int function FDFW_DirectIndex( string ref )
 
 void function FDFW_SelectDirect( string ref )
 {
-    setModdedTitanLoadoutIndex( ref )
-    // CLIENT sends the full selected kit after this synchronized index change.
     uiGlobal.titanSpawnLoadoutIndex = FDFW_DirectIndex( ref )
+    if ( !IsLobby() ) uiGlobal.updateTitanSpawnLoadout = true
+    // Both native requests and full custom kits use the CLIENT command queue.
+    setModdedTitanLoadoutIndex( ref )
 }
 
 void function FDFW_EditDirect( string ref )
@@ -223,21 +224,22 @@ void function FDFW_InitDirectList( var menu, bool editing )
             if ( ref == "" ) return
             FDFW_PreviewDirect( menu, ref )
         } )
-        Hud_AddEventHandler( button, UIE_CLICK, void function( var b ) : ( editing )
-        {
-            string ref = expect string( b.s.loadoutID )
-            if ( ref == "" || !IsFullyConnected() ) return
-            EmitUISound( "Menu_LoadOut_Titan_Select" )
-            if ( editing ) { FDFW_EditDirect( ref ); return }
-            FDFW_SelectDirect( ref )
-            if ( !IsLobby() ) uiGlobal.updateTitanSpawnLoadout = true
-            if ( IsLobby() ) CloseActiveMenu(); else CloseAllInGameMenus()
-        } )
+        Hud_AddEventHandler( button, UIE_CLICK, void function( var b ) : ( editing ) { FDFW_ActivateDirect( b, editing ) } )
     }
     Hud_SetNavDown( Hud_GetChild( menu, "Button8" ), Hud_GetChild( menu, "Button0" ) )
     Hud_SetNavUp( Hud_GetChild( menu, "Button0" ), Hud_GetChild( menu, "Button8" ) )
     AddMenuEventHandler( menu, eUIEvent.MENU_OPEN, void function() : ( menu ) { thread FDFW_OpenDirectList( menu ) } )
     FDFW_InitAegisHints( Hud_GetChild( Hud_GetChild( menu, "TitanLoadoutDisplay" ), "TitanLoadoutFD" ) )
+}
+
+void function FDFW_ActivateDirect( var button, bool editing )
+{
+    string ref = expect string( button.s.loadoutID )
+    if ( ref == "" || !IsFullyConnected() ) return
+    EmitUISound( "Menu_LoadOut_Titan_Select" )
+    if ( editing ) { FDFW_EditDirect( ref ); return }
+    FDFW_SelectDirect( ref )
+    if ( IsLobby() ) CloseActiveMenu(); else CloseAllInGameMenus()
 }
 
 void function FDFW_OpenDirectList( var menu )
@@ -311,6 +313,22 @@ void function FDFW_AegisFocus( var button )
 #endif
 
 #if CLIENT || UI
+void function FDFW_SelectNative( int index )
+{
+    if ( index < 0 || index >= NUM_PERSISTENT_TITAN_LOADOUTS ) return
+    #if UI
+    uiGlobal.titanSpawnLoadoutIndex = index
+    if ( !IsLobby() ) uiGlobal.updateTitanSpawnLoadout = true
+    clientframeworkPersistentTitanLoadouts.moddedLoadoutIndex = ""
+    RunClientScript( "FDFW_SelectNative", index )
+    #elseif CLIENT
+    // Clear and request in the same queue as custom kit transfers. UI commands
+    // could otherwise arrive before an earlier CLIENT clear/selection.
+    setModdedTitanLoadoutIndex( "", true )
+    GetLocalClientPlayer().ClientCommand( "RequestTitanLoadout " + index )
+    #endif
+}
+
 void function FDFW_EnsureDefaultLoadouts()
 {
     // Wait for existing files before choosing unused slots. Never replace user kits.

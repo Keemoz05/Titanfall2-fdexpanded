@@ -204,6 +204,12 @@ WeaponData
 
 	Mods
 	{
+fdrl_addon
+{
+"shared_energy_cost" "0"
+"fire_mode" "auto"
+}
+
 		shield_only
 		{
 			"charge_time" 									"20.0"

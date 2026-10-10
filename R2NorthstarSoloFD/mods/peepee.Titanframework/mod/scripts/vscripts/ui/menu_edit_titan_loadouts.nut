@@ -377,7 +377,7 @@ void function OnLoadoutButton_Activate( var button )
 
 	int loadoutIndex = expect int ( button.s.rowIndex )
 	SetEditLoadout( "titan", loadoutIndex )
-	if ( EDIT_LOADOUT_SELECTS )
+	if ( EDIT_LOADOUT_SELECTS || FDFW_IsFDContext() )
 	{
 		bool indexChanged = loadoutIndex != uiGlobal.titanSpawnLoadoutIndex
 
@@ -389,10 +389,7 @@ void function OnLoadoutButton_Activate( var button )
 				uiGlobal.updateTitanSpawnLoadout = true
 		}
 
-		uiGlobal.titanSpawnLoadoutIndex = loadoutIndex
-		if ( loadoutIndex < FRAMEWORK_TITAN_OFFSET ) setModdedTitanLoadoutIndex( "" )
-	ClientCommand( "RequestTitanLoadout " + loadoutIndex )
-		setModdedTitanLoadoutIndex("")
+		FDFW_SelectNative( loadoutIndex )
 	}
 
 	if ( PRE_RELEASE_DEMO && loadoutIndex < 2 )

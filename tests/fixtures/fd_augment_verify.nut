@@ -5,6 +5,172 @@ global function FDSelectionCheck
 void function FDSelectionVerify_Init()
 {
     AddCallback_EntitiesDidLoad( FDSelectionVerify_Loaded )
+    if ( GetConVarString( "fd_rl_verify_phase" ) == "expansion-player" )
+        AddCallback_OnPlayerRespawned( FDExpansionPlayerSpawned )
+}
+
+void function FDExpansionPlayerSpawned( entity player )
+{
+    if ( "fdrlExpansionPlayerTest" in player.s ) return
+    player.s.fdrlExpansionPlayerTest <- true
+    thread FDExpansionPlayerNative( player )
+}
+
+void function FDExpansionPlayerNative( entity player )
+{
+    player.EndSignal( "OnDestroy" )
+    player.EndSignal( "OnDeath" )
+    wait 1.0
+    player.SetInvulnerable()
+    player.SetOrigin( GetEntArrayByClass_Expensive( "info_spawnpoint_titan" )[0].GetOrigin() + <0,0,80> )
+    local run = FDRL_Run( player )
+    FDSelectionCheck( run != null && !player.IsTitan(), "Connected fixture pilot is run-owned" )
+    entity tactical = player.GetOffhandWeapon( OFFHAND_SPECIAL )
+    float nativeCharge = tactical.GetWeaponChargeFraction()
+    int originalWeapons = player.GetMainWeapons().len()
+    run.pilotAugments = [ "movement_demon" ]
+    FDRL_PilotPower( player, 4, false )
+    FDRL_PilotPower( player, 5, false )
+    wait 0.3
+    FDRL_PilotPower( player, 5, true )
+    wait 0.2
+    FDSelectionCheck( player.GetOffhandWeapon( OFFHAND_SPECIAL ) == tactical && tactical.GetWeaponChargeFraction() == nativeCharge, "Added Stim/Grapple retain native tactical and its charge" )
+    print( "[FDEXP-PLAYER] PASS native Stim/Grapple API and tactical retention" )
+    run.pilotAugments = [ "cloak_phase" ]
+    run.pilotReady = {}
+    FDRL_PilotPower( player, 4, false )
+    FDSelectionCheck( IsCloaked( player ), "Added Cloak activates native cloak" )
+    FDRL_PilotPower( player, 5, false )
+    wait 0.1
+    FDSelectionCheck( player.IsPhaseShifted(), "Added Phase Shift activates native phase" )
+    wait 2.2
+    print( "[FDEXP-PLAYER] PASS native Cloak/Phase" )
+    run.pilotAugments = [ "pulse_holo" ]
+    run.pilotReady = {}
+    FDRL_PilotApply( player, run )
+    FDSelectionCheck( PlayerHasPassive( player, ePassives.PAS_FAST_EMBARK ), "Automatic native Phase Embark" )
+    FDRL_PilotPower( player, 4, false )
+    FDRL_PilotPower( player, 5, false )
+    wait 1.4
+    foreach ( entity gun in player.GetMainWeapons() ) FDSelectionCheck( !( "fdrlCarrier" in gun.s ), "Pulse Blade completes its native throw and returns pilot weapons" )
+    print( "[FDEXP-PLAYER] inventory=" + player.GetMainWeapons().len() + " native=" + originalWeapons + " tactical retained=" + ( player.GetOffhandWeapon( OFFHAND_SPECIAL ) == tactical ) )
+    FDSelectionCheck( player.GetMainWeapons().len() == originalWeapons && player.GetOffhandWeapon( OFFHAND_SPECIAL ) == tactical, "Pulse/Holo leave normal weapons and tactical intact" )
+    print( "[FDEXP-PLAYER] PASS native Pulse/Holo/Phase Embark API" )
+    array<entity> points = GetEntArrayByClass_Expensive( "info_spawnpoint_titan" )
+    string preset = FDTitanGuard_Preset( GetConVarString( "fd_rl_verify_titan" ) )
+    entity titan = CreateNPCTitan( preset, TEAM_MILITIA, points[0].GetOrigin(), points[0].GetAngles() )
+    SetSpawnOption_AISettings( titan, "npc_" + preset )
+    titan.ai.titanSpawnLoadout.setFile = preset
+    OverwriteLoadoutWithDefaultsForSetFile( titan.ai.titanSpawnLoadout )
+    DispatchSpawn( titan )
+    PilotBecomesTitan( player, titan )
+    // The native client deploy/class transition must finish before testing
+    // borrowed input and animations on the temporary weapon.
+    wait 3.0
+    FDSelectionCheck( player.IsTitan(), "Connected fixture Titan transfer" )
+    local build = run.builds[FDRL_TitanType( player )]
+    build.augments = [ "tether_trap", "tripwire", "heat_shield", "vortex_shield", "fire_wall", "energy_siphon", "laser_shot", "arc_wave", "cluster_missile", "phase_dash", "backup_xo16", "backup_leadwall", "battery_thief", "execution_cover" ]
+    array<entity> originalOffhands = player.GetOffhandWeapons()
+    FDRL_ExpansionApply( player, run )
+    FDSelectionCheck( player.GetMainWeapons().len() == 3, "Both backup primaries coexist with original" )
+    array<entity> backupInventory = player.GetMainWeapons()
+    foreach ( string id in [ "tether_trap", "tripwire" ] )
+    {
+        FDRL_ExpansionPower( player, id, false )
+        wait 0.4
+        foreach ( entity gun in backupInventory ) FDSelectionCheck( player.GetMainWeapons().contains( gun ), "Instant borrowed attack restores the exact original gun" )
+    }
+    foreach ( string id in [ "heat_shield", "vortex_shield" ] )
+    {
+        FDRL_ExpansionPower( player, id, false )
+        wait 1.5
+        FDSelectionCheck( "fdrlHeldShield" in player.s && player.s.fdrlHeldShield == id, "Held native shield activation: " + id )
+        entity held = player.GetActiveWeapon()
+        FDSelectionCheck( IsValid( held ) && "fdrlCarrier" in held.s && held.GetWeaponClassName() == ( id == "heat_shield" ? "mp_titanweapon_fdrl_heat_shield" : "mp_titanweapon_fdrl_vortex_shield" ), "Native shield viewmodel carrier is active" )
+        FDSelectionCheck( player.GetViewModelEntity().Anim_HasSequence( "charge_seq" ), "Native shield charge animation is available" )
+        FDSelectionCheck( IsVortexing( player ), "Native shield sphere is active with the animation" )
+        if ( id == "heat_shield" )
+        {
+            FDSelectionCheck( held.GetWeaponSettingInt( eWeaponVar.damage_near_value ) == 25 && held.GetWeaponSettingInt( eWeaponVar.damage_near_value_titanarmor ) == 200, "Borrowed Heat Shield retains native burn damage" )
+            FDSelectionCheck( held.GetWeaponSettingFloat( eWeaponVar.damage_near_distance ) == 200.0, "Borrowed Heat Shield retains native burn range" )
+        }
+        WeaponPrimaryAttackParams primaryInput
+        primaryInput.pos = player.EyePosition()
+        primaryInput.dir = player.GetPlayerOrNPCViewVector()
+        FDSelectionCheck( OnWeaponPrimaryAttack_fdrl_presentation( held, primaryInput ) == 0 && IsVortexing( player ), "Presentation primary callback cannot release the borrowed shield" )
+        FDSelectionCheck( held.s.fxChargingFPControlPointReplay != $"", "Native first-person shield effect is retained" )
+        FDRL_ExpansionApply( player, run )
+        FDSelectionCheck( player.GetMainWeapons().len() == 3, "Periodic backup application does not duplicate a displaced gun" )
+        FDRL_ExpansionPower( player, "laser_shot", false )
+        FDSelectionCheck( !( "laser_shot" in build.powerReady ), "Overlapping borrowed cast does not consume cooldown or displace a carrier" )
+        FDRL_ExpansionPower( player, id, true )
+        WaitFrame()
+        FDSelectionCheck( !( "fdrlHeldShield" in player.s ), "Held native shield releases: " + id )
+        foreach ( entity gun in backupInventory ) FDSelectionCheck( player.GetMainWeapons().contains( gun ), "Held shield restores the exact original gun" )
+    }
+    build.powerReady.heat_shield = 0.0
+    FDRL_ExpansionPower( player, "heat_shield", false )
+    wait 0.05
+    FDRL_ExpansionPower( player, "heat_shield", true )
+    wait 0.5
+    FDSelectionCheck( !( "fdrlHeldShield" in player.s ), "Early key release cancels a shield during native deployment" )
+    foreach ( entity gun in backupInventory ) FDSelectionCheck( player.GetMainWeapons().contains( gun ), "Early release returns every original and backup gun" )
+    entity beforeFireWall = player.GetActiveWeapon()
+    FDRL_ExpansionPower( player, "fire_wall", false )
+    wait 0.8
+    FDSelectionCheck( player.GetActiveWeapon().GetWeaponClassName() == "mp_titanweapon_fdrl_flame_wall", "Fire Wall equips its native Scorch viewmodel" )
+    FDSelectionCheck( player.GetViewModelEntity().Anim_HasSequence( "attack_seq" ), "Native Fire Wall attack animation is available" )
+    wait 2.0
+    FDSelectionCheck( player.GetActiveWeapon() == beforeFireWall, "Fire Wall restores the exact active primary after animation" )
+    foreach ( entity gun in backupInventory ) FDSelectionCheck( player.GetMainWeapons().contains( gun ), "Fire Wall restores every original and backup gun" )
+    foreach ( string id in [ "energy_siphon", "laser_shot", "arc_wave", "cluster_missile" ] )
+    {
+        table nativeSources = { energy_siphon = eDamageSourceId.mp_titanweapon_stun_laser, laser_shot = eDamageSourceId.mp_titanweapon_laser_lite, arc_wave = eDamageSourceId.mp_titanweapon_arc_wave, cluster_missile = eDamageSourceId.mp_titanweapon_dumbfire_rockets }
+        entity beforeAttack = player.GetActiveWeapon()
+        FDRL_ExpansionPower( player, id, false )
+        float fireDeadline = Time() + 3.0
+        while ( Time() < fireDeadline && !( "fdrlPresentationFired" in player.GetActiveWeapon().s ) ) WaitFrame()
+        entity carrier = player.GetActiveWeapon()
+        FDSelectionCheck( IsValid( carrier ) && "fdrlCarrier" in carrier.s && "fdrlPresentationFired" in carrier.s, "Borrowed native controller fired exactly once: " + id )
+        FDSelectionCheck( carrier.GetDamageSourceID() == nativeSources[id], "Borrowed damage source retains native callbacks: " + id )
+        FDSelectionCheck( player.GetViewModelEntity().Anim_HasSequence( "attack_seq" ), "Borrowed native attack sequence: " + id )
+        wait 2.0
+        FDSelectionCheck( player.GetActiveWeapon() == beforeAttack, "Borrowed attack returns exact active gun: " + id )
+        foreach ( entity gun in backupInventory ) FDSelectionCheck( player.GetMainWeapons().contains( gun ), "Borrowed attack restores exact inventory: " + id )
+    }
+    FDRL_ExpansionPower( player, "phase_dash", false )
+    wait 0.1
+    FDSelectionCheck( player.IsPhaseShifted(), "Borrowed native Phase Dash" )
+    wait 1.2
+    for ( int i = 0; i < originalOffhands.len(); i++ ) FDSelectionCheck( player.GetOffhandWeapons()[i] == originalOffhands[i], "Player activation retains every native offhand" )
+    entity soul = player.GetTitanSoul()
+    int before = GetSoulBatteryCount( soul )
+    FDRL_ExecutionStarted( player )
+    FDRL_ExecutionCompleted( player, player.GetOrigin() )
+    FDSelectionCheck( GetSoulBatteryCount( soul ) == before + 1, "Successful execution applies one native battery" )
+    FDRL_ExecutionCompleted( player, player.GetOrigin() )
+    FDSelectionCheck( GetSoulBatteryCount( soul ) == before + 1, "Duplicate execution callback cannot apply another battery" )
+    FDRL_ExecutionStarted( player )
+    Rodeo_GiveExecutingTitanABattery( player )
+    FDSelectionCheck( soul.s.fdrlExecutionBatteryApplied, "The active native rodeo override marks an execution battery benefit" )
+    int nativeBenefit = GetSoulBatteryCount( soul )
+    FDRL_ExecutionCompleted( player, player.GetOrigin() )
+    FDSelectionCheck( GetSoulBatteryCount( soul ) == nativeBenefit, "Battery Thief cannot double a native Monarch execution benefit" )
+    print( "[FDEXP-PLAYER] PASS player Tether/Tripwire/Heat/Vortex/Phase; both backups; native battery/dedup; native offhands retained" )
+    build.powerReady.heat_shield = 0.0
+    FDRL_ExpansionPower( player, "heat_shield", false )
+    wait 0.1
+    // Match the native disembark path: spawn and transfer its soul in one frame.
+    entity restoredTitan = CreateAutoTitanForPlayer_ForTitanBecomesPilot( player )
+    DispatchSpawn( restoredTitan )
+    TitanBecomesPilot( player, restoredTitan )
+    FDSelectionCheck( !player.IsTitan() && player.GetMainWeapons().len() == originalWeapons, "Native disembark restores the pilot inventory after borrowed powers" )
+    FDSelectionCheck( restoredTitan.GetMainWeapons().len() == 3, "Native disembark retains both backup guns during a held shield" )
+    foreach ( entity gun in restoredTitan.GetMainWeapons() ) FDSelectionCheck( !( "fdrlCarrier" in gun.s ), "Disembark never transfers borrowed carriers" )
+    wait 1.0
+    print( "[FDEXP-PLAYER] FINISHED" )
+    // Restore the normal pilot state before closing this private listen session.
+    ServerCommand( "disconnect" )
 }
 
 void function FDSelectionVerify_Loaded()
@@ -18,6 +184,33 @@ void function FDSelectionVerify_Run()
     FDRL_AugmentTest()
     FDRL_UIVerify()
     FDRL_TestSelectionModel()
+    if ( GetConVarString( "fd_rl_verify_phase" ) == "expansion-salvage" )
+    {
+        array<entity> before = GetEntArrayByClass_Expensive( "npc_drone" )
+        thread FDRL_SalvageDrones( GetEntArrayByClass_Expensive( "info_spawnpoint_titan" )[0].GetOrigin(), TEAM_MILITIA )
+        WaitFrame()
+        array<entity> drones
+        foreach ( entity drone in GetEntArrayByClass_Expensive( "npc_drone" ) ) if ( !before.contains( drone ) ) drones.append( drone )
+        FDSelectionCheck( drones.len() == 2, "Salvage spawns two native combat drones" )
+        foreach ( entity drone in drones ) FDSelectionCheck( IsAlive( drone ) && drone.GetTeam() == TEAM_MILITIA, "Friendly salvage drone" )
+        wait 30.6
+        foreach ( entity drone in drones ) FDSelectionCheck( !IsValid( drone ), "Salvage drones expire after thirty seconds" )
+        print( "[FDEXP-VERIFY] PASS two friendly native rocket drones; thirty-second expiry" )
+        print( "[FDSELECT-VERIFY] FINISHED" )
+        ServerCommand( "quit" )
+        return
+    }
+    if ( GetConVarString( "fd_rl_verify_phase" ) == "expansion-player" )
+    {
+        print( "[FDSELECT-VERIFY] FINISHED" )
+        // This private listen client starts as a spectator without menu input.
+        while ( GetPlayerArray().len() == 0 ) wait 0.2
+        entity player = GetPlayerArray()[0]
+        wait 3.0
+        SetTeam( player, TEAM_MILITIA )
+        DoRespawnPlayer( player, null )
+        return
+    }
     array<entity> points = GetEntArrayByClass_Expensive( "info_spawnpoint_titan" )
     if ( !points.len() ) points = GetEntArrayByClass_Expensive( "info_spawnpoint_titan_start" )
     FDSelectionCheck( points.len() > 0, "Fixture Titan spawnpoint" )
@@ -87,6 +280,8 @@ void function FDSelectionVerify_Run()
     }
     FDSelectionCheck( GetPlayerArray().len() == 0, "No AI pilots or player slots" )
     print( "[FDSELECT-VERIFY] FINISHED" )
+    // Graceful exit flushes the dedicated native logger's buffered final checks.
+    ServerCommand( "quit" )
 }
 
 void function FDSelectionCheck( var condition, string message )
@@ -96,6 +291,7 @@ void function FDSelectionCheck( var condition, string message )
 
 void function FDSelectionAugmentNative( entity titan )
 {
+    if ( GetConVarString( "fd_rl_verify_phase" ) == "carrier-probe" ) FDExpansionCarrierProbe( titan )
     entity soul = titan.GetTitanSoul()
     entity defensive = titan.GetOffhandWeapon( OFFHAND_SPECIAL )
     bool nativeTone = FDRL_TitanType( titan ) == "tone"
@@ -115,17 +311,24 @@ void function FDSelectionAugmentNative( entity titan )
     foreach ( entity wall in newWalls ) wall.Destroy()
     soul.SetShieldHealth( 100 )
     int repaired = FDPowers_RepairShield( titan )
-    FDSelectionCheck( repaired == int( soul.GetShieldHealthMax() * 0.1 ), "Native Field Repair restores ten percent" )
+    FDSelectionCheck( repaired == int( soul.GetShieldHealthMax() * 0.5 ), "Native Field Repair restores fifty percent" )
+    soul.SetShieldHealth( soul.GetShieldHealthMax() - 100 )
+    FDSelectionCheck( FDPowers_RepairShield( titan ) == 100, "Native Field Repair caps a partial restore at maximum" )
     soul.SetShieldHealth( soul.GetShieldHealthMax() )
     FDSelectionCheck( FDPowers_RepairShield( titan ) == 0, "Native Field Repair caps at maximum" )
     // The runner injects a fixture-only ownership resolver for ownerless NPCs. All native
-    // damage callbacks, production Gate/Reserve logic and doom handling remain unchanged.
+    // damage callbacks, production Gate logic and doom handling remain unchanged.
     table builds
     table run = { builds = builds }
-    table build = { augments = [ "shield_gate" ], reserveUsed = false, reserveLifetime = 0 }
+    table build = { augments = [ "shield_gate" ], lastStandUsed = false, coreCharge = 0.0, encoreReady = false }
     builds[FDRL_TitanType( titan )] <- build
     titan.s.fdrlFixtureRun <- run
-    FDRL_AttachLifetime( titan, build )
+    if ( GetConVarString( "fd_rl_verify_phase" ) == "expansion-attacks" )
+    {
+        FDExpansionNative( titan, build )
+        return
+    }
+    FDRL_TestSecondWind( titan )
     titan.SetHealth( 5000 )
     soul.SetShieldHealth( 100 )
     soul.s.fdrlGateArmed <- true
@@ -136,12 +339,138 @@ void function FDSelectionAugmentNative( entity titan )
     soul.s.fdrlGateUntil = Time() - 1.0
     titan.TakeDamage( 500, svGlobal.worldspawn, svGlobal.worldspawn, { damageSourceId = eDamageSourceId.mp_titanweapon_xo16_vanguard } )
     FDSelectionCheck( titan.GetHealth() == 4320, "Gate stops reducing damage after expiry" )
-    build.augments = [ "emergency_reserve", "emergency_thrusters" ]
+    // A stale removed ID must never intercept native doom or restore health.
+    build.augments = [ "emergency_reserve", "emergency_thrusters", "last_stand" ]
+    print( "[FDEXP-VERIFY] Native doomed health " + FDRL_TitanType( titan ) + "=" + GetTitanSoulDoomedHealth( soul ) + " autoEject=" + SoulHasPassive( soul, ePassives.PAS_AUTO_EJECT ) )
     titan.SetHealth( 1000 )
     titan.TakeDamage( 1500, svGlobal.worldspawn, svGlobal.worldspawn, { damageSourceId = eDamageSourceId.mp_titanweapon_xo16_vanguard } )
-    FDSelectionCheck( build.reserveUsed && titan.GetHealth() == int( titan.GetMaxHealth() * 0.1 ) && !GetDoomedState( titan ), "Native damage hook intercepts doom and leaves ten percent" )
-    FDSelectionCheck( !( "fdrlThrustersTriggered" in soul.s ), "Prevented doom does not trigger Thrusters" )
-    titan.TakeDamage( titan.GetHealth() + 500, svGlobal.worldspawn, svGlobal.worldspawn, { damageSourceId = eDamageSourceId.mp_titanweapon_xo16_vanguard } )
+    FDSelectionCheck( GetDoomedState( titan ), "Removed Reserve cannot prevent native doom" )
     FDSelectionCheck( "fdrlThrustersTriggered" in soul.s && StatusEffect_Get( soul, eStatusEffect.speed_boost ) >= 0.49, "Native doom callback applies fifty-percent Thrusters" )
-    print( "[FDAUG-VERIFY] PASS native " + FDRL_TitanType( titan ) + ": Wall/native defensive retained; Repair; Gate 80%/expiry; Reserve before doom; Thrusters on doom" )
+    WaitFrame()
+    print( "[FDEXP-VERIFY] Last Stand " + FDRL_TitanType( titan ) + " doom=" + GetDoomedState( titan ) + " shield=" + soul.GetShieldHealth() + "/" + soul.GetShieldHealthMax() + " used=" + build.lastStandUsed + " soulTitan=" + soul.GetTitan() + " alive=" + IsAlive( titan ) )
+    if ( !IsAlive( titan ) )
+    {
+        FDSelectionCheck( soul.GetShieldHealth() == 0 && build.lastStandUsed, "Last Stand cannot resurrect native immediate destruction" )
+        print( "[FDEXP-VERIFY] PASS native immediate destruction bypass; MANUAL custom player doomed shield: " + FDRL_TitanType( titan ) )
+        return
+    }
+    FDSelectionCheck( GetDoomedState( titan ) && soul.GetShieldHealth() == soul.GetShieldHealthMax() && build.lastStandUsed, "Last Stand refills shield after native doomed entry" )
+    soul.SetShieldHealth( 100 )
+    FDRL_LastStandDoomed( titan, null )
+    WaitFrame()
+    FDSelectionCheck( soul.GetShieldHealth() == 100, "Last Stand repeat callback cannot rearm" )
+    int healthBefore = titan.GetHealth()
+    titan.TakeDamage( 50, svGlobal.worldspawn, svGlobal.worldspawn, { damageSourceId = eDamageSourceId.mp_titanweapon_xo16_vanguard } )
+    FDSelectionCheck( soul.GetShieldHealth() == 50 && titan.GetHealth() == healthBefore && GetDoomedState( titan ), "Doomed shield absorbs ordinary damage and keeps native doom" )
+    print( "[FDAUG-VERIFY] PASS native " + FDRL_TitanType( titan ) + ": Wall/native defensive retained; Repair 50%/cap; Second Wind 100%/dedup; Gate 80%/expiry; retired Reserve inert; Thrusters on doom" )
+}
+
+void function FDExpansionNative( entity titan, table build )
+{
+    entity soul = titan.GetTitanSoul()
+    array<entity> offhands = titan.GetOffhandWeapons()
+    entity primary = titan.GetMainWeapons()[0]
+    foreach ( string id, string name in { energy_siphon = "mp_titanweapon_stun_laser", tether_trap = "mp_titanability_tether_trap", arc_wave = "mp_titanweapon_arc_wave", fire_wall = "mp_titanweapon_flame_wall", laser_shot = "mp_titanweapon_laser_lite", cluster_missile = "mp_titanweapon_dumbfire_rockets", tripwire = "mp_titanability_laser_trip" } )
+    {
+        // The NPC engine allows only one tactical even after detachment. Probe
+        // tactical carriers with the separate connected-player fixture instead.
+        if ( id == "tether_trap" || id == "tripwire" ) continue
+        entity carrier = FDRL_NativeCarrier( titan, name )
+        FDSelectionCheck( carrier.GetWeaponOwner() == titan && !carrier.IsWeaponOffhand() && carrier.GetWeaponCurrentEnergyCost() == 0, "Borrowed native carrier owner, removable inventory and independent resources: " + id )
+        FDRL_NativeAttack( titan, carrier, id )
+        carrier.Destroy()
+        print( "[FDEXP-VERIFY] PASS " + FDRL_TitanType( titan ) + " native " + id )
+    }
+    for ( int i = 0; i < offhands.len(); i++ ) FDSelectionCheck( titan.GetOffhandWeapons()[i] == offhands[i], "Borrowed attacks retain each original offhand" )
+    FDSelectionCheck( titan.GetMainWeapons()[0] == primary, "Borrowed attacks retain primary" )
+    build.augments = [ "core_reserve" ]
+    FDSelectionCheck( FDRL_CoreCap( titan ) == 1.25, "Core Reserve adds 25% capacity" )
+    FDRL_CoreAttach( titan )
+    SoulTitanCore_SetNextAvailableTime( soul, 1.2 )
+    AddCreditToTitanCoreBuilder( titan, 1.0 )
+    FDSelectionCheck( fabs( soul.GetNextCoreChargeAvailable() - 1.25 ) < 0.001, "Real native earning stops at 125% before the milestone" )
+    build.augments = [ "core_reserve", "second_wind", "emergency_activation", "encore" ]
+    FDSelectionCheck( FDRL_CoreCap( titan ) == 5.0, "Four Core milestone caps at 500%" )
+    SoulTitanCore_SetNextAvailableTime( soul, 4.9 )
+    AddCreditToTitanCoreBuilder( titan, 1.0 )
+    FDSelectionCheck( fabs( soul.GetNextCoreChargeAvailable() - 5.0 ) < 0.001 && fabs( build.coreCharge - 5.0 ) < 0.001, "Real native earning stores 500% in the equipped build" )
+    entity core = titan.GetOffhandWeapon( OFFHAND_EQUIPMENT )
+    float original = core.GetCoreDuration()
+    bool duration = FDRL_CoreMinimum( titan ) == 0.5
+    float remainder = FDRL_CoreActivate( titan, 2.0 )
+    FDSelectionCheck( fabs( remainder - ( duration ? 0.0 : 1.0 ) ) < 0.001, "Duration spends all stored charge; instant spends 100%" )
+    if ( duration ) FDSelectionCheck( fabs( core.GetCoreDuration() - original * 2.0 ) < 0.01, "Actual native core duration doubles at 200%" )
+    if ( duration )
+    {
+        FDRL_ApplyEntityStats( titan, { reload = 0, dash = 0, health = 0, shield = 0, ability = 0, dash_recharge = 0 }, "", build )
+        FDSelectionCheck( fabs( core.GetCoreDuration() - original * 2.0 ) < 0.01, "Periodic stat refresh retains active core duration" )
+    }
+    SoulTitanCore_SetNextAvailableTime( soul, remainder )
+    FDRL_CoreStarted( titan )
+    FDRL_CoreEnd( titan )
+    FDSelectionCheck( soul.s.fdrlEncoreReady && fabs( core.GetCoreDuration() - original ) < 0.01, "Core end offers one Encore and restores native duration" )
+    remainder = FDRL_CoreActivate( titan, soul.GetNextCoreChargeAvailable() )
+    FDSelectionCheck( fabs( remainder - ( duration ? 0.0 : 1.0 ) ) < 0.001, "Encore preserves stored charge without keeping artificial refill" )
+    if ( duration ) FDSelectionCheck( fabs( core.GetCoreDuration() - original * 0.5 ) < 0.01, "Encore uses half native duration" )
+    SoulTitanCore_SetNextAvailableTime( soul, remainder )
+    FDRL_CoreStarted( titan )
+    FDRL_CoreEnd( titan )
+    FDSelectionCheck( !soul.s.fdrlEncoreReady, "Encore cannot generate another Encore" )
+    if ( duration )
+    {
+        build.augments = [ "emergency_activation", "overdrive" ]
+        FDSelectionCheck( FDRL_CoreMinimum( titan ) == 0.5, "Emergency Activation minimum is 50%" )
+        FDRL_CoreActivate( titan, 0.5 )
+        FDSelectionCheck( fabs( core.GetCoreDuration() - original * 0.375 ) < 0.01, "Emergency Activation and Overdrive scale the actual duration" )
+        FDRL_CoreEnd( titan )
+        build.augments = [ "extended_operation" ]
+        FDRL_CoreActivate( titan, 1.0 )
+        FDSelectionCheck( fabs( core.GetCoreDuration() - original * 1.5 ) < 0.01, "Extended Operation scales actual duration" )
+        FDRL_CoreEnd( titan )
+    }
+    entity target = CreateNPCTitan( "titan_atlas_tracker", TEAM_IMC, titan.GetOrigin() + <1000,0,0>, titan.GetAngles() )
+    SetSpawnOption_AISettings( target, "npc_titan_atlas_tracker" )
+    target.ai.titanSpawnLoadout.setFile = "titan_atlas_tracker"
+    OverwriteLoadoutWithDefaultsForSetFile( target.ai.titanSpawnLoadout )
+    DispatchSpawn( target )
+    target.GetTitanSoul().SetShieldHealth( 0 )
+    target.SetHealth( 5000 )
+    soul.s.fdrlCoreDamageScale <- 1.0
+    target.TakeDamage( 100, titan, titan, { damageSourceId = eDamageSourceId.mp_titancore_salvo_core } )
+    int baseline = 5000 - target.GetHealth()
+    FDSelectionCheck( baseline > 0, "Native core damage fixture baseline" )
+    foreach ( string id, float scale in { overdrive = 1.5, extended_operation = 0.75 } )
+    {
+        build.augments = [ id ]
+        FDRL_CoreActivate( titan, 1.0 )
+        target.SetHealth( 5000 )
+        target.TakeDamage( 100, titan, titan, { damageSourceId = eDamageSourceId.mp_titancore_salvo_core } )
+        FDSelectionCheck( fabs( ( 5000 - target.GetHealth() ) - baseline * scale ) < 1.1, "Real native core damage scaling: " + id )
+        target.SetHealth( 5000 )
+        target.TakeDamage( 100, titan, titan, { damageSourceId = eDamageSourceId.mp_titanweapon_salvo_rockets } )
+        FDSelectionCheck( 5000 - target.GetHealth() == baseline, "Ordinary tracking rockets keep normal damage during a modified core" )
+        FDRL_CoreEnd( titan )
+    }
+    target.Destroy()
+    build.augments = [ "shield_gate" ]
+    print( "[FDEXP-VERIFY] PASS " + FDRL_TitanType( titan ) + " Core Reserve/500%/spending/native duration/Encore/core damage only" )
+}
+
+void function FDExpansionCarrierProbe( entity titan )
+{
+    print( "[FDEXP-PROBE] offhand count=" + OFFHAND_COUNT + " melee=" + OFFHAND_MELEE + " inventory=" + OFFHAND_INVENTORY + " equipment=" + OFFHAND_EQUIPMENT )
+    array<entity> before = titan.GetMainWeapons()
+    entity weapon = CreateWeaponEntityByNameWithPhysics( "mp_titanweapon_laser_lite", titan.GetOrigin(), titan.GetAngles() )
+    titan.GiveExistingWeapon( weapon )
+    print( "[FDEXP-PROBE] owner=" + weapon.GetOwner() + " weaponOwner=" + weapon.GetWeaponOwner() )
+    print( "[FDEXP-PROBE] inventory before=" + before.len() + " after=" + titan.GetMainWeapons().len() + " index=" + weapon.GetInventoryIndex() )
+    FDSelectionCheck( weapon.GetWeaponOwner() == titan, "Standalone carrier resolves native weapon owner" )
+    WeaponPrimaryAttackParams attack
+    attack.pos = titan.EyePosition()
+    attack.dir = titan.GetPlayerOrNPCViewVector()
+    OnWeaponPrimaryAttack_titanweapon_laser_lite( weapon, attack )
+    titan.TakeWeapon_NoDelete( weapon.GetWeaponClassName() )
+    print( "[FDEXP-PROBE] detached owner=" + weapon.GetOwner() + " weaponOwner=" + weapon.GetWeaponOwner() + " inventory=" + titan.GetMainWeapons().len() )
+    weapon.Destroy()
+    print( "[FDEXP-PROBE] native standalone Laser Shot fired" )
 }
