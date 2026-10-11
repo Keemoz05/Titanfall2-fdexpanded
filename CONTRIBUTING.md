@@ -50,5 +50,5 @@ copied test environments, backups and credentials out of Git. Use explicit failu
 in engine tests because release `Assert` calls can be omitted.
 
 Checkpoint saving/resume is paused. The 20-wave schedule and other roadmap entries
-are planned; do not present them as implemented. Use the existing native visual
+are planned; do not present them as implemented. Use the native visual
 style and keep settled gameplay choices unless the user requests a change.

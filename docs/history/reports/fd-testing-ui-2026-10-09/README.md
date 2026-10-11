@@ -1,6 +1,4 @@
-> Historical record. Use the root README and docs/design/FD-Roguelike-Plan.md for current decisions.
-
-> Historical verification summary. Raw logs, test profiles and backups remain in the local evidence archive. File references in this report are evidence names, not bundled downloads.
+> Historical report. [Current plan](../../../design/FD-Roguelike-Plan.md). Evidence files remain local, not bundled.
 
 # Testing pause, friendly Titan replacements and UI proposal
 
@@ -20,7 +18,7 @@ The user asked to see the proposed look and limitations first. No shop, scoreboa
 
 - **Shop:** native FD Armory style, dark blue-grey panels, white text, orange focus accents, small category accents. Keep the three current sections. Eight upgrade buttons in two columns, rank/cost on each, short detail text below. Armory opens the existing native store; purchase prices and rules remain the same.
 - **Equipped augments:** compact horizontal icon/text list above the left map/wave header, beside the minimap. Rows wrap without covering the minimap, native enemy summary or right scoreboard. Show only the equipped type's active build and its assigned ability keys. Titanless uses its pilot exception. The current compatible Titan pool can contain eight entries; future wider pools need reviewed overflow handling.
-- **Archon / Brute4:** nine direct entries in normal loadout selection, initial FD selection and in-game selection; no custom submenu/button needed for either. Keep the existing Titan model/name/kit presentation. Use TitanFramework selection/validation beneath the new normal buttons, retaining native/custom build identities. Do not extend native persistent slots or replace their pdata schema.
+- **Archon / Brute4:** nine direct entries in normal loadout selection, initial FD selection and in-game selection; no custom submenu/button needed for either. Keep the Titan model/name/kit presentation. Use TitanFramework selection/validation beneath the new normal buttons, retaining native/custom build identities. Do not extend native persistent slots or replace their pdata schema.
 - **Aegis:** both packages already register seven names/descriptions. Reuse Archon's text and available icons. Use native placeholder icons and short Brute4 descriptions. Focus/hover shows one effect description. Show real rank/lock status when available; otherwise clearly mark it unavailable. A description does not prove its gameplay effect.
 
 Source evidence: framework `ui/menu_team_titan_select.nut` iterates the seven native loadout slots and separately opens `CustomTitanButton`; `ui/menu_titan_loadouts.nut` uses native slot arrays and a Modded Loadouts footer. Package `archon_TitanFrameworkInit.nut` / `TitanFrameworkInitBrute4.nut` and English localization files contain all seven Aegis descriptions. The extracted native `client/cl_scoreboard_mp.nut` exposes native show/hide behavior and scoreboard elements.
@@ -43,7 +41,7 @@ Reproduce with `.fd-preparation/staging/Test-FDTestingPause.ps1 -Label <new-labe
 
 ## Manual checks
 
-1. Close the game normally and restart the matching local server using the existing launchers. Start a match with an old checkpoint present: it must begin at wave 1 with empty custom builds/ranks.
+1. Close the game normally and restart the matching local server using the launchers. Start a match with an old checkpoint present: it must begin at wave 1 with empty custom builds/ranks.
 2. Choose a reward and buy an upgrade. Retry the wave: retain both, cash and the original claim marker; no duplicate free reward.
 3. Destroy one friendly Titan. It must wait one minute before requesting the next drop; other living slots stay active. Destroy a second later and check its independent timer with `cmd fd_titan_status`.
 4. Retry while a replacement is pending: native cleanup must produce a fresh immediate team setup, without a delayed duplicate. Check defender type retention and attacker rerolls.

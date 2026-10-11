@@ -5,10 +5,13 @@ void function FDRL_TestNativeMenus()
     table payload = { action = "reward", wave = 0, total = 5, type = "archon", cash = 100,
         offers = [ "titanless", "ion_flight", "legion_wall" ], claimed = false, mustChoose = true,
         counts = { Defense = 0, Mobility = 0, Firepower = 0, Core = 0 },
-        ranks = { reload = 0, dash = 0, health = 0, shield = 0, ability = 0, dash_recharge = 0 },
-        pilotRanks = { reload = 0, tactical = 0 }, sale = "ion_flight", saleBought = false,
-        curse = "", activeCurse = "", canCurse = false, upgradePrice = 1, augmentPrice = 1, canBuy = true }
+        ranks = { magazine = 0, sprint = 0, ability = 0, meter = 0, pilot = 0 },
+        opening = 123, rewardActive = true, cardReroll = [ 1,1,1 ], revisions = [ 1,1,1 ], magazineText = "Fixture: 12 -> 14 rounds", titanless = false, sale = "ion_flight", saleBought = false,
+        curse = "", activeCurse = "", canCurse = false, upgradePrice = 400, augmentPrice = 1, canBuy = true }
     CloseAllInGameMenus()
+    file.state.clear()
+    file.choosing = false
+    file.rewardDismissed = false
     foreach ( string type in [ "#DEFAULT_TITAN_1", "#DEFAULT_TITAN_6" ] )
     {
         string ref = FDFW_DirectRef( type )
@@ -45,8 +48,17 @@ void function FDRL_TestNativeMenus()
         if ( GetTopNonDialogMenu() != GetMenu( "EditTitanLoadoutsMenu" ) ) throw "Reward interrupts native list"
         UICodeCallback_NavigateBack()
         FDRL_UIState( EncodeJSON( payload ) )
-        if ( GetTopNonDialogMenu() != file.reward ) throw "Pending reward did not open after setup"
+        if ( GetTopNonDialogMenu() != file.reward ) throw "Pending reward did not open after setup; top=" + ( GetTopNonDialogMenu() == null ? "none" : Hud_GetHudName( GetTopNonDialogMenu() ) ) + " dismissed=" + file.rewardDismissed + " lobby=" + IsLobby()
         if ( uiGlobal.menuStack.len() != 1 || !Hud_IsEnabled( Hud_GetChild( file.reward, "Select0" ) ) ) throw "Reward input or stack blocked"
+        for ( int i = 0; i < 3; i++ )
+        {
+            var roll = Hud_GetChild( file.reward, "Reroll" + i )
+            var card = Hud_GetChild( file.reward, "Select" + i )
+            var rollPos = Hud_GetAbsPos( roll )
+            var cardPos = Hud_GetAbsPos( card )
+            if ( !Hud_IsEnabled( roll ) || rollPos[1] < cardPos[1] + Hud_GetHeight( card ) ) throw "Reroll overlaps claim card"
+            if ( Hud_GetWidth( roll ) != Hud_GetHeight( roll ) ) throw "Reroll icon hit target is not square"
+        }
         FDRL_RewardBack()
         FDRL_UIState( EncodeJSON( payload ) )
         if ( GetTopNonDialogMenu() != null ) throw "Back trapped by periodic reward"
@@ -84,6 +96,19 @@ void function FDRL_TestNativeMenus()
     }
     print( "[FDUI-VERIFY] PASS editor/reward isolation, native Back, hidden rename, Wraith alias, standalone cards, reward Back/reopen and single-click submission" )
     print( "[FDUI-VERIFY] PASS hover changes borders only; unchanged updates preserve native card input; changed content refreshes; immediate close and duplicate-click guard" )
+    payload.action = "shop"
+    payload.claimed = true
+    payload.mustChoose = false
+    payload.cash = 400
+    payload.ranks.meter = 5
+    FDRL_UIState( EncodeJSON( payload ) )
+    file.section = 1
+    FDRL_DrawShop()
+    for ( int i = 0; i < 5; i++ ) if ( !Hud_IsVisible( Hud_GetChild( file.shop, "Item" + i ) ) ) throw "Missing shared row"
+    for ( int i = 5; i < 8; i++ ) if ( Hud_IsVisible( Hud_GetChild( file.shop, "Item" + i ) ) ) throw "Retired row still visible"
+    if ( Hud_IsEnabled( Hud_GetChild( file.shop, "Item3" ) ) ) throw "Full shared row remains purchasable"
+    print( "[FDUI-VERIFY] PASS independent native reroll targets and five shared shop rows/cap" )
+    CloseAllInGameMenus()
     file.choosing = true
     file.rewardDismissed = true
     file.dismissedWave = 0

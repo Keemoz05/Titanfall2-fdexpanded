@@ -18,12 +18,13 @@ void function FDBarragePlayerNative( entity player )
     FDSelectionCheck( player.IsTitan() && FDRL_TitanType( player ) == "brute4", "Actual player Brute4 transfer" )
     local run = FDRL_Run( player )
     local build = run.builds.brute4
-    build.powerReady <- {}
-    build.augments = [ "heat_shield", "fire_wall" ]
+    run.shared.powerReady.clear()
+    run.shared.augments = [ "heat_shield", "fire_wall" ]
     int gunCount = GetConVarInt( "fd_rl_verify_barrage_guns" )
-    if ( gunCount >= 2 ) build.augments.append( "backup_leadwall" )
-    if ( gunCount >= 3 ) build.augments.append( "backup_xo16" )
-    build.ranks.reload = 1
+    if ( gunCount >= 2 ) run.shared.augments.append( "backup_leadwall" )
+    if ( gunCount >= 3 ) run.shared.augments.append( "backup_xo16" )
+    run.shared.ranks.magazine = 1
+    FDRL_SyncBuilds( run )
     FDRL_ExpansionApply( player, run )
     array<entity> guns = player.GetMainWeapons()
     array<entity> offhands = player.GetOffhandWeapons()
@@ -34,7 +35,8 @@ void function FDBarragePlayerNative( entity player )
     for ( int cycle = 0; cycle < 3; cycle++ )
     {
         if ( cycle == 1 )
-            build.augments.extend( [ "core_reserve", "overdrive", "extended_operation", "encore" ] )
+            run.shared.augments.extend( [ "emergency_activation", "overdrive", "extended_operation", "encore" ] )
+        FDRL_SyncBuilds( run )
         float charge = cycle == 1 ? 2.0 : cycle == 0 ? 1.0 : 0.0
         FDSelectionCheck( cycle != 2 || build.encoreReady, "Encore retained after normal gun and ability use" )
         SoulTitanCore_SetNextAvailableTime( soul, charge )
@@ -65,7 +67,8 @@ void function FDBarragePlayerNative( entity player )
         FDSelectionCheck( fabs( core.GetCoreDuration() - expectedDuration ) < 0.01, "Native scaled core timer and Encore" )
         int coreGunCount = minint( gunCount + 1, 3 )
         FDSelectionCheck( player.GetMainWeapons().len() == coreGunCount, "Barrage temporary inventory size" )
-        FDRL_ExpansionApply( player, run )
+        FDRL_SyncBuilds( run )
+    FDRL_ExpansionApply( player, run )
         FDSelectionCheck( player.GetMainWeapons().len() == coreGunCount, "Periodic backup apply leaves reserved core slot intact" )
         build.powerReady.fire_wall <- 0.0
         FDRL_ExpansionPower( player, "fire_wall", false )

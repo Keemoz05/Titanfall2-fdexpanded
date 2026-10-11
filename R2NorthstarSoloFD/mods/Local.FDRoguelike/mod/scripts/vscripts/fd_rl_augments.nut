@@ -13,6 +13,10 @@ global function FDRL_AssignAbilityKey
 global function FDRL_ValidAbilityKeys
 global function FDRL_AbilityKey
 global function FDRL_DamageBuild
+global function FDRL_FirepowerDamage
+global function FDRL_DamageContext
+global function FDRL_CaptureDamageSource
+global function FDRL_SourceSpawned
 
 void function FDRL_AugmentInit()
 {
@@ -185,8 +189,11 @@ bool function FDRL_GateBreak( var state, int before, int after, float now )
 void function FDRL_BeforeTitanDamage( entity titan, var damageInfo )
 {
     local data = FDRL_DamageBuild( titan )
-    if ( data == null || !data.build.augments.contains( "shield_gate" ) ) return
-    if ( DamageInfo_GetCustomDamageType( damageInfo ) & ( DF_SKIP_DAMAGE_PROT | DF_SKIPS_DOOMED_STATE | DF_DOOMED_HEALTH_LOSS ) ) return
+    if ( data == null || DamageInfo_GetForceKill( damageInfo ) || IsInstantDeath( damageInfo ) ) return
+    if ( DamageInfo_GetCustomDamageType( damageInfo ) & ( DF_SKIPS_DOOMED_STATE | DF_DOOMED_HEALTH_LOSS ) ) return
+    int tier = FDRL_CategoryStep( data.build, "Defense" )
+    DamageInfo_ScaleDamage( damageInfo, tier >= 4 ? 0.70 : tier >= 2 ? 0.85 : 1.0 )
+    if ( !data.build.augments.contains( "shield_gate" ) ) return
     entity soul = titan.GetTitanSoul()
     if ( !IsValid( soul ) ) return
     if ( soul.GetShieldHealthMax() > 0 && soul.GetShieldHealth() >= soul.GetShieldHealthMax() ) soul.s.fdrlGateArmed <- true
@@ -228,4 +235,68 @@ void function FDRL_AugmentTest()
 void function FDRL_AugmentCheck( var condition, string message )
 {
     if ( !condition ) throw message
+}
+
+
+function FDRL_DamageContext( entity source )
+{
+    if ( GAMETYPE != "fd" || !IsValid( source ) ) return null
+    // Native projectiles/helpers can name a weapon or another helper as owner.
+    // Follow that chain while it is live; captured attacks keep their old context.
+    for ( int depth = 0; depth < 8; depth++ )
+    {
+        if ( "fdrlDamageContext" in source.s || source.IsPlayer() || source.IsTitan() ) break
+        string name = source.GetClassName()
+        entity owner = name.find( "weapon_" ) == 0 || name.find( "mp_weapon_" ) == 0 || name.find( "mp_titanweapon_" ) == 0 ? source.GetWeaponOwner() : source.GetOwner()
+        if ( !IsValid( owner ) || owner == source ) return null
+        source = owner
+    }
+    if ( "fdrlDamageContext" in source.s ) return source.s.fdrlDamageContext
+    entity player = source.IsTitan() ? FDRL_TitanOwner( source ) : source.IsPlayer() ? source : null
+    if ( !IsValidPlayer( player ) ) return null
+    local run = FDRL_Run( player )
+    if ( run == null ) return null
+    return { run = run, type = source.IsTitan() ? FDRL_TitanType( source ) : FDFW_Type( GetActiveTitanLoadout( player ).titanClass ), pilot = !source.IsTitan() }
+}
+
+void function FDRL_CaptureDamageSource( entity source, entity owner )
+{
+    if ( !IsValid( source ) || "fdrlDamageContext" in source.s ) return
+    local context = FDRL_DamageContext( owner )
+    if ( context != null ) source.s.fdrlDamageContext <- context
+}
+
+void function FDRL_SourceSpawned( entity source )
+{
+    if ( GAMETYPE != "fd" || !IsValid( source ) || source.IsPlayer() || source.IsTitan() ) return
+    string name = source.GetClassName()
+    if ( name.find( "weapon_" ) == 0 || name.find( "mp_weapon_" ) == 0 || name.find( "mp_titanweapon_" ) == 0 ) return
+    // GetOwner is safe on spawn; weapon-info APIs are not. Try again next frame
+    // for native helpers which assign ownership just after DispatchSpawn.
+    FDRL_CaptureDamageSource( source, source.GetOwner() )
+    if ( !( "fdrlDamageContext" in source.s ) ) thread FDRL_SourceOwnerLater( source )
+}
+
+void function FDRL_SourceOwnerLater( entity source )
+{
+    source.EndSignal( "OnDestroy" )
+    WaitFrame()
+    FDRL_CaptureDamageSource( source, source.GetOwner() )
+}
+
+void function FDRL_FirepowerDamage( entity victim, var damageInfo )
+{
+    if ( GAMETYPE != "fd" || DamageInfo_GetDamage( damageInfo ) <= 0 || DamageInfo_GetForceKill( damageInfo ) || IsInstantDeath( damageInfo ) ) return
+    int flags = DamageInfo_GetCustomDamageType( damageInfo )
+    if ( flags & ( DF_SKIPS_DOOMED_STATE | DF_DOOMED_HEALTH_LOSS ) ) return
+    local context = FDRL_DamageContext( DamageInfo_GetInflictor( damageInfo ) )
+    if ( context == null ) context = FDRL_DamageContext( DamageInfo_GetAttacker( damageInfo ) )
+    if ( context == null ) return
+    local run = context.run
+    if ( run.titanless ) return
+    // Spawned attacks retain their original chassis even after owner death/switch.
+    string type = expect string( context.type )
+    if ( !( type in run.builds ) ) return
+    int tier = FDRL_CategoryStep( run.builds[type], "Firepower" )
+    DamageInfo_ScaleDamage( damageInfo, tier >= 4 ? 1.30 : tier >= 2 ? 1.15 : 1.0 )
 }

@@ -3,9 +3,10 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
-**Development alpha — 2026-10-11.** There are 33 coded augments and separate
-builds for each Titan type. The [shared-upgrade rework](docs/design/FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
-is approved but not implemented. Twenty waves are planned; Homestead and Black
+**Development alpha: 2026-10-12.** There are 32 coded augments and one
+upgrade/augment collection per player across all nine Titan types. The
+[shared-upgrade rework](docs/design/FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
+is installed; focused checks and player testing are tracked in the TODO. Twenty waves are planned; Homestead and Black
 Water Canal have five. Saving and automatic resume are paused. Closing the server
 loses the custom run; same-session retries keep it.
 

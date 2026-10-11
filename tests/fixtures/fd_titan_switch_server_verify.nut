@@ -35,10 +35,9 @@ void function FDTitanSwitch_ServerRun()
     local run = FDRL_Run( player )
     run.cash = 777
     SetMoneyForPlayer( player, 777 )
-    run.builds.ion.ranks.health = 2
-    run.builds.brute4.ranks.health = 3
-    run.builds.archon.ranks.health = 4
-    run.builds.brute4.augments.append( "shield_gate" )
+    run.shared.ranks.magazine = 3
+    run.shared.augments.append( "shield_gate" )
+    FDRL_SyncBuilds( run )
     // Lifetime markers change when a Titan is destroyed; purchases must survive.
     string ownership = FDTitanSwitch_Ownership( run )
     SetConVarInt( "fd_solo_verify_done", 1 )
@@ -66,7 +65,7 @@ void function FDTitanSwitch_ServerRun()
         previous = player.GetPetTitan()
         wait 4.0
         FDTitanSwitch_CheckPet( previous, type, weapons[stage - 1] )
-        if ( run.cash != 777 || GetPlayerMoney( player ) != 777 || FDTitanSwitch_Ownership( run ) != ownership ) throw "Switch changed cash or per-Titan purchases"
+        if ( run.cash != 777 || GetPlayerMoney( player ) != 777 || FDTitanSwitch_Ownership( run ) != ownership ) throw "Switch changed cash or shared purchases"
         print( "[FDSOLO-VERIFY] PASS mid-run stage " + stage + " actual hotdrop " + type + " / " + weapons[stage - 1] + "; previous Titan and builds retained" )
         SetConVarInt( "fd_solo_verify_done", stage + 1 )
     }

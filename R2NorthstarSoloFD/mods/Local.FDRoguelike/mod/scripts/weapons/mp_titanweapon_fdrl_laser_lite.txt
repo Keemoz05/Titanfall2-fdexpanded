@@ -175,6 +175,68 @@ WeaponData
 	"red_crosshair_range" "3000"
 	Mods
 	{
+fdrl_cd_titan_1
+{
+"regen_ammo_refill_rate" "*1.086956522"
+"regen_ammo_refill_start_delay" "*0.920000000"
+"charge_cooldown_time" "*0.920000000"
+"charge_cooldown_delay" "*0.920000000"
+}
+
+fdrl_cd_titan_2
+{
+"regen_ammo_refill_rate" "*1.190476190"
+"regen_ammo_refill_start_delay" "*0.840000000"
+"charge_cooldown_time" "*0.840000000"
+"charge_cooldown_delay" "*0.840000000"
+}
+
+fdrl_cd_titan_3
+{
+"regen_ammo_refill_rate" "*1.315789474"
+"regen_ammo_refill_start_delay" "*0.760000000"
+"charge_cooldown_time" "*0.760000000"
+"charge_cooldown_delay" "*0.760000000"
+}
+
+fdrl_cd_titan_4
+{
+"regen_ammo_refill_rate" "*1.470588235"
+"regen_ammo_refill_start_delay" "*0.680000000"
+"charge_cooldown_time" "*0.680000000"
+"charge_cooldown_delay" "*0.680000000"
+}
+
+fdrl_cd_titan_5
+{
+"regen_ammo_refill_rate" "*1.666666667"
+"regen_ammo_refill_start_delay" "*0.600000000"
+"charge_cooldown_time" "*0.600000000"
+"charge_cooldown_delay" "*0.600000000"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 		fdrl_addon
 		{
 			"shared_energy_cost" "0"

@@ -1,6 +1,4 @@
-> Historical record. Use the root README and docs/design/FD-Roguelike-Plan.md for current decisions.
-
-> Historical verification summary. Raw logs, test profiles and backups remain in the local evidence archive. File references in this report are evidence names, not bundled downloads.
+> Historical report. [Current plan](../../../design/FD-Roguelike-Plan.md). Evidence files remain local, not bundled.
 
 # First playable milestone implementation — 2026-10-08
 
@@ -40,4 +38,4 @@ This milestone keeps the current five Homestead waves and small four-ID reward p
 
 The build manifest (local evidence archive) lists active mod hashes. Generator: `.fd-preparation/staging/build_fd_milestone.py`. Runner: `.fd-preparation/staging/Test-FDRLMilestone.ps1`. Verification callbacks and UI stubs are enabled only in the isolated profile; active test helpers have no automatic trigger.
 
-Original active files are backed up in `.fd-preparation/backups/fd-milestone-2026-10-07`. Restore with game/server closed; remove or disable the new Local.FDRoguelike mod as part of reverting its native integration hooks. Verification callbacks and UI stubs are enabled only in the isolated profile; active runtime test helpers have no automatic trigger or registered fixture command. No executable/DLL, antivirus, firewall, router or official launcher setting was changed.
+Original active files are backed up in `.fd-preparation/backups/fd-milestone-2026-10-07`. Restore with game/server closed; remove or disable the new Local.FDRoguelike mod when reverting its native integration hooks. Verification callbacks and UI stubs are enabled only in the isolated profile; active runtime test helpers have no automatic trigger or registered fixture command. No executable/DLL, antivirus, firewall, router or official launcher setting was changed.

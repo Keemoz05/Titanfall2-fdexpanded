@@ -61,10 +61,10 @@ void function FDRL_LifelinesDeath( entity soul, var damageInfo )
     build.coreCharge = 0.0
     build.encoreReady = false
     if ( !run.titanless && build.augments.contains( "salvage_drones" ) )
-        thread FDRL_SalvageDrones( expect vector( soul.s.fdrlLastOrigin ), expect int( soul.s.fdrlLastTeam ) )
+        thread FDRL_SalvageDrones( expect vector( soul.s.fdrlLastOrigin ), expect int( soul.s.fdrlLastTeam ), { run = run, type = soul.s.fdrlLifetimeType, pilot = false } )
 }
 
-void function FDRL_SalvageDrones( vector origin, int team )
+void function FDRL_SalvageDrones( vector origin, int team, var context = null )
 {
     array<entity> drones
     OnThreadEnd( void function() : ( drones )
@@ -74,6 +74,7 @@ void function FDRL_SalvageDrones( vector origin, int team )
     foreach ( vector offset in [ <80,0,100>, < -80,0,100> ] )
     {
         entity drone = CreateRocketDrone( team, origin + offset, <0,0,0> )
+        if ( context != null ) drone.s.fdrlDamageContext <- context
         DispatchSpawn( drone )
         drones.append( drone )
     }

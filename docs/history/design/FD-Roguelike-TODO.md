@@ -1,6 +1,4 @@
-> Historical record. Use the root README and docs/design/FD-Roguelike-Plan.md for current decisions.
-
-> Design record. The root README describes the current installed behavior; older entries below may describe superseded or paused work.
+> Superseded design. [Current plan](../../design/FD-Roguelike-Plan.md).
 
 # Frontier Defense roguelike To-Do
 
@@ -86,7 +84,7 @@ Latest batch: [Monarch/augments report](../reports/fd-monarch-augments-2026-10-0
 
 - [x] Add transparent League-style card overlay resources, colored buttons/text and native icons.
 - [x] Shorten UI text; rename normal shop to Armory with only Open Armory; remove Free Reward and card-to-shop shortcuts.
-- [x] Further simplify augment/shop/curse wording; shorten displayed Firepower label. Keep the existing effects, layout and purchase rules.
+- [x] Further simplify augment/shop/curse wording; shorten displayed Firepower label. Keep the effects, layout and purchase rules.
 - [x] Require a card choice; block Back/shop, restore dismissed pending cards and guard duplicate/stale claims.
 - [x] Play the native FD item acquisition animation for successful free/paid grants; paid success closes the shop. Failed purchases and ordinary state updates do not trigger it.
 - [x] Preserve damaged health/shields during stat refresh. Monarch progression steps explicitly heal 8% maximum health and refill shields; charge/restore does not heal. Beyond step 10, only native shield refill remains.

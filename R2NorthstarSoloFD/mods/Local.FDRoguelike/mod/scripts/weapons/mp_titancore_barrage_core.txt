@@ -44,6 +44,29 @@ WeaponData
 
 	Mods
 	{
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 fdrl_duration_half
 {
 "core_duration" "*0.25"

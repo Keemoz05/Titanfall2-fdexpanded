@@ -468,6 +468,68 @@ WeaponData
 
 	Mods
 	{
+fdrl_reload_1
+{
+"reload_time" "*0.920000000"
+"reloadempty_time" "*0.920000000"
+}
+
+fdrl_reload_2
+{
+"reload_time" "*0.840000000"
+"reloadempty_time" "*0.840000000"
+}
+
+fdrl_reload_3
+{
+"reload_time" "*0.760000000"
+"reloadempty_time" "*0.760000000"
+}
+
+fdrl_reload_4
+{
+"reload_time" "*0.680000000"
+"reloadempty_time" "*0.680000000"
+}
+
+fdrl_reload_5
+{
+"reload_time" "*0.600000000"
+"reloadempty_time" "*0.600000000"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 		iron_sights
 		{
@@ -602,53 +664,9 @@ WeaponData
 			"damage_far_value_titanarmor" 					"150"
 		}
 	
-fdrl_reload_1
-{
-"reload_time" "*0.833333333"
-"reloadempty_time" "*0.833333333"
-}
 
-fdrl_reload_2
-{
-"reload_time" "*0.714285714"
-"reloadempty_time" "*0.714285714"
-}
 
-fdrl_reload_3
-{
-"reload_time" "*0.625000000"
-"reloadempty_time" "*0.625000000"
-}
 
-fdrl_reload_4
-{
-"reload_time" "*0.555555556"
-"reloadempty_time" "*0.555555556"
-}
-
-fdrl_reload_5
-{
-"reload_time" "*0.500000000"
-"reloadempty_time" "*0.500000000"
-}
-
-fdrl_reload_6
-{
-"reload_time" "*0.454545455"
-"reloadempty_time" "*0.454545455"
-}
-
-fdrl_reload_8
-{
-"reload_time" "*0.384615385"
-"reloadempty_time" "*0.384615385"
-}
-
-fdrl_reload_10
-{
-"reload_time" "*0.333333333"
-"reloadempty_time" "*0.333333333"
-}
 
 fdrl_curse_reload
 {

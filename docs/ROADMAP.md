@@ -1,28 +1,30 @@
 # Roadmap
 
-Current installed snapshot: 2026-10-10. README.md is the short current status;
-docs/design holds detailed decisions, including historical entries.
+Updated 2026-10-12. [Plan](design/FD-Roguelike-Plan.md) gives the specification;
+[TODO](design/FD-Roguelike-TODO.md) tracks implementation and player checks.
 
 ## Before a player-ready alpha
 
-- Verify a fresh source-based installation on another game folder/PC.
-- Confirm normal mouse/controller use of Solo selection, Titan menus, Aegis text,
-  cards, shop and Tab at common resolutions.
-- Complete ordinary player matches on Homestead Easy and Black Water Canal Hard.
-- Check real lost-wave retry, one-time Titan refill, ownership/cash retention,
-  victory/final defeat, exit and another fresh Start.
-- Check friendly AI on rooftops/air targets, defender return and 60-second replacements.
-- Check a second-human LAN join, separate player ownership, reconnect and host leave.
-- Choose the project license and replace the maintainer placeholder.
+- Test installation in another folder/PC; choose the license/maintainer identity.
+- Check Solo/Titan/Aegis/card/shop/Tab mouse/controller use and common resolutions.
+- Finish Homestead Easy and Black Water Canal Hard matches, real retries, one-time
+  refill, retained state, victory/final defeat, exit and fresh Start.
+- Check friendly routes/rooftop/air targets and 60s replacements.
+- Check two-human LAN, separate player state, reconnect and host leave.
+- Player-test all coded augments, borrowed controls/animations and Barrage recovery.
+
+## Shared rework: installed, player checks pending
+
+Shared upgrades/augments across Titan types; five-point, 400-coin shop rows; new
+category tiers; fixed four-human meter baseline and 2.5% grunt gains; Core Reserve
+removal, 200%/400% storage; per-card rerolls and queued category animations.
+See the [final plan](design/FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments).
 
 ## Later features
 
-- Full 20-wave schedule and wave-15/20 difficulty/pacing.
-- Remaining borrowed Titan abilities, Execution Cover, Backup Gun and Battery Thief.
-- Four-Core 500% storage and accepted Core Reserve/Emergency Activation rules.
-- One-per-run pilot tactical combos with independent added-skill cooldowns/HUD.
-- Simple grunt reinforcement, Side Objectives and wider maps/recruits.
-- Restore checkpoint saving/resume only after explicit authorization and durable checks.
+- Twenty waves with wave-15/20 pacing and more Mobility augments.
+- Grunt reinforcement, Side Objectives and wider maps/recruits.
+- Native added-skill HUD icons; the text fallback is installed.
+- Saving/resume only after explicit authorization and durable checks.
 
-The native Armory-style shop redesign remains deferred. Preserve the current shop
-until a new layout is approved. No new implementation is implied by this roadmap.
+Further Armory-style shop styling is deferred. Keep the approved layout.

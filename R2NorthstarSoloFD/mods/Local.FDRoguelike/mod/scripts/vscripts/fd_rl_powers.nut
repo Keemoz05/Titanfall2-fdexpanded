@@ -131,7 +131,7 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
     entity active = player.GetActiveWeapon()
     if ( IsValid( active ) && active.IsWeaponOffhand() ) return
     float cooldown = ( id == "arc_wave" || id == "fire_wall" || id == "laser_shot" ) ? 10.0 : 12.0
-    cooldown *= 1.0 - 0.05 * expect int( build.ranks.ability )
+    cooldown *= 1.0 - 0.08 * expect int( build.ranks.ability )
     build.powerReady[id] <- Time() + cooldown
     if ( id == "phase_dash" )
     {
@@ -358,7 +358,7 @@ void function FDRL_PilotPower( entity player, int slot, bool release )
             CreateHoloPilotDecoys( player, 1 )
         }
     }
-    run.pilotReady[slot] <- Time() + cooldown
+    run.pilotReady[slot] <- Time() + cooldown * FDRL_CooldownScale( player, true )
 }
 
 void function FDRL_AddedGrapple( entity player )
@@ -412,13 +412,14 @@ void function FDRL_ExpansionHUD()
                 if ( build.encoreReady ) text += "Core: ENCORE READY\n"
                 foreach ( id, key in build.abilityKeys )
                 {
+                    if ( !build.augments.contains( id ) ) continue
                     if ( id == "ion_flight" || id == "legion_wall" ) continue
                     float remaining = "powerReady" in build && id in build.powerReady ? max( 0.0, expect float( build.powerReady[id] ) - Time() ) : 0.0
                     string status = remaining > 0 ? string( int( ceil( remaining ) ) ) + "s" : "READY"
                     if ( "fdrlHeldShield" in player.s && player.s.fdrlHeldShield == id ) status = "ACTIVE"
                     text += FDRL_KeyLabel( expect int( key ) ) + " " + FDRL_Name( id ) + ": " + status + "\n"
                 }
-                if ( FDRL_CategoryStep( build, "Core" ) == 4 || build.augments.contains( "core_reserve" ) )
+                if ( FDRL_CategoryStep( build, "Core" ) >= 2 )
                     text += "Core charge: " + int( player.GetTitanSoul().GetNextCoreChargeAvailable() * 100 ) + "%\n"
             }
             if ( !player.IsTitan() ) foreach ( id in run.pilotAugments )

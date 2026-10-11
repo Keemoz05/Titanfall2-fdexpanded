@@ -23,12 +23,13 @@ void function FDSoloLifecycleVerify_Run()
             if ( r == null || !PlayerHasModdedTitanLoadout( p ) ) continue
             if ( !NSIsPlayerLocalPlayer( p ) || !GetConVarBool( "fd_solo_active" ) ) throw "Local host not identified"
             if ( r.cash != 0 || r.completed != 0 || r.monarch.count != 0 || r.pilotAugments.len() != 0 || r.titanless ) throw "New Start retained a previous run"
-            foreach ( string type, var b in r.builds ) if ( b.augments.len() != 0 || b.ranks.health != 0 ) throw "New Start retained a Titan build"
+            foreach ( string type, var b in r.builds ) if ( b.augments.len() != 0 || b.ranks.magazine != 0 ) throw "New Start retained a Titan build"
             if ( GetConVarBool( "ns_report_server_to_masterserver" ) || GetConVarInt( "ns_fd_min_numplayers_to_start" ) != 1 ) throw "Solo host configuration wrong"
             print( "[FDSOLO-VERIFY] PASS fresh personal state, Militia host, unlisted solo settings; LAN=" + FDSolo_Address() )
             r.cash = 777
-            r.builds.ion.augments.append( "shield_gate" )
-            r.builds.ion.ranks.health = 3
+            r.shared.augments.append( "shield_gate" )
+            r.shared.ranks.magazine = 3
+            FDRL_SyncBuilds( r )
             r.prepared = 0
             r.claimed = 0
             r.equipped = FDFW_Type( GetActiveTitanLoadout( p ).titanClass )

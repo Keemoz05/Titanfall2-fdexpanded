@@ -15,6 +15,7 @@ struct
     int offset = 0
     string heading = ""
     table keys
+    array active
 } file
 
 void function FDRL_TabInit()
@@ -52,8 +53,9 @@ void function FDRL_TabState( string json )
     // Pilot ownership stays visible alongside every equipped Titan build.
     if ( "pilotAugments" in packet )
         foreach ( id in packet.pilotAugments ) file.augments.append( expect string( id ) )
-    foreach ( id in packet.augments ) file.augments.append( expect string( id ) )
-    file.heading = "EQUIPPED AUGMENTS - " + ( packet.titanless ? "PILOT" : packet.type.toupper() )
+    file.active = expect array( packet.augments )
+    foreach ( id in packet.ownedAugments ) file.augments.append( expect string( id ) )
+    file.heading = "OWNED AUGMENTS - " + ( packet.titanless ? "PILOT" : packet.type.toupper() )
     file.keys = expect table( packet.abilityKeys )
     file.offset = minint( file.offset, maxint( 0, file.augments.len() - 9 ) )
     FDRL_TabRender()
@@ -70,12 +72,13 @@ void function FDRL_TabScroll( int direction )
 
 void function FDRL_TabRender()
 {
-    Hud_SetText( file.title, file.augments.len() == 0 ? "EQUIPPED AUGMENTS - NONE" : file.heading + ( file.augments.len() > 9 ? " | UP/DOWN: SCROLL" : "" ) )
+    Hud_SetText( file.title, file.augments.len() == 0 ? "OWNED AUGMENTS - NONE" : file.heading + ( file.augments.len() > 9 ? " | UP/DOWN: SCROLL" : "" ) )
     for ( int i = 0; i + file.offset < file.augments.len() && i < 9; i++ )
     {
         string id = file.augments[i + file.offset]
         string name = FDRL_Name( id )
         if ( id in file.keys ) name += " [" + FDRL_KeyLabel( expect int( file.keys[id] ) ) + "]"
+        if ( !FDRL_IsPilotAugment( id ) && !file.active.contains( id ) ) name += " (inactive)"
         Hud_SetText( file.names[i], name )
         Hud_SetText( file.descriptions[i], FDRL_TabDescription( id ) )
         RuiSetImage( Hud_GetRui( file.icons[i] ), "basicImage", StringToAsset( FDRL_CategoryIconPath( FDRL_Category( id ) ) ) )
@@ -86,8 +89,8 @@ string function FDRL_TabDescription( string id )
 {
     switch ( id )
     {
-        case "ion_flight": return "Fly 6s. Cooldown 18s."
-        case "legion_wall": return "Wall 6s. Cooldown 10s."
+        case "ion_flight": return "Fly 6s. Base cooldown 18s."
+        case "legion_wall": return "Wall 6s. Base cooldown 10s."
         case "field_repair": return "New Wall: +50% max shield."
         case "second_wind": return "Core use: 100% shield."
         case "emergency_thrusters": return "Doomed: +50% speed, 3s."

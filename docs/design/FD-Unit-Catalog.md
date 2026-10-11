@@ -1,24 +1,23 @@
-> Design record. The root README describes the current installed behavior; older entries below may describe superseded or paused work.
+# FD reinforcement candidates
 
-# FD shop reinforcement candidates and compatibility checks
+Updated 2026-10-11. Archon/Brute4 direct player selection is installed; controls,
+combat and Aegis effects need player checks. Defender randomization/patrol changes
+are installed: one seven-native-type defender roll retained after death, two
+six-type hunter rerolls, 60s replacements, immediate initial/retry drops.
+See the [current plan](FD-Roguelike-Plan.md) and [UI record](FD-UI-Proposals.md).
 
-Updated: 2026-10-08 (Asia/Kuala_Lumpur).
+**No grunt purchase is installed.** Start with one rifle grunt in the normal shop,
+using native AI, no custom orders or automatic replacement. Price/count tuning and
+other rows are later options, not approved purchases. Cloak drones, named story
+recruits and Pilotable Reaper are excluded; ordinary NPC Reapers remain candidates.
 
-2026-10-09 testing update: friendly Titan replacements wait 60 seconds per destroyed slot; first drops/retry setup stay immediate. Local wave checkpoints are paused. Direct Archon/Brute4 choices and Aegis text/placeholders are installed as native menu extensions. See FD-UI-Proposals.md.
-
-This catalog covers remaining shop options that reuse existing game units, plus community Archon and Brute4, selected as the first additions to FD playable Titan selection on 2026-10-07. The user removed cloak drones, story Titan characters, named human characters and Pilotable Reaper from the active plan. Ordinary NPC Reapers remain candidates. Start reinforcement testing with simple grunts; the other shop unit rows are later options, not approved purchases. The authorized player selection integration was installed on 2026-10-09; gameplay remains unconfirmed.
-
-Scope: remaining installed game/FD unit families and the two selected community Titans. The full installed AI-settings inventory (local evidence archive) lists 144 native settings files, including inherited bases, cosmetic variants, behavior variants and content now excluded from the plan. Settings files are not 144 different ready-to-buy units. Decorative props, aim targets and behavior-only variants are not automatically useful purchases.
-
-Reinforcements belong in the **normal shop** section of the approved layout. Start with one simple rifle grunt using native spawning/AI; no custom orders or automatic replacement for this initial fixture. Price/count tuning and other unit purchases are later work. The installed defender now rolls once among all seven native default Titans, retains its type after death and excludes community Titans; existing attackers keep their six-type rerolls. Full rules are in [FD-Roguelike-Plan.md](../history/design/FD-Roguelike-Plan.md).
-
-Current status (2026-10-09): defender randomization, earlier patrol work and community player Titan integration are installed. Initial selection uses **Modded Loadouts → Archon / Brute4**. The defender saves one native seven-type roll; attackers retain six-type rerolls. No grunt purchase is installed. Gameplay checks remain pending; see the [selection report](../history/reports/fd-selection-2026-10-09/README.md).
-
-2026-10-09 native UI extension: Archon/Brute4 now have direct rows below Monarch in normal selection/edit lists and two added initial FD buttons. Reuse TitanFramework model/kit/selection functions; no separate custom selection menu is needed. Archon has Aegis explanations; Brute4 uses native placeholder icons/text. Source installed; gameplay selection/navigation remains manual.
+The local inventory has 144 AI settings files, including bases/cosmetic/behavior
+variants and excluded content—not 144 ready purchases. Props, targets and behavior
+variants are not automatically useful units.
 
 ## Existing unit options
 
-"Creation passed" means a representative friendly team-3 NPC was alive after spawn in an empty Homestead FD server. It does not establish movement, combat, ability use, shop buying, safety of repeated purchases or long-term cleanup. Infantry fixtures received a rifle after spawn; their exact future weapons remain to be selected.
+"Creation passed" means a representative friendly team-3 NPC was alive after spawn in an empty Homestead FD server. It does not establish movement, combat, ability use, shop buying, safety of repeated purchases or long-term cleanup. Infantry fixtures received a rifle after spawn; their weapons are undecided.
 
 | Family | Possible shop options using existing content | Evidence / remaining work |
 | --- | --- | --- |
@@ -50,7 +49,7 @@ Package metadata was fetched on 2026-10-07. Downloads and extracted packages rem
 | Candidate | Tested version | Result | FD selection implication |
 | --- | --- | --- | --- |
 | [Moblin Archon](https://thunderstore.io/c/northstar/p/GalacticMoblin/MoblinArchon/) | 1.7.1 | Server compiled with TitanFramework 2.4.5; custom class registered; NPC fixture received `mp_titanweapon_archon_arc_cannon`. | Selected for the first playable Titan additions. Reuse the framework's existing custom-loadout/Titan-selection UI. Human selection, embark, inputs, HUD and FD/Aegis interactions are not proved. |
-| [Dinorush Brute4](https://thunderstore.io/c/northstar/p/Dinorush/DinorushBrute4/) | 1.8.15 | Server compiled with TitanFramework 2.4.5; custom class registered; NPC fixture received `mp_titanweapon_brute4_quad_rocket`. | Selected alongside Archon, with the same manual checks. Includes its own FD upgrade definitions. |
+| [Dinorush Brute4](https://thunderstore.io/c/northstar/p/Dinorush/DinorushBrute4/) | 1.8.15 | Server compiled with TitanFramework 2.4.5; custom class registered; NPC fixture received `mp_titanweapon_brute4_quad_rocket`. | Selected alongside Archon, with the same checks. Includes its own FD upgrade definitions. |
 
 Archon and Brute4 were tested together. The framework and both custom Titans require matching client content. Dependencies are now installed in the active profile; the installed Northstar version was not replaced.
 
@@ -69,9 +68,12 @@ The installed Titan properties table has nine configuration rows: seven normal m
 
 Two concrete extra loadout definitions are available for research; the other two groups are fragments. This is not a percentage estimate of all campaign assets. Scripts and configurations can be read from the installed archives, but models, animations, precaching and multiplayer behavior must be checked for each selected feature. Some campaign systems require map state and callbacks absent from FD.
 
-Confirmed choice: **community Archon and Brute4 first for new playable Titans**. Both are selected for this first group; no order between them is specified. Existing packages already supply selection integration, weapons, powers, kits and FD upgrade definitions. Their isolated compilation/registration/equipment checks passed; human selection, embark, inputs, core use, combat, death/replacement and local FD/Aegis integration remain checks for later integration. Both reuse cut Titan ideas through custom implementations, so using them also reuses existing work rather than rebuilding unfinished content. See the authors' [Archon project](https://github.com/GalacticMoblin/MoblinArchon) and [Brute4 project](https://github.com/Dinorush/Brute4).
-
-Raw campaign/cut player loadouts are deferred behind these selected community Titans. Native campaign weapons/powers remain possible sources for future augments or generic loadout variants. For purchased allies, starting with native NPC units remains a recommendation: the community player kits do not prove NPC AI can use every custom ability. Implementation was separately authorized and installed on 2026-10-09. Neither Titan belongs to the NPC pool.
+Archon/Brute4 are the selected first player additions, with no order between them.
+Raw campaign/cut player loadouts are deferred; their weapons/powers may supply
+future augments. The custom player kits do not prove NPC ability support, and
+neither joins the friendly NPC pool. Selection is installed; gameplay remains
+pending. Projects: [Archon](https://github.com/GalacticMoblin/MoblinArchon),
+[Brute4](https://github.com/Dinorush/Brute4).
 
 Reviewed local source:
 
@@ -86,4 +88,4 @@ The original campaign API and removed Pilotable Reaper were probed before the us
 
 ## Evidence
 
-[Test report](../history/reports/fd-expansion-2026-10-07/README.md) links the logs and status files. Tests used separate research profiles, Homestead Easy and port 37017 with plugins disabled. Only exact task-owned processes were stopped; no user-launched process or default launch setting was changed. All observed checks were empty-server checks; the user remains the gameplay tester.
+[Test report](../history/reports/fd-expansion-2026-10-07/README.md) links the logs and status files. Tests used separate research profiles, Homestead Easy and port 37017 with plugins disabled. Only test-owned processes were stopped; no user-launched process or default launch setting was changed. Checks used empty servers; the user remains the gameplay tester.

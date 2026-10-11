@@ -50,8 +50,8 @@ float function FDRL_CoreCap( entity titan )
 {
     local build = FDRL_CoreBuild( titan )
     if ( build == null ) return 1.0
-    if ( FDRL_CategoryStep( build, "Core" ) == 4 ) return 5.0
-    return build.augments.contains( "core_reserve" ) ? 1.25 : 1.0
+    if ( FDRL_CategoryStep( build, "Core" ) == 4 ) return 4.0
+    return FDRL_CategoryStep( build, "Core" ) >= 2 ? 2.0 : 1.0
 }
 
 float function FDRL_CoreMinimum( entity titan )

@@ -27,15 +27,21 @@ global function FDRL_PilotBatteryCapacity
 global function FDRL_PilotRodeoScale
 global function FDRL_CategoryStep
 global function FDRL_ApplyEntityStats
+global function FDRL_SyncBuilds
+global function FDRL_Usable
+global function FDRL_CooldownScale
+global function FDRL_SharedTimers
+global function FDRL_MagazineCapacity
+global function FDRL_PilotCharges
 
-const int FDRL_SAVE_VERSION = 8
+const int FDRL_SAVE_VERSION = 9
 // Testing pause: retain live retry state, but never read or write local checkpoints.
 const bool FDRL_LOCAL_CHECKPOINTS_ENABLED = false
 const int FDRL_CASH_REWARD = 100
 const array<string> FDRL_NATIVE_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard" ]
 const array<string> FDRL_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard", "archon", "brute4" ]
-const array<string> FDRL_STATS = [ "reload", "dash", "health", "shield", "ability", "dash_recharge" ]
-const array<string> FDRL_POOL = [ "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "core_reserve", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
+const array<string> FDRL_STATS = [ "magazine", "sprint", "ability", "meter", "pilot" ]
+const array<string> FDRL_POOL = [ "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
 const array<string> FDRL_RETIRED = [ "reinforced_hull", "shield_capacitor", "dash_drive", "quick_thrusters", "rapid_loader", "tactical_cycle", "core_dynamo", "emergency_reserve", "long_stride" ]
 const array<string> FDRL_CURSES = [ "slow_reload", "slow_dash", "weak_shield" ]
 const array<string> FDRL_LOADOUT_FIELDS = [ "name", "titanClass", "primaryMod", "special", "antirodeo", "passive1", "passive2", "passive3", "passive4", "passive5", "passive6", "skinIndex", "camoIndex", "decalIndex", "primarySkinIndex", "primaryCamoIndex", "titanExecution", "isPrime", "primeSkinIndex", "primeCamoIndex", "primeDecalIndex", "showArmBadge" ]
@@ -61,6 +67,7 @@ struct
     float nextUIUpdate = 0.0
     bool verifyIO = false
     int uiSerial = 0
+    int rewardSerial = 0
 } file
 
 void function FDRL_Init()
@@ -80,20 +87,61 @@ void function FDRL_Init()
     AddCallback_OnPlayerRespawned( FDRL_Respawned )
     AddCallback_GameStateEnter( eGameState.Playing, FDRL_Playing )
     thread FDRL_Manager()
-    print( "[FDRL] v0.6.0 ready. Local checkpoints disabled for testing. cmd fd_shop; cmd fd_rl_status. Prices: testing=" + GetConVarInt( "fd_rl_test_prices" ) )
+    print( "[FDRL] v0.7.0 ready. Saving paused. Shared points=400; cmd fd_shop; cmd fd_rl_status. Paid test prices=" + GetConVarInt( "fd_rl_test_prices" ) )
 }
 
 table function FDRL_NewRun()
 {
+    table shared = { augments = [], ranks = { magazine = 0, sprint = 0, ability = 0, meter = 0, pilot = 0 }, abilityKeys = {}, powerReady = {}, timers = {}, notified = {} }
     table builds
     foreach ( string type in FDRL_TYPES )
-        builds[type] <- { augments = [], ranks = { reload = 0, dash = 0, health = 0, shield = 0, ability = 0, dash_recharge = 0 }, free = [], sale = "", saleBought = false, rerolls = 0, abilityKeys = {}, lastStandUsed = false, coreCharge = 0.0, encoreReady = false }
+        builds[type] <- { augments = [], ranks = shared.ranks, free = [], sale = "", saleBought = false, rerolls = 0, abilityKeys = shared.abilityKeys, powerReady = shared.powerReady, lastStandUsed = false, coreCharge = 0.0, encoreReady = false }
     return { completed = 0, nextWave = 0, prepared = -1, claimed = -1, seed = RandomIntRange( 1, 1000000 ),
-        equipped = "ion", loadoutIndex = 0, loadout = {}, builds = builds, pilotRanks = { reload = 0, tactical = 0 }, pilotAugments = [],
+        equipped = "ion", loadoutIndex = 0, loadout = {}, shared = shared, builds = builds, pilotAugments = [],
+        reward = { cards = [], revisions = [ 0, 0, 0 ], used = [ false, false, false ], opening = 0, active = false },
         cash = 0, reserve = 0, retries = 3, curse = "", activeCurse = "", scheduled = -1,
         harvesterHealth = 0, harvesterShield = 0, unfinished = true, titanless = false,
         defender = "", customLoadout = {}, monarch = { count = 0, owned = [], scaling = 0 }, totalWaves = 0 }
 }
+
+void function FDRL_SyncBuilds( var run )
+{
+    // Derived compatibility views only. Ownership/ranks/keys/timers have one authority.
+    foreach ( string type in FDRL_TYPES )
+    {
+        local b = run.builds[type]
+        b.augments = []
+        foreach ( id in run.shared.augments )
+            if ( FDRL_Usable( id, type, run.shared ) ) b.augments.append( id )
+        b.ranks = run.shared.ranks
+        b.abilityKeys = run.shared.abilityKeys
+        b.powerReady = run.shared.powerReady
+        b.free = run.reward.cards
+    }
+}
+
+float function FDRL_CooldownScale( entity player, bool pilot = false )
+{
+    local run = FDRL_Run( player )
+    return run == null ? 1.0 : 1.0 - 0.08 * expect int( run.shared.ranks[pilot ? "pilot" : "ability"] )
+}
+
+table function FDRL_SharedTimers( entity player )
+{
+    return expect table( FDRL_Run( player ).shared.timers )
+}
+
+int function FDRL_MagazineCapacity( int baseline, int rank, bool scorch = false )
+{
+    if ( scorch ) return baseline + ( rank >= 2 ? 1 : 0 ) + ( rank >= 4 ? 1 : 0 )
+    return minint( baseline * 2, int( floor( baseline * ( 1.0 + 0.2 * rank ) + 0.5 ) ) )
+}
+
+int function FDRL_PilotCharges( int baseline, int rank )
+{
+    return baseline >= 3 ? baseline : int( floor( baseline + ( 3 - baseline ) * rank / 5.0 + 0.5 ) )
+}
+
 
 table function FDRL_NewDocument( var uid )
 {
@@ -196,163 +244,11 @@ void function FDRL_LoadPrevious( string uid )
 
 bool function FDRL_Validate( var data, var uid )
 {
-    try
-    {
-        // Upgrade old checkpoints without discarding their paid ranks or builds.
-        if ( data.version == 1 )
-        {
-            foreach ( string type in FDRL_NATIVE_TYPES )
-            {
-                data.run.builds[type].ranks.ability <- 0
-                data.run.builds[type].ranks.dash_recharge <- 0
-            }
-            data.run.pilotRanks.tactical <- data.run.pilotRanks.health
-            delete data.run.pilotRanks.health
-            data.version = 2
-            // Replace only obsolete, unclaimed all-cash offers from the tiny old pool.
-            foreach ( string type in FDRL_NATIVE_TYPES )
-            {
-                local b = data.run.builds[type]
-                if ( data.run.claimed != data.run.prepared && b.free.len() == 3 && b.free[0] == "cash" && b.free[1] == "cash" && b.free[2] == "cash" )
-                {
-                    local eligible = FDRL_Eligible( data.run, type )
-                    b.free = []
-                    while ( b.free.len() < 3 && eligible.len() )
-                    {
-                        int index = FDRL_NextRandom( data.run, eligible.len() )
-                        b.free.append( eligible[index] )
-                        eligible.remove( index )
-                    }
-                    while ( b.free.len() < 3 ) b.free.append( "cash" )
-                }
-            }
-        }
-        if ( data.version == 2 )
-        {
-            foreach ( string type in FDRL_NATIVE_TYPES ) data.run.builds[type].reserveWave <- -1
-            data.version = 3
-        }
-        if ( data.version == 3 )
-        {
-            local defaults = FDRL_NewRun()
-            foreach ( string type in [ "archon", "brute4" ] )
-                if ( !( type in data.run.builds ) )
-                {
-                    data.run.builds[type] <- defaults.builds[type]
-                    if ( data.run.prepared >= 0 ) FDRL_PrepareType( data.run, type )
-                }
-            // Schema 3's Ion field was a placeholder, never a rolled defender.
-            data.run.defender = ""
-            data.run.customLoadout <- {}
-            data.version = 4
-        }
-        if ( data.version == 4 )
-        {
-            foreach ( string type in FDRL_TYPES )
-            {
-                local b = data.run.builds[type]
-                // Validate the historical field before removing it; Reserve is retired.
-                if ( "reserveWave" in b && ( typeof b.reserveWave != "int" || b.reserveWave < -1 || b.reserveWave > 20 ) ) return false
-                if ( "reserveWave" in b ) delete b.reserveWave
-                b.abilityKeys <- {}
-                for ( int i = expect int( b.augments.len() ) - 1; i >= 0; i-- )
-                    if ( FDRL_RETIRED.contains( expect string( b.augments[i] ) ) ) b.augments.remove( i )
-                // Preserve valid card positions and all reward markers. Retired cards become cash,
-                // without a new roll, free reward or seed change.
-                for ( int i = 0; i < b.free.len(); i++ )
-                    if ( FDRL_RETIRED.contains( expect string( b.free[i] ) ) ) b.free[i] = "cash"
-                if ( FDRL_RETIRED.contains( expect string( b.sale ) ) ) b.sale = "cash"
-                foreach ( id in b.augments ) FDRL_AssignAbilityKey( b, id )
-            }
-            data.version = 5
-        }
-        if ( data.version == 5 ) { data.run.pilotAugments <- []; data.version = 6 }
-        if ( data.version == 6 )
-        {
-            foreach ( string type in FDRL_TYPES )
-            {
-                local b = data.run.builds[type]
-                for ( int i = expect int( b.augments.len() ) - 1; i >= 0; i-- )
-                    if ( FDRL_RETIRED.contains( expect string( b.augments[i] ) ) ) b.augments.remove( i )
-                // Keep card positions, cash, seed and reward markers. Never grant another pick.
-                for ( int i = 0; i < b.free.len(); i++ )
-                    if ( FDRL_RETIRED.contains( expect string( b.free[i] ) ) ) b.free[i] = "cash"
-                if ( FDRL_RETIRED.contains( expect string( b.sale ) ) ) b.sale = "cash"
-                foreach ( string key in [ "reserveWave", "reserveUsed", "reserveLifetime" ] )
-                    if ( key in b ) delete b[key]
-            }
-            data.version = 7
-        }
-        if ( data.version == 7 )
-        {
-            foreach ( string type in FDRL_TYPES )
-            {
-                data.run.builds[type].lastStandUsed <- false
-                data.run.builds[type].coreCharge <- 0.0
-                data.run.builds[type].encoreReady <- false
-            }
-            data.version = 8
-        }
-        if ( data.version != FDRL_SAVE_VERSION || data.uid != uid || typeof data.generation != "int" || data.generation < 0 )
-            return false
-        local r = data.run
-        if ( typeof r.pilotAugments != "array" || r.pilotAugments.len() > 2 ) return false
-        int comboCount = 0
-        array pilotSeen
-        foreach ( id in r.pilotAugments )
-        {
-            if ( !FDRL_IsPilotAugment( id ) || pilotSeen.contains( id ) ) return false
-            pilotSeen.append( id )
-            if ( FDRL_IsPilotCombo( id ) ) comboCount++
-        }
-        if ( comboCount > 1 ) return false
-        if ( !FDRL_MonarchValid( r.monarch ) ) return false
-        if ( typeof r.defender != "string" || !( r.defender == "" || FDRL_NATIVE_TYPES.contains( expect string( r.defender ) ) ) ) return false
-        if ( !FDFW_ValidSnapshot( r.customLoadout ) ) return false
-        if ( r.customLoadout.len() && FDFW_Type( r.customLoadout.titanName ) != r.equipped ) return false
-        if ( typeof data.profile.pdata != "table" || typeof data.profile.unlocks != "array" || typeof r.builds != "table" || typeof r.loadout != "table" )
-            return false
-        foreach ( key, value in r.loadout )
-            if ( !FDRL_LOADOUT_FIELDS.contains( expect string( key ) ) || !( typeof value == "string" || typeof value == "int" || typeof value == "bool" ) ) return false
-        foreach ( string key in [ "completed", "nextWave", "prepared", "claimed", "seed", "cash", "reserve", "retries", "scheduled", "harvesterHealth", "harvesterShield", "loadoutIndex", "totalWaves" ] )
-            if ( typeof r[key] != "int" )
-                return false
-        if ( r.completed < 0 || r.completed > 20 || r.nextWave < 0 || r.nextWave > 20 || r.prepared < -1 || r.prepared > 20 || r.claimed < -1 || r.claimed > r.prepared || r.seed < 0 || r.seed >= 1000003 || r.cash < 0 || r.cash > 100000000 || r.reserve < 0 || r.retries < 0 || r.retries > 3 || r.loadoutIndex < 0 || r.loadoutIndex > 6 )
-            return false
-        if ( typeof r.equipped != "string" || !FDRL_TYPES.contains( expect string( r.equipped ) ) || typeof r.unfinished != "bool" || typeof r.titanless != "bool" || !FDRL_ValidCurse( r.curse ) || !FDRL_ValidCurse( r.activeCurse ) )
-            return false
-        foreach ( string type in FDRL_TYPES )
-        {
-            local b = r.builds[type]
-            if ( typeof b.lastStandUsed != "bool" || typeof b.encoreReady != "bool" || !( typeof b.coreCharge == "float" || typeof b.coreCharge == "int" ) || b.coreCharge < 0 || b.coreCharge > 5.0 ) return false
-            if ( typeof b.augments != "array" || typeof b.free != "array" || b.free.len() > 3 || typeof b.saleBought != "bool" || typeof b.rerolls != "int" || b.rerolls < 0 || !FDRL_ValidAbilityKeys( b ) )
-                return false
-            array seen
-            foreach ( id in b.augments )
-            {
-                if ( typeof id != "string" || FDRL_IsPilotAugment( id ) || !FDRL_POOL.contains( expect string( id ) ) || seen.contains( id ) )
-                    return false
-                seen.append( id )
-            }
-            foreach ( id in b.free )
-                if ( typeof id != "string" || !( FDRL_POOL.contains( expect string( id ) ) || id == "cash" ) )
-                    return false
-            if ( typeof b.sale != "string" || !( b.sale == "" || b.sale == "cash" || FDRL_POOL.contains( expect string( b.sale ) ) ) )
-                return false
-            foreach ( string stat in FDRL_STATS )
-                if ( typeof b.ranks[stat] != "int" || b.ranks[stat] < 0 || b.ranks[stat] > 10 )
-                    return false
-        }
-        foreach ( string stat in [ "reload", "tactical" ] )
-            if ( typeof r.pilotRanks[stat] != "int" || r.pilotRanks[stat] < 0 || r.pilotRanks[stat] > 10 )
-                return false
-        foreach ( key, value in data.profile.pdata )
-            if ( typeof key != "string" || !( typeof value == "int" || typeof value == "float" || typeof value == "bool" || typeof value == "string" ) )
-                return false
-        return true
-    }
-    catch ( ex ) { print( "[FDRL] Invalid save: " + ex ); return false }
+    // File saving/resume is paused. Historical schemas are never migrated here.
+    if ( !FDRL_LOCAL_CHECKPOINTS_ENABLED ) return false
+    return false
 }
+
 
 bool function FDRL_ValidCurse( var id )
 {
@@ -365,6 +261,7 @@ void function FDRL_Loaded( string uid, table doc )
     file.documents[uid] <- doc
     // Deep-copy durable data: in-memory purchases must never mutate the previous checkpoint.
     local live = DecodeJSON( EncodeJSON( doc ), true )
+    FDRL_SyncBuilds( live.run )
     if ( !live.run.unfinished || live.map != GetMapName() || live.playlist != GetCurrentPlaylistName() )
         live.run = FDRL_NewRun()
     file.stateByUID[uid] <- live
@@ -400,6 +297,8 @@ function FDRL_Run( entity player )
 
 void function FDRL_Disconnected( entity player )
 {
+    local run = FDRL_Run( player )
+    if ( run != null ) run.reward.active = false
     // Reconnect keeps live run state. A new server session starts fresh during testing.
     if ( player in file.attached ) delete file.attached[player]
     if ( player in file.uidByPlayer ) delete file.uidByPlayer[player]
@@ -537,9 +436,8 @@ string function FDRL_DefenderType()
     return ""
 }
 
-bool function FDRL_Compatible( var id, var type, var b )
+bool function FDRL_Usable( var id, var type, var b )
 {
-    if ( b.augments.contains( id ) ) return false
     switch ( id )
     {
         case "ion_flight": return type != "northstar"
@@ -566,7 +464,6 @@ bool function FDRL_Compatible( var id, var type, var b )
         case "tripwire":
         case "salvage_drones":
         case "battery_thief":
-        case "core_reserve":
         case "overdrive":
         case "extended_operation":
         case "emergency_activation":
@@ -603,7 +500,7 @@ bool function FDRL_OfferEligible( var r, var type, var id )
         if ( FDRL_IsPilotCombo( id ) ) foreach ( owned in r.pilotAugments ) if ( FDRL_IsPilotCombo( owned ) ) return false
         return true
     }
-    return !r.titanless && FDRL_Compatible( id, type, r.builds[type] )
+    return !r.titanless && !r.shared.augments.contains( id ) && FDRL_Usable( id, type, r.shared )
 }
 
 array function FDRL_Eligible( var r, var type )
@@ -619,8 +516,13 @@ void function FDRL_Prepare( var r, int wave )
     if ( r.prepared == wave ) return
     r.prepared = wave
     r.nextWave = wave
-    foreach ( string type in FDRL_TYPES )
-        FDRL_PrepareType( r, type )
+    r.reward.active = false
+    r.reward.cards = []
+    r.reward.revisions = [ 0, 0, 0 ]
+    r.reward.used = [ false, false, false ]
+    foreach ( string type in FDRL_TYPES ) FDRL_PrepareType( r, type )
+    FDRL_RefreshCards( r, expect string( r.equipped ) )
+    FDRL_SyncBuilds( r )
     if ( difficultyLevel != eFDDifficultyLevel.EASY && ( wave + 1 ) % 5 == 0 && wave < 20 && r.scheduled != wave )
     {
         r.curse = FDRL_RollCurse( r )
@@ -631,20 +533,55 @@ void function FDRL_Prepare( var r, int wave )
 void function FDRL_PrepareType( var r, string type )
 {
     local b = r.builds[type]
-    local eligible = FDRL_Eligible( r, type )
-    b.free = []
-    while ( b.free.len() < 3 && eligible.len() )
-    {
-        int index = FDRL_NextRandom( r, eligible.len() )
-        b.free.append( eligible[index] )
-        eligible.remove( index )
-    }
-    while ( b.free.len() < 3 ) b.free.append( "cash" )
     local salePool = FDRL_Eligible( r, type )
     b.sale = salePool.len() ? salePool[FDRL_NextRandom( r, salePool.len() )] : "cash"
     b.saleBought = false
     b.rerolls = 0
 }
+
+array function FDRL_CardAlternatives( var r, string type, int index )
+{
+    array pool
+    foreach ( id in FDRL_Eligible( r, type ) )
+        if ( !r.reward.cards.contains( id ) ) pool.append( id )
+    // Excluding all three also excludes the outgoing card. Never recycle it.
+    return pool
+}
+
+void function FDRL_RefreshCards( var r, string type )
+{
+    if ( !FDRL_PendingChoice( r ) ) return
+    while ( r.reward.cards.len() < 3 ) r.reward.cards.append( "cash" )
+    for ( int i = 0; i < 3; i++ )
+    {
+        string id = expect string( r.reward.cards[i] )
+        if ( id != "cash" && FDRL_OfferEligible( r, type, id ) ) continue
+        // A cash fallback can be filled if a newly owned prerequisite opens a pool.
+        local pool = FDRL_CardAlternatives( r, type, i )
+        string replacement = pool.len() ? expect string( pool[FDRL_NextRandom( r, pool.len() )] ) : "cash"
+        if ( replacement != id ) { r.reward.cards[i] = replacement; r.reward.revisions[i]++ }
+    }
+}
+
+bool function FDRL_RewardToken( var r, array<string> args, string type )
+{
+    if ( args.len() != 7 || !r.reward.active || !FDRL_PendingChoice( r ) ) return false
+    int index = args[2].tointeger()
+    if ( args[1].tointeger() != r.prepared || index < 0 || index > 2 || args[3] != type ) return false
+    return args[4].tointeger() == r.reward.opening && args[5].tointeger() == r.reward.revisions[index] && args[6] == r.reward.cards[index]
+}
+
+bool function FDRL_RerollCard( var r, string type, int index )
+{
+    if ( !r.reward.active || !FDRL_PendingChoice( r ) || index < 0 || index > 2 || r.reward.used[index] ) return false
+    local pool = FDRL_CardAlternatives( r, type, index )
+    if ( !pool.len() ) return false
+    r.reward.used[index] = true
+    r.reward.cards[index] = pool[FDRL_NextRandom( r, pool.len() )]
+    r.reward.revisions[index]++
+    return true
+}
+
 
 string function FDRL_RollCurse( var r )
 {
@@ -758,16 +695,16 @@ int function FDRL_CategoryStep( var b, string category )
 
 float function FDRL_CategoryBonus( int step )
 {
-    return step >= 4 ? 0.10 : ( step >= 2 ? 0.05 : 0.0 )
+    return step >= 4 ? 0.30 : ( step >= 2 ? 0.15 : 0.0 )
 }
 
 float function FDRL_CoreRate( entity player )
 {
     if ( FDRL_Titanless( player ) ) return 0.0
-    if ( GAMETYPE != "fd" || !player.IsTitan() || FDRL_Run( player ) == null ) return 1.0
-    local b = FDRL_Run( player ).builds[FDRL_Type( player )]
-    return 1.0 + FDRL_CategoryBonus( FDRL_CategoryStep( b, "Core" ) )
+    if ( GAMETYPE != "fd" || !IsValidPlayer( player ) || FDRL_Run( player ) == null ) return 1.0
+    return 1.0 + 0.2 * expect int( FDRL_Run( player ).shared.ranks.meter )
 }
+
 
 void function FDRL_WriteCheckpoint( entity player, table snapshot )
 {
@@ -822,8 +759,9 @@ bool function FDRL_CanBuy( entity player )
 
 int function FDRL_UpgradePrice()
 {
-    return GetConVarInt( "fd_rl_test_prices" ) == 1 ? 1 : 400
+    return 400
 }
+
 
 bool function FDRL_Pay( entity player, int cost )
 {
@@ -844,8 +782,9 @@ bool function FDRL_Grant( entity player, var id, var type )
         FDRL_Apply( player )
         return true
     }
-    b.augments.append( id )
-    FDRL_AssignAbilityKey( b, id )
+    r.shared.augments.append( id )
+    FDRL_AssignAbilityKey( r.shared, id )
+    FDRL_SyncBuilds( r )
     if ( id == "titanless" ) r.titanless = true
     FDRL_Apply( player )
     return true
@@ -855,12 +794,13 @@ bool function FDRL_GrantPilotAugment( var run, var id )
 {
     if ( !FDRL_IsPilotAugment( id ) || !FDRL_OfferEligible( run, run.equipped, id ) ) return false
     run.pilotAugments.append( id )
-    // Replace now-ineligible shared cards in place; retain all other rolls.
+    // Replace now-ineligible shared cards in place and invalidate old commands.
+    for ( int i = 0; i < run.reward.cards.len(); i++ )
+        if ( FDRL_IsPilotAugment( run.reward.cards[i] ) && !FDRL_OfferEligible( run, run.equipped, run.reward.cards[i] ) )
+        { run.reward.cards[i] = "cash"; run.reward.revisions[i]++ }
     foreach ( string chassis in FDRL_TYPES )
     {
         local offers = run.builds[chassis]
-        for ( int i = 0; i < offers.free.len(); i++ )
-            if ( FDRL_IsPilotAugment( offers.free[i] ) && !FDRL_OfferEligible( run, chassis, offers.free[i] ) ) offers.free[i] = "cash"
         if ( FDRL_IsPilotAugment( offers.sale ) && !FDRL_OfferEligible( run, chassis, offers.sale ) ) offers.sale = "cash"
     }
     return true
@@ -879,6 +819,22 @@ void function FDRL_Acquired( entity player, var id, string action )
     string category = FDRL_Category( id )
     NSSendAnnouncementMessageToPlayer( player, FDRL_Name( id ), "", FDRL_CategoryColor( category ), 100,
         ANNOUNCEMENT_STYLE_FD_ITEM, FDRL_CategoryIconPath( category ) )
+    if ( [ "Defense", "Firepower", "Mobility", "Core" ].contains( category ) )
+    {
+        local run = FDRL_Run( player )
+        if ( run.titanless ) return
+        int count = 0
+        foreach ( owned in run.builds[FDRL_Type( player )].augments ) if ( FDRL_Category( owned ) == category ) count++
+        string token = category + "_" + count
+        if ( ( count == 2 || count == 4 ) && !( token in run.shared.notified ) )
+        {
+            run.shared.notified[token] <- true
+            string bonus = category == "Core" ? ( count == 4 ? "Store 400% Core" : "Store 200% Core" ) : category == "Mobility" ? ( count == 4 ? "Dash recharge time -50%" : "Dash recharge time -25%" ) : category == "Defense" ? ( count == 4 ? "Incoming damage -30%" : "Incoming damage -15%" ) : ( count == 4 ? "Outgoing damage +30%" : "Outgoing damage +15%" )
+            NSSendAnnouncementMessageToPlayer( player, category + " tier " + count, bonus, FDRL_CategoryColor( category ), 100,
+                ANNOUNCEMENT_STYLE_FD_ITEM, FDRL_CategoryIconPath( category ) )
+        }
+    }
+
 }
 
 bool function FDRL_Command( entity player, array<string> args )
@@ -893,36 +849,64 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
     local r = FDRL_Run( player )
     string type = FDRL_Type( player )
     local b = r.builds[type]
-    if ( FDRL_PendingChoice( r ) && ( !args.len() || args[0] != "choose" ) )
-    { FDRL_PushUI( player, "reward" ); return true }
-    if ( !args.len() || args[0] == "open" ) { FDRL_PushUI( player, "shop" ); return true }
-    if ( args[0] == "reward" )
+
+    FDRL_RefreshCards( r, type )
+    if ( args.len() && args[0] == "reward_close" )
     {
-        if ( r.prepared < 0 ) FDRL_Message( player, "The first free offer is being prepared." )
-        else FDRL_PushUI( player, "reward" )
+        if ( args.len() == 2 && args[1].tointeger() == r.reward.opening ) r.reward.active = false
         return true
     }
-    if ( args[0] == "choose" && args.len() == 4 && file.intermission && GetGameState() == eGameState.Playing )
+    if ( FDRL_PendingChoice( r ) && file.intermission && GetGameState() == eGameState.Playing )
     {
-        int wave = args[1].tointeger()
-        int index = args[2].tointeger()
-        string chosen = index >= 0 && index < b.free.len() ? expect string( b.free[index] ) : ""
-        if ( args[3] == type && wave == r.prepared && r.claimed != wave && index >= 0 && index < b.free.len() && FDRL_Grant( player, chosen, type ) )
+        if ( args.len() == 1 && args[0] == "reward_open" )
         {
-            r.claimed = wave
-            FDRL_Acquired( player, chosen, "chosen" )
+            if ( !r.reward.active )
+            {
+                r.reward.opening = ++file.rewardSerial
+                r.reward.active = true
+                r.reward.used = [ false, false, false ]
+            }
+            FDRL_PushUI( player, "update" )
+            return true
+        }
+        if ( args.len() && [ "choose", "card_reroll" ].contains( args[0] ) && FDRL_RewardToken( r, args, type ) )
+        {
+            int index = args[2].tointeger()
+            string chosen = expect string( r.reward.cards[index] )
+            if ( args[0] == "card_reroll" ) FDRL_RerollCard( r, type, index )
+            else if ( FDRL_Grant( player, chosen, type ) )
+            {
+                r.claimed = r.prepared
+                r.reward.active = false
+                FDRL_Acquired( player, chosen, "chosen" )
+                return true
+            }
+            FDRL_PushUI( player, "update" )
         }
         else FDRL_PushUI( player, "reward" )
         return true
     }
+    if ( !args.len() || args[0] == "open" ) { FDRL_PushUI( player, "shop" ); return true }
+    if ( [ "choose", "card_reroll", "reward_open", "reward" ].contains( args[0] ) ) return true
     if ( !FDRL_CanBuy( player ) ) { FDRL_Message( player, "Buying requires a living pilot." ); return true }
     if ( args[0] == "upgrade" && args.len() == 4 && args[3] == type )
     {
         bool pilot = args[1] == "pilot"
         string stat = args[2]
-        local ranks = pilot ? r.pilotRanks : b.ranks
-        if ( ( pilot || ( args[1] == "titan" && !r.titanless ) ) && stat in ranks && ranks[stat] < 10 && FDRL_Pay( player, FDRL_UpgradePrice() ) )
-        { ranks[stat]++; FDRL_Apply( player ); FDRL_Message( player, args[1] + " " + stat + " rank " + ranks[stat] + "/10" ) }
+        local ranks = r.shared.ranks
+        if ( args[1] == "shared" && FDRL_STATS.contains( stat ) && ( !r.titanless || [ "pilot", "sprint" ].contains( stat ) ) && ranks[stat] < 5 && FDRL_Pay( player, FDRL_UpgradePrice() ) )
+        {
+            float previousTimeScale = 1.0 - 0.08 * expect int( ranks[stat] )
+            ranks[stat]++
+            if ( stat == "ability" || stat == "pilot" )
+            {
+                float ratio = ( 1.0 - 0.08 * expect int( ranks[stat] ) ) / previousTimeScale
+                if ( stat == "ability" ) { FDRL_RescaleRemainingCooldowns( r.shared.powerReady, ratio ); FDRL_RescaleRemainingCooldowns( r.shared.timers, ratio ) }
+                else if ( "pilotReady" in r ) FDRL_RescaleRemainingCooldowns( r.pilotReady, ratio )
+            }
+            FDRL_Apply( player )
+            FDRL_Message( player, args[1] + " " + stat + " rank " + ranks[stat] + "/5" )
+        }
     }
     else if ( args[0] == "buy" && args.len() == 3 && args[1].tointeger() == r.prepared && args[2] == type && !b.saleBought )
     {
@@ -977,20 +961,48 @@ void function FDRL_PushUI( entity player, var action )
     local b = r.builds[type]
     table counts = { Defense = 0, Mobility = 0, ["Firepower"] = 0, Core = 0 }
     foreach ( id in b.augments ) counts[FDRL_Category( id )]++
+    FDRL_RefreshCards( r, type )
+    // Native JSON encodes booleans inside arrays as strings. Use numeric flags.
+    array<int> canCardReroll
+    for ( int i = 0; i < 3; i++ ) canCardReroll.append( r.reward.active && !r.reward.used[i] && FDRL_CardAlternatives( r, type, i ).len() > 0 ? 1 : 0 )
     bool mustChoose = file.intermission && GetGameState() == eGameState.Playing && FDRL_PendingChoice( r )
     if ( mustChoose && action == "shop" ) action = "reward"
     if ( !FDRL_PendingChoice( r ) && action == "reward" ) action = "update"
     table payload = { action = action, wave = r.prepared, total = WaveSpawnEvents.len(), type = type, cash = GetPlayerMoney( player ),
         augments = b.augments, pilotAugments = r.pilotAugments, abilityKeys = b.abilityKeys,
         coreMinimum = b.encoreReady ? 0.0 : b.augments.contains( "emergency_activation" ) && [ "ion", "northstar", "ronin", "legion", "brute4" ].contains( type ) ? 0.5 : 1.0,
-        offers = b.free, claimed = r.claimed == r.prepared, mustChoose = mustChoose, ranks = b.ranks, pilotRanks = r.pilotRanks, counts = counts,
+        offers = b.free, claimed = r.claimed == r.prepared, mustChoose = mustChoose, ranks = b.ranks, ownedAugments = r.shared.augments, opening = r.reward.opening, rewardActive = r.reward.active, revisions = r.reward.revisions, cardReroll = canCardReroll, counts = counts,
         sale = b.sale, saleBought = b.saleBought || b.sale == "cash" || !FDRL_OfferEligible( r, type, b.sale ), canReroll = FDRL_Eligible( r, type ).len() > 0, titanless = r.titanless,
         curse = r.curse, activeCurse = r.activeCurse, canCurse = file.intermission && r.curse != "" && difficultyLevel != eFDDifficultyLevel.EASY,
-        upgradePrice = FDRL_UpgradePrice(), augmentPrice = maxint( 1, GetConVarInt( "fd_rl_augment_price" ) ), canBuy = FDRL_CanBuy( player ) }
+        magazineText = FDRL_MagazineText( player, r ), upgradePrice = FDRL_UpgradePrice(), augmentPrice = maxint( 1, GetConVarInt( "fd_rl_augment_price" ) ), canBuy = FDRL_CanBuy( player ) }
     if ( r.titanless ) { payload.augments = [ "titanless" ]; payload.abilityKeys = {} }
     // Native remote calls use fixed scalar arguments. Use Northstar's existing
     // string-command bridge for JSON, with short hex chunks that survive token splitting.
     FDRL_SendPayload( player, payload )
+}
+
+void function FDRL_RescaleRemainingCooldowns( var timers, float ratio )
+{
+    float now = Time()
+    foreach ( id, ready in timers )
+        if ( ready > now ) timers[id] = now + ( expect float( ready ) - now ) * ratio
+}
+
+string function FDRL_MagazineText( entity player, var r )
+{
+    entity titan = player.IsTitan() ? player : player.GetPetTitan()
+    if ( !IsValid( titan ) || !IsAlive( titan ) ) return "Drop a Titan to inspect its kit/Aegis magazine."
+    string text = ""
+    table names = { mp_titanweapon_40mm = "40mm Tracker Cannon", mp_titanweapon_sticky_40mm = "40mm Tracker Cannon", mp_titanweapon_meteor = "T-203 Thermite Launcher", mp_titanweapon_particle_accelerator = "Splitter Rifle", mp_titanweapon_sniper = "Plasma Railgun", mp_titanweapon_leadwall = "Leadwall", mp_titanweapon_predator_cannon = "Predator Cannon", mp_titanweapon_xo16_vanguard = "XO-16", mp_titanweapon_xo16_shorty = "XO-16", mp_titanweapon_archon_arc_cannon = "Arc Cannon", mp_titanweapon_brute4_quad_rocket = "Quad Rocket" }
+    foreach ( entity weapon in titan.GetMainWeapons() )
+    {
+        if ( !( "fdrlCapacityBaseline" in weapon.s ) || "fdrlCarrier" in weapon.s ) continue
+        int current = weapon.GetWeaponSettingInt( eWeaponVar.ammo_clip_size )
+        int next = FDRL_MagazineCapacity( expect int( weapon.s.fdrlCapacityBaseline ), minint( 5, expect int( r.shared.ranks.magazine ) + 1 ), weapon.GetWeaponClassName() == "mp_titanweapon_meteor" )
+        string name = weapon.GetWeaponClassName()
+        text += ( name in names ? expect string( names[name] ) : "Titan gun" ) + ": " + current + " -> " + next + " rounds\n"
+    }
+    return text
 }
 
 void function FDRL_SendPayload( entity player, table payload )
@@ -1053,6 +1065,7 @@ void function FDRL_Apply( entity player )
     FDRL_TitanlessApply( player )
     if ( r.titanless && player.IsTitan() ) return
     string type = FDRL_Type( player )
+    FDRL_SyncBuilds( r )
     local b = r.builds[type]
     FDPowers_SetBuild( player, !r.titanless && expect bool( b.augments.contains( "legion_wall" ) ), !r.titanless && expect bool( b.augments.contains( "field_repair" ) ), !r.titanless && expect bool( b.augments.contains( "ion_flight" ) ) )
     if ( player.IsTitan() )
@@ -1063,7 +1076,7 @@ void function FDRL_Apply( entity player )
         FDRL_CoreAttach( player )
     }
     else FDRL_PilotApply( player, r )
-    FDRL_ApplyEntityStats( player, player.IsTitan() ? b.ranks : r.pilotRanks, r.activeCurse, player.IsTitan() ? b : null )
+    FDRL_ApplyEntityStats( player, r.shared.ranks, r.activeCurse, player.IsTitan() ? b : null )
     if ( player.IsTitan() ) FDRL_RefillRetryTitan( player, player )
     entity pet = player.GetPetTitan()
     if ( !r.titanless && !player.IsTitan() && IsValid( pet ) && IsAlive( pet ) )
@@ -1144,25 +1157,41 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
     // Native recharge scale avoids exhausting player-settings ClassMods.
     // Sword/Shift cores own their recharge overrides while active.
     if ( player && titan && !TitanCoreInUse( ent ) )
-        ent.SetPowerRegenRateScale( 1.0 + 0.2 * ranks.dash_recharge )
+        ent.SetPowerRegenRateScale( mobility >= 4 ? 2.0 : mobility >= 2 ? 1.0 / 0.75 : 1.0 )
     if ( baseline.signature != signature && !ent.ContextAction_IsActive() )
     {
         // SetPlayerSettingsWithMods can refill an entity. Snapshot first, including
         // native Monarch/Aegis health already granted before this custom update.
         int health = ent.GetHealth()
         int shield = titan && IsValid( entitySoul ) ? entitySoul.GetShieldHealth() : 0
-        if ( player && titan ) FDRL_RankMods( cleanSettings, "fdrl_dash_", expect int( ranks.dash ) )
+        int energy = titan ? ent.GetSharedEnergyCount() : 0
+        array ammo
+        foreach ( entity weapon in ent.GetMainWeapons() )
+            ammo.append( { weapon = weapon, clip = weapon.GetWeaponPrimaryClipCount(), reserve = weapon.GetWeaponPrimaryAmmoCount(), charged = weapon.IsChargeWeapon(), charge = weapon.IsChargeWeapon() ? weapon.GetWeaponChargeFraction() : 0.0 } )
+        foreach ( entity weapon in ent.GetOffhandWeapons() )
+            ammo.append( { weapon = weapon, clip = weapon.GetWeaponPrimaryClipCount(), reserve = weapon.GetWeaponPrimaryAmmoCount(), charged = weapon.IsChargeWeapon(), charge = weapon.IsChargeWeapon() ? weapon.GetWeaponChargeFraction() : 0.0 } )
+        float dodge = player && titan ? ent.GetDodgePower() : 0.0
+        if ( player && ranks.sprint > 0 ) cleanSettings.append( "fdrl_sprint_" + ranks.sprint )
         if ( player && titan && curse == "slow_dash" ) cleanSettings.append( "fdrl_curse_dash" )
-        if ( player && titan && mobility > 0 ) cleanSettings.append( "fdrl_category_mobility_" + mobility )
         if ( player && monarch > 0 ) cleanSettings.append( "fdrl_monarch_" + monarch )
         if ( player && EncodeJSON( { items = settingsMods } ) != EncodeJSON( { items = cleanSettings } ) ) ent.SetPlayerSettingsWithMods( settings, cleanSettings )
-        int maxHealth = int( baseline.health * ( 1.0 + ( titan ? 0.2 * ranks.health : 0.0 ) + 0.1 * monarch ) * ( titanless ? 2.0 : 1.0 ) )
+        foreach ( saved in ammo )
+        {
+            entity weapon = expect entity( saved.weapon )
+            if ( !IsValid( weapon ) ) continue
+            if ( weapon.GetWeaponSettingInt( eWeaponVar.ammo_clip_size ) > 0 ) weapon.SetWeaponPrimaryClipCount( minint( expect int( saved.clip ), weapon.GetWeaponSettingInt( eWeaponVar.ammo_clip_size ) ) )
+            weapon.SetWeaponPrimaryAmmoCount( expect int( saved.reserve ) )
+            if ( saved.charged && weapon.GetWeaponChargeFraction() != saved.charge ) weapon.SetWeaponChargeFractionForced( expect float( saved.charge ) )
+        }
+        if ( titan && ent.GetSharedEnergyCount() > energy ) ent.TakeSharedEnergy( ent.GetSharedEnergyCount() - energy )
+        if ( player && titan ) ent.Server_SetDodgePower( dodge )
+        int maxHealth = int( baseline.health * ( 1.0 + 0.1 * monarch ) * ( titanless ? 2.0 : 1.0 ) )
         ent.SetMaxHealth( maxHealth )
         ent.SetHealth( minint( health, maxHealth ) )
         if ( titan && IsValid( ent.GetTitanSoul() ) )
         {
             entity soul = ent.GetTitanSoul()
-            int maxShield = int( baseline.shield * ( 1.0 + 0.2 * ranks.shield + FDRL_CategoryBonus( defense ) + 0.1 * monarch ) * ( curse == "weak_shield" ? 0.8 : 1.0 ) )
+            int maxShield = int( baseline.shield * ( 1.0 + 0.1 * monarch ) * ( curse == "weak_shield" ? 0.8 : 1.0 ) )
             soul.SetShieldHealthMax( maxShield )
             soul.SetShieldHealth( minint( shield, maxShield ) )
         }
@@ -1171,7 +1200,7 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
     // Titan ordnance, tactical and defensive slots; pilot tactical only.
     array<int> slots = [ OFFHAND_LEFT ]
     if ( titan ) slots = [ OFFHAND_SPECIAL, OFFHAND_ORDNANCE, OFFHAND_ANTIRODEO ]
-    int cooldownRank = titan ? expect int( ranks.ability ) : expect int( ranks.tactical )
+    int cooldownRank = titan ? expect int( ranks.ability ) : expect int( ranks.pilot )
     foreach ( int slot in slots )
     {
         entity offhand = ent.GetOffhandWeapon( slot )
@@ -1179,74 +1208,140 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
         array<string> oldMods = offhand.GetMods()
         array<string> mods
         foreach ( string mod in oldMods ) if ( mod.find( "fdrl_cd_" ) != 0 && mod != "fdrl_titanless_tactical" ) mods.append( mod )
-        // Rank 10 is 50% less Titan cooldown; a shared augment cannot exceed it.
+        // Five points reduce time by 40%, with native recharge timing retained.
         int rank = cooldownRank
         if ( rank > 0 ) mods.append( ( titan ? "fdrl_cd_titan_" : "fdrl_cd_pilot_" ) + rank )
         if ( titanless ) mods.append( "fdrl_titanless_tactical" )
-        if ( EncodeJSON( { items = oldMods } ) != EncodeJSON( { items = mods } ) ) offhand.SetMods( mods )
+        if ( EncodeJSON( { items = oldMods } ) != EncodeJSON( { items = mods } ) )
+        {
+            int clip = offhand.GetWeaponPrimaryClipCount()
+            int reserve = offhand.GetWeaponPrimaryAmmoCount()
+            bool charged = offhand.IsChargeWeapon()
+            float charge = charged ? offhand.GetWeaponChargeFraction() : 0.0
+            offhand.SetMods( mods )
+            if ( offhand.GetWeaponSettingInt( eWeaponVar.ammo_clip_size ) > 0 && offhand.GetWeaponPrimaryClipCount() != clip ) offhand.SetWeaponPrimaryClipCount( clip )
+            if ( offhand.GetWeaponPrimaryAmmoCount() != reserve ) offhand.SetWeaponPrimaryAmmoCount( reserve )
+            if ( charged && offhand.GetWeaponChargeFraction() != charge ) offhand.SetWeaponChargeFractionForced( charge )
+        }
+    }
+    if ( !titan && player )
+    {
+        entity ordnance = ent.GetOffhandWeapon( OFFHAND_ORDNANCE )
+        if ( IsValid( ordnance ) )
+        {
+            array<string> mods
+            foreach ( string mod in ordnance.GetMods() ) if ( mod.find( "fdrl_clip_" ) != 0 ) mods.append( mod )
+            FDRL_ApplyCapacity( ordnance, mods, expect int( ranks.pilot ), false, true )
+        }
     }
     foreach ( entity weapon in ent.GetMainWeapons() )
     {
-        if ( "fdrlCarrier" in weapon.s || weapon.GetWeaponClassName() == "mp_titanweapon_barrage_core_launcher" ) continue
+        if ( "fdrlCarrier" in weapon.s || [ "mp_titanweapon_barrage_core_launcher", "mp_titanweapon_flightcore_rockets" ].contains( weapon.GetWeaponClassName() ) ) continue
         array<string> oldMods = weapon.GetMods()
         array<string> mods
         foreach ( string mod in oldMods ) if ( mod.find( "fdrl_" ) != 0 ) mods.append( mod )
-        if ( ranks.reload == 7 ) { mods.append( "fdrl_reload_1" ); mods.append( "fdrl_reload_5" ) }
-        else if ( ranks.reload == 9 ) { mods.append( "fdrl_reload_2" ); mods.append( "fdrl_reload_5" ) }
-        else if ( ranks.reload > 0 ) mods.append( "fdrl_reload_" + ranks.reload )
+        if ( !titan && ranks.pilot > 0 ) mods.append( "fdrl_reload_" + ranks.pilot )
         if ( curse == "slow_reload" ) mods.append( "fdrl_curse_reload" )
-        if ( arsenal > 0 ) mods.append( "fdrl_category_reload_" + arsenal )
         if ( monarch > 0 ) mods.append( "fdrl_monarch_reload_" + monarch )
         if ( titanless ) mods.append( "fdrl_titanless_reload" )
-        if ( EncodeJSON( { items = oldMods } ) != EncodeJSON( { items = mods } ) ) weapon.SetMods( mods )
+        FDRL_ApplyCapacity( weapon, mods, titan ? expect int( ranks.magazine ) : 0, titan && weapon.GetWeaponClassName() == "mp_titanweapon_meteor" )
     }
+}
+
+void function FDRL_ApplyCapacity( entity weapon, array<string> mods, int rank, bool scorch, bool ordnance = false )
+{
+    array<string> nativeMods
+    foreach ( string mod in mods ) if ( mod.find( "fdrl_" ) != 0 ) nativeMods.append( mod )
+    string signature = EncodeJSON( { mods = nativeMods } )
+    int clip = weapon.GetWeaponPrimaryClipCount()
+    int reserve = weapon.GetWeaponPrimaryAmmoCount()
+    if ( !( "fdrlCapacitySignature" in weapon.s ) || weapon.s.fdrlCapacitySignature != signature )
+    {
+        // Measure the native kit/Aegis capacity only when that kit actually changes.
+        try { weapon.SetMods( nativeMods ) }
+        catch ( ex ) { throw "Capacity baseline " + weapon.GetWeaponClassName() + " " + EncodeJSON( { items = nativeMods } ) + ": " + ex }
+        weapon.s.fdrlCapacityBaseline <- weapon.GetWeaponSettingInt( eWeaponVar.ammo_clip_size )
+        weapon.s.fdrlAmmoCost <- maxint( 1, weapon.GetWeaponSettingInt( eWeaponVar.ammo_per_shot ) )
+        weapon.s.fdrlCapacitySignature <- signature
+    }
+    int baseline = expect int( weapon.s.fdrlCapacityBaseline )
+    int target = baseline
+    if ( ordnance && baseline > 0 )
+    {
+        int cost = expect int( weapon.s.fdrlAmmoCost )
+        target = FDRL_PilotCharges( maxint( 1, baseline / cost ), rank ) * cost
+    }
+    else if ( weapon.GetWeaponClassName().find( "mp_titanweapon_" ) == 0 ) target = FDRL_MagazineCapacity( baseline, rank, scorch )
+    int extra = maxint( 0, target - baseline )
+    for ( int bit = 0; bit < 12; bit++ ) if ( extra & ( 1 << bit ) ) mods.append( "fdrl_clip_" + bit )
+    if ( EncodeJSON( { items = weapon.GetMods() } ) != EncodeJSON( { items = mods } ) )
+    {
+        try { weapon.SetMods( mods ) }
+        catch ( ex ) { throw "Capacity modifiers " + weapon.GetWeaponClassName() + " " + EncodeJSON( { items = mods } ) + ": " + ex }
+    }
+    // Ordinary application never refills ammunition, including a capacity increase.
+    if ( baseline > 0 && weapon.GetWeaponPrimaryClipCount() != minint( clip, target ) ) weapon.SetWeaponPrimaryClipCount( minint( clip, target ) )
+    if ( weapon.GetWeaponPrimaryAmmoCount() != reserve ) weapon.SetWeaponPrimaryAmmoCount( reserve )
 }
 
 void function FDRL_TestAssets()
 {
     array<entity> points = GetEntArrayByClass_Expensive( "info_spawnpoint_titan" )
-    if ( !points.len() ) points = GetEntArrayByClass_Expensive( "info_spawnpoint_titan_start" )
-    Assert( points.len() > 0, "Fixture spawn point" )
-    entity titan = FDTitanTeam_CreateNPC( "titan_ogre_minigun", points[0].GetOrigin(), points[0].GetAngles(), "Milestone fixture" )
-    entity weapon = titan.GetMainWeapons()[0]
-    float reload = weapon.GetWeaponSettingFloat( eWeaponVar.reload_time )
-    int health = titan.GetMaxHealth()
-    int shield = titan.GetTitanSoul().GetShieldHealthMax()
-    table ranks = { reload = 1, dash = 1, health = 1, shield = 1, ability = 0, dash_recharge = 0 }
-    FDRL_ApplyEntityStats( titan, ranks, "" )
-    Assert( fabs( weapon.GetWeaponSettingFloat( eWeaponVar.reload_time ) - reload / 1.2 ) < 0.01, "Rank one reload" )
-    Assert( titan.GetMaxHealth() == int( health * 1.2 ), "Health rank" )
-    Assert( titan.GetTitanSoul().GetShieldHealthMax() == int( shield * 1.2 ), "Shield rank" )
-    FDRL_ApplyEntityStats( titan, ranks, "" )
-    Assert( titan.GetMaxHealth() == int( health * 1.2 ), "Repeated application has no multiplication" )
-    titan.SetHealth( 1234 )
-    titan.GetTitanSoul().SetShieldHealth( 123 )
-    ranks.health = 2
-    ranks.shield = 2
-    FDRL_ApplyEntityStats( titan, ranks, "" )
-    Assert( titan.GetHealth() == 1234 && titan.GetTitanSoul().GetShieldHealth() == 123, "Stat refresh preserves missing health and shields" )
-    ranks.reload = 7
-    FDRL_ApplyEntityStats( titan, ranks, "" )
-    Assert( fabs( weapon.GetWeaponSettingFloat( eWeaponVar.reload_time ) - reload / 2.4 ) < 0.01, "Compact rank seven reload" )
-    ranks.reload = 10
-    FDRL_ApplyEntityStats( titan, ranks, "slow_reload" )
-    Assert( fabs( weapon.GetWeaponSettingFloat( eWeaponVar.reload_time ) - reload / ( 3.0 * 0.8 ) ) < 0.01, "Rank ten with reload curse" )
-    weapon.SetMods( [ "fd_powershot_common", "CloseRangePowerShot" ] )
-    Assert( !weapon.GetWeaponSettingBool( eWeaponVar.reload_enabled ), "Power Shot shared fields retain disabled reload" )
-    weapon.SetMods( [] )
-    Assert( fabs( weapon.GetWeaponSettingFloat( eWeaponVar.reload_time ) - reload ) < 0.01, "Removing modifiers restores native reload" )
-    entity ability = titan.GetOffhandWeapon( OFFHAND_LEFT )
-    float regen = ability.GetWeaponSettingFloat( eWeaponVar.regen_ammo_refill_rate )
-    ranks.ability = 10
-    FDRL_ApplyEntityStats( titan, ranks, "" )
-    Assert( fabs( ability.GetWeaponSettingFloat( eWeaponVar.regen_ammo_refill_rate ) - regen * 2.0 ) < 0.01, "Titan maximum cooldown rank halves recharge time" )
-    ranks.ability = 0
-    FDRL_ApplyEntityStats( titan, ranks, "" )
-    Assert( fabs( ability.GetWeaponSettingFloat( eWeaponVar.regen_ammo_refill_rate ) - regen ) < 0.01, "Removing cooldown upgrades restores native recharge" )
-    print( "[FDRL-VERIFY] ASSETS PASS reload, damaged health/shield preservation, native cooldown ranks and Power Shot data" )
+    FDRL_Check( points.len() > 0, "Fixture spawn point" )
+    entity titan = FDTitanTeam_CreateNPC( "titan_atlas_tracker", points[0].GetOrigin(), points[0].GetAngles(), "Shared upgrade fixture" )
+    table run = FDRL_NewRun()
+    entity gun = titan.GetMainWeapons()[0]
+    int baseline = gun.GetWeaponSettingInt( eWeaponVar.ammo_clip_size )
+    gun.SetWeaponPrimaryClipCount( 2 )
+    run.shared.ranks.magazine = 5
+    FDRL_ApplyEntityStats( titan, run.shared.ranks, "", run.builds.tone )
+    FDRL_Check( gun.GetWeaponSettingInt( eWeaponVar.ammo_clip_size ) == baseline * 2 && gun.GetWeaponPrimaryClipCount() == 2, "Native doubled capacity preserves current ammo" )
+    FDRL_ApplyEntityStats( titan, run.shared.ranks, "", run.builds.tone )
+    FDRL_Check( gun.GetWeaponSettingInt( eWeaponVar.ammo_clip_size ) == baseline * 2 && gun.GetWeaponPrimaryClipCount() == 2, "Refresh does not compound or refill" )
+    entity ability = titan.GetOffhandWeapon( OFFHAND_SPECIAL )
+    float nativeRate = ability.GetWeaponSettingFloat( eWeaponVar.regen_ammo_refill_rate )
+    int abilityAmmo = ability.GetWeaponPrimaryClipCount()
+    if ( ability.GetWeaponSettingInt( eWeaponVar.ammo_clip_size ) > 0 ) { ability.SetWeaponPrimaryClipCount( 0 ); abilityAmmo = 0 }
+    bool chargeWeapon = ability.IsChargeWeapon()
+    if ( chargeWeapon ) ability.SetWeaponChargeFractionForced( 0.25 )
+    run.shared.ranks.ability = 5
+    FDRL_ApplyEntityStats( titan, run.shared.ranks, "", run.builds.tone )
+    FDRL_Check( ability.GetWeaponPrimaryClipCount() == abilityAmmo && ( !chargeWeapon || fabs( ability.GetWeaponChargeFraction() - 0.25 ) < 0.001 ), "Cooldown purchase preserves unready ability ammo/charge" )
+    FDRL_Check( fabs( ability.GetWeaponSettingFloat( eWeaponVar.regen_ammo_refill_rate ) - nativeRate / 0.6 ) < 0.01, "Native cooldown reciprocal rate" )
+    titan.TakeOffhandWeapon( OFFHAND_SPECIAL )
+    titan.GiveOffhandWeapon( "mp_weapon_frag_grenade", OFFHAND_SPECIAL )
+    entity grenade = titan.GetOffhandWeapon( OFFHAND_SPECIAL )
+    int cost = grenade.GetWeaponSettingInt( eWeaponVar.ammo_per_shot )
+    int charges = grenade.GetWeaponSettingInt( eWeaponVar.ammo_clip_size ) / cost
+    array<string> mods
+    grenade.SetWeaponPrimaryClipCount( cost )
+    FDRL_ApplyCapacity( grenade, mods, 5, false, true )
+    FDRL_Check( grenade.GetWeaponSettingInt( eWeaponVar.ammo_clip_size ) == maxint( 3, charges ) * cost && grenade.GetWeaponPrimaryClipCount() == cost, "Native three throws uses ammo cost and preserves current charge" )
     titan.Destroy()
+    titan = FDTitanTeam_CreateNPC( "titan_ogre_meteor", points[0].GetOrigin(), points[0].GetAngles(), "Scorch fixture" )
+    gun = titan.GetMainWeapons()[0]
+    baseline = gun.GetWeaponSettingInt( eWeaponVar.ammo_clip_size )
+    gun.SetWeaponPrimaryClipCount( 0 )
+    FDRL_ApplyEntityStats( titan, run.shared.ranks, "", run.builds.scorch )
+    FDRL_Check( gun.GetWeaponSettingInt( eWeaponVar.ammo_clip_size ) == baseline + 2 && gun.GetWeaponPrimaryClipCount() == 0, "Native Scorch exception without free rounds" )
+    titan.Destroy()
+    foreach ( string type in FDRL_TYPES )
+    {
+        TitanLoadoutDef loadout
+        if ( type == "archon" || type == "brute4" ) loadout = FDFW_DefaultLoadout( type == "archon" ? "#DEFAULT_TITAN_1" : "#DEFAULT_TITAN_6" ).loadout
+        else { loadout.setFile = FDTitanGuard_Preset( type ); OverwriteLoadoutWithDefaultsForSetFile( loadout ) }
+        entity fixture = CreateNPCTitan( loadout.setFile, TEAM_MILITIA, points[0].GetOrigin(), points[0].GetAngles() )
+        SetSpawnOption_AISettings( fixture, "npc_" + ( type == "archon" ? "titan_atlas_stickybomb" : type == "brute4" ? "titan_stryder_sniper" : FDTitanGuard_Preset( type ) ) )
+        fixture.ai.titanSpawnLoadout = loadout
+        DispatchSpawn( fixture )
+        FDRL_ApplyEntityStats( fixture, run.shared.ranks, "", run.builds[type] )
+        FDRL_Check( fixture.GetMainWeapons().len() > 0, "Five-point native assets accepted " + type )
+        fixture.Destroy()
+    }
+    print( "[FDRL-REWORK] ASSETS PASS nine chassis magazine/cooldown, Pilot grenade/Scorch, ammo/charge preservation" )
     FDRL_TestProgressionAssets( points[0].GetOrigin(), points[0].GetAngles() )
 }
+
 
 void function FDRL_TestProgressionAssets( vector origin, vector angles )
 {
@@ -1261,37 +1356,40 @@ void function FDRL_TestProgressionAssets( vector origin, vector angles )
     local build = run.builds.vanguard
     int nativeHealth = titan.GetMaxHealth()
     int nativeShield = soul.GetShieldHealthMax()
+    print( "[FDRL-REWORK] Monarch fixture native attachment" )
     FDRL_MonarchRestore( titan, run )
     FDRL_ApplyEntityStats( titan, build.ranks, "", build )
-    Assert( titan.GetMaxHealth() == nativeHealth && soul.GetShieldHealthMax() == nativeShield, "Monarch starts at native health/shield" )
+    FDRL_Check( titan.GetMaxHealth() == nativeHealth && soul.GetShieldHealthMax() == nativeShield, "Monarch starts at native health/shield" )
     titan.SetHealth( 1234 )
     soul.SetShieldHealth( 123 )
     run.monarch = { count = 9, scaling = 6, owned = [ 1,2,3,4,5,6,7,8,9 ] }
+    print( "[FDRL-REWORK] Monarch fixture combined upgrades" )
     FDRL_MonarchRestore( titan, run )
     FDRL_ApplyEntityStats( titan, build.ranks, "", build )
-    Assert( titan.GetMaxHealth() == int( ( nativeHealth + VANGUARD_CORE8_HEALTH_AMOUNT ) * 1.6 ), "Superior Chassis plus core scaling from baseline" )
-    Assert( soul.GetShieldHealthMax() == int( nativeShield * 1.6 ), "Monarch shield scaling" )
-    Assert( titan.GetHealth() == 1234 && soul.GetShieldHealth() == 123, "Restore/stat scaling does not heal" )
-    Assert( primary.HasMod( "arc_rounds_with_battle_rifle" ) && primary.HasMod( "rapid_reload" ), "Arc Rounds/Battle Rifle compose without duplicates" )
-    Assert( titan.GetOffhandWeapon( OFFHAND_RIGHT ).GetWeaponClassName() == "mp_titanweapon_shoulder_rockets" && titan.GetOffhandWeapon( OFFHAND_RIGHT ).HasMod( "upgradeCore_MissileRack_Vanguard" ), "Multi-target missiles compose with Missile Racks" )
-    Assert( titan.GetOffhandWeapon( OFFHAND_LEFT ).HasMod( "energy_field_energy_transfer" ), "Energy Field/Transfer compose" )
-    Assert( titan.GetOffhandWeapon( OFFHAND_ANTIRODEO ).HasMod( "rapid_rearm" ), "Native Rearm upgrade" )
+    FDRL_Check( titan.GetMaxHealth() == int( ( nativeHealth + VANGUARD_CORE8_HEALTH_AMOUNT ) * 1.6 ), "Superior Chassis plus core scaling from baseline" )
+    FDRL_Check( soul.GetShieldHealthMax() == int( nativeShield * 1.6 ), "Monarch shield scaling" )
+    FDRL_Check( titan.GetHealth() == 1234 && soul.GetShieldHealth() == 123, "Restore/stat scaling does not heal" )
+    FDRL_Check( primary.HasMod( "arc_rounds_with_battle_rifle" ) && primary.HasMod( "rapid_reload" ), "Arc Rounds/Battle Rifle compose without duplicates" )
+    FDRL_Check( titan.GetOffhandWeapon( OFFHAND_RIGHT ).GetWeaponClassName() == "mp_titanweapon_shoulder_rockets" && titan.GetOffhandWeapon( OFFHAND_RIGHT ).HasMod( "upgradeCore_MissileRack_Vanguard" ), "Multi-target missiles compose with Missile Racks" )
+    FDRL_Check( titan.GetOffhandWeapon( OFFHAND_LEFT ).HasMod( "energy_field_energy_transfer" ), "Energy Field/Transfer compose" )
+    FDRL_Check( titan.GetOffhandWeapon( OFFHAND_ANTIRODEO ).HasMod( "rapid_rearm" ), "Native Rearm upgrade" )
     // NPC fixtures allow only one tactical ability; test Smoke separately.
     titan.TakeOffhandWeapon( OFFHAND_ANTIRODEO )
     titan.GiveOffhandWeapon( "mp_titanability_electric_smoke", OFFHAND_INVENTORY )
     FDRL_MonarchRestore( titan, run )
-    Assert( titan.GetOffhandWeapon( OFFHAND_INVENTORY ).HasMod( "maelstrom" ), "Native Maelstrom upgrade" )
+    FDRL_Check( titan.GetOffhandWeapon( OFFHAND_INVENTORY ).HasMod( "maelstrom" ), "Native Maelstrom upgrade" )
     string mods = EncodeJSON( { items = primary.GetMods() } )
     int maxHealth = titan.GetMaxHealth()
     FDRL_MonarchRestore( titan, run )
     FDRL_ApplyEntityStats( titan, build.ranks, "", build )
-    Assert( mods == EncodeJSON( { items = primary.GetMods() } ) && maxHealth == titan.GetMaxHealth(), "Repeated restore does not duplicate mods or scale twice" )
+    FDRL_Check( mods == EncodeJSON( { items = primary.GetMods() } ) && maxHealth == titan.GetMaxHealth(), "Repeated restore does not duplicate mods or scale twice" )
     // Measure custom reload alone, independently of native Rapid Rearm/Battle Rifle.
+    print( "[FDRL-REWORK] Monarch fixture seventh reload step" )
     primary.SetMods( [ "fdrl_monarch_reload_7" ] )
-    Assert( fabs( primary.GetWeaponSettingFloat( eWeaponVar.reload_time ) - reload / 1.7 ) < 0.01, "Final Monarch reload step is +70% baseline rate" )
+    FDRL_Check( fabs( primary.GetWeaponSettingFloat( eWeaponVar.reload_time ) - reload / 1.7 ) < 0.01, "Final Monarch reload step is +70% baseline rate" )
     primary.SetMods( [] )
     FDRL_MonarchReset( run, true )
-    Assert( run.monarch.count == 9, "Cleanup preserves attached run" )
+    FDRL_Check( run.monarch.count == 9, "Cleanup preserves attached run" )
     print( "[FDRL-VERIFY] MONARCH ASSETS PASS native nine upgrades, combined mods, health/shield/reload scaling and idempotent restore" )
     titan.Destroy()
     // Native pilot weapon/tactical modifiers can be checked without spawning an AI player.
@@ -1301,20 +1399,20 @@ void function FDRL_TestProgressionAssets( vector origin, vector angles )
     foreach ( entity weapon in fixture.GetMainWeapons() ) if ( weapon.GetWeaponClassName() == "mp_weapon_rspn101" ) rifle = weapon
     float pilotReload = rifle.GetWeaponSettingFloat( eWeaponVar.reload_time )
     rifle.SetMods( [ "fdrl_titanless_reload" ] )
-    Assert( fabs( rifle.GetWeaponSettingFloat( eWeaponVar.reload_time ) - pilotReload / 1.5 ) < 0.01, "Titanless +50% reload rate" )
+    FDRL_Check( fabs( rifle.GetWeaponSettingFloat( eWeaponVar.reload_time ) - pilotReload / 1.5 ) < 0.01, "Titanless +50% reload rate" )
     rifle.SetWeaponPrimaryAmmoCount( 0 )
     rifle.SetWeaponPrimaryClipCount( 3 )
     FDRL_TitanlessWeapon( rifle, false )
-    Assert( rifle.GetWeaponPrimaryAmmoCount() == 0 && rifle.GetWeaponPrimaryClipCount() == 3, "Titanless lower difficulty retains reserve and clip counts" )
+    FDRL_Check( rifle.GetWeaponPrimaryAmmoCount() == 0 && rifle.GetWeaponPrimaryClipCount() == 3, "Titanless lower difficulty retains reserve and clip counts" )
     FDRL_TitanlessWeapon( rifle, true )
-    Assert( rifle.GetWeaponPrimaryAmmoCount() == rifle.GetWeaponSettingInt( eWeaponVar.ammo_stockpile_max ) && rifle.GetWeaponPrimaryClipCount() == 3, "Hard+ refills reserves without skipping reload" )
-    foreach ( string mod in GetWeaponBurnMods( rifle.GetWeaponClassName() ) ) Assert( rifle.HasMod( mod ), "Titanless uses native Amped Weapons mods" )
+    FDRL_Check( rifle.GetWeaponPrimaryAmmoCount() == rifle.GetWeaponSettingInt( eWeaponVar.ammo_stockpile_max ) && rifle.GetWeaponPrimaryClipCount() == 3, "Hard+ refills reserves without skipping reload" )
+    foreach ( string mod in GetWeaponBurnMods( rifle.GetWeaponClassName() ) ) FDRL_Check( rifle.HasMod( mod ), "Titanless uses native Amped Weapons mods" )
     fixture.TakeOffhandWeapon( OFFHAND_LEFT )
     fixture.GiveOffhandWeapon( "mp_ability_grapple", OFFHAND_LEFT )
     entity tactical = fixture.GetOffhandWeapon( OFFHAND_LEFT )
     float recharge = tactical.GetWeaponSettingFloat( eWeaponVar.regen_ammo_refill_rate )
     tactical.SetMods( [ "fdrl_titanless_tactical" ] )
-    Assert( fabs( tactical.GetWeaponSettingFloat( eWeaponVar.regen_ammo_refill_rate ) - recharge * 2.0 ) < 0.01, "Titanless twice tactical recharge" )
+    FDRL_Check( fabs( tactical.GetWeaponSettingFloat( eWeaponVar.regen_ammo_refill_rate ) - recharge * 2.0 ) < 0.01, "Titanless twice tactical recharge" )
     print( "[FDRL-VERIFY] TITANLESS ASSETS PASS reload, tactical, native amped mods and reserve-only ammo; pilot lifecycle remains manual" )
     fixture.Destroy()
 }
@@ -1361,72 +1459,76 @@ void function FDRL_RestoreProgression( entity player, var values )
 void function FDRL_TestModel()
 {
     table r = FDRL_NewRun()
-    Assert( !FDRL_PendingChoice( r ), "Unprepared run has no mandatory choice" )
+    FDRL_Check( !FDRL_PendingChoice( r ), "Fresh run has no prepared reward" )
     FDRL_Prepare( r, 0 )
-    Assert( FDRL_PendingChoice( r ), "Prepared unclaimed wave blocks shop access" )
-    r.claimed = 0
-    Assert( !FDRL_PendingChoice( r ), "Claimed wave releases mandatory choice" )
-    r.claimed = -1
     string before = EncodeJSON( r )
     FDRL_Prepare( r, 0 )
-    Assert( before == EncodeJSON( r ), "Retry must not refresh outcomes" )
-    foreach ( string type in FDRL_TYPES )
-        Assert( r.builds[type].free.len() == 3 && !r.builds[type].free.contains( "cash" ), "Every native type starts with three real augments" )
-    table depleted = FDRL_NewRun()
-    foreach ( string id in FDRL_POOL )
-        if ( FDRL_Compatible( id, "vanguard", depleted.builds.vanguard ) ) depleted.builds.vanguard.augments.append( id )
-    FDRL_Prepare( depleted, 0 )
-    Assert( depleted.builds.vanguard.free[0] == "cash" && depleted.builds.vanguard.free[1] == "cash" && depleted.builds.vanguard.free[2] == "cash", "Exhausted pool still falls back safely" )
-    r.builds.ion.augments.append( "ion_flight" )
-    FDRL_AssignAbilityKey( r.builds.ion, "ion_flight" )
-    r.builds.ion.ranks.reload = 3
-    Assert( r.builds.legion.augments.len() == 0 && r.builds.legion.ranks.reload == 0, "Independent per-type builds and ranks" )
-    Assert( !FDRL_Compatible( "field_repair", "legion", r.builds.legion ), "Repair requires wall" )
-    r.builds.legion.augments.append( "legion_wall" )
-    FDRL_AssignAbilityKey( r.builds.legion, "legion_wall" )
-    Assert( FDRL_Compatible( "field_repair", "legion", r.builds.legion ), "Wall enables repair" )
-    Assert( !FDRL_Compatible( "legion_wall", "legion", r.builds.legion ), "Duplicate excluded" )
-    Assert( FDRL_Compatible( "afterburner", "ion", r.builds.ion ) && !FDRL_Compatible( "afterburner", "legion", r.builds.legion ), "Afterburner only follows Ion Flight" )
-    table categories = FDRL_NewRun()
-    categories.builds.ion.augments = [ "legion_wall", "shield_gate" ]
-    Assert( FDRL_CategoryBonus( FDRL_CategoryStep( categories.builds.ion, "Defense" ) ) == 0.05, "Two Defense augments give five percent" )
-    categories.builds.ion.augments.append( "field_repair" )
-    Assert( FDRL_CategoryBonus( FDRL_CategoryStep( categories.builds.ion, "Defense" ) ) == 0.05 && FDRL_CategoryBonus( 4 ) == 0.10, "Three installed Defense augments retain five percent; four milestone remains ten percent" )
-    categories.builds.ion.augments = [ "ion_flight", "emergency_thrusters", "afterburner" ]
-    Assert( FDRL_CategoryStep( categories.builds.ion, "Mobility" ) == 2, "Three selected Mobility augments retain the two-augment bonus" )
-    categories.titanless = true
-    foreach ( string type in FDRL_TYPES ) Assert( FDRL_Eligible( categories, type ).len() == 0, "Titanless disables unusable Titan offers on every type" )
-    table doc = FDRL_NewDocument( "solo" )
-    doc.run = r
-    Assert( FDRL_Validate( doc, "solo" ), "Valid checkpoint schema" )
-    local old = DecodeJSON( EncodeJSON( doc ), true )
-    old.version = 1
+    FDRL_Check( before == EncodeJSON( r ), "Retry retains cards, seed, ranks and claims" )
+    FDRL_Check( r.reward.cards.len() == 3 && !r.reward.cards.contains( "cash" ), "Three eligible first cards" )
+    r.shared.augments = [ "ion_flight", "afterburner", "phase_dash", "emergency_thrusters", "backup_xo16", "backup_leadwall", "legion_wall" ]
+    foreach ( id in r.shared.augments ) FDRL_AssignAbilityKey( r.shared, id )
+    r.shared.ranks.magazine = 3
+    r.shared.powerReady.ion_flight <- 123.0
+    FDRL_SyncBuilds( r )
+    FDRL_Check( r.builds.legion.ranks.magazine == 3 && r.builds.northstar.abilityKeys.ion_flight == r.shared.abilityKeys.ion_flight && r.builds.ion.powerReady.ion_flight == 123.0, "Shared ranks, retained keys and independent timers" )
+    FDRL_Check( !r.builds.northstar.augments.contains( "ion_flight" ) && !r.builds.northstar.augments.contains( "afterburner" ) && FDRL_CategoryStep( r.builds.northstar, "Mobility" ) == 2, "Northstar accepted two-only Mobility" )
+    FDRL_Check( !r.builds.vanguard.augments.contains( "backup_xo16" ) && !r.builds.ronin.augments.contains( "backup_leadwall" ), "Native backup duplicates inactive" )
+    FDRL_Check( FDRL_Usable( "ion_flight", "ion", r.shared ) && !FDRL_OfferEligible( r, "ion", "ion_flight" ), "Ownership and active compatibility are separate" )
+    FDRL_Check( FDRL_OfferEligible( r, "legion", "field_repair" ), "Shared prerequisite opens later offers" )
+    FDRL_Check( FDRL_POOL.len() == 32 && !FDRL_POOL.contains( "core_reserve" ), "32 IDs without Core Reserve" )
+    table other = FDRL_NewRun()
+    FDRL_Check( other.shared.augments.len() == 0 && other.shared.ranks.magazine == 0, "New runs and humans are independent" )
     foreach ( string type in FDRL_TYPES )
     {
-        delete old.run.builds[type].ranks.ability
-        delete old.run.builds[type].ranks.dash_recharge
+        array reachable
+        table audit = FDRL_NewRun()
+        for ( int pass = 0; pass < 3; pass++ )
+        {
+            foreach ( string id in FDRL_POOL )
+            {
+                if ( FDRL_OfferEligible( audit, type, id ) )
+                {
+                    if ( !reachable.contains( id ) ) reachable.append( id )
+                    // Prerequisites only: leave mutually exclusive Pilot combos available.
+                    if ( [ "legion_wall", "ion_flight" ].contains( id ) && !audit.shared.augments.contains( id ) ) audit.shared.augments.append( id )
+                }
+            }
+        }
+        int expected = type == "northstar" ? 30 : [ "vanguard", "ronin" ].contains( type ) ? 31 : 32
+        FDRL_Check( reachable.len() == expected, "Eligible pool reachability " + type )
+        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( 32 - reachable.len() ) )
     }
-    delete old.run.builds.archon
-    delete old.run.builds.brute4
-    delete old.run.pilotRanks.tactical
-    old.run.pilotRanks.health <- 4
-    Assert( FDRL_Validate( old, "solo" ) && old.version == FDRL_SAVE_VERSION && old.run.pilotRanks.tactical == 4 && old.run.builds.ion.ranks.reload == 3, "Legacy checkpoint preserves purchases while migrating cooldown ranks" )
-    local version2 = DecodeJSON( EncodeJSON( doc ), true )
-    version2.version = 2
-    delete version2.run.builds.archon
-    delete version2.run.builds.brute4
-    version2.run.monarch = { count = 4, scaling = 1, owned = [ 1,4,8,2 ] }
-    Assert( FDRL_Validate( version2, "solo" ) && version2.version == FDRL_SAVE_VERSION && version2.run.monarch.count == 4 && !( "reserveUsed" in version2.run.builds.ion ), "Schema two migration retains Monarch state and removes retired lifetime marker" )
-    local copy = DecodeJSON( EncodeJSON( doc ), true )
-    copy.run.builds.ion.ranks.reload = 10
-    Assert( doc.run.builds.ion.ranks.reload == 3, "Checkpoint is an independent copy" )
-    copy.run.builds.ion.ranks.reload = 11
-    Assert( !FDRL_Validate( copy, "solo" ), "Corrupt ranks rejected" )
-    Assert( ( 1.0 + 0.2 * 10 ) == 3.0, "Ten points is three times baseline" )
-    print( "[FDRL-VERIFY] MODEL PASS" )
-    FDRL_MonarchTest()
-    FDRL_AugmentTest()
+    FDRL_Check( FDRL_UpgradePrice() == 400, "Test price cannot reduce shared point price" )
+    foreach ( int rank in [ 0,1,2,3,4,5 ] )
+    {
+        FDRL_Check( FDRL_MagazineCapacity( 5, rank ) == [ 5,6,7,8,9,10 ][rank], "Magazine baseline and rounding" )
+        FDRL_Check( FDRL_MagazineCapacity( 1, rank, true ) == [ 1,1,2,2,3,3 ][rank], "Scorch points 2/4" )
+        FDRL_Check( FDRL_PilotCharges( 1, rank ) == [ 1,1,2,2,3,3 ][rank] && FDRL_PilotCharges( 2, rank ) == [ 2,2,2,3,3,3 ][rank], "Pilot usable throws" )
+    }
+    FDRL_Check( FDRL_MagazineCapacity( 3, 1 ) == 4, "Nearest-whole half-up rounds" )
+    table pick = FDRL_NewRun()
+    FDRL_Prepare( pick, 0 )
+    pick.reward.active = true
+    pick.reward.opening = 99
+    string left = expect string( pick.reward.cards[0] )
+    string middle = expect string( pick.reward.cards[1] )
+    string right = expect string( pick.reward.cards[2] )
+    int revision = expect int( pick.reward.revisions[1] )
+    FDRL_Check( FDRL_RerollCard( pick, "ion", 1 ), "One free card reroll" )
+    FDRL_Check( left == pick.reward.cards[0] && right == pick.reward.cards[2] && middle != pick.reward.cards[1] && pick.reward.revisions[1] == revision + 1, "Only chosen card changes" )
+    FDRL_Check( !FDRL_RerollCard( pick, "ion", 1 ), "Used card has no extra allowance" )
+    array<string> stale = [ "choose", "0", "1", "ion", "99", "" + revision, middle ]
+    FDRL_Check( !FDRL_RewardToken( pick, stale, "ion" ), "Old claims reject replacement revisions" )
+    pick.claimed = 0
+    FDRL_Check( !FDRL_RerollCard( pick, "ion", 0 ) && !FDRL_PendingChoice( pick ), "Claim closes every card and retry reward" )
+    print( "[FDRL-REWORK] MODEL PASS shared state, pools, prices, rounding, card revisions and retry markers" )
 }
+
+void function FDRL_Check( var condition, string message )
+{
+    if ( !condition ) throw "[FDRL-REWORK] FAIL " + message
+}
+
 
 table function FDRL_IOFixture()
 {
@@ -1440,8 +1542,7 @@ table function FDRL_IOFixture()
     r.cash = 75
     r.builds.ion.augments.append( "ion_flight" )
     FDRL_AssignAbilityKey( r.builds.ion, "ion_flight" )
-    r.builds.ion.ranks.reload = 2
-    r.builds.legion.ranks.reload = 5
+    r.shared.ranks.magazine = 2
     FDRL_Prepare( r, 2 )
     doc.generation = 1
     doc.profile.pdata = { xp = 400, ["fdTitanXP[ion]"] = 12, unlockedTitanChassis = 3 }

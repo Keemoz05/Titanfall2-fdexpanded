@@ -24,54 +24,30 @@
 	
 ClassMods
 {
-
-fdrl_dash_1
+fdrl_sprint_1
 {
-dodgeSpeed "*1.2"
-dodgeStopSpeed "*1.2"
+}
+fdrl_sprint_2
+{
+}
+fdrl_sprint_3
+{
+}
+fdrl_sprint_4
+{
+}
+fdrl_sprint_5
+{
 }
 
-fdrl_dash_2
-{
-dodgeSpeed "*1.4"
-dodgeStopSpeed "*1.4"
-}
 
-fdrl_dash_3
-{
-dodgeSpeed "*1.6"
-dodgeStopSpeed "*1.6"
-}
 
-fdrl_dash_4
-{
-dodgeSpeed "*1.8"
-dodgeStopSpeed "*1.8"
-}
 
-fdrl_dash_5
-{
-dodgeSpeed "*2.0"
-dodgeStopSpeed "*2.0"
-}
 
-fdrl_dash_6
-{
-dodgeSpeed "*2.2"
-dodgeStopSpeed "*2.2"
-}
 
-fdrl_dash_8
-{
-dodgeSpeed "*2.6"
-dodgeStopSpeed "*2.6"
-}
 
-fdrl_dash_10
-{
-dodgeSpeed "*3.0"
-dodgeStopSpeed "*3.0"
-}
+
+
 
 fdrl_curse_dash
 {
@@ -79,14 +55,6 @@ dodgeSpeed "*0.8"
 dodgeStopSpeed "*0.8"
 }
 
-fdrl_category_mobility_2
-{
-powerregenrate "*1.05"
-}
-fdrl_category_mobility_4
-{
-powerregenrate "*1.10"
-}
 
 }
 }

@@ -9,14 +9,14 @@ void function FDRL_TestTestingPause()
     stale.run.completed = 3
     stale.run.nextWave = 3
     stale.run.cash = 1234
-    stale.run.builds.ion.augments = [ "shield_gate" ]
-    stale.run.builds.ion.ranks.reload = 5
+    stale.run.shared.augments = [ "shield_gate" ]
+    stale.run.shared.ranks.magazine = 5
     stale.profile.pdata = { xp = 999 }
     file.loading[uid] <- true
     FDRL_Loaded( uid, stale )
     local live = file.stateByUID[uid]
     FDSelectionCheck( live.generation == 0 && live.run.completed == 0 && live.run.nextWave == 0 && live.run.cash == 0, "Stale wave and cash ignored" )
-    FDSelectionCheck( live.run.builds.ion.augments.len() == 0 && live.run.builds.ion.ranks.reload == 0 && live.profile.pdata.len() == 0, "Old custom build and saved profile ignored" )
+    FDSelectionCheck( live.run.shared.augments.len() == 0 && live.run.shared.ranks.magazine == 0 && live.profile.pdata.len() == 0, "Old custom build and saved profile ignored" )
     FDSelectionCheck( !( uid in file.loading ), "Fresh initialization finishes synchronously" )
     FDRL_WriteCheckpoint( null, stale )
     FDSelectionCheck( !( uid in file.writing ) && file.documents[uid].generation == 0, "Writer returns before starting I/O" )
@@ -26,12 +26,13 @@ void function FDRL_TestTestingPause()
     FDRL_TestIO( "write" )
     FDSelectionCheck( !file.verifyIO, "Diagnostic cannot write while persistence is paused" )
     live = file.stateByUID[uid]
-    live.run.builds.ion.augments.append( "shield_gate" )
-    live.run.builds.ion.ranks.reload = 2
+    live.run.shared.augments.append( "shield_gate" )
+    live.run.shared.ranks.magazine = 2
+    FDRL_SyncBuilds( live.run )
     live.run.claimed = 1
     FDRL_Cleanup()
     FDRL_Playing()
-    FDSelectionCheck( file.stateByUID[uid].run.builds.ion.augments.contains( "shield_gate" ) && file.stateByUID[uid].run.builds.ion.ranks.reload == 2 && file.stateByUID[uid].run.claimed == 1, "Retry cleanup keeps live ownership, purchases and claim marker" )
+    FDSelectionCheck( file.stateByUID[uid].run.shared.augments.contains( "shield_gate" ) && file.stateByUID[uid].run.shared.ranks.magazine == 2 && file.stateByUID[uid].run.claimed == 1, "Retry cleanup keeps live ownership, purchases and claim marker" )
     FDSelectionCheck( FDTitanTeam_RespawnDeadline( false, 0.0, 10.0 ) == 0.0, "Initial/retry drop has no delay" )
     FDSelectionCheck( FDTitanTeam_RespawnDeadline( true, 0.0, 10.0 ) == -1.0, "Living slot arms death detection" )
     float deadline = FDTitanTeam_RespawnDeadline( false, -1.0, 10.0 )

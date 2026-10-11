@@ -1,17 +1,18 @@
 # Manual player checks
 
-Use the source-built FD profile and restart after source changes. Start with
-Homestead / Easy, then Black Water Canal / Hard.
+These checks cover installed shared upgrades/ownership and 200%/400% Core
+storage. The [shared rework](design/FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
+is installed. Restart the source-built profile; test Homestead/Easy, then
+Black Water Canal/Hard.
 
 Check the new controls in a Titan and as a pilot: wheel cycles guns, F1/F2/F3
 select their slots, and 1-9 never select guns while activating borrowed abilities.
 F1 now selects a gun; choose Titans through the loadout menu. Check Shift release
 order, held shield release and Fire Wall while switching between Leadwall and
-Brute4's primary. With reload upgrades and both backup guns, activate/fire/end
+Brute4's primary. With magazine upgrades and both backup guns, activate/fire/end
 Barrage; repeat with scaled duration and Encore, with no backups, one backup and
 both backups. Confirm the normal gun visibly returns and can fire, and native
-and borrowed abilities work again after the core ends. Confirm normal weapons return
-after core use, death/ejection/disembark, and no borrowed cast starts during a core.
+and borrowed abilities work again after the core ends. Repeat through death/ejection/disembark; borrowed casts must stay blocked during Core.
 
 1. Open NorthstarLauncher.exe and choose Solo Frontier Defense. Check all 12 map
    entries with native images/names and no test-status text, five difficulties,
@@ -26,20 +27,18 @@ after core use, death/ejection/disembark, and no borrowed cast starts during a c
    drop must have Brute4's quad rockets. Try rapid changes and selecting while
    embarked: the current Titan stays the same and the next drop uses the clicked
    type. Focus/hover another setup row without clicking; selection must stay put.
-   Switch back to an upgraded type and confirm its owned build and cash remain.
+   Switch back to an upgraded type and confirm shared ownership/ranks/keys/cooldowns and cash remain.
 3. Confirm one Harvester defender and two attackers. Check combat, patrol/return,
    rooftop Mortar Spectres, air threats and each slot's 60-second replacement delay.
    On War Games / Regular, check that all three land clear of players and walls,
    the defender remains near the Harvester and both attackers reach the lanes.
 4. Click a reward once on its icon, title, description and empty card area across
-   several waves. Check all three cards and controller selection. Each should
-   grant once and close promptly. Hover/state
-   updates should not disrupt clicks. Dismiss with Back, reopen through Armory and
+   several waves. Check all cards/controller selection: one grant, prompt close, no hover/update disruption. Dismiss with Back, reopen through Armory and
    confirm the same offers. The next wave must still require a valid choice.
 5. Buy an upgrade/augment as a pilot, then call a Titan. Check immediate stats,
-   per-type ownership, type switching, assigned keys, independent added cooldowns
+   shared ownership, compatibility, type switching, stable keys and independent cooldowns
    and preserved native abilities. Check the Tab strip and native scoreboard.
-6. Confirm Emergency Reserve never appears and normal damage can enter doom. Check
+6. Confirm Core Reserve/Emergency Reserve never appear and normal damage can enter doom. Check
    Gate's 80% reduction/3-second indicator, Thrusters on doomed entry, Flight/Afterburner
    and separate Wall/Repair. Field Repair must add 50% maximum shield per new wall,
    capped at full. Second Wind must refill shields fully only on actual core use,
@@ -62,7 +61,7 @@ Close old dedicated servers before using the default 37016 port. Do not treat a
 successful initialization as a completed match. Record map/difficulty, mod versions,
 steps, expected/actual behavior and useful log excerpts when reporting an issue.
 
-## Augment expansion (0.6.0)
+## Shared rework and augment expansion (0.7.0)
 
 - Acquire more than nine added powers. Use 1–9 and Shift+1–9; test left/right Shift,
   releasing Shift before the number, and pilot 4/5 after ejecting. Scroll Tab with
@@ -88,10 +87,37 @@ steps, expected/actual behavior and useful log excerpts when reporting an issue.
 - Execute with Cover/Thief, including Monarch's battery execution: one battery
   benefit, native smoke at the finish spot; interrupted executions give neither.
   Actual Titan destruction releases two rocket drones for 30s, never on retry cleanup.
-- Earn 125% with Reserve, then 500% with four distinct Core augments. Activate
-  duration cores at 100/200/500%, and instant/Monarch cores repeatedly while retaining
+- Earn 200% with two and 400% with four distinct Core augments. Activate
+  duration cores at 100/200/400%, and instant/Monarch cores repeatedly while retaining
   remaining charge. Test Emergency at 50%, Overdrive/Extended damage and duration,
   Encore once without a chain, full Second Wind on each successful activation.
 - Test all three Pilot choices separately: 4/5, native tactical duplicates,
   independent cooldowns, no broken cloak/phase/grapple after death or embark,
   Phase Embark, one-combo offers/stale grants, Titanless eligibility and retry ownership.
+
+## Exact shared-upgrade checks
+
+- Buy five points in each row at 400 coins each; the sixth click takes no cash.
+  Check immediate effects after changing type. Native kit/Aegis capacities stay
+  part of the baseline. Check half-up rounding, Scorch 1/2/2/3/3 rounds, and three
+  actual ordnance throws. Ordinary refresh/purchases must not refill ammunition.
+- Measure Pilot/Titan sprint +10% per point, with unchanged walk/dash speed.
+  Check native and added cooldown time -8% per point, including Flight/Wall and
+  Pilot combos. Energy costs, active duration and cooldown-start timing stay native.
+- Check Defense 15%/30%, Firepower 15%/30% and dash recharge time -25%/-50% at
+  two/four compatible augments. Native difficulty modifiers still apply. Shield
+  Gate and the top Defense tier leave 14% of otherwise identical incoming damage.
+  Firepower covers Pilot selected-type attacks, pellets, melee, Cores, smoke,
+  traps, explosions and drone attacks, with original ownership after a type/life change.
+- On each difficulty, compare the HUD and actual meter: grunt 2.5% before bonuses,
+  5% with five meter points. Check damage, batteries, assists/shared credit and
+  reconnect/join/leave. Refills/restores/spending must not receive gain bonuses.
+- Reroll each card once using its circular icon below the card. Check independent
+  controller focus, repeated clicks, unchanged other cards and disabled exhausted
+  buttons. Back/reopen gives fresh allowances; repaint does not. Choose one card:
+  another opening/retry cannot grant another wave reward. Check native acquisition
+  and category messages visibly finish in order, including interruptions.
+- With 400% stored charge, a duration Core lasts four normal durations before
+  other modifiers; Encore then lasts half normal, spends no charge and cannot chain.
+  Instant/Monarch use 100% and keep 300%, including free half-strength Encore.
+  Check Tab's inactive ownership and stable keys across all nine types.

@@ -1,6 +1,4 @@
-> Historical record. Use the root README and docs/design/FD-Roguelike-Plan.md for current decisions.
-
-> Historical verification summary. Raw logs, test profiles and backups remain in the local evidence archive. File references in this report are evidence names, not bundled downloads.
+> Historical report. [Current plan](../../../design/FD-Roguelike-Plan.md). Evidence files remain local, not bundled.
 
 # Armory and augment acquisition — 2026-10-08
 
@@ -23,4 +21,4 @@ Installed: Local.FDRoguelike **0.2.1**. User authorized concise shop text, Armor
 
 Evidence: log (local evidence archive), status (local evidence archive). Backup: `.fd-preparation/backups/fd-armory-acquisition-20261008-110720`.
 
-The user's latest screenshot confirms the prior transparent colored shop displayed. The new mandatory cards and acquisition animation still need a native gameplay check after restarting both server and game. Follow the [manual guide](manual-test.md). Save/retry durability remains a separate manual check.
+The user's latest screenshot confirms the prior transparent colored shop displayed. The new mandatory cards and acquisition animation need a gameplay check after restarting both server and game. Follow the [manual guide](manual-test.md). Save/retry durability needs a separate player check.

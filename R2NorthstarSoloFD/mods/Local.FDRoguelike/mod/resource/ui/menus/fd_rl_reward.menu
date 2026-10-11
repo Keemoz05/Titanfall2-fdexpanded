@@ -93,6 +93,7 @@ zpos 6
 mouseInputEnabled 1
 navLeft Select2
 navRight Select1
+navDown Reroll0
 }
 
 CardFill0
@@ -220,6 +221,7 @@ zpos 6
 mouseInputEnabled 1
 navLeft Select0
 navRight Select2
+navDown Reroll1
 }
 
 CardFill1
@@ -347,6 +349,7 @@ zpos 6
 mouseInputEnabled 1
 navLeft Select1
 navRight Select0
+navDown Reroll2
 }
 
 CardFill2
@@ -441,6 +444,99 @@ labelText ""
 textAlignment northwest
 wrap 1
 fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+Reroll0
+{
+ControlName RuiButton
+xpos c-374
+ypos 710
+wide 48
+tall 48
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 6
+mouseInputEnabled 1
+navUp Select0
+navLeft Reroll2
+navRight Reroll1
+}
+RerollIcon0
+{
+ControlName RuiPanel
+xpos c-374
+ypos 710
+wide 48
+tall 48
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 5
+mouseInputEnabled 0
+}
+
+Reroll1
+{
+ControlName RuiButton
+xpos c-24
+ypos 710
+wide 48
+tall 48
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 6
+mouseInputEnabled 1
+navUp Select1
+navLeft Reroll0
+navRight Reroll2
+}
+RerollIcon1
+{
+ControlName RuiPanel
+xpos c-24
+ypos 710
+wide 48
+tall 48
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 5
+mouseInputEnabled 0
+}
+
+Reroll2
+{
+ControlName RuiButton
+xpos c+326
+ypos 710
+wide 48
+tall 48
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 6
+mouseInputEnabled 1
+navUp Select2
+navLeft Reroll1
+navRight Reroll0
+}
+RerollIcon2
+{
+ControlName RuiPanel
+xpos c+326
+ypos 710
+wide 48
+tall 48
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
 zpos 5
 mouseInputEnabled 0
 }

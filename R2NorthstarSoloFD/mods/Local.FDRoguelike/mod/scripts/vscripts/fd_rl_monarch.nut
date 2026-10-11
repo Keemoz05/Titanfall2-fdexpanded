@@ -57,7 +57,11 @@ void function FDRL_MonarchMods( entity weapon, array<string> remove, array<strin
     array<string> mods
     foreach ( string mod in old ) if ( !remove.contains( mod ) ) mods.append( mod )
     foreach ( string mod in add ) if ( !mods.contains( mod ) ) mods.append( mod )
-    if ( EncodeJSON( { items = old } ) != EncodeJSON( { items = mods } ) ) weapon.SetMods( mods )
+    if ( EncodeJSON( { items = old } ) != EncodeJSON( { items = mods } ) )
+    {
+        try { weapon.SetMods( mods ) }
+        catch ( ex ) { throw "Monarch modifiers " + weapon.GetWeaponClassName() + " " + EncodeJSON( { items = mods } ) + ": " + ex }
+    }
 }
 
 void function FDRL_MonarchDetect( entity titan, var m )

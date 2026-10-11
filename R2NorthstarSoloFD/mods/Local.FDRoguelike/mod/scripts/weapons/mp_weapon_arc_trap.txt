@@ -178,58 +178,116 @@ WeaponData
 
 	Mods
 	{
-	    burn_card_weapon_mod
-        {
-
-        }
-	
 fdrl_reload_1
 {
-"reload_time" "*0.833333333"
-"reloadempty_time" "*0.833333333"
+"reload_time" "*0.920000000"
+"reloadempty_time" "*0.920000000"
 }
 
 fdrl_reload_2
 {
-"reload_time" "*0.714285714"
-"reloadempty_time" "*0.714285714"
+"reload_time" "*0.840000000"
+"reloadempty_time" "*0.840000000"
 }
 
 fdrl_reload_3
 {
-"reload_time" "*0.625000000"
-"reloadempty_time" "*0.625000000"
+"reload_time" "*0.760000000"
+"reloadempty_time" "*0.760000000"
 }
 
 fdrl_reload_4
 {
-"reload_time" "*0.555555556"
-"reloadempty_time" "*0.555555556"
+"reload_time" "*0.680000000"
+"reloadempty_time" "*0.680000000"
 }
 
 fdrl_reload_5
 {
-"reload_time" "*0.500000000"
-"reloadempty_time" "*0.500000000"
+"reload_time" "*0.600000000"
+"reloadempty_time" "*0.600000000"
 }
 
-fdrl_reload_6
+
+
+
+
+
+fdrl_clip_0
 {
-"reload_time" "*0.454545455"
-"reloadempty_time" "*0.454545455"
+"ammo_clip_size" "1++"
 }
 
-fdrl_reload_8
+fdrl_clip_1
 {
-"reload_time" "*0.384615385"
-"reloadempty_time" "*0.384615385"
+"ammo_clip_size" "2++"
 }
 
-fdrl_reload_10
+fdrl_clip_2
 {
-"reload_time" "*0.333333333"
-"reloadempty_time" "*0.333333333"
+"ammo_clip_size" "4++"
 }
+
+fdrl_clip_3
+{
+"ammo_clip_size" "8++"
+}
+
+fdrl_clip_4
+{
+"ammo_clip_size" "16++"
+}
+
+fdrl_clip_5
+{
+"ammo_clip_size" "32++"
+}
+
+fdrl_clip_6
+{
+"ammo_clip_size" "64++"
+}
+
+fdrl_clip_7
+{
+"ammo_clip_size" "128++"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	    burn_card_weapon_mod
+        {
+
+        }
+
+
+
+
 
 fdrl_curse_reload
 {

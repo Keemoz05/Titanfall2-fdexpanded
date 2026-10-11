@@ -1,9 +1,9 @@
 # FD interface layouts
 
-Updated 2026-10-11. Reuse native fonts, icons, menus and input. Further shop styling
+Updated 2026-10-12. Reuse native fonts, icons, menus and input. Further shop styling
 is deferred. Layout approval does not authorize implementation.
 
-## Final card/shop rework plan, 2026-10-11: not installed
+## Installed card/shop rework, 2026-10-12
 
 The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 defines values and server checks. Keep the three tabs and point purchase flow.
@@ -16,7 +16,7 @@ active-chassis effects/counts; Pilot Firepower uses the selected next type.
 Globally owned augments cannot be offered again.
 
 - Put a circular, **icon-only reroll button below each card**, outside its claim
-  target. Use native assets, separate mouse/controller focus and an availability tooltip.
+  target. Use native assets, separate mouse/controller focus and disabled/focus feedback.
 - Each UI opening gives one free reroll per card. Only that card changes.
   Replacements get no extra use during that opening; closing/reopening resets
   allowances. Repaints do not. Paid shop rerolls stay separate.
@@ -30,7 +30,7 @@ Globally owned augments cannot be offered again.
 ## Solo Frontier Defense: installed menu (2026-10-10)
 
 The title entry beside Launch Northstar offers 12 maps with native artwork and five
- difficulties. Blue labels, native button backgrounds and a larger **Start New Run**
+difficulties. Blue labels, native button backgrounds and a larger **Start New Run**
 button are installed. The former summary/credit area stays empty. Start has initial
 focus; Back becomes **Cancel Start** during launch, with errors below the buttons.
 
@@ -45,7 +45,7 @@ checks passed. Appearance and mouse/controller use need player checks.
 
 Three tall cards use gold frames, a dim live-game backdrop, native icons and focus
 feedback. Colors: blue Defense, green Mobility, orange Firepower, purple Core and
- gold Cash. Battery Raider uses the Pilot label/icon and adds no Titan count.
+gold Cash. Battery Raider uses the Pilot label/icon and adds no Titan count.
 
 Cards wait for native setup/dialogs to close. Back dismisses without granting;
 Armory reopens the same offers. The next wave waits for a choice. Whole-card clicks
@@ -60,12 +60,11 @@ Installed tabs: **Armory** (blue), **Upgrades** (green), **Augments & curses**
 (purple). Armory contains only **Open Armory**. Other tabs use short effects/costs.
 Restrictions remain server-side.
 
-Installed Titan rows: reload, dash speed, health/shield, ability cooldown and dash
-recharge. Pilot: reload/tactical. Ranks cap at ten. Ability time: −5% per rank,
-maximum −50%; other stats/recharge rates: +20% baseline per rank. Native Sword/Shift
-Core overrides remain. Points, paid augments and paid offer rerolls cost 1 coin for
- testing; curse rerolls cost 200 between waves on Regular+. These values remain
-until the approved rework is implemented.
+Installed shared rows: Titan magazine, Pilot/Titan sprint, Titan cooldown, both
+meters, and Pilot ordnance/reload/tactical. Each has five points at 400 coins.
+Show actual current/next magazine capacity, including Scorch plateaus. Native
+Sword/Shift Core overrides remain. Paid augments/offer rerolls retain the 1-coin
+testing price; curse rerolls cost 200 between waves on Regular+.
 
 ## Owned augments and scoreboard: selected Tab overlay
 
@@ -73,8 +72,9 @@ The read-only list occupies the marked upper-left area over the background minim
 above the map/wave bar; native scoreboard stays right. Native Tab callbacks show/hide
 both. Do not pause, intercept movement/aiming or change scoreboard data/sorting.
 
-Show active Titan label, compatible augments, icons, short effects and keys. Pilot
-ownership is separate; Titanless hides inactive Titan entries. Preserve the approved
+Show active Titan label, all shared owned augments, icons, short effects and stable
+keys. Mark incompatible entries inactive. Pilot ownership is separate; Titanless
+marks Titan effects inactive. Preserve the approved
 three-column/three-row area and Up/Down scrolling. Do not cap ownership. Check long/
 empty lists, Pilot/Titan/Titanless states and screen sizes. Tab live cooldowns and
 native HUD icon polish remain future work; the gameplay text HUD shows state/keys.
@@ -99,7 +99,7 @@ retaining the normal tactical:
 
 One combo per run; hide other combo offers once owned. Native duplicates keep
 independent cooldowns. Deactivate Pilot controls while embarked; restore on
- disembark/eject. List combo/perk in Tab. Check held Grapple/release and weapon inputs.
+disembark/eject. List combo/perk in Tab. Check held Grapple/release and weapon inputs.
 
 ## Native Titan selection extension (2026-10-09)
 
@@ -113,12 +113,17 @@ Reuse Archon's seven Aegis names/descriptions/icons. Brute4 has seven descriptio
 and native Northstar icons marked **Placeholder**. Initial custom buttons use
 Ion/Northstar placeholder images. Keep native rank/lock behavior; unavailable lookup
 shows **Rank unavailable**, never fake rank. New art/independent custom Aegis
-progression are separate work. Exact names are in the historical native UI report.
+progression are later work.
+
+| Type | Aegis labels |
+| --- | --- |
+| Archon | Critical Overload, Chassis Upgrade, Eye of the Storm, Terminator, Shield Upgrade, Extra Capacitor, Rolling Thunder |
+| Brute4 | Agile Frame, Chassis Upgrade, Rocket Stream, Barrage Core Gliders, Shield Upgrade, Grenade Swarm, Pyrotechnics |
 
 Aegis hover text uses a wrapped panel above the right footer; clear it on type
 changes. FD and standard editor/XP bodies are exclusive. Native checks passed;
 player selection, spacing, icons and effects remain unconfirmed. Check all nine
- types at 16:9 and smaller resolutions.
+types at 16:9 and smaller resolutions.
 
 Reports: [native extension](../history/reports/fd-native-ui-2026-10-09/README.md),
 [input fix](../history/reports/fd-menu-input-fix-2026-10-09/README.md),

@@ -57,13 +57,13 @@ void function FDPowers_Init()
     AddCallback_OnClientDisconnected( FDPowers_Disconnected )
     AddCallback_OnRoundEndCleanup( FDPowers_RoundCleanup )
     thread FDPowers_Manager()
-    print( "[FDPOWER] Ready v0.6.0. Flight/Wall use saved direct keys; native kits retained." )
+    print( "[FDPOWER] Ready v0.7.0. Flight/Wall use shared direct keys and independent cooldowns." )
 }
 
 FDPowerState function FDPowers_State( entity player )
 {
     if ( !( player in file.players ) ) file.players[player] <- {}
-    string type = FDRL_Type( player )
+    string type = "shared"
     if ( !( type in file.players[player] ) )
     {
         FDPowerState state
@@ -100,9 +100,11 @@ bool function FDPowers_WallCommand( entity player, array<string> args )
     if ( !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() || !FDRL_HasAugment( player, "legion_wall" ) ) return true
     if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || !IsValid( player.GetTitanSoul() ) ) return true
     FDPowerState state = FDPowers_State( player )
-    if ( Time() < state.wallReadyAt ) return true
+    table timers = FDRL_SharedTimers( player )
+    if ( "wall" in timers && Time() < expect float( timers.wall ) ) return true
     // Native wall helper needs no offhand replacement. Gun Shield and other slots stay intact.
-    state.wallReadyAt = Time() + 10.0
+    state.wallReadyAt = Time() + 10.0 * FDRL_CooldownScale( player )
+    timers.wall <- state.wallReadyAt
     state.wallEndsAt = Time() + 6.0
     vector angles = player.CameraAngles()
     angles.x = 0
@@ -157,6 +159,9 @@ void function FDPowers_SetBuild( entity player, bool wall, bool repair, bool fli
     file.activeType[player] <- type
     FDPowerState state = FDPowers_State( player )
     if ( state.ionFlight && !flight && state.flying ) player.Signal( "FDPowers_StopFlight" )
+    table timers = FDRL_SharedTimers( player )
+    if ( "flight" in timers ) state.flightReadyAt = expect float( timers.flight )
+    if ( "wall" in timers ) state.wallReadyAt = expect float( timers.wall )
     state.legionWall = wall
     state.fieldRepair = repair && wall
     state.ionFlight = flight
@@ -210,7 +215,7 @@ void function FDPowers_Disconnected( entity player )
 
 bool function FDPowers_ResetCommand( entity player, array<string> args )
 {
-    FDPowers_Message( player, "Unfinished runs resume automatically. Custom builds reset after victory or total defeat; retries keep them." )
+    FDPowers_Message( player, "New Starts reset the run. Retries keep purchases. Saving and automatic resume are paused." )
     return true
 }
 
@@ -259,7 +264,7 @@ bool function FDPowers_FlightCommand( entity player, array<string> args )
         return true
     if ( !IsValid( player.GetTitanSoul() ) )
         return true
-    if ( Time() < state.flightReadyAt )
+    if ( "flight" in FDRL_SharedTimers( player ) && Time() < expect float( FDRL_SharedTimers( player ).flight ) )
     {
         FDPowers_Message( player, "Flight cooldown: " + format( "%.1f", state.flightReadyAt - Time() ) + "s" )
         return true
@@ -267,7 +272,7 @@ bool function FDPowers_FlightCommand( entity player, array<string> args )
     // Commit before starting the thread: repeated input cannot start parallel flights.
     state.flying = true
     state.flightEndsAt = Time() + FD_POWER_FLIGHT_DURATION
-    state.flightReadyAt = state.flightEndsAt + FD_POWER_FLIGHT_COOLDOWN
+    state.flightReadyAt = state.flightEndsAt + FD_POWER_FLIGHT_COOLDOWN * FDRL_CooldownScale( player )
     state.nextFlightHudAt = 0.0
     thread FDPowers_Flight( player, state, player.GetTitanSoul() )
     return true
@@ -303,6 +308,8 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul )
     player.EndSignal( "FDPowers_StopFlight" )
     svGlobal.levelEnt.EndSignal( "CleanUpEntitiesForRoundEnd" )
     array<entity> flightFX
+    table sharedTimers = FDRL_SharedTimers( player )
+    float cooldownScale = FDRL_CooldownScale( player )
     float startedAt = Time()
     // Read the active settings once. Cleanup does not overwrite a newly spawned pilot/Titan.
     // GetPlayerSettingsField returns a boxed float. A float(...) conversion on
@@ -311,12 +318,14 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul )
     float normalAirAcceleration = expect float( player.GetPlayerSettingsField( "airAcceleration" ) )
     float normalGravity = expect float( player.GetPlayerSettingsField( "gravityScale" ) )
 
-    OnThreadEnd( function() : ( player, state, soul, flightFX, normalAirSpeed, normalAirAcceleration, normalGravity )
+    OnThreadEnd( function() : ( player, state, soul, flightFX, normalAirSpeed, normalAirAcceleration, normalGravity, sharedTimers, cooldownScale )
     {
         state.flying = false
         state.flightEndsAt = 0.0
         // Cancel/interrupt never clears cooldown. It starts from the actual end of flight.
-        state.flightReadyAt = Time() + FD_POWER_FLIGHT_COOLDOWN
+        float endingScale = IsValidPlayer( player ) ? FDRL_CooldownScale( player ) : cooldownScale
+        state.flightReadyAt = Time() + FD_POWER_FLIGHT_COOLDOWN * endingScale
+        sharedTimers.flight <- state.flightReadyAt
         foreach ( fx in flightFX )
             if ( IsValid( fx ) )
                 fx.Destroy()

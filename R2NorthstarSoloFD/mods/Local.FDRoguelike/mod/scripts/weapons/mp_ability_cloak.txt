@@ -104,6 +104,68 @@ WeaponData
 
 	Mods
 	{
+fdrl_cd_pilot_1
+{
+"regen_ammo_refill_rate" "*1.086956522"
+"regen_ammo_refill_start_delay" "*0.920000000"
+"charge_cooldown_time" "*0.920000000"
+"charge_cooldown_delay" "*0.920000000"
+}
+
+fdrl_cd_pilot_2
+{
+"regen_ammo_refill_rate" "*1.190476190"
+"regen_ammo_refill_start_delay" "*0.840000000"
+"charge_cooldown_time" "*0.840000000"
+"charge_cooldown_delay" "*0.840000000"
+}
+
+fdrl_cd_pilot_3
+{
+"regen_ammo_refill_rate" "*1.315789474"
+"regen_ammo_refill_start_delay" "*0.760000000"
+"charge_cooldown_time" "*0.760000000"
+"charge_cooldown_delay" "*0.760000000"
+}
+
+fdrl_cd_pilot_4
+{
+"regen_ammo_refill_rate" "*1.470588235"
+"regen_ammo_refill_start_delay" "*0.680000000"
+"charge_cooldown_time" "*0.680000000"
+"charge_cooldown_delay" "*0.680000000"
+}
+
+fdrl_cd_pilot_5
+{
+"regen_ammo_refill_rate" "*1.666666667"
+"regen_ammo_refill_start_delay" "*0.600000000"
+"charge_cooldown_time" "*0.600000000"
+"charge_cooldown_delay" "*0.600000000"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 		bc_super_cloak
 		{
 			"fire_rate"	"*2.0"
@@ -161,85 +223,10 @@ WeaponData
 			"regen_ammo_refill_rate"						"20"
 		}
 	
-fdrl_cd_pilot_1
-{
-"regen_ammo_refill_rate" "*1.200000000"
-"regen_ammo_refill_start_delay" "*0.833333333"
-"charge_cooldown_time" "*0.833333333"
-"charge_cooldown_delay" "*0.833333333"
-}
 
-fdrl_cd_pilot_2
-{
-"regen_ammo_refill_rate" "*1.400000000"
-"regen_ammo_refill_start_delay" "*0.714285714"
-"charge_cooldown_time" "*0.714285714"
-"charge_cooldown_delay" "*0.714285714"
-}
 
-fdrl_cd_pilot_3
-{
-"regen_ammo_refill_rate" "*1.600000000"
-"regen_ammo_refill_start_delay" "*0.625000000"
-"charge_cooldown_time" "*0.625000000"
-"charge_cooldown_delay" "*0.625000000"
-}
 
-fdrl_cd_pilot_4
-{
-"regen_ammo_refill_rate" "*1.800000000"
-"regen_ammo_refill_start_delay" "*0.555555556"
-"charge_cooldown_time" "*0.555555556"
-"charge_cooldown_delay" "*0.555555556"
-}
 
-fdrl_cd_pilot_5
-{
-"regen_ammo_refill_rate" "*2.000000000"
-"regen_ammo_refill_start_delay" "*0.500000000"
-"charge_cooldown_time" "*0.500000000"
-"charge_cooldown_delay" "*0.500000000"
-}
-
-fdrl_cd_pilot_6
-{
-"regen_ammo_refill_rate" "*2.200000000"
-"regen_ammo_refill_start_delay" "*0.454545455"
-"charge_cooldown_time" "*0.454545455"
-"charge_cooldown_delay" "*0.454545455"
-}
-
-fdrl_cd_pilot_7
-{
-"regen_ammo_refill_rate" "*2.400000000"
-"regen_ammo_refill_start_delay" "*0.416666667"
-"charge_cooldown_time" "*0.416666667"
-"charge_cooldown_delay" "*0.416666667"
-}
-
-fdrl_cd_pilot_8
-{
-"regen_ammo_refill_rate" "*2.600000000"
-"regen_ammo_refill_start_delay" "*0.384615385"
-"charge_cooldown_time" "*0.384615385"
-"charge_cooldown_delay" "*0.384615385"
-}
-
-fdrl_cd_pilot_9
-{
-"regen_ammo_refill_rate" "*2.800000000"
-"regen_ammo_refill_start_delay" "*0.357142857"
-"charge_cooldown_time" "*0.357142857"
-"charge_cooldown_delay" "*0.357142857"
-}
-
-fdrl_cd_pilot_10
-{
-"regen_ammo_refill_rate" "*3.000000000"
-"regen_ammo_refill_start_delay" "*0.333333333"
-"charge_cooldown_time" "*0.333333333"
-"charge_cooldown_delay" "*0.333333333"
-}
 
 
 fdrl_titanless_tactical

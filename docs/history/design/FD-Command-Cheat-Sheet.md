@@ -1,6 +1,4 @@
-> Historical record. Use the root README and docs/design/FD-Roguelike-Plan.md for current decisions.
-
-> Design record. The root README describes the current installed behavior; older entries below may describe superseded or paused work.
+> Superseded design. [Current plan](../../design/FD-Roguelike-Plan.md).
 
 # Frontier Defense command cheat sheet
 

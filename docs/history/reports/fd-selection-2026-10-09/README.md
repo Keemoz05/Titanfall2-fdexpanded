@@ -1,6 +1,4 @@
-> Historical record. Use the root README and docs/design/FD-Roguelike-Plan.md for current decisions.
-
-> Historical verification summary. Raw logs, test profiles and backups remain in the local evidence archive. File references in this report are evidence names, not bundled downloads.
+> Historical report. [Current plan](../../../design/FD-Roguelike-Plan.md). Evidence files remain local, not bundled.
 
 # Saved defender and player Titan selection
 

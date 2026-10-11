@@ -1,8 +1,7 @@
 # Verification status
 
-The selected reports in reports/ preserve implementation evidence. Their original
-raw logs, backups and copied profiles remain local, outside Git. Some reports
-describe older versions; README.md is the current status.
+[Historical reports](history/README.md) retain implementation evidence;
+raw logs/backups/profiles stay local. Use [README](../README.md) for current status.
 
 Established native/model evidence includes:
 
@@ -24,9 +23,50 @@ Not established by those fixtures:
 - Two-human LAN play/reconnect.
 - Durable checkpoint saving/resume, which is disabled.
 
-Repository preparation verifies source hashes, live-source build reproduction, portable script
-syntax, relative documentation links, excluded generated content and a staged
-profile build. It does not restart the installed game or substitute for gameplay.
+Repository checks cover source hashes, reproducible builds, script syntax,
+doc/fixture paths and Git exclusions. They do not prove gameplay.
+
+## Shared-upgrade rework: 2026-10-12
+
+Local.FDRoguelike/Local.FDPowers 0.7.0, schema 9, is installed. Raw logs/status
+files are retained locally in
+`.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`.
+
+Focused native checks passed:
+
+- Shared state, keys/timers, five 400-coin ranks, half-up capacity rounding,
+  Scorch steps, Pilot ammo cost/three throws, invalid/full/insufficient purchases,
+  card revisions/openings/repeated claims and once-only wave markers.
+- All nine chassis weapon/cooldown modifiers, ammo/charge preservation and native
+  Monarch upgrades/final reload step. Pool reachability is 32 on six types, 30 on
+  Northstar and 31 on Ronin/Monarch; excluded IDs are intentional compatibility.
+- Live Pilot/Titan grunt gains of 2.5%, 5% with the shop and 10% with an independent
+  fixture 2x; direct gain multiplied once and restored charge untouched. All five
+  selected difficulties passed through the production Solo Start path.
+- Native damage callbacks: guns/melee and synthetic owned Core/smoke/trap events,
+  ownerless friendly exclusion, Titanless suppression, and Defense/Gate leaving
+  14% of each difficulty's native damage. Synthetic events do not prove actual
+  projectile, trap, smoke or drone combat across every life/type change.
+- Native duration/instant Core spending, 400% storage, free half-normal Encore,
+  no chain and duration restoration. Real Brute4 Barrage firing/recovery passed
+  with three guns, normal/scaled/Encore cycles, main-gun fire, native ordnance,
+  borrowed shield use and exact disembark inventory.
+- Native reward/shop controls and distinct reroll targets; native announcement
+  completion/interruption and serial processing. Physical appearance/focus and
+  all real category-acquisition playback remain player checks.
+- Paused-saving/selection checks: ignored stale saves, disabled writer, retained
+  retry state, independent 60s friendly deadlines and one-time retry refill on
+  all nine Titans. Existing save files were preserved.
+
+The native speed API did not expose stance speeds. The engine accepted the sprint
+modifier, but physical sprint/walk/dash measurement remains manual. Full matches,
+real lost-wave retries, all attacks/animations, reconnect and two-human LAN remain
+unverified. Saving/automatic resume remain disabled.
+
+Source hashes, 43 live dependency overrides, documentation links and PowerShell
+parsing passed. A pinned build matched all 1,223 installed mod files after text
+line-ending normalization. Failed attempts are retained as failures; temporary
+profiles/caches were removed. No commits or uploads were made.
 
 ## Repository preparation: 2026-10-10
 

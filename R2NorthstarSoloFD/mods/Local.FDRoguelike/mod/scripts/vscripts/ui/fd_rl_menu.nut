@@ -17,12 +17,14 @@ struct
     bool rewardDismissed = false
     int dismissedWave = -1
     string dismissedType = ""
+    bool rerolling = false
 } file
 
 void function FDRL_ClearSessionUI()
 {
     file.state.clear()
     file.choosing = false
+    file.rerolling = false
     file.focused = -1
     file.rewardRenderSignature = ""
     file.rewardDismissed = false
@@ -48,6 +50,12 @@ void function FDRL_InitReward()
     for ( int i = 0; i < 3; i++ )
     {
         int index = i
+        Hud_SetAlpha( Hud_GetChild( file.reward, "Reroll" + i ), 0 )
+        AddButtonEventHandler( Hud_GetChild( file.reward, "Reroll" + i ), UIE_CLICK, void function( var button ) : ( index ) { FDRL_CardReroll( index ) } )
+        AddButtonEventHandler( Hud_GetChild( file.reward, "Reroll" + i ), UIE_GET_FOCUS, void function( var button ) : ( index )
+        { FDRL_Tint( file.reward, "RerollIcon" + index, <1.0,0.82,0.37>, 1.0 ) } )
+        AddButtonEventHandler( Hud_GetChild( file.reward, "Reroll" + i ), UIE_LOSE_FOCUS, void function( var button ) : ( index )
+        { FDRL_DrawReroll( index ) } )
         // The hit target stays above the card art, with its native paint hidden.
         // Changing alpha preserves mouse/controller input and the approved visuals.
         Hud_SetAlpha( Hud_GetChild( file.reward, "Select" + i ), 0 )
@@ -59,7 +67,9 @@ void function FDRL_InitReward()
         { if ( file.focused == index ) FDRL_RewardFocus( -1 ) } )
     }
     AddMenuEventHandler( file.reward, eUIEvent.MENU_OPEN, void function()
-    { SetBlurEnabled( false ); file.rewardRenderSignature = ""; FDRL_DrawReward() } )
+    { SetBlurEnabled( false ); file.rewardRenderSignature = ""; ClientCommand( "cmd fd_rl reward_open" ); FDRL_DrawReward() } )
+    AddMenuEventHandler( file.reward, eUIEvent.MENU_CLOSE, void function()
+    { if ( file.state.len() && "opening" in file.state ) ClientCommand( "cmd fd_rl reward_close " + file.state.opening ) } )
     AddMenuEventHandler( file.reward, eUIEvent.MENU_NAVIGATE_BACK, void function()
     { FDRL_RewardBack() } )
     AddMenuFooterOption( file.reward, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
@@ -109,6 +119,7 @@ void function FDRL_UIState( string json )
 {
     try { file.state = DecodeJSON( json, true ) }
     catch ( ex ) { return }
+    file.rerolling = false
     string action = expect string( file.state.action )
     if ( action == "framework" )
     {
@@ -171,7 +182,7 @@ void function FDRL_DrawReward()
     if ( !file.state.len() ) return
     // Keep unchanged updates from rewriting an active native button during a click.
     string signature = EncodeJSON( { wave = file.state.wave, total = file.state.total, type = file.state.type,
-        offers = file.state.offers, counts = file.state.counts, claimed = file.state.claimed, choosing = file.choosing } )
+        offers = file.state.offers, counts = file.state.counts, claimed = file.state.claimed, choosing = file.choosing, opening = file.state.opening, active = file.state.rewardActive, rerolls = file.state.cardReroll, revisions = file.state.revisions } )
     if ( signature == file.rewardRenderSignature ) return
     file.rewardRenderSignature = signature
     var menu = file.reward
@@ -203,8 +214,9 @@ void function FDRL_DrawReward()
         Hud_SetText( Hud_GetChild( menu, "CardDetail" + i ), detail )
         FDRL_ButtonText( menu, "Select" + i, "" )
         var button = Hud_GetChild( menu, "Select" + i )
-        bool enabled = !file.choosing && !file.state.claimed
+        bool enabled = !file.choosing && !file.state.claimed && expect bool( file.state.rewardActive )
         if ( Hud_IsEnabled( button ) != enabled ) Hud_SetEnabled( button, enabled )
+        FDRL_DrawReroll( i )
     }
 }
 
@@ -221,11 +233,35 @@ void function FDRL_RewardFocus( int index )
 
 void function FDRL_Choose( int index )
 {
-    if ( !file.state.len() || file.choosing || file.state.claimed || index < 0 || index >= file.state.offers.len() ) return
+    if ( !file.state.len() || file.choosing || file.state.claimed || !file.state.rewardActive || index < 0 || index >= file.state.offers.len() ) return
     file.choosing = true
-    ClientCommand( "cmd fd_rl choose " + file.state.wave + " " + index + " " + file.state.type )
+    ClientCommand( FDRL_CardCommand( "choose", index ) )
     // Server remains authoritative; closing does not grant locally or pause play.
     if ( GetTopNonDialogMenu() == file.reward ) CloseActiveMenu()
+}
+
+string function FDRL_CardCommand( string action, int index )
+{
+    return "cmd fd_rl " + action + " " + file.state.wave + " " + index + " " + file.state.type + " " + file.state.opening + " " + file.state.revisions[index] + " " + file.state.offers[index]
+}
+
+void function FDRL_CardReroll( int index )
+{
+    if ( !file.state.len() || file.choosing || file.rerolling || file.state.claimed || file.state.cardReroll[index] != 1 ) return
+    file.rerolling = true
+    ClientCommand( FDRL_CardCommand( "card_reroll", index ) )
+}
+
+void function FDRL_DrawReroll( int index )
+{
+    if ( !file.state.len() ) return
+    bool enabled = !file.choosing && !file.state.claimed && file.state.cardReroll[index] == 1
+    var button = Hud_GetChild( file.reward, "Reroll" + index )
+    if ( Hud_IsEnabled( button ) != enabled ) Hud_SetEnabled( button, enabled )
+    var icon = Hud_GetRui( Hud_GetChild( file.reward, "RerollIcon" + index ) )
+    RuiSetImage( icon, "basicImage", $"rui/titan_loadout/tactical/titan_tactical_rearm" )
+    RuiSetFloat3( icon, "basicImageColor", enabled ? <0.30,0.78,1.0> : <0.35,0.35,0.35> )
+    RuiSetFloat( icon, "basicImageAlpha", enabled ? 1.0 : 0.4 )
 }
 
 void function FDRL_DrawShop()
@@ -252,9 +288,8 @@ void function FDRL_DrawShop()
     else if ( file.section == 1 )
     {
         local t = file.state.ranks
-        local p = file.state.pilotRanks
-        items = [ "TITAN RELOAD: " + t.reload + "/10", "TITAN DASH SPEED: " + t.dash + "/10", "TITAN MAX HEALTH: " + t.health + "/10", "TITAN MAX SHIELD: " + t.shield + "/10", "TITAN ABILITY COOLDOWN: " + t.ability + "/10", "TITAN DASH RECHARGE: " + t.dash_recharge + "/10", "PILOT RELOAD: " + p.reload + "/10", "PILOT TACTICAL RECHARGE: " + p.tactical + "/10" ]
-        detail = file.state.upgradePrice + " coin per rank. Cap: 10.\n\nTitan ability cooldown: -5% per rank.\nOther stats/recharge: +20% per rank."
+        items = [ "TITAN MAGAZINE: " + t.magazine + "/5", "PILOT / TITAN SPRINT: " + t.sprint + "/5", "TITAN ABILITY TIME: " + t.ability + "/5", "CORE / TITAN METER GAIN: " + t.meter + "/5", "PILOT PACKAGE: " + t.pilot + "/5" ]
+        detail = "400 coins per point. Cap: 5. Shared across all Titans.\n\nMagazine +20% per point (Scorch: +1 at 2/4).\nSprint +10%; ability time -8%; meter gain +20%.\nPilot: up to 3 throws, reload/tactical time -8%.\n\n" + file.state.magazineText
     }
     else
     {
@@ -274,11 +309,10 @@ void function FDRL_DrawShop()
         bool enabled = expect bool( file.state.canBuy )
         if ( file.section == 1 )
         {
-            array<string> stats = [ "reload", "dash", "health", "shield", "ability", "dash_recharge", "reload", "tactical" ]
+            array<string> stats = [ "magazine", "sprint", "ability", "meter", "pilot" ]
             local ranks = file.state.ranks
-            if ( i >= 6 ) ranks = file.state.pilotRanks
-            enabled = enabled && ranks[stats[i]] < 10 && file.state.cash >= file.state.upgradePrice
-            if ( i < 6 && "titanless" in file.state && file.state.titanless ) enabled = false
+            enabled = enabled && ranks[stats[i]] < 5 && file.state.cash >= 400
+            if ( file.state.titanless && i != 1 && i != 4 ) enabled = false
         }
         if ( file.section == 2 )
         {
@@ -311,8 +345,8 @@ void function FDRL_ShopClick( int index )
     }
     else if ( file.section == 1 )
     {
-        array<string> stats = [ "reload", "dash", "health", "shield", "ability", "dash_recharge", "reload", "tactical" ]
-        if ( index < stats.len() ) ClientCommand( "fd_rl upgrade " + ( index < 6 ? "titan" : "pilot" ) + " " + stats[index] + " " + file.state.type )
+        array<string> stats = [ "magazine", "sprint", "ability", "meter", "pilot" ]
+        if ( index < stats.len() ) ClientCommand( "fd_rl upgrade shared " + stats[index] + " " + file.state.type )
     }
     else
     {

@@ -1,7 +1,7 @@
 {
   "Name": "Local.FDRoguelike",
   "Description": "Local solo FD rewards, shop and curses. Local checkpoints paused during testing.",
-  "Version": "0.6.0",
+  "Version": "0.7.0",
   "LoadPriority": 5,
   "RequiredOnClient": true,
   "ConVars": [

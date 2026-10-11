@@ -1,6 +1,4 @@
-> Historical record. Use the root README and docs/design/FD-Roguelike-Plan.md for current decisions.
-
-> Design record. The root README describes the current installed behavior; older entries below may describe superseded or paused work.
+> Superseded design. [Current plan](../../design/FD-Roguelike-Plan.md).
 
 # Solo Frontier Defense menu plan
 
@@ -10,7 +8,7 @@ Updated: 2026-10-10 (Asia/Kuala_Lumpur). Implemented in Local.FDSolo 0.1.0 / Loc
 
 - Add **Solo Frontier Defense** beside **Launch Northstar** on the title screen, using native combo buttons and navigation. Source supports adding another button; visible spacing/focus still needs checking.
 - Open a focused native screen: Map, Difficulty, Start and Back, with existing map artwork and Titanfall fonts. Keep the ordinary Launch Northstar path available.
-- Offer all **12 currently installed FD wave maps**, each with honest test status, and five difficulties: Easy, Regular, Hard, Master and Insane. Use installed native display names, not internal map IDs, in the UI.
+- Offer all **12 installed FD wave maps**, each with honest test status, and five difficulties: Easy, Regular, Hard, Master and Insane. Use installed native display names, not internal map IDs, in the UI.
 - Solo play must work without Northstar masterserver authentication. This does not change the game's Steam/EA requirements.
 - Allow optional friends through **direct address/LAN joining**, selected by the user. Proposed initial limit is the normal four humans including the host; the existing three friendly NPC Titans remain. Use Northstar's existing direct-connect route with matching FD client mods; host and guests do not require Northstar masterserver authentication for this local path. Show the host's LAN address and actual port when the match is ready. Keep public server listing disabled.
 - **NorthstarLauncher.exe** is the normal FD launch, with no shortcut required. R2Northstar points to R2NorthstarFDBots; R2NorthstarStock preserves the original stock profile for the baseline launcher. Direct launch verified the FD title screen, UDP 37016 and no retired plugins. The optional shortcut retains its port/existing-game preflight; direct launch bypasses it. Startup port flags live in ns_startup_args.txt. Existing dedicated launchers remain fallback tools.
@@ -56,7 +54,7 @@ Map availability is based on installed FD registration/wave content. All maps be
 | `mp_thaw` | Installed FD waves; local friendly-AI/listen gameplay not checked |
 | `mp_wargames` | Installed FD waves; local friendly-AI/listen gameplay not checked |
 
-Use short labels such as **Script checked / Gameplay pending** and **Not checked**. Track evidence per map/difficulty/hosting mode; checking Easy does not mark Insane as checked. The new menu does not add the planned 20-wave content; Homestead and Black Water Canal currently have five waves.
+Use short labels such as **Script checked / Gameplay pending** and **Not checked**. Track evidence per map/difficulty/hosting mode; checking Easy does not mark Insane as checked. The new menu does not add the planned 20-wave content; Homestead and Black Water Canal have five waves.
 
 ## Delivery order
 

@@ -1,12 +1,10 @@
-> Historical record. Use the root README and docs/design/FD-Roguelike-Plan.md for current decisions.
-
-> Historical verification summary. Raw logs, test profiles and backups remain in the local evidence archive. File references in this report are evidence names, not bundled downloads.
+> Historical report. [Current plan](../../../design/FD-Roguelike-Plan.md). Evidence files remain local, not bundled.
 
 # Retry Titan health — 2026-10-10
 
 Installed Local.FDRoguelike **0.5.7**, schema 6 unchanged, in R2NorthstarFDBots.
 
-The active Northstar.Custom FD flow cleared `file.waveRestart` before passing it to `FDRL_PreWave`, so that callback always received false. It now captures and passes the real flag. Retry preparation arms one refill for each non-Titanless player. After normal build/Monarch restoration and stat application, the player's Titan or Auto-Titan receives full health and shields at its current upgraded maximum. Drop/embark actions defer the refill until stat restoration can complete. Consuming the marker prevents later damage, periodic refresh or transfer from healing again. New-wave preparation, cleanup and disconnect clear stale markers. No run ownership/progression or checkpoint I/O rule changed.
+The active Northstar.Custom FD flow cleared `file.waveRestart` before calling `FDRL_PreWave`, so that callback always received false. It now captures and passes the real flag. Retry preparation arms one refill for each non-Titanless player. After normal build/Monarch restoration and stat application, the player's Titan or Auto-Titan receives full health and shields at its current upgraded maximum. Drop/embark actions defer the refill until stat restoration can complete. Consuming the marker prevents later damage, periodic refresh or transfer from healing again. New-wave preparation, cleanup and disconnect clear stale markers. No run ownership/progression or checkpoint I/O rule changed.
 
 During this trace, the active Northstar.Custom override was found to retain the wave-1 meter restrictions despite the earlier lower-priority Northstar.CustomServers patch. The already-authorized charging change is now applied to the active override, preserving Live Fire map restrictions and Titanless exclusion.
 

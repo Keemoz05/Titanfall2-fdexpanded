@@ -1,17 +1,15 @@
 # Current run plan
 
-Updated 2026-10-11. [README](../../README.md) describes installed behavior;
+Updated 2026-10-12. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
 Older implementation history is [preserved separately](../history/design/FD-Roguelike-Plan.md).
 
 ## Final implementation plan: shared upgrades and augments
 
-Confirmed 2026-10-11 (Asia/Kuala_Lumpur). This is the final specification for the
-shop, shared ownership, categories, meter gain, Core rules and reward UI discussed
-in this chat. It supersedes the earlier drafts and per-Titan ownership design.
-**Status: approved plan, not implemented.** This request authorizes documentation;
-gameplay/UI coding remains for a later request. Installed behavior is recorded
-separately below. Source-audit evidence is in
+Confirmed 2026-10-11; implemented 2026-10-12 in Local.FDRoguelike/Local.FDPowers
+0.7.0, schema 9. Focused test evidence and remaining player checks are in
+[verification](../VERIFICATION.md). This replaces the earlier shop/shared-build
+drafts. Original audit evidence:
 `.fd-preparation/test-results/fd-shop-category-audit-2026-10-11/README.md`.
 
 ### 1. One collection per player and run
@@ -32,7 +30,7 @@ separately below. Source-audit evidence is in
   inactive on Monarch, and Leadwall backup on Ronin; do not add duplicate native
   guns. Borrowed native ability copies otherwise remain allowed and independent.
 - Preserve incompatible augment ownership and key assignments for later use on
-  a compatible type. Northstar currently has only Phase Dash and Emergency
+  a compatible type. Northstar has only Phase Dash and Emergency
   Thrusters as usable Mobility augments, so its four-augment tier is unavailable.
   This limitation is accepted; more Mobility augments are future work.
 - Titan effects use the actual attacking/equipped chassis. Pilot Firepower uses
@@ -47,7 +45,7 @@ separately below. Source-audit evidence is in
 
 ### 2. Shop points and exact progression
 
-Keep the existing shop tabs, native controls and point purchase flow. Replace only
+Keep the shop tabs, native controls and point purchase flow. Replace only
 its existing upgrade sections with these five rows. Keep Armory, paid augments,
 paid offer rerolls and curses with their existing rules/prices. Remove the old
 shop health, shield, dash speed, dash recharge and Titan reload purchases; native
@@ -261,7 +259,7 @@ context. Report intentionally incompatible IDs separately from missing pool entr
 
 ### 9. Implementation order and affected files
 
-All future edits target the live `R2NorthstarSoloFD/mods` source. Keep the five
+All edits target the live `R2NorthstarSoloFD/mods` source. Keep the five
 local mods, pinned upstream dependencies and current Barrage/control fixes.
 
 | Step | Work | Main files/areas |
@@ -315,179 +313,58 @@ launch the user's game for documentation work or stop their processes.
   Titan/Pilot/type changes, visible animations and a second-human LAN session.
   Startup/model/native fixtures alone do not prove these gameplay results.
 
-The rework is complete only after implementation and focused checks, with player
-checks and any remaining limits reported clearly. This documentation turn completes
-only the final plan. Prices, rounding, stacking, shared ownership and grunt targets
-above are confirmed design choices; native integration/visual timing/balance still
-need implementation and player testing. Wider 20-wave/Mobility expansion remains
+The shared rework is installed. Focused checks cover state, native assets, purchases,
+reroll tokens and native announcement completion/interruption. Player controls,
+visible animation timing, full combat/matches and LAN still need testing. Wider 20-wave/Mobility expansion remains
 separate work. Saving remains paused; three friendly Titans, normal three retries
 and the first retry Titan's one-time health/shield refill remain unchanged.
 
-## Installed behavior before this rework
+## Installed behavior
 
-The sections below describe current code and its existing player checks. Their
-per-type builds, rank-10/test-price shop, old category values and 500% Core cap
-remain installed until the final plan above is implemented; they are not the new
-specification. The latest user-approved shared ownership replaces the old per-type
-working rule for this future rework.
+The detailed shared rules above are installed, with these lifecycle rules:
 
-## Run lifecycle
+- **Runs:** 12-map/five-difficulty Solo menu; fresh New Starts; three retries
+  preserve cash, purchases, ownership, offers and the team defender roll. One
+  free three-card reward per new wave, never another on retry. Back dismisses;
+  Armory reopens the same cards, and the wave waits for a choice.
+- **Saving:** checkpoint reads/writes and automatic resume are paused. Keep old
+  saves. Reconnect/retry retains live state; a new session clears it. Menu
+  preferences are separate. Homestead/Black Water Canal have five waves; twenty,
+  with harder waves 15/20, remain planned.
+- **Builds:** shared ranks/ownership/keys/cooldowns per player across all nine types.
+  Compatibility controls active effects. Selected next type does not change a
+  living Titan/Auto-Titan kit. Pilot augment ownership remains separate. Native and custom selection share the validated
+  command queue; custom indices cannot enter native slots.
+- **Shop:** five shared rows, five points each, 400 coins per point. Paid augments
+  and paid offer rerolls retain their 1-coin testing price. Curses on Regular+
+  start at wave 5; 200-coin curse rerolls are intermission-only.
+- **Categories:** two/four compatible IDs give 15%/30% Defense or Firepower,
+  25%/50% shorter dash recharge, or 200%/400% Core storage. Core Reserve is removed.
+  Duration Cores spend all charge; instant/Monarch spend 100%. Free Encore uses
+  half normal duration/strength. See the [catalog](FD-Augment-Catalog.md).
+- **Controls:** added Titan powers use 1–9 then Shift+1–9, with independent
+  cooldowns. Keep native abilities; one held shield at a time. Pilot combos use
+  4/5, one combo per run; Battery Raider is passive. Backups use normal switching.
+  Borrowed carriers restore the exact displaced gun without replacing offhands.
+- **Monarch:** normal starting health/shields and three selected native upgrades.
+  Uses 4–10 add unowned native upgrades plus baseline stat steps; exhaustion gives
+  stats only. Uses 1–10 heal 8% max health and refill shields; later uses only
+  refill shields. Actual death resets progression; retry cleanup preserves it.
+  Earning charge/stat refresh does not heal. First retry Titan/Auto-Titan gets
+  one full health/shield refill after build restoration.
+- **Friendlies:** three ownerless NPC Titans: one defender retains a seven-native-
+  type roll; two hunters reroll from six types excluding Monarch. Destroyed slots
+  return after 60s; initial/retry drops have no added delay. Landing search reaches
+  1440 units and checks navigation within 768 vertical units, with drop clearance/
+  reservations. All 12 maps passed Regular three-landed-Titan listen checks;
+  routes, replacements and retries still need player testing.
 
-- In-game Solo menu: 12 installed FD maps, five difficulties and remembered selection.
-  The main screen uses blue section labels, visible button backgrounds and a larger
-  Start New Run button with initial focus. The feature-summary and credit sections
-  are removed at the user's request, leaving their space empty. Development check
-  text and the old Start/retry sentence are removed.
-  Launch errors stay below the buttons; Back says Cancel Start while launching.
-  The existing native menu/lifecycle check passed after this polish at 1920x1080;
-  visual spacing, contrast and ordinary mouse/controller use need player testing.
-  Map cards show native thumbnails and names, without development-status text.
-  Start sets the matching inherited mode (`fd_easy` through `fd_insane`), so native
-  difficulty and its gameplay values match the menu choice.
-- New Start creates a fresh listen-server run. Normal three retries retain current
-  cash, purchases, augment ownership, reward markers and team defender roll.
-- Free three-card reward before each new wave. Retry does not refresh the offer
-  or grant it again. Back may dismiss the cards; Armory reopens them, and the wave
-  still waits for a valid choice.
-  Card hit targets sit above the artwork; hover and periodic updates keep input
-  stable. Choices explicitly forward to the server, which grants the reward once.
-- Planned target: 20 waves, hard wave 15 and extreme wave 20. Homestead and Black
-  Water Canal still have five waves; map/difficulty initialization is not a complete match check.
-- Checkpoint reads/writes and auto-resume remain paused. Existing saves are ignored.
-  Same-session reconnect/retry retains live state; a new session clears custom state.
-- The accepted save/resume rules are preserved in history for later implementation;
-  they are not active. Menu preferences remain separate from run persistence.
+The [Barrage fix](FD-Barrage-Control-Workaround.md) protects the temporary launcher,
+restores guns/ability use and keeps wheel/F1/F2/F3 weapon selection. The
+[UI record](FD-UI-Proposals.md) covers menus, placeholders and Tab. Native borrowed
+controller checks passed on Tone, Ion and Monarch; visible playback/combat remain
+player checks. Do not treat startup fixtures as full-match or LAN verification.
 
-## Builds, rewards and shop
-
-- Keep per-player builds and purchased Titan ranks separately for each Titan type,
-  including Archon/Brute4. Only the equipped type's build applies. Switching back
-  restores its owned build/category counts. Pilot ranks/augments are separate.
-- Clicking a Titan in the selection or edit-loadout menu sets the next Titanfall
-  during a run, including Archon/Brute4. Existing player/Auto-Titans keep their
-  original kit. Team selection focus only previews; clicks select. Native slot
-  requests and custom kit transfers share the client command queue, and accepted
-  custom selections refresh the Titan meter. Custom indices cannot enter native slots.
-  Server parsing validates and applies the transfer's selection field separately
-  from kit properties; accepting Brute4's kit also selects it for the next drop.
-- Use the selected [augment catalog](FD-Augment-Catalog.md), not retired starter
-  placeholders. Four categories, distinct IDs, milestones at 2/4, current test
-  bonuses +5%/+10% total; no extra cross-category set bonuses.
-- Field Repair restores 50% maximum shield per new owned Particle Wall, capped at full;
-  it remains a separate augment requiring Borrowed Particle Wall. Second Wind refills
-  shields to 100% on successful core use, once per activation, without health healing.
-- Emergency Reserve is removed from rewards and damage handling. Long Stride is
-  removed from the plan. Last Stand is coded: one full shield refill on native
-  doomed entry per actual Titan lifetime. It keeps native doom/health, cannot
-  resurrect a destroyed Titan and preserves consumption through retry cleanup.
-- Added Titan powers retain native abilities, get the next free key 1–9, then Shift+1–9 and have
-  independent per-type cooldowns. Supported duplicates are allowed. One held
-  defensive shield at a time. Flight excludes Northstar.
-- Titan augments have no ownership cap. Pilot augments with added active skills have
-  one ownership slot per player/run, fixed keys 4/5, separate pilot/Titan contexts
-  and independent cooldowns. Battery Raider is passive and does not consume it.
-- Armory opens after the required reward, including combat; pilot-only buying,
-  immediate changes. Stat ranks cap at 10. Titan ability cooldown: -5% baseline
-  per point, up to -50%; other accepted stat/recharge upgrades: +20% baseline per point.
-- Testing: 1 coin for stat points, paid augments and offer rerolls. Final stat price
-  400 coins; final augment/reroll prices remain a later decision. Offer refreshes
-  with a new wave. Preserve the approved native acquisition overlay and shop layout.
-- One curse on Regular/Medium and above, planned start wave 5 and scheduled changes
-  5/10/15/20. Activate at wave start. Random shop curse reroll: 200 coins, between waves.
-
-## Titans, pilot exceptions and Core rules
-
-- Team: three ownerless friendly NPC Titans with no AI pilots/player slots. One
-  defender rolls once from seven native types and retains that type on replacement.
-  Two attackers independently reroll from six types excluding Monarch.
-- Destroyed friendlies have independent 60-second replacement delays. Initial
-  drops/retry preparation stay immediate. Native drop timing/landing points can delay arrival.
-- Friendly landing search checks nearby rings up to 1440 units and clamps to
-  Titan navigation within 768 units vertically. This handles the War Games
-  Harvester area where the original eight probes all missed the mesh. Keep
-  player/Titan clearance and reservations for drops still overhead.
-  The 12-map Regular listen sweep passed three landed friendlies with a living
-  pilot/Harvester in Playing. Replacement timing, retries and routes remain player checks.
-- Retain current native guard/hunting behavior. User accepted the earlier combat;
-  rooftop recovery/full routes and wider maps still need player checks.
-- Monarch starts with normal health/shield and selected first three native upgrades.
-  Successful uses 4–10 add unowned native upgrades and accepted baseline stat steps;
-  exhaustion gives stats only. Progress caps at ten. Uses 1–10 heal 8% max health
-  and refill shields; later uses only refill shields. Actual Titan death resets
-  progression; retry cleanup preserves it. Earning charge/stat refresh must not heal.
-- The first player/Auto-Titan on retry receives one full health/shield refill after
-  its build/capacity is restored. Later damage and ordinary stat refresh are preserved.
-- Titanless is a run-only pilot exception; stored Titan builds stay inactive.
-  Passive Battery Raider gives 2× battery stealing animation speed, +2 capacity
-  and +100% battery-removal/rodeo-grenade damage, with normal animation reset.
-- Coded four-Core milestone: up to 500% charge, activation from 100%. Duration
-  cores spend all charge for proportional duration; instant/Monarch spend 100%
-  and retain the remainder. Core Reserve stores 25% overflow before the milestone,
-  nothing above 500%. Emergency Activation starts at 50% for duration cores only.
-
-## Scope and presentation
-
-Follow the [approved UI proposals](FD-UI-Proposals.md) and [unit catalog](FD-Unit-Catalog.md).
-Reuse native fonts/icons/menus. Keep the present shop until another layout is approved.
-Grunt reinforcement comes first; Side Objectives/pacing expansion come after playtests.
-Radio, cloak drones, story/named characters and Pilotable Reaper remain excluded/deferred.
-No custom permanent upgrades. Wider features require implementation and gameplay checks.
-
-## Augment expansion (0.6.0)
-
-All 33 selected augments are in the reward pool. The catalog gives exact current
-test values. Added attacks use native weapon callbacks and independent per-build
-cooldowns; native offhands remain equipped. Held Heat/Vortex last at most 4 seconds,
-stop normal primary fire and close when a native shield starts. A full main inventory
-lends an inactive weapon slot to the temporary carrier; the same weapon is restored
-after the cast, before native weapon transfers. Backup guns use normal weapon switching.
-
-Heat/Vortex, Fire Wall, Siphon, Laser Shot, Arc Wave, Cluster Missile and Pilot
-Pulse Blade use dedicated augment weapon definitions based on native data,
-models and callbacks. They use the native charge, attack or toss controller
-without replacing a native offhand. The carrier guards
-primary input, keeps native first-person shield effects and restores the exact
-active primary and any displaced backup. Native kit weapon definitions retain
-their original presentation settings. After the model arrives, the owning client
-uses the native charge/fire controller with a separate input source. Switching
-carriers cancels the previous source before starting the next one. Native damage
-and cooldowns stay on the server. No new animation assets are created.
-Tone, Ion and Monarch passed all eight borrowed controller checks, native damage
-IDs and weapon/disembark restoration. Visible playback and combat remain player checks.
-
-Borrowed attack copies keep their original damage source IDs, preserving native
-hit callbacks and shield gain. A one-round carrier and a server guard prevent
-extra casts; Pulse Blade fires only at the native toss event. Instant Tether,
-Tripwire and Particle Wall retain their native effects without an added arm
-gesture. Flight, Phase, Grapple, Cloak, Stim, Holo and Core changes retain their
-existing native movement, effects and animations; passive augments add no new gesture.
-
-Execution Cover creates native Electric Smoke after a successful execution.
-Battery Thief applies one native battery directly and detects Monarch's native
-battery benefit to avoid doubling it. Real Titan death spawns two friendly rocket
-drones for 30 seconds; retry cleanup and round-end destruction do not spawn them.
-
-Overdrive gives +50% core damage and -25% duration. Extended Operation gives
-+50% duration and -25% damage. Encore offers one free second core at half duration,
-or half damage for instant cores, without consuming saved charge or generating
-another Encore. Duration changes affect native core timers. Core readiness is
-sent to the client for 50% Emergency Activation and the free Encore.
-
-The existing Tab rows scroll with Up/Down while the scoreboard is open. Added
-skills use a shared text HUD with key labels and ready/active/cooldown states.
-Native controls, damage, shield catch/refire, placement, weapon switching, Pilot
-movement, custom Titans and lifecycle behavior still need player confirmation.
-
-The reported Brute4 Barrage crash was traced to generic reload modifiers on its
-temporary launcher. Number-key weapon binds also overlap borrowed ability input.
-The [installed fix](FD-Barrage-Control-Workaround.md) excludes the launcher from
-reload mods, filters core duration tags, cancels borrowed input on core start and
-restores a borrowed backup slot on core end. Wheel/F1/F2/F3 select weapons; 1-9
-and Shift+1-9 remain added-ability keys. F1 replaces the loadout shortcut.
-
-Post-Barrage recovery explicitly enables, selects and deploys a remaining main
-gun. Recovery releases Barrage's own pending offhand-disable count even when a
-context action delays deployment. Native gun and ability use after core end are
-now covered by the regression fixture, beyond the earlier inventory-only checks.
-The Solo menu's feature-summary and credit sections are removed; their space
-stays empty for the user's later content.
+Grunt reinforcement comes first, then Side Objectives/pacing expansion. Radio,
+cloak drones, named story recruits, Pilotable Reaper and custom permanent upgrades
+remain excluded/deferred. See the [unit catalog](FD-Unit-Catalog.md).

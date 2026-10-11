@@ -30,7 +30,7 @@
       {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
         "before_sha256_lf": "885ae07b86b9bb0b8329f11a5df83135f563dae1f164cbc5105102855b8de5b4",
-        "after_sha256_lf": "40c6d10de2c7b704be498216461d2d1ae55a356a0d0c42924addc483e26bfa5b"
+        "after_sha256_lf": "350aa31a3144d40339b3c5d5d3f1765fb187741013db4196a21fe0effe9960b8"
       },
       {
         "path": "mod/scripts/vscripts/rodeo/_rodeo_titan.gnut",
@@ -41,6 +41,16 @@
         "path": "mod/scripts/vscripts/melee/_melee_synced_titan.gnut",
         "before_sha256_lf": "03f12941525d58e227ac86b0661842618143b796849741ab72f5ccae6f64a547",
         "after_sha256_lf": "54b7b3370455292863d27c3ca639cd90e86c1d313fe78dd5fab9db18981eae36"
+      },
+      {
+        "path": "mod/scripts/vscripts/sh_message_utils.gnut",
+        "before_sha256_lf": "be4ecebae41c1c7cc49cfce0077b6f309e235f6434e9066d40579247182138a1",
+        "after_sha256_lf": "18922d18ff06ec426f79833afb242e6188fdc3a8e1e070d5d93afda6d3b6d3d8"
+      },
+      {
+        "path": "mod/scripts/weapons/mp_titanweapon_arc_cannon.txt",
+        "before_sha256_lf": "ca98cc3cfdffc130d7469e41d57a244000cb2bce3b16956655991a0f3fc1e980",
+        "after_sha256_lf": "3bb36a58f5484f8e48ed2efb9813a831873c9cec17479b85397e79e48238e9b9"
       }
     ]
   },
@@ -65,7 +75,7 @@
       {
         "path": "mod/scripts/vscripts/_on_spawned.gnut",
         "before_sha256_lf": "9d144bb4abb62c9bd15cac027493ff25767cdf20e7fdae515fa3550f7b6cb73f",
-        "after_sha256_lf": "ed9e48f910c99fdbdf99a707988b87bd08332b48f54a9226d0f5b289ca2ae7b9"
+        "after_sha256_lf": "819d976d552c73a51e9ba5252626c8ba897db238cd64229f59aa93de47af696f"
       },
       {
         "path": "mod/scripts/vscripts/_utility_shared.nut",
@@ -75,7 +85,7 @@
       {
         "path": "mod/scripts/vscripts/earn_meter/sv_earn_meter.gnut",
         "before_sha256_lf": "f9725c759a70f242fd27a312e1e1460a29a870ed66d9c22d0a3d78cc9ccd833b",
-        "after_sha256_lf": "d8ea9e09452362072886515e839cd77849f9c76ebd264e6c3d1ac0c32bf62db4"
+        "after_sha256_lf": "8a55e6c29dd3f1aba41ac79bf4b45b19a7bcd1afe4b4291578e017f5c334bd22"
       },
       {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
@@ -95,7 +105,7 @@
       {
         "path": "mod/scripts/vscripts/titan/_titan_health.gnut",
         "before_sha256_lf": "58d51695947a93c4c65d5fc788e0e36802b92121391a606449339fcd785a5c64",
-        "after_sha256_lf": "f8a81acda7a28b95a3402a85778fdb358ac54a8f729917e72b7c9b8f9436483f"
+        "after_sha256_lf": "ef3ed0a120d207083f5f0d8989ea80fb7116434691f92b210a431984f4995395"
       },
       {
         "path": "mod/scripts/vscripts/weapons/_vortex.nut",
@@ -106,6 +116,21 @@
         "path": "mod/scripts/vscripts/mp/_base_gametype.gnut",
         "before_sha256_lf": "e079ee1faf69d9f567e4707a54da1288c2b8c9250b2436a8fe5eeaf77c0e5e8c",
         "after_sha256_lf": "ae09f3941e0ad6b383c191f4a2e66fc1745204e891a5c1cb6e428b50aba0cee3"
+      },
+      {
+        "path": "mod/scripts/vscripts/mp/_codecallbacks.gnut",
+        "before_sha256_lf": "17593d9c022daabb9396650b953e708bff8636d5d3e5fcc13e5f9bf8785ee4ff",
+        "after_sha256_lf": "2244d347b82381ac8ec345e391da679897455a4f289b3ec9c1d1c8fb7928edcc"
+      },
+      {
+        "path": "mod/scripts/vscripts/superbar/smokescreen.nut",
+        "before_sha256_lf": "34034b4ff4f56a470c6cbfec643867404aebe22c7ad0acb51e7b04eaaff09ed3",
+        "after_sha256_lf": "ddc4914e6e46ecc2cc9ce6d2d9f446131ea1c7aa06e101317e3238ed318458df"
+      },
+      {
+        "path": "mod/scripts/vscripts/mp/_score.nut",
+        "before_sha256_lf": "fbc9aad34d7086e3ecd29ae65bcc34d7220c03c751bca4158b51e6c98881c218",
+        "after_sha256_lf": "d2434b1ae12379d268faccb5d3749e5d040196aff54d2a7f8d6704659ced3fed"
       }
     ]
   },

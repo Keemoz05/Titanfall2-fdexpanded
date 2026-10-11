@@ -156,6 +156,113 @@ WeaponData
 	"fire_anim_rate" "1"
 	Mods
 	{
+fdrl_reload_1
+{
+"reload_time" "*0.920000000"
+"reloadempty_time" "*0.920000000"
+"reloadsegment_time_loop" "*0.920000000"
+"reloadsegment_time_end" "*0.920000000"
+}
+
+fdrl_reload_2
+{
+"reload_time" "*0.840000000"
+"reloadempty_time" "*0.840000000"
+"reloadsegment_time_loop" "*0.840000000"
+"reloadsegment_time_end" "*0.840000000"
+}
+
+fdrl_reload_3
+{
+"reload_time" "*0.760000000"
+"reloadempty_time" "*0.760000000"
+"reloadsegment_time_loop" "*0.760000000"
+"reloadsegment_time_end" "*0.760000000"
+}
+
+fdrl_reload_4
+{
+"reload_time" "*0.680000000"
+"reloadempty_time" "*0.680000000"
+"reloadsegment_time_loop" "*0.680000000"
+"reloadsegment_time_end" "*0.680000000"
+}
+
+fdrl_reload_5
+{
+"reload_time" "*0.600000000"
+"reloadempty_time" "*0.600000000"
+"reloadsegment_time_loop" "*0.600000000"
+"reloadsegment_time_end" "*0.600000000"
+}
+
+fdrl_cd_pilot_1
+{
+"regen_ammo_refill_rate" "*1.086956522"
+"regen_ammo_refill_start_delay" "*0.920000000"
+"charge_cooldown_time" "*0.920000000"
+"charge_cooldown_delay" "*0.920000000"
+}
+
+fdrl_cd_pilot_2
+{
+"regen_ammo_refill_rate" "*1.190476190"
+"regen_ammo_refill_start_delay" "*0.840000000"
+"charge_cooldown_time" "*0.840000000"
+"charge_cooldown_delay" "*0.840000000"
+}
+
+fdrl_cd_pilot_3
+{
+"regen_ammo_refill_rate" "*1.315789474"
+"regen_ammo_refill_start_delay" "*0.760000000"
+"charge_cooldown_time" "*0.760000000"
+"charge_cooldown_delay" "*0.760000000"
+}
+
+fdrl_cd_pilot_4
+{
+"regen_ammo_refill_rate" "*1.470588235"
+"regen_ammo_refill_start_delay" "*0.680000000"
+"charge_cooldown_time" "*0.680000000"
+"charge_cooldown_delay" "*0.680000000"
+}
+
+fdrl_cd_pilot_5
+{
+"regen_ammo_refill_rate" "*1.666666667"
+"regen_ammo_refill_start_delay" "*0.600000000"
+"charge_cooldown_time" "*0.600000000"
+"charge_cooldown_delay" "*0.600000000"
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 		fdrl_addon
 		{
 			"shared_energy_cost" "0"

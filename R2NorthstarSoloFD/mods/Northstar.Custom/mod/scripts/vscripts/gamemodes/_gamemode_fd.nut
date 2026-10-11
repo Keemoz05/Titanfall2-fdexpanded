@@ -354,7 +354,7 @@ void function UpdateEarnMeter_ByPlayersInMatch()
 	WaitFrame() //Waitframe because the disconnecting player still exist in the current frame of the disconnection callbacks
 	array<entity> numplayers = GetPlayerArrayOfTeam( TEAM_MILITIA )
 	
-	switch ( numplayers.len() )
+	switch ( 4 )
 	{
 		case 1:
 			ScoreEvent_SetEarnMeterValues( "FDAirDroneKilled", 0.0, 0.2 )
@@ -4531,7 +4531,7 @@ function HTUseBatteryFunc( batteryPortvar, playervar )
 	
 	if ( PlayerEarnMeter_Enabled() && !PlayerHasTitan( player ) )
 	{
-		PlayerEarnMeter_SetOwnedFrac( player, clamp( PlayerEarnMeter_GetOwnedFrac( player ) + 0.5, 0.0, 1.0 ) )
+		PlayerEarnMeter_AddOwnedFrac( player, 0.5 )
 		PlayerEarnMeter_AddEarnedFrac( player, 0.01 )
 	}
 	

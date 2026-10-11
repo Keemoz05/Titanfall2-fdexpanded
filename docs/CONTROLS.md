@@ -1,24 +1,24 @@
 # Controls and launch
 
-Open **NorthstarLauncher.exe** → **Solo Frontier Defense** → Map → Difficulty → Start.
-Starts are fresh; native wave retries keep live run state. Exit/Postmatch return
-reopens selection. Old dedicated/manual/baseline launchers and fallback profiles
-have been removed.
+Open **NorthstarLauncher.exe → Solo Frontier Defense → Map → Difficulty → Start**.
+Starts are fresh; retries keep live state. Exit/Postmatch return reopens selection.
 
-- Added Titan powers: assigned number keys **1–9**, shown in augment UI.
-- Native abilities: normal controls, retained separately from add-ons.
-- **Tab:** native scoreboard plus the equipped-augment strip.
-- **Armory:** reopen pending cards, then buy upgrades once the reward is chosen.
-- **Pause → LAN address:** host connection information. A guest with matching
-  mods enters `connect ADDRESS:PORT` in the console. Second-PC play remains manual.
+- Titan add-ons: **1–9**, then **Shift+1–9**; native abilities keep their controls.
+- Pilot add-ons: **4/5**, alongside the normal tactical.
+- Weapons: wheel or **F1/F2/F3**. F1 replaces the loadout shortcut.
+- **Tab**, **Up/Down:** scoreboard and scrolling owned-augment list.
+- **Armory:** reopen pending cards; each card has one free icon reroll per opening.
+  Claiming any card uses the wave reward. Buy after choosing it.
+- Shared purchases/keys/cooldowns persist across types; Tab marks incompatible
+  ownership inactive. Each upgrade point costs 400 coins, with five points per row.
+- **Pause → LAN address:** guests with matching mods use `connect ADDRESS:PORT`.
+  Second-PC play needs player testing.
 
-The default port is 37016. Close an old dedicated server normally before direct
-launch. Edit both `-port` and `+hostport` in `ns_startup_args.txt` and restart to
-change the normal port. Direct launch bypasses the optional shortcut's preflight.
-Public listing is disabled, but the UDP socket is not restricted to loopback.
+Default port: 37016. Close old servers normally. To change it, edit both `-port`
+and `+hostport` in `ns_startup_args.txt`, then restart. Public listing is disabled;
+the UDP socket is not loopback-only. Direct launch bypasses optional preflight.
 
-Console diagnostics: `cmd fd_titan_status`, `cmd fd_test_status`, `cmd fd_rl_status`,
-`cmd fd_power_status`. `cmd fd_test_titan` is a test helper, not needed for normal play.
-Old player-bot commands are retired. Restart after source/config changes.
-
-See [optional launch preflight](../launchers/README.md) for the shortcut helper.
+Diagnostics: `cmd fd_titan_status`, `cmd fd_test_status`, `cmd fd_rl_status`,
+`cmd fd_power_status`. `cmd fd_test_titan` is an optional test helper. Restart after
+source/config changes. Retired bots, fallback profiles and old launchers stay removed.
+See [optional preflight](../launchers/README.md).
