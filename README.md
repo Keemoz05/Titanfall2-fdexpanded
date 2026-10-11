@@ -1,50 +1,35 @@
 # Titanfall 2: Solo Frontier Defense
 
-A Northstar mod with three friendly NPC Titans, run-based augment rewards,
-an Armory and an in-game map/difficulty menu. 
+A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
+in-game map/difficulty menu.
 
-**Status: development alpha, 2026-10-11.** The 20-wave expansion is planned.
-Homestead and Black Water Canal currently have five waves. Checkpoint saving and
-automatic run resume are paused; closing the server loses the custom run.
+**Development alpha — 2026-10-11.** There are 33 coded augments and separate
+builds for each Titan type. The [shared-upgrade rework](docs/design/FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
+is approved but not implemented. Twenty waves are planned; Homestead and Black
+Water Canal have five. Saving and automatic resume are paused. Closing the server
+loses the custom run; same-session retries keep it.
 
 ## Play
 
-Open **NorthstarLauncher.exe**, choose **Solo Frontier Defense**, select a map and
-difficulty, then press **Start**.
+Open **NorthstarLauncher.exe → Solo Frontier Defense**, choose a map and
+difficulty, then **Start New Run**. Titan selection changes the next drop;
+a living Titan keeps its kit.
 
-The Solo menu shows a feature summary and Developed by Keemoz0 credit, with
-clearer button backgrounds and a larger Start New Run button. The map picker
-shows native map images and names. The selected difficulty sets
-the FD game mode as well as its playlist. Augment cards have a full-card click
-target above the artwork. Mouse/controller use still needs player confirmation.
+- Added Titan powers: **1–9**, then **Shift+1–9**.
+- Added Pilot powers: **4/5**, alongside the normal tactical.
+- Weapons: mouse wheel or **F1/F2/F3**. F1 replaces the loadout shortcut.
+- Owned augments: **Tab**, with **Up/Down** scrolling.
 
-Selecting a Titan in either loadout menu changes the next Titanfall, including
-Archon and Brute4. The current Titan keeps its kit. Each type keeps its owned
-build when you switch away and back. Focusing a setup-menu row only previews it.
+Native checks passed for menu startup, friendly drops, borrowed powers and Barrage
+recovery. Controls, visible animations, combat, retries, full matches and LAN still
+need player testing. See [controls](docs/CONTROLS.md), the
+[augment catalog](docs/design/FD-Augment-Catalog.md) and [manual checks](docs/MANUAL_TEST.md).
 
+## Install and develop
 
-Field Repair now restores 50% maximum shield when deploying an owned Particle Wall;
-Second Wind refills shields fully on core use. Emergency Reserve is removed.
-The reward pool now has 33 coded augments, including Last Stand, borrowed powers,
-backup guns, execution rewards, Salvage Drones, Core effects and three Pilot choices.
-Last Stand refills shields once on native doomed entry per Titan life.
+Requires Windows, your Titanfall 2 installation and Northstar 1.31.13. Tested game:
+2.0.11.0. Source builds require Python 3.10+.
 
-War Games friendly drops now search a wider area and the floor below raised
-Harvester positions. Borrowed Heat Shield and Fire Wall reuse Scorch's native
-viewmodels and animation sequences; borrowed Vortex also uses its native model.
-The original weapon and native abilities return after each cast. Player checks
-are still needed for visible animations, combat and friendly routes.
-
-Added Titan powers use 1–9, then Shift+1–9. Pilot additions use 4/5 and keep the
-normal tactical. The gameplay HUD shows keys/cooldowns; Tab uses the existing
-owned list with Up/Down scrolling. See the [catalog](docs/design/FD-Augment-Catalog.md)
-for timings and rules. Controls, combat, full matches, retries and LAN still need
-player testing.
-
-## Download and install
-
-You need Windows, your own Titanfall 2 installation and Northstar 1.31.13.
-The tested game version is 2.0.11.0. For a source build, use Python 3.10+.
-
-
-sss
+Read [installation](docs/INSTALLATION.md), [contributing](CONTRIBUTING.md) and the
+[documentation index](docs/README.md). Edit the live source in
+`R2NorthstarSoloFD/mods`; `R2Northstar` links to that profile.

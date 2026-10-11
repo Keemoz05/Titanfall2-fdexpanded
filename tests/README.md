@@ -62,19 +62,53 @@ are retained as failures, even when some checks passed before the failure.
 These native fixture checks do not prove ordinary player controls, real executions,
 shield catches/refire, complete matches, retries or LAN play. Follow MANUAL_TEST.md.
 
+`-Phase barrage-stats -NoUI` checks periodic stat refresh with Brute4's primary,
+Leadwall and an active Barrage launcher. It requires the launcher to survive
+reload ranks and a reload curse without unsupported mods. `-ServerSource` can
+supply a proposed source file to the disposable copy for comparison; it does not
+replace the live mod. This fixture does not activate/fire the core or test input.
+
+`-Phase barrage-player -Client -DirectClientMap -NoUI` transfers a real player
+into Brute4 with both backups. It activates, fires and ends native Barrage three
+times: normal, scaled by core upgrades, then Encore. It checks borrowed shield
+cleanup, interrupted Fire Wall deployment, blocked borrowed casts during the
+core, native launcher mods, exact gun restoration and retained offhands. It also
+checks normal disembark after core use retains the three-gun build. A
+test-only launcher callback counts real native firing. Completion requires its
+own player marker; startup alone cannot pass. The client phases allow extra time
+for map loading. Ordinary F1/F2/F3, wheel and number-key presses, visible playback,
+death, ejection and disembark during Barrage still need player checks.
+
+Use `-BarrageGuns 1`, `2` or `3` to cover the native-only, one-backup and full
+backup inventories. The expanded phase requires the normal main gun to be ready
+on both server and client, then counts actual Brute gun and native grenade
+callbacks after every core. Borrowed Heat Shield must work again too. It checks
+the offhand-disable stack and core guard, and waits for native deployment and
+grenade animations before issuing the next input. This private synthetic-Titan
+fixture waits for actual Playing and the normal pilot intro to finish before
+transferring the player into Brute4.
+
 The player fixture also checks native borrowed shield/Fire Wall models and active
 animation sequences, shield spheres, guarded primary callbacks and exact weapon restoration.
 It requires a separate client animation completion marker, confirms native
 charge-controller advancement, Fire Wall's single shot and early key release
 during deployment. These checks do not prove visible animation playback.
+It also checks Siphon/Laser Shot/Arc Wave/Cluster native fire controllers, Pulse
+Blade's native toss event, original damage source IDs and exact gun restoration.
 Use `-PlayerTitan scorch` to check native and borrowed duplicate powers on Scorch;
-the default is Tone. `-ClientPort` selects another free private listen test port.
+the default is Tone. The seven native types are supported; `vanguard` means Monarch.
+The fixture keeps an existing XO-16 or Leadwall instead of expecting a duplicate
+backup gun. `-ClientPort` selects another free private listen test port.
 
 The Playing fixture accepts an explicit map/difficulty for a single-map regression:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSoloMenu.ps1 -GameRoot 'D:\Games\Titanfall2' -Label my-wargames-regular-01 -Playing -Map mp_wargames -Playlist fd_normal
 ```
+
+Use `-SpawnSweep` to enter Playing on all 12 installed maps at Regular and require
+three landed ownerless friendly Titans plus a living pilot and Harvester. This
+is stronger than `-Sweep`, which checks map/difficulty initialization only.
 
 `-DifficultySweep` checks all five selected difficulty levels on Homestead using
 the production Start path. `-Menu` also checks map thumbnail/name controls and

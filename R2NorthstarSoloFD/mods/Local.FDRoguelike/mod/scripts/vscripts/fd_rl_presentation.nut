@@ -4,11 +4,12 @@ global function OnWeaponToss_fdrl_presentation
 
 var function OnWeaponPrimaryAttack_fdrl_presentation( entity weapon, WeaponPrimaryAttackParams attackParams )
 {
-    // Added powers are cast by their saved keys on the server. Mouse input must
-    // not cast a second Fire Wall or end a held shield on the presentation copy.
-    // Fire Wall consumes this copy's only round, preventing repeat animations.
-    // Its damage callback is invoked once by the saved-power command instead.
+    // The saved key equips one borrowed copy. Its native fire controller casts
+    // once; its one round prevents a second attack from mouse input. Shields
+    // keep their held sphere, and Pulse Blade fires only from its toss event.
+    // Fire Wall's existing saved-command cast also consumes just one round.
     string name = weapon.GetWeaponClassName()
+    if ( name == "mp_weapon_fdrl_grenade_sonar" ) return 0
     if ( name == "mp_titanweapon_fdrl_heat_shield" || name == "mp_titanweapon_fdrl_vortex_shield" ) return 0
     if ( name == "mp_titanweapon_fdrl_flame_wall" ) return 1
     #if SERVER

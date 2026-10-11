@@ -27,8 +27,10 @@ Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
   builds. Never grant the same wave reward twice. Keep the normal three retries.
 - Saving and automatic resume are paused. Keep existing save files; do not enable
   saving without the user's request.
-- Each player has separate builds for each Titan type. Only the selected build
-  applies. Keep pilot upgrades separate and retain the planned one-combo limit.
+- The approved rework uses one upgrade/augment collection per player across all
+  Titan types, with chassis compatibility controlling active effects and counts.
+  Follow the final plan; installed per-type builds remain until it is implemented.
+  Keep Pilot augments separate and retain the one-combo limit.
 - Keep normal abilities. Added Titan powers use keys 1–9, then Shift+1–9, and separate cooldowns.
 - Keep three friendly NPC Titans: one guards the Harvester and two hunt enemies.
   Destroyed friendlies return after 60 seconds; initial and retry drops have no

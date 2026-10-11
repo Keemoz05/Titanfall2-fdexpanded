@@ -20,9 +20,11 @@ void function FDRL_ClientInit()
     #if CLIENT
     FDRL_TabInit()
     AddServerToClientStringCommandCallback( "fd_rl_animation", FDRL_AnimationCommand )
+    AddServerToClientStringCommandCallback( "fd_rl_animation_stop", FDRL_AnimationStopCommand )
     RegisterSignal( "FDRL_StopBorrowedAnimation" )
     RegisterSignal( "FDRL_StopGateHUD" )
     AddServerToClientStringCommandCallback( "fd_rl_gate", FDRL_GateCommand )
+    thread FDRL_ApplyControls()
     #endif
     array<int> keys = [ KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9 ]
     RegisterButtonPressedCallback( KEY_LSHIFT, void function( entity player ) { file.leftShift = true } )
@@ -49,6 +51,18 @@ void function FDRL_ClientInit()
 }
 
 #if CLIENT
+void function FDRL_ApplyControls()
+{
+    while ( !IsValid( GetLocalClientPlayer() ) ) WaitFrame()
+    GetLocalClientPlayer().ClientCommand( "exec fd_rl_controls" )
+}
+
+void function FDRL_AnimationStopCommand( array<string> args )
+{
+    entity player = GetLocalClientPlayer()
+    if ( IsValid( player ) ) player.Signal( "FDRL_StopBorrowedAnimation" )
+}
+
 void function FDRL_AnimationCommand( array<string> args )
 {
     if ( args.len() != 2 ) return

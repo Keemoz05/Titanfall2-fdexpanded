@@ -4,31 +4,52 @@
 
 Updated: 2026-10-11 (Asia/Kuala_Lumpur).
 
-Local.FDRoguelike and Local.FDPowers **0.6.0** code all **33 selected augments**.
+Local.FDRoguelike and Local.FDPowers **0.6.0** code **33 installed augments**.
 The schema is 8; saving/loading and automatic resume remain paused. Same-session
 retries, reconnect and Titan changes keep run ownership. New Starts are fresh.
 Emergency Reserve and Long Stride are removed. Cash remains the fallback for
 missing eligible cards. Coded effects still need player testing.
 
-## Category rules
+**Final plan confirmed, 2026-10-11:** one shared upgrade/augment collection per
+player across all Titan types; chassis compatibility controls effects/counts.
+Remove Core Reserve from the future reward/paid pool and its storage effect,
+leaving 32 planned augments. The installed pool is still 33 and still uses
+per-type builds. No gameplay code changed for planning. The Core Reserve row
+below records installed behavior only. Exact shared shop/category/meter/UI rules
+and checks are in the [final implementation plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments).
+
+## Approved rework rules (not installed)
 
 - Focus categories: Defense, Mobility, Firepower and Core.
 - Control is removed from the selected category list. Support is replaced here by the separate Side Objective feature.
 - Each augment counts toward one primary category. Count distinct active augments; repeated ranks and currency-funded stat upgrades do not add category counts.
-- Category milestones are at **2 and 4 augments only**. Use simple testing bonuses first; see the table below. No six-augment milestone.
+- Category milestones are at **2 and 4 usable augments only**. Use the confirmed values in the final plan; the old testing table below describes installed code. Four replaces two. No six-augment milestone.
 - Natural combinations between effects are welcome; favor native functionality and simple triggers. No special cross-category set bonuses. Mixed builds receive their categories' independent bonuses.
 - Luck, including bad luck, is part of the intended fun. Do not guarantee ideal offers or completed sets. The user is the main playtester and judges success.
 - Show category labels in the category selection interface. Always use existing functionality when available; new visual designs need the user's approval of their looks.
 - Three cards and the previously proposed three-section shop layout are approved; reuse existing interface components. See [FD-UI-Proposals.md](FD-UI-Proposals.md).
-- Free rewards are selected before each new wave; no extra reward on retry. Paid random augments/rerolls are separate. Ownership and economy rules are in the [plan](../history/design/FD-Roguelike-Plan.md).
-- Store Titan augment builds per player Titan type within the run; apply only the equipped type's build. A fresh type starts empty and switching back restores its old build/category counts. Titanless and the Pilot augments below are explicit pilot exceptions; no NPC/Harvester effects. New runs clear custom builds/ranks and retain only base-game upgrades such as Aegis.
-- Borrowed Titan abilities belong to their logical category, as listed below. They are **add-ons only**, activated through direct keys **1â€“9**. Assign the next free key when an active ability is acquired; retain assignments per type through replacement/retry/resume. Keep the Titan's native abilities and native inputs; no ability replacements and no ability pages.
+- Free rewards are selected before each new wave; no extra reward on retry. Paid random augments/rerolls are separate. Each free card gets one reroll per selection UI opening, including reopening, with no shared Titan quota. Ownership and economy rules are in the [current plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments).
+- Store one shared Titan augment/upgrade collection per player/run, used across all nine types. Apply/count only compatible owned augments for the equipped chassis; Pilot Firepower uses the selected type's compatible tier. Incompatible ownership remains available on other types. New runs clear custom ranks/ownership and retain native kit/Aegis upgrades. Northstar's current two-only Mobility limit is accepted; adding more is separate future work.
+- Borrowed Titan abilities belong to their logical category, as listed below. They are **add-ons only**, activated through **1–9, then Shift+1–9**. Assign the next free key on acquisition and keep its shared assignment/cooldown across type changes, replacement and retry. Keep native abilities/inputs; no ability replacements or pages.
 - Native Titan ability duplicates are allowed, with the added copy retaining an independent cooldown and the native copy/input. Northstar remains explicitly excluded from Borrowed Flight. Backup guns still exclude weapons already carried.
 - Added abilities use **independent cooldowns**, rather than adding another chassis's native resource meter. Held shields have limited active time and proper activation/release handling; test timings are listed below. Flight, an added shield and attacks may coexist where supported, retaining native attack restrictions. Only one held defensive shield may be active at a time.
 - View owned augments through the **Tab overlay: owned augments on the left, scoreboard on the right**, over live gameplay. No fullscreen inspection menu; layout details are in [FD-UI-Proposals.md](FD-UI-Proposals.md).
 - Additional Titan powers have no designed ownership cap. Pilot augments with added active skills have a separate **one-combo limit**, with fixed keys 4/5, as defined below. Show cooldown icons where possible, text otherwise. The user selected Shift+1–9 for overflow. Both Shift keys work; release targets the key assigned at press time.
 
 ## Simple category bonuses for testing
+
+**2026-10-11 planning update:** the user selected replacement tiers: Defense
+15%/30% damage reduction, Firepower +15%/+30% outgoing damage, Mobility 25%/50%
+shorter dash recharge and Core 200%/400% storage. These are **not installed**.
+Firepower includes Titan/Pilot guns, melee, abilities, all Cores, Electric Smoke,
+traps and damage over time. Pilot damage uses the selected Titan's compatible
+tier from the shared collection; apply once per hit. Spawned attacks need owner
+attribution. Defense stacking and whole-number rounding are confirmed in the
+[final implementation plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments).
+The old testing values below describe the current code. Borrowed Flight/Wall
+currently have fixed cooldowns; most other borrowed powers use ability ranks.
+Added Pilot combo cooldowns currently ignore tactical ranks. The rework will
+cover native and added timed abilities; this confirmed scope is not installed.
 
 Installed test bonuses: at 2 distinct active augments, +5% baseline stat/rate; at 4, +10% total. Recalculate from baseline and remove inactive bonuses. Titanless overrides all Titan bonuses. These category test bonuses are separate from the removed starter rewards. The four-Core storage rule below is coded.
 
@@ -126,7 +147,7 @@ The category/display label is **Pilot**, replacing **Pilot combo**. Individual a
 
 | Augment | Selected effect | Current status |
 | --- | --- | --- |
-| Core Reserve | Earning charge beyond a full meter stores a small amount for the next core. | Coded: 125% cap before four Core augments; no extra capacity beyond 500%. |
+| Core Reserve (planned removal) | Installed effect: earning charge beyond a full meter stores a small amount for the next core. | Still coded: 125% cap before four Core augments; no extra capacity beyond 500%. User requested removal in the pending rework. |
 | Second Wind | Actual core activation refills Titan shields to **100% maximum** once per activation. | Coded in Local.FDRoguelike 0.5.10. Duplicate callback guard retained; does not heal health. Buff needs player testing. |
 | Overdrive | A stronger core with a shorter duration. | Coded: +50% core damage, -25% duration. Damage/combat pending. |
 | Extended Operation | A longer core with reduced damage. | Coded: +50% core duration, -25% damage. Damage/combat pending. |
@@ -164,6 +185,10 @@ Saving/resume remain paused. Emergency Reserve and Long Stride are absent.
   attachment on other chassis. Fire Wall uses Scorch's native attack sequence.
   The exact active primary and displaced backup return after the cast; no native
   offhand is replaced. Visible animation and combat checks remain manual.
+  Siphon, Laser Shot, Arc Wave and Cluster Missile also use their native attack
+  models/controllers. Pulse Blade uses the native kunai toss event. Borrowed
+  copies keep the original damage source IDs and cast once. Tether, Tripwire
+  and Particle Wall keep native instant effects without a new arm gesture.
   Only one borrowed carrier can use a temporary inventory slot at a time. The
   exact displaced gun returns on release, expiry or disembark.
   Native shields cancel an added shield. Arc Wave/Fire Wall/Laser Shot: 10s;

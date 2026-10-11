@@ -24,12 +24,21 @@ void function FDBorrowedAnimationVerify_Played( entity player, entity viewModel,
 void function FDBorrowedAnimationVerify_Advance( entity player, entity viewModel, string name, string sequence )
 {
     bool pilot = sequence == "toss_seq"
-    wait pilot ? 0.7 : 0.35
+    wait pilot ? 0.05 : 0.35
     entity carrier = player.GetActiveWeapon()
     if ( !IsValid( carrier ) || carrier.GetWeaponClassName() != name ) throw "Native client animation lost its carrier: " + name
     if ( !IsValid( viewModel ) || !viewModel.Anim_HasSequence( sequence ) || viewModel.GetModelName() != carrier.GetWeaponInfoFileKeyFieldAsset( "viewmodel" ) ) throw "Native client animation lost its model/sequence: " + name
     if ( !pilot && ( !carrier.IsChargeWeapon() || !player.IsInputCommandHeld( IN_ATTACK ) ) ) throw "Native charge controller/input is unavailable: " + name
     float duration = viewModel.GetSequenceDuration( sequence )
+    if ( pilot )
+    {
+        float deadline = Time() + 2.0
+        while ( IsValid( carrier ) && carrier.GetWeaponPrimaryClipCount() != 0 && Time() < deadline ) WaitFrame()
+        if ( !IsValid( carrier ) || carrier.GetWeaponPrimaryClipCount() != 0 ) throw "Native Pulse Blade toss event did not consume its one round"
+        file.passed.append( name )
+        printt( "[FDANIM-CLIENT] PASS", name, sequence, "native toss event", "duration=", duration )
+        return
+    }
     bool shield = sequence == "charge_seq"
     float firstCharge = carrier.GetWeaponChargeFraction()
     if ( shield && !carrier.IsWeaponCharging() ) throw "Native shield charge animation is not activated: " + name

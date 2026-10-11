@@ -1187,7 +1187,7 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
     }
     foreach ( entity weapon in ent.GetMainWeapons() )
     {
-        if ( "fdrlCarrier" in weapon.s ) continue
+        if ( "fdrlCarrier" in weapon.s || weapon.GetWeaponClassName() == "mp_titanweapon_barrage_core_launcher" ) continue
         array<string> oldMods = weapon.GetMods()
         array<string> mods
         foreach ( string mod in oldMods ) if ( mod.find( "fdrl_" ) != 0 ) mods.append( mod )

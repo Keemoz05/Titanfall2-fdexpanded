@@ -42,6 +42,12 @@
     "sha256_lf": "cde1098d48306992200e7fe12662198bb6cb8ec1474b66fedcbab0831ab49cde"
   },
   {
+    "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/cfg/fd_rl_controls.cfg",
+    "sha256": "1585cf67f2616ca10c4e3d39943ef4085adf11beb125c26c3f10f08636110fe9",
+    "bytes": 330,
+    "sha256_lf": "1585cf67f2616ca10c4e3d39943ef4085adf11beb125c26c3f10f08636110fe9"
+  },
+  {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/resource/ui/hudscoreboard.res",
     "sha256": "ab863e105d3c03a0409105e37ea7762af8e3ad278c134ef29054d9c01e3f7acc",
     "bytes": 19220,
@@ -271,21 +277,21 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_augments.nut",
-    "sha256": "6cefbf0e12bfd2b2a115e2c44a64e7f58ec2052c370b7b624698ffbcd2b5711e",
-    "bytes": 10361,
-    "sha256_lf": "fd071e4edb9d38fbf9ba591250052b387d19ec4dfe930d3b75e8821310499131"
+    "sha256": "6ab7bc634c9b64cfe668a8730f76fbab501cb29f15be7ea1b5ffc85c77327958",
+    "bytes": 10432,
+    "sha256_lf": "5ee53c1532232a56dffcc570198541a7e2f10d53fa12c08c5aec9ee137b85cea"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_client.nut",
-    "sha256": "24cc5dd26dafa07b04c5dff81ddf53854f4726a45e99fbcf69f866eca7ee5cc0",
-    "bytes": 7075,
-    "sha256_lf": "8bd29d2155562d6edf9dbfb4d60c04c34431c02e1f2b1146885ddc4252648279"
+    "sha256": "9e6c560ae546a3b31c6c163786169444ba31ab6b232a3847eb4d1dcefb575ec5",
+    "bytes": 8150,
+    "sha256_lf": "2a6a78ba76f92bac184f54f548d8b06c90884a79b26fbc6a7cc61be1fd61dad6"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_cores.nut",
-    "sha256": "181798e2152455ecc1896ea522901115f20db63e762776bdb31c9a0a42a81ce1",
-    "bytes": 7758,
-    "sha256_lf": "92140620aa770bda0691626612b8b74b7595a7d2c5829bb6b9d4ed896294aeb0"
+    "sha256": "9834e4e549a2b786daf195eab4ad568da164858362cda0426a76fd2c8e734b29",
+    "bytes": 8278,
+    "sha256_lf": "e2e8372371fde8c5a54dcede169078d689e52b2e6bfda231ae252caa54407231"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_lifelines.nut",
@@ -301,15 +307,15 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_powers.nut",
-    "sha256": "1acda7b2317af962eab789a33612ac4aedc5dd4e2e4d8ceb6cd99abecdf25ad8",
-    "bytes": 18407,
-    "sha256_lf": "1acda7b2317af962eab789a33612ac4aedc5dd4e2e4d8ceb6cd99abecdf25ad8"
+    "sha256": "dc4ba412365b195c8adc98e12dfc6238d9f2bedd571ab3217a930655f821fb0c",
+    "bytes": 19922,
+    "sha256_lf": "dc4ba412365b195c8adc98e12dfc6238d9f2bedd571ab3217a930655f821fb0c"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_presentation.nut",
-    "sha256": "6dfffc7d6edf6abc3b96bb95af5a7616b7873380b379a2275082b84c23e35b1c",
-    "bytes": 576,
-    "sha256_lf": "6dfffc7d6edf6abc3b96bb95af5a7616b7873380b379a2275082b84c23e35b1c"
+    "sha256": "ed1766ea64eec4691be72d0abb0dd9b04287f967aa5200026b781bf7435e94bb",
+    "bytes": 1857,
+    "sha256_lf": "ed1766ea64eec4691be72d0abb0dd9b04287f967aa5200026b781bf7435e94bb"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_progression.nut",
@@ -319,9 +325,9 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_server.nut",
-    "sha256": "496a4434df97acb3838b5a91ab8e3927bdf4434d76d2564609f1f1974dce1dbe",
-    "bytes": 69835,
-    "sha256_lf": "496a4434df97acb3838b5a91ab8e3927bdf4434d76d2564609f1f1974dce1dbe"
+    "sha256": "6faa21504c05fbaad979706c2b4d571cafa3b2e2005a8cf5fbcc71ac61ac4475",
+    "bytes": 69908,
+    "sha256_lf": "6faa21504c05fbaad979706c2b4d571cafa3b2e2005a8cf5fbcc71ac61ac4475"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_shared.nut",
@@ -352,6 +358,12 @@
     "sha256": "89ea94a3fc25ee0019d221d3be33b13ae3c26fc7ea2449129fe49ee8ac4de6b4",
     "bytes": 4760,
     "sha256_lf": "844d8785d49f2038276f2e40c60874fe985e14a1adf7716ccdf315d4412656ad"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/weapons/mp_titancore_barrage_core.nut",
+    "sha256": "33b3bcbb8070585e52dc6671c8a32680e7849f54ef956188129e3cddf9433a3a",
+    "bytes": 6406,
+    "sha256_lf": "97eb64db2fc39a83d3617d99feec051a625f27f8e8adeadca70b04583c4a8fde"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/weapons/mp_titancore_upgrade.nut",
@@ -612,6 +624,18 @@
     "sha256_lf": "58e9af4b70e39079e655b1f9e098af8868c4d86a9e663f85e126139fd0c394a3"
   },
   {
+    "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/weapons/mp_titanweapon_fdrl_arc_wave.txt",
+    "sha256": "a4c3b4b935c0c01e8ab6d90d97328ba20aede210294079b379cd9470aeaea782",
+    "bytes": 4796,
+    "sha256_lf": "a4c3b4b935c0c01e8ab6d90d97328ba20aede210294079b379cd9470aeaea782"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/weapons/mp_titanweapon_fdrl_dumbfire_rockets.txt",
+    "sha256": "a0e2d6f1187d5ef123dbe7ea1d37fdadb421cb7828b317d8459f295f426daa87",
+    "bytes": 5710,
+    "sha256_lf": "a0e2d6f1187d5ef123dbe7ea1d37fdadb421cb7828b317d8459f295f426daa87"
+  },
+  {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/weapons/mp_titanweapon_fdrl_flame_wall.txt",
     "sha256": "1b92d03fae6d632697092551b1d2b896b1d07d3645bb1cb4777075bc4301ca2e",
     "bytes": 9187,
@@ -622,6 +646,18 @@
     "sha256": "1ca7d373ce9606b86c3adecd79abf3858b4d33fae3ad454b878d40a036fb68ca",
     "bytes": 11360,
     "sha256_lf": "1ca7d373ce9606b86c3adecd79abf3858b4d33fae3ad454b878d40a036fb68ca"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/weapons/mp_titanweapon_fdrl_laser_lite.txt",
+    "sha256": "e24426df925ed6dab04fb68e832e0ae6d57bdb3aaeb01c06c2aa3b0b2c0e7bc0",
+    "bytes": 7531,
+    "sha256_lf": "e24426df925ed6dab04fb68e832e0ae6d57bdb3aaeb01c06c2aa3b0b2c0e7bc0"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/weapons/mp_titanweapon_fdrl_stun_laser.txt",
+    "sha256": "4633627c07e65b7225e954f5fb307986cac80f1b4f83f6a2c9e2d697026eef2f",
+    "bytes": 7701,
+    "sha256_lf": "4633627c07e65b7225e954f5fb307986cac80f1b4f83f6a2c9e2d697026eef2f"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/weapons/mp_titanweapon_fdrl_vortex_shield.txt",
@@ -898,6 +934,12 @@
     "sha256": "b0ec7bf2ac5545bd3d90665cf494757bce456b1d3c00a5771b2687b0b06a0d95",
     "bytes": 20659,
     "sha256_lf": "40b34db8ee8f10faa2c879e8500c81a768d58866274a0a1dc9d29924a2051aa7"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/weapons/mp_weapon_fdrl_grenade_sonar.txt",
+    "sha256": "7d1316e8282ab5cc8fdb6b7bfce66e577d35ddf898d27f0638c638204d680e1a",
+    "bytes": 6758,
+    "sha256_lf": "7d1316e8282ab5cc8fdb6b7bfce66e577d35ddf898d27f0638c638204d680e1a"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/weapons/mp_weapon_frag_drone.txt",
@@ -1183,9 +1225,9 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDSolo/mod/resource/ui/menus/fd_solo.menu",
-    "sha256": "c5420b02ba785931277d218a047752952971741c3be74cf1275262d1a45d979c",
-    "bytes": 2967,
-    "sha256_lf": "c5420b02ba785931277d218a047752952971741c3be74cf1275262d1a45d979c"
+    "sha256": "842d0fd85c92eacc060cd23153d3c1ea19466b81bfb2378a989b06d52552360e",
+    "bytes": 2392,
+    "sha256_lf": "842d0fd85c92eacc060cd23153d3c1ea19466b81bfb2378a989b06d52552360e"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDSolo/mod/resource/ui/menus/fd_solo_difficulty.menu",
@@ -1201,9 +1243,9 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDSolo/mod/scripts/vscripts/fd_solo.nut",
-    "sha256": "03751e157e592b2cfa6f99e8ec5856ee96630d404b999a9e1ef5a14abc867e87",
-    "bytes": 14850,
-    "sha256_lf": "03751e157e592b2cfa6f99e8ec5856ee96630d404b999a9e1ef5a14abc867e87"
+    "sha256": "1c752859a4748e51a478d98528d41ed0d9d008cf5655b7e7e9f7c7e8781ffcc4",
+    "bytes": 14617,
+    "sha256_lf": "1c752859a4748e51a478d98528d41ed0d9d008cf5655b7e7e9f7c7e8781ffcc4"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDSolo/mod.json",

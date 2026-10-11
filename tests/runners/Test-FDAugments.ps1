@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$GameRoot, [string]$Label = 'compile', [switch]$Refresh, [string]$Phase = 'write', [switch]$Client, [switch]$DirectClientMap, [switch]$NoUI, [string]$ServerSource = '', [ValidatePattern('^mp_[a-z0-9_]+$')][string]$Map = 'mp_homestead', [ValidateSet('fd_easy','fd_normal','fd_hard','fd_master','fd_insane')][string]$Playlist = 'fd_easy', [ValidateRange(37019,37029)][int]$ClientPort = 37019, [ValidateSet('tone','scorch','ion')][string]$PlayerTitan = 'tone')
+param([Parameter(Mandatory=$true)][string]$GameRoot, [string]$Label = 'compile', [switch]$Refresh, [string]$Phase = 'write', [switch]$Client, [switch]$DirectClientMap, [switch]$NoUI, [string]$ServerSource = '', [ValidatePattern('^mp_[a-z0-9_]+$')][string]$Map = 'mp_homestead', [ValidateSet('fd_easy','fd_normal','fd_hard','fd_master','fd_insane')][string]$Playlist = 'fd_easy', [ValidateRange(37019,37029)][int]$ClientPort = 37019, [ValidateSet('tone','scorch','ion','ronin','northstar','legion','vanguard')][string]$PlayerTitan = 'tone', [ValidateRange(1,3)][int]$BarrageGuns = 3)
 $ErrorActionPreference = 'Stop'
 $fdRoot = (Resolve-Path -LiteralPath $GameRoot).Path
 $fdPort = 37017
@@ -23,6 +23,36 @@ if ($ServerSource) { Copy-Item -LiteralPath $ServerSource -Destination (Join-Pat
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_augment_verify.nut') -Destination (Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_augment_verify.nut') -Force
 $fdMeta = Get-Content -LiteralPath (Join-Path $fdLocalMod 'mod.json') -Raw | ConvertFrom-Json
 $fdMeta.Scripts += @{Path='fd_augment_verify.nut';RunOn='SERVER && MP';ServerCallback=@{After='FDSelectionVerify_Init'}}
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_barrage_player_verify.nut') -Destination (Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_barrage_player_verify.nut')
+$fdMeta.Scripts += @{Path='fd_barrage_player_verify.nut';RunOn='SERVER && MP'}
+if ($Phase -eq 'barrage-player') {
+    foreach ($fdFixture in @('fd_barrage_client_verify.nut')) {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot ('../fixtures/' + $fdFixture)) -Destination (Join-Path $fdLocalMod ('mod\scripts\vscripts\' + $fdFixture))
+    }
+    $fdMeta.Scripts += @{Path='fd_barrage_client_verify.nut';RunOn='CLIENT && MP';ClientCallback=@{After='FDBarrageClientVerify_Init'}}
+    $fdLauncherSource = Get-Content -LiteralPath (Join-Path $fdProfile 'mods\Dinorush.Brute4\mod\scripts\vscripts\weapons\mp_titanweapon_barrage_core_launcher.nut') -Raw
+    $fdLauncherNeedle = 'weapon.EmitWeaponNpcSound( LOUD_WEAPON_AI_SOUND_RADIUS_MP, 0.2 )'
+    $fdLauncherOffset = $fdLauncherSource.IndexOf($fdLauncherNeedle)
+    if ($fdLauncherOffset -lt 0) { throw 'Barrage firing verification injection failed' }
+    $fdShotCounter = @'
+    #if SERVER
+    entity owner = weapon.GetWeaponOwner()
+    if ( IsValid( owner ) && owner.IsPlayer() ) owner.s.fdBarrageShots <- ( "fdBarrageShots" in owner.s ? owner.s.fdBarrageShots : 0 ) + 1
+    #endif
+'@
+    $fdLauncherSource = $fdLauncherSource.Insert($fdLauncherOffset,$fdShotCounter + "`n")
+    [IO.File]::WriteAllText((Join-Path $fdLocalMod 'mod\scripts\vscripts\weapons\mp_titanweapon_barrage_core_launcher.nut'),$fdLauncherSource,[Text.UTF8Encoding]::new($false))
+    $fdPrimarySource = Get-Content -LiteralPath (Join-Path $fdProfile 'mods\Dinorush.Brute4\mod\scripts\vscripts\weapons\mp_titanweapon_brute4_quad_rocket.nut') -Raw
+    $fdPrimaryOffset = $fdPrimarySource.IndexOf($fdLauncherNeedle)
+    if ($fdPrimaryOffset -lt 0) { throw 'Brute primary firing verification injection failed' }
+    $fdPrimaryCounter = $fdShotCounter.Replace('fdBarrageShots','fdBruteShots')
+    $fdPrimarySource = 'untyped' + "`n" + $fdPrimarySource.Insert($fdPrimaryOffset,$fdPrimaryCounter + "`n")
+    [IO.File]::WriteAllText((Join-Path $fdLocalMod 'mod\scripts\vscripts\weapons\mp_titanweapon_brute4_quad_rocket.nut'),$fdPrimarySource,[Text.UTF8Encoding]::new($false))
+    $fdOrdnanceSource = Get-Content -LiteralPath (Join-Path $fdProfile 'mods\Dinorush.Brute4\mod\scripts\vscripts\weapons\mp_titanweapon_grenade_volley.nut') -Raw
+    $fdOrdnanceOffset = $fdOrdnanceSource.IndexOf($fdLauncherNeedle)
+    if ($fdOrdnanceOffset -lt 0) { throw 'Native ordnance firing verification injection failed' }
+    [IO.File]::WriteAllText((Join-Path $fdLocalMod 'mod\scripts\vscripts\weapons\mp_titanweapon_grenade_volley.nut'),$fdOrdnanceSource.Insert($fdOrdnanceOffset,$fdShotCounter.Replace('fdBarrageShots','fdBruteGrenades') + "`n"),[Text.UTF8Encoding]::new($false))
+}
 if ($Phase -eq 'expansion-player') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_borrowed_animation_client_verify.nut') -Destination (Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_borrowed_animation_client_verify.nut')
     $fdMeta.Scripts += @{Path='fd_borrowed_animation_client_verify.nut';RunOn='CLIENT && MP';ClientCallback=@{After='FDBorrowedAnimationVerify_Init'}}
@@ -53,6 +83,7 @@ $fdMeta.Scripts += @{Path='fd_rl_client_verify.nut';RunOn='SERVER && MP'}
 }
 $fdMeta.ConVars += @{Name='fd_rl_verify_phase';DefaultValue=$Phase}
 $fdMeta.ConVars += @{Name='fd_rl_verify_titan';DefaultValue=$PlayerTitan}
+$fdMeta.ConVars += @{Name='fd_rl_verify_barrage_guns';DefaultValue=[string]$BarrageGuns}
 [IO.File]::WriteAllText((Join-Path $fdLocalMod 'mod.json'),($fdMeta | ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
 $fdPrivateSource = Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_rl_server.nut'
 [IO.File]::WriteAllText($fdPrivateSource, (((Get-Content -LiteralPath $fdPrivateSource -Raw).Replace('untyped', "untyped`nglobal function FDRL_TestSelectionModel`nglobal function FDRL_TestSelectionStats`nglobal function FDRL_TestSecondWind")) + "`n" + ((Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_augment_model.nut') -Raw).Replace('global function FDRL_TestSelectionModel', '').Replace('global function FDRL_TestSelectionStats', '').Replace('global function FDRL_TestSecondWind', ''))), [Text.UTF8Encoding]::new($false))
@@ -80,7 +111,7 @@ try {
         Write-Output "Started exact task-owned client PID $($fdClient.Id)"
         Start-Sleep -Seconds 25
     }
-    $fdDeadline = (Get-Date).AddSeconds(60)
+    $fdDeadline = (Get-Date).AddSeconds($(if ($Phase -in @('expansion-player','barrage-player')) { 150 } else { 60 }))
     do {
         Start-Sleep -Seconds 1
         $fdProcess.Refresh()
@@ -89,17 +120,17 @@ try {
             if ($fdCandidate) {
                 $fdLog = $fdCandidate.FullName
                 $fdText = Get-Content -LiteralPath $fdLog -Raw
-                if ($Phase -eq 'expansion-player') {
+                if ($Phase -in @('expansion-player','barrage-player')) {
                     $fdNativeClientText = ''
                     foreach ($fdCheckLog in Get-ChildItem -LiteralPath (Join-Path $fdProfile 'logs') -Filter 'nslog*.txt' | Where-Object { $_.CreationTime -ge $fdStartedAt.AddSeconds(-1) -and $_.FullName -ne $fdLog }) { $fdNativeClientText += Get-Content -LiteralPath $fdCheckLog.FullName -Raw }
-                    if (($fdText + $fdNativeClientText) -match '\[FDEXP-PLAYER\] FINISHED|COMPILE ERROR|SCRIPT ERROR') { break }
-                } elseif ($fdText -match '\[FDSELECT-VERIFY\] FINISHED|COMPILE ERROR|SCRIPT ERROR') { break }
+                    if (($fdText + $fdNativeClientText) -match '\[(?:FDEXP|FDBARRAGE)-PLAYER\] FINISHED|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError') { break }
+                } elseif ($fdText -match '\[FDSELECT-VERIFY\] FINISHED|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError') { break }
             }
         }
     } while (-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
     if ($fdLog) {
         Copy-Item -LiteralPath $fdLog -Destination (Join-Path $fdReport "$Label-startup.log") -Force
-        Select-String -LiteralPath $fdLog -Pattern 'FDAUG|FDSELECT|FDEXP|FDRL|FDTITAN|SCRIPT ERROR|COMPILE ERROR|ERROR:|loading took|fd_rl_' | Select-Object -Last 30 | ForEach-Object { $_.Line }
+        Select-String -LiteralPath $fdLog -Pattern 'FDAUG|FDSELECT|FDEXP|FDBARRAGE|FDRL|FDTITAN|SCRIPT ERROR|COMPILE ERROR|ERROR:|loading took|fd_rl_' | Select-Object -Last 30 | ForEach-Object { $_.Line }
     }
     if ($Client) {
         foreach ($fdExtraLog in Get-ChildItem -LiteralPath (Join-Path $fdProfile 'logs') -Filter 'nslog*.txt' | Where-Object { $_.CreationTime -ge $fdStartedAt.AddSeconds(-1) -and $_.FullName -ne $fdLog }) {
@@ -119,6 +150,8 @@ try {
         }
     }
     if ($fdProcess) {
+        # Dedicated fixtures quit themselves after flushing their completion marker.
+        if (-not $Client -and $fdText -match '\[FDSELECT-VERIFY\] FINISHED') { $fdProcess.WaitForExit(5000) | Out-Null }
         $fdProcess.Refresh()
         if (-not $fdProcess.HasExited) {
             $fdIdentity = Get-CimInstance Win32_Process -Filter "ProcessId = $($fdProcess.Id)"
@@ -132,9 +165,11 @@ try {
     }
     $fdAnimationFinished = $fdNativeClientText -match '\[FDANIM-CLIENT\] FINISHED'
     $fdFinished = $fdText -match '\[FDSELECT-VERIFY\] FINISHED' -and ($Phase -ne 'expansion-player' -or (($fdText + $fdNativeClientText) -match '\[FDEXP-PLAYER\] FINISHED' -and $fdAnimationFinished))
-    @{label=$Label;phase=$Phase;playerTitan=$PlayerTitan;pid=if($fdProcess){$fdProcess.Id}else{$null};stopped=$true;finished=$fdFinished;animationFinished=$fdAnimationFinished;scriptError=(($fdText + $fdNativeClientText) -match 'COMPILE ERROR|SCRIPT ERROR');profile=$fdProfileName;log=$fdLog} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $fdReport "$Label-status.json") -Encoding utf8
+    if ($Phase -eq 'barrage-player') { $fdFinished = $fdFinished -and (($fdText + $fdNativeClientText) -match '\[FDBARRAGE-PLAYER\] FINISHED') }
+    @{label=$Label;phase=$Phase;playerTitan=if($Phase -eq 'barrage-player'){'brute4'}else{$PlayerTitan};map=$Map;playlist=$Playlist;barrageGuns=$BarrageGuns;pid=if($fdProcess){$fdProcess.Id}else{$null};stopped=$true;finished=$fdFinished;animationFinished=$fdAnimationFinished;scriptError=(($fdText + $fdNativeClientText) -match 'COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError');profile=$fdProfileName;log=$fdLog} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $fdReport "$Label-status.json") -Encoding utf8
 }
-if ($fdText -notmatch '\[FDSELECT-VERIFY\] FINISHED' -or $fdText -match 'COMPILE ERROR|SCRIPT ERROR') { throw 'Milestone verification failed; inspect saved log' }
-if ($Client -and $fdNativeClientText -match 'COMPILE ERROR|SCRIPT ERROR') { throw 'Native CLIENT compile/runtime failed; inspect saved client log' }
+if ($fdText -notmatch '\[FDSELECT-VERIFY\] FINISHED' -or $fdText -match 'COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError') { throw 'Milestone verification failed; inspect saved log' }
+if ($Client -and $fdNativeClientText -match 'COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError') { throw 'Native listen-client SERVER/CLIENT runtime or startup failed; inspect saved client log' }
 if ($Phase -eq 'expansion-player' -and ($fdText + $fdNativeClientText) -notmatch '\[FDEXP-PLAYER\] FINISHED') { throw 'Connected-player augment fixture did not complete; inspect saved logs' }
 if ($Phase -eq 'expansion-player' -and $fdNativeClientText -notmatch '\[FDANIM-CLIENT\] FINISHED') { throw 'Native borrowed animations did not complete on the client; inspect saved logs' }
+if ($Phase -eq 'barrage-player' -and -not $fdFinished) { throw 'Connected-player Barrage fixture did not complete; inspect saved logs' }

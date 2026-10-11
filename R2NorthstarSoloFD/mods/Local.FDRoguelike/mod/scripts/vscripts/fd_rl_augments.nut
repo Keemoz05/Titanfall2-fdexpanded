@@ -115,6 +115,7 @@ bool function FDRL_AbilityCommand( entity player, array<string> args )
     bool release = args.len() == 2 && args[1] == "up"
     if ( !player.IsTitan() ) { FDRL_PilotPower( player, slot, release ); return true }
     if ( FDRL_Titanless( player ) ) return true
+    if ( !release && FDRL_CoreControlsWeapons( player ) ) return true
     local build = FDRL_Run( player ).builds[FDRL_Type( player )]
     foreach ( id, assigned in build.abilityKeys )
         if ( assigned == slot && build.augments.contains( id ) )

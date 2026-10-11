@@ -196,49 +196,6 @@ wrap 1
 fgcolor "255 255 255 255"
 mouseInputEnabled 0
 }
-FeaturesTitle
-{
-ControlName Label
-xpos c-550
-ypos 492
-wide 540
-tall 40
-visible 1
-font Default_28
-labelText "NEW FEATURES"
-textAlignment northwest
-fgcolor "107 210 255 255"
-mouseInputEnabled 0
-}
-Features
-{
-ControlName Label
-xpos c-550
-ypos 540
-wide 540
-tall 190
-visible 1
-font Default_24
-labelText ""
-textAlignment northwest
-wrap 1
-fgcolor "225 236 240 255"
-mouseInputEnabled 0
-}
-Credit
-{
-ControlName Label
-xpos c-550
-ypos 765
-wide 1100
-tall 40
-visible 1
-font Default_24
-labelText "Developed by Keemoz0"
-textAlignment northwest
-fgcolor "107 210 255 255"
-mouseInputEnabled 0
-}
 
 }
 }

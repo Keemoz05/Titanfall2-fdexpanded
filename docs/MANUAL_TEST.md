@@ -3,10 +3,20 @@
 Use the source-built FD profile and restart after source changes. Start with
 Homestead / Easy, then Black Water Canal / Hard.
 
+Check the new controls in a Titan and as a pilot: wheel cycles guns, F1/F2/F3
+select their slots, and 1-9 never select guns while activating borrowed abilities.
+F1 now selects a gun; choose Titans through the loadout menu. Check Shift release
+order, held shield release and Fire Wall while switching between Leadwall and
+Brute4's primary. With reload upgrades and both backup guns, activate/fire/end
+Barrage; repeat with scaled duration and Encore, with no backups, one backup and
+both backups. Confirm the normal gun visibly returns and can fire, and native
+and borrowed abilities work again after the core ends. Confirm normal weapons return
+after core use, death/ejection/disembark, and no borrowed cast starts during a core.
+
 1. Open NorthstarLauncher.exe and choose Solo Frontier Defense. Check all 12 map
    entries with native images/names and no test-status text, five difficulties,
-   remembered selection, Back and one-click Start. Check that the feature summary
-   and Developed by Keemoz0 credit fit without overlap. Check
+   remembered selection, Back and one-click Start. Check that the feature-summary
+   and credit sections are absent, leaving their space empty. Check
    visible button backgrounds, initial Start focus and Cancel Start during launch.
    Start Hard after Easy and confirm the match HUD shows Hard. Check Regular,
    Master and Insane as well.
@@ -66,6 +76,12 @@ steps, expected/actual behavior and useful log excerpts when reporting an issue.
   active weapon. Test the normal shield/Fire Wall separately from their borrowed
   copies and confirm independent cooldowns. Test firing, reload, weapon switching,
   phase, core use and disembark during either borrowed animation.
+- Cast Siphon, Laser Shot, Arc Wave and Cluster Missile on their native chassis
+  and a different chassis. Check native arm/pod/sword animations, aim and one
+  attack per press. Confirm Siphon restores shield on a hit and all original
+  weapons return with the same ammo/mods. Test normal duplicates independently.
+- Use added Pilot Pulse Blade: native kunai throw, one projectile, sonar activation,
+  retained tactical/grenades, no stuck primary input and return to the same gun.
 - Enter native doom with Last Stand: full shield once, unchanged doomed health,
   ordinary shield damage afterwards, no refill on repeat callback/retry cleanup.
   Actual Titan death rearms it. Executions/forced death must still destroy the Titan.

@@ -32,7 +32,7 @@ void function FDNativeUIVerify_Run()
             SetConVarInt( "ns_has_agreed_to_send_token", 0 )
             FDSolo_Open( null )
             if ( GetTopNonDialogMenu() != menu ) throw "Solo menu did not open"
-            foreach ( string name in [ "Map", "Difficulty", "Start", "Back", "MapImage", "FeaturesTitle", "Features", "Credit", "Message" ] )
+            foreach ( string name in [ "Map", "Difficulty", "Start", "Back", "MapImage", "Message" ] )
                 if ( !Hud_IsVisible( Hud_GetChild( menu, name ) ) ) throw "Missing menu control " + name
             var maps = GetMenu( "FDSoloMapsMenu" )
             AdvanceMenu( maps )

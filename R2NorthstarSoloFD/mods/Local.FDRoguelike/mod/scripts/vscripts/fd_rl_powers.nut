@@ -119,6 +119,7 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
         return
     }
     if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || !IsValid( player.GetTitanSoul() ) ) return
+    if ( FDRL_CoreControlsWeapons( player ) ) return
     local build = FDRL_Run( player ).builds[FDRL_TitanType( player )]
     if ( !( "powerReady" in build ) ) build.powerReady <- {}
     if ( id in build.powerReady && build.powerReady[id] > Time() ) return
@@ -267,6 +268,7 @@ void function FDRL_NativeDefense( entity weapon )
 
 void function FDRL_ExpansionApply( entity titan, var run )
 {
+    if ( FDRL_CoreControlsWeapons( titan ) ) return
     local build = run.builds[FDRL_TitanType( titan )]
     // A temporarily displaced backup is still owned and will return on release.
     foreach ( entity carried in titan.GetMainWeapons() ) if ( "fdrlCarrier" in carried.s ) return

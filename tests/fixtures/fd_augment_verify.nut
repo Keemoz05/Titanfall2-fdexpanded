@@ -5,15 +5,17 @@ global function FDSelectionCheck
 void function FDSelectionVerify_Init()
 {
     AddCallback_EntitiesDidLoad( FDSelectionVerify_Loaded )
-    if ( GetConVarString( "fd_rl_verify_phase" ) == "expansion-player" )
+    if ( [ "expansion-player", "barrage-player" ].contains( GetConVarString( "fd_rl_verify_phase" ) ) )
         AddCallback_OnPlayerRespawned( FDExpansionPlayerSpawned )
 }
 
 void function FDExpansionPlayerSpawned( entity player )
 {
+    if ( GetConVarString( "fd_rl_verify_phase" ) == "barrage-player" && GetGameState() != eGameState.Playing ) return
     if ( "fdrlExpansionPlayerTest" in player.s ) return
     player.s.fdrlExpansionPlayerTest <- true
-    thread FDExpansionPlayerNative( player )
+    if ( GetConVarString( "fd_rl_verify_phase" ) == "barrage-player" ) thread FDBarragePlayerNative( player )
+    else thread FDExpansionPlayerNative( player )
 }
 
 void function FDExpansionPlayerNative( entity player )
@@ -71,9 +73,19 @@ void function FDExpansionPlayerNative( entity player )
     local build = run.builds[FDRL_TitanType( player )]
     build.augments = [ "tether_trap", "tripwire", "heat_shield", "vortex_shield", "fire_wall", "energy_siphon", "laser_shot", "arc_wave", "cluster_missile", "phase_dash", "backup_xo16", "backup_leadwall", "battery_thief", "execution_cover" ]
     array<entity> originalOffhands = player.GetOffhandWeapons()
+    array<string> expectedMainNames
+    foreach ( entity gun in player.GetMainWeapons() ) expectedMainNames.append( gun.GetWeaponClassName() )
+    foreach ( string name in [ "mp_titanweapon_xo16_vanguard", "mp_titanweapon_leadwall" ] )
+        if ( !expectedMainNames.contains( name ) ) expectedMainNames.append( name )
     FDRL_ExpansionApply( player, run )
-    FDSelectionCheck( player.GetMainWeapons().len() == 3, "Both backup primaries coexist with original" )
+    FDSelectionCheck( player.GetMainWeapons().len() == expectedMainNames.len(), "Both backup primaries coexist with original without duplicating a native gun" )
     array<entity> backupInventory = player.GetMainWeapons()
+    foreach ( string name in expectedMainNames )
+    {
+        bool found = false
+        foreach ( entity gun in backupInventory ) if ( gun.GetWeaponClassName() == name ) found = true
+        FDSelectionCheck( found, "Original and backup primary retained: " + name )
+    }
     foreach ( string id in [ "tether_trap", "tripwire" ] )
     {
         FDRL_ExpansionPower( player, id, false )
@@ -99,8 +111,9 @@ void function FDExpansionPlayerNative( entity player )
         primaryInput.dir = player.GetPlayerOrNPCViewVector()
         FDSelectionCheck( OnWeaponPrimaryAttack_fdrl_presentation( held, primaryInput ) == 0 && IsVortexing( player ), "Presentation primary callback cannot release the borrowed shield" )
         FDSelectionCheck( held.s.fxChargingFPControlPointReplay != $"", "Native first-person shield effect is retained" )
+        int heldInventoryCount = player.GetMainWeapons().len()
         FDRL_ExpansionApply( player, run )
-        FDSelectionCheck( player.GetMainWeapons().len() == 3, "Periodic backup application does not duplicate a displaced gun" )
+        FDSelectionCheck( player.GetMainWeapons().len() == heldInventoryCount, "Periodic backup application does not duplicate a displaced gun" )
         FDRL_ExpansionPower( player, "laser_shot", false )
         FDSelectionCheck( !( "laser_shot" in build.powerReady ), "Overlapping borrowed cast does not consume cooldown or displace a carrier" )
         FDRL_ExpansionPower( player, id, true )
@@ -156,7 +169,7 @@ void function FDExpansionPlayerNative( entity player )
     int nativeBenefit = GetSoulBatteryCount( soul )
     FDRL_ExecutionCompleted( player, player.GetOrigin() )
     FDSelectionCheck( GetSoulBatteryCount( soul ) == nativeBenefit, "Battery Thief cannot double a native Monarch execution benefit" )
-    print( "[FDEXP-PLAYER] PASS player Tether/Tripwire/Heat/Vortex/Phase; both backups; native battery/dedup; native offhands retained" )
+    print( "[FDEXP-PLAYER] PASS native borrowed powers and animation events; both backups; native battery/dedup; native offhands retained" )
     build.powerReady.heat_shield = 0.0
     FDRL_ExpansionPower( player, "heat_shield", false )
     wait 0.1
@@ -165,7 +178,7 @@ void function FDExpansionPlayerNative( entity player )
     DispatchSpawn( restoredTitan )
     TitanBecomesPilot( player, restoredTitan )
     FDSelectionCheck( !player.IsTitan() && player.GetMainWeapons().len() == originalWeapons, "Native disembark restores the pilot inventory after borrowed powers" )
-    FDSelectionCheck( restoredTitan.GetMainWeapons().len() == 3, "Native disembark retains both backup guns during a held shield" )
+    FDSelectionCheck( restoredTitan.GetMainWeapons().len() == expectedMainNames.len(), "Native disembark retains both backup guns during a held shield" )
     foreach ( entity gun in restoredTitan.GetMainWeapons() ) FDSelectionCheck( !( "fdrlCarrier" in gun.s ), "Disembark never transfers borrowed carriers" )
     wait 1.0
     print( "[FDEXP-PLAYER] FINISHED" )
@@ -200,7 +213,7 @@ void function FDSelectionVerify_Run()
         ServerCommand( "quit" )
         return
     }
-    if ( GetConVarString( "fd_rl_verify_phase" ) == "expansion-player" )
+    if ( [ "expansion-player", "barrage-player" ].contains( GetConVarString( "fd_rl_verify_phase" ) ) )
     {
         print( "[FDSELECT-VERIFY] FINISHED" )
         // This private listen client starts as a spectator without menu input.
@@ -209,11 +222,45 @@ void function FDSelectionVerify_Run()
         wait 3.0
         SetTeam( player, TEAM_MILITIA )
         DoRespawnPlayer( player, null )
+        if ( GetConVarString( "fd_rl_verify_phase" ) == "barrage-player" )
+        {
+            // The ordinary prematch intro owns a separate ability-disable count.
+            // Exercise Barrage after that native transition has completed.
+            while ( GetGameState() != eGameState.Playing ) wait 0.2
+            if ( !( "fdrlExpansionPlayerTest" in player.s ) ) FDExpansionPlayerSpawned( player )
+        }
         return
     }
     array<entity> points = GetEntArrayByClass_Expensive( "info_spawnpoint_titan" )
     if ( !points.len() ) points = GetEntArrayByClass_Expensive( "info_spawnpoint_titan_start" )
     FDSelectionCheck( points.len() > 0, "Fixture Titan spawnpoint" )
+    if ( GetConVarString( "fd_rl_verify_phase" ) == "barrage-stats" )
+    {
+        frameworkPersistentTitanLoadout entry = FDFW_DefaultLoadout( "#DEFAULT_TITAN_6" )
+        entity titan = CreateNPCTitan( entry.loadout.setFile, TEAM_MILITIA, points[0].GetOrigin(), points[0].GetAngles() )
+        SetSpawnOption_AISettings( titan, "npc_" + FDTitanGuard_Preset( GetModdedTitanClassForMods( "#DEFAULT_TITAN_6" ) ) )
+        titan.ai.titanSpawnLoadout = entry.loadout
+        DispatchSpawn( titan )
+        entity primary = titan.GetMainWeapons()[0]
+        titan.GiveWeapon( "mp_titanweapon_leadwall" )
+        titan.GiveWeapon( "mp_titanweapon_barrage_core_launcher" )
+        titan.SetActiveWeaponByName( "mp_titanweapon_barrage_core_launcher" )
+        entity launcher = titan.GetActiveWeapon()
+        float nativeReload = primary.GetWeaponSettingFloat( eWeaponVar.reload_time )
+        array<string> launcherMods = launcher.GetMods()
+        table ranks = { reload = 1, dash = 0, health = 0, shield = 0, ability = 0, dash_recharge = 0 }
+        print( "[FDBARRAGE-VERIFY] Applying rank-one reload with Brute4, Leadwall and active Barrage launcher" )
+        FDRL_ApplyEntityStats( titan, ranks, "" )
+        FDSelectionCheck( fabs( primary.GetWeaponSettingFloat( eWeaponVar.reload_time ) - nativeReload / 1.2 ) < 0.01, "Brute primary keeps reload rank" )
+        FDSelectionCheck( EncodeJSON( { items = launcher.GetMods() } ) == EncodeJSON( { items = launcherMods } ), "Temporary Barrage launcher keeps native mods" )
+        FDRL_ApplyEntityStats( titan, ranks, "slow_reload" )
+        FDSelectionCheck( EncodeJSON( { items = launcher.GetMods() } ) == EncodeJSON( { items = launcherMods } ), "Temporary launcher keeps native mods under reload curse" )
+        print( "[FDBARRAGE-VERIFY] PASS native launcher protected; primary rank retained; repeated refresh and curse" )
+        titan.Destroy()
+        print( "[FDSELECT-VERIFY] FINISHED" )
+        ServerCommand( "quit" )
+        return
+    }
     array<string> nativeTypes = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard" ]
     foreach ( string type in nativeTypes )
     {
@@ -370,7 +417,7 @@ void function FDExpansionNative( entity titan, table build )
     entity soul = titan.GetTitanSoul()
     array<entity> offhands = titan.GetOffhandWeapons()
     entity primary = titan.GetMainWeapons()[0]
-    foreach ( string id, string name in { energy_siphon = "mp_titanweapon_stun_laser", tether_trap = "mp_titanability_tether_trap", arc_wave = "mp_titanweapon_arc_wave", fire_wall = "mp_titanweapon_flame_wall", laser_shot = "mp_titanweapon_laser_lite", cluster_missile = "mp_titanweapon_dumbfire_rockets", tripwire = "mp_titanability_laser_trip" } )
+    foreach ( string id, string name in { energy_siphon = "mp_titanweapon_fdrl_stun_laser", tether_trap = "mp_titanability_tether_trap", arc_wave = "mp_titanweapon_fdrl_arc_wave", fire_wall = "mp_titanweapon_fdrl_flame_wall", laser_shot = "mp_titanweapon_fdrl_laser_lite", cluster_missile = "mp_titanweapon_fdrl_dumbfire_rockets", tripwire = "mp_titanability_laser_trip" } )
     {
         // The NPC engine allows only one tactical even after detachment. Probe
         // tactical carriers with the separate connected-player fixture instead.

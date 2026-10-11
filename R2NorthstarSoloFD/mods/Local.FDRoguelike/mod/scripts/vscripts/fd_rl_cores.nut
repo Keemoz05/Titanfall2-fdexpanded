@@ -8,6 +8,15 @@ global function FDRL_CoreActivate
 global function FDRL_CoreEnd
 global function FDRL_CoreMinimum
 global function FDRL_CoreStarted
+global function FDRL_CoreControlsWeapons
+
+bool function FDRL_CoreControlsWeapons( entity titan )
+{
+    if ( !IsValid( titan ) || !titan.IsTitan() ) return false
+    entity soul = titan.GetTitanSoul()
+    if ( !IsValid( soul ) ) return false
+    return "fdrlBarrageActive" in titan.s || IsTitanCoreFiring( titan ) || ( "fdrlCoreActive" in soul.s && expect bool( soul.s.fdrlCoreActive ) )
+}
 
 void function FDRL_CoreInit()
 {
@@ -102,6 +111,8 @@ float function FDRL_CoreActivate( entity titan, float charge )
     if ( build == null ) return 0.0
     entity soul = titan.GetTitanSoul()
     entity weapon = titan.GetOffhandWeapon( OFFHAND_EQUIPMENT )
+    FDRL_StopCarriers( titan )
+    if ( titan.IsPlayer() ) ServerToClientStringCommand( titan, "fd_rl_animation_stop" )
     soul.s.fdrlCoreSerial <- ( "fdrlCoreSerial" in soul.s ? expect int( soul.s.fdrlCoreSerial ) : 0 ) + 1
     bool duration = FDRL_DurationCore( titan )
     bool encore = expect bool( build.encoreReady )

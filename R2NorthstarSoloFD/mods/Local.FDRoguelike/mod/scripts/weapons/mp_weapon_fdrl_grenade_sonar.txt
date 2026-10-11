@@ -31,7 +31,7 @@ WeaponData
 	"vortex_absorb_effect_third_person" "wpn_vortex_projectile_kunai"
 	"vortex_absorb_sound" "Vortex_Shield_AbsorbBulletLarge"
 	"vortex_absorb_sound_1p_vs_3p" "Vortex_Shield_AbsorbBulletLarge_1P_VS_3P"
-	"projectile_adjust_to_gun_barrel" "1"
+	"projectile_adjust_to_gun_barrel" "0"
 	"projectile_adjust_to_hand" "1"
 	"grenade_arc_indicator_effect_first" "P_grenade_arc_proto_first_orange"
 	"grenade_arc_impact_indicator_effect" "grenade_arc_impact_proto_orange"
