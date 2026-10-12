@@ -18,6 +18,8 @@ struct
     int attempt = 0
     string address = ""
     string message = ""
+    bool checkingSave = false
+    string replacing = ""
 } soloUI
 #endif
 #if SERVER
@@ -73,6 +75,7 @@ void function FDSolo_InitMenu()
     } )
     AddMenuEventHandler( soloUI.menu, eUIEvent.MENU_NAVIGATE_BACK, FDSolo_Back )
     AddMenuFooterOption( soloUI.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+    AddMenuFooterOption( soloUI.menu, BUTTON_Y, "Resume previous run", "Resume previous run", FDSolo_ResumeMenu, FDSolo_ResumeAvailable )
 }
 
 void function FDSolo_InitMaps()
@@ -157,6 +160,61 @@ void function FDSolo_Back()
 
 void function FDSolo_Start()
 {
+    if ( FDRL_RunStorageAvailable() ) { thread FDSolo_ReviewNewRun(); return }
+    FDSolo_StartFresh()
+}
+
+bool function FDSolo_ResumeAvailable() { return FDRL_RunStorageAvailable() && !soloUI.starting && !soloUI.checkingSave }
+
+void function FDSolo_ReviewNewRun()
+{
+    if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() ) return
+    soloUI.checkingSave = true
+    table previous = FDRL_StoreLoad("run")
+    soloUI.checkingSave = false
+    if ( !previous.ok ) { soloUI.message="Saved run could not be read. Existing files were preserved."; FDSolo_Draw(); return }
+    if ( previous.absent || !previous.payload.unfinished ) { FDSolo_StartFresh(); return }
+    soloUI.replacing = expect string(previous.identity)
+    DialogData data
+    data.header="REPLACE SAVED RUN?"
+    data.message="Starting a new run replaces the previous run. Permanent progress is kept."
+    AddDialogButton(data,"#CANCEL")
+    AddDialogButton(data,"Start New Run",FDSolo_ConfirmReplacement)
+    OpenDialog(data)
+}
+
+void function FDSolo_ConfirmReplacement() { CloseAllDialogs(); thread FDSolo_ReplaceSavedRun() }
+void function FDSolo_ReplaceSavedRun()
+{
+    if ( !FDRL_StoreFinish(soloUI.replacing) ) { soloUI.message="Replacement could not be verified. The previous run was kept."; FDSolo_Draw(); return }
+    FDSolo_StartFresh()
+}
+
+void function FDSolo_ResumeMenu( var button ) { thread FDSolo_LoadResume() }
+void function FDSolo_LoadResume()
+{
+    if ( !FDSolo_ResumeAvailable() || IsFullyConnected() ) return
+    soloUI.checkingSave=true
+    table previous=FDRL_StoreLoad("run")
+    soloUI.checkingSave=false
+    if ( !previous.ok || previous.absent || !("unfinished" in previous.payload) || !previous.payload.unfinished || !FDRL_RunMetadataValid(previous.payload) )
+    { soloUI.message="No valid unfinished run is available. Existing files were preserved."; FDSolo_Draw(); return }
+    SetConVarString("fd_solo_map",expect string(previous.payload.map))
+    SetConVarString("fd_solo_playlist",expect string(previous.payload.playlist))
+    soloUI.message="Resume wave "+(previous.payload.wave+1)+" on "+Localize(GetMapDisplayName(expect string(previous.payload.map)))
+    FDSolo_Draw()
+    DialogData data
+    data.header="RESUME PREVIOUS RUN?"
+    data.message=soloUI.message
+    AddDialogButton(data,"#CANCEL")
+    AddDialogButton(data,"Resume previous run",FDSolo_ConfirmResume)
+    OpenDialog(data)
+}
+
+void function FDSolo_ConfirmResume() { CloseAllDialogs(); FDSolo_StartFresh(true) }
+
+void function FDSolo_StartFresh( bool resume = false )
+{
     if ( soloUI.starting || IsFullyConnected() ) return
     string mapName = GetConVarString( "fd_solo_map" )
     string playlist = GetConVarString( "fd_solo_playlist" )
@@ -165,6 +223,7 @@ void function FDSolo_Start()
     if ( port < 1024 || port > 65535 ) { soloUI.message = "Invalid local port. Set fd_solo_port to 1024-65535."; FDSolo_Draw(); return }
     if ( port != FDSolo_LaunchPort() ) { soloUI.message = "Port changes need a restart. Update your launch port before restarting Northstar."; FDSolo_Draw(); return }
     FDRL_ClearSessionUI()
+    SetConVarBool("fd_rl_resume",resume)
     soloUI.starting = true
     soloUI.message = "Starting match..."
     soloUI.attempt++
@@ -264,10 +323,20 @@ bool function FDSolo_LeaveMenu()
     data.header = soloUI.host ? "END LOCAL MATCH?" : "LEAVE MATCH?"
     data.message = soloUI.host ? "This ends the match for everyone." : "The host's match continues."
     AddDialogButton( data, "#CANCEL" )
+    if ( FDRL_RunStorageAvailable() )
+    {
+        AddDialogButton(data,"Leave and abandon",FDSolo_Abandon)
+        AddDialogButton(data,"Save and leave game",FDSolo_SaveLeave)
+        OpenDialog(data)
+        return true
+    }
     AddDialogButton( data, "#YES", FDSolo_ConfirmLeave )
     OpenDialog( data )
     return true
 }
+
+void function FDSolo_Abandon() { CloseAllDialogs(); ClientCommand("cmd fd_rl_leave abandon") }
+void function FDSolo_SaveLeave() { CloseAllDialogs(); ClientCommand("cmd fd_rl_leave save") }
 
 void function FDSolo_ConfirmLeave()
 {

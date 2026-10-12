@@ -23,8 +23,9 @@ Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
 
 ## Game rules to preserve
 
-- New Starts create fresh runs. Retries keep cash, purchases, rewards and Titan
-  builds. Never grant the same wave reward twice. Keep the normal three retries.
+- New Starts create fresh runs. Retries remove failed-attempt earnings, including
+  bank transfers, but keep earlier cash, purchases, rewards and Titan builds.
+  Never grant the same wave reward twice. Keep the normal three retries.
 - Saving and automatic resume are paused. Keep existing save files; do not enable
   saving without the user's request.
 - The approved rework uses one upgrade/augment collection per player across all

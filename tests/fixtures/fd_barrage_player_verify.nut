@@ -19,7 +19,7 @@ void function FDBarragePlayerNative( entity player )
     local run = FDRL_Run( player )
     local build = run.builds.brute4
     run.shared.powerReady.clear()
-    run.shared.augments = [ "heat_shield", "fire_wall" ]
+    run.shared.augments = [ "heat_shield", "fire_wall", "core_guard", "core_aftershock" ]
     int gunCount = GetConVarInt( "fd_rl_verify_barrage_guns" )
     if ( gunCount >= 2 ) run.shared.augments.append( "backup_leadwall" )
     if ( gunCount >= 3 ) run.shared.augments.append( "backup_xo16" )
@@ -32,6 +32,18 @@ void function FDBarragePlayerNative( entity player )
     entity core = player.GetOffhandWeapon( OFFHAND_EQUIPMENT )
     float originalDuration = core.GetCoreDuration()
     entity soul = player.GetTitanSoul()
+    entity pulseTarget=CreateNPCTitan("titan_atlas_tracker",TEAM_IMC,player.GetOrigin()-AnglesToForward(player.GetAngles())*180.0,player.GetAngles())
+    SetSpawnOption_AISettings(pulseTarget,"npc_titan_atlas_tracker")
+    DispatchSpawn(pulseTarget)
+    pulseTarget.SetMaxHealth(300000)
+    pulseTarget.SetHealth(300000)
+    pulseTarget.SetNoTarget(true)
+    pulseTarget.s.fdTestPulses <- 0
+    AddDamageCallbackSourceID(eDamageSourceId["fdrl_core_aftershock"],void function(entity victim,var info)
+    {
+        if("fdTestPulses" in victim.s) victim.s.fdTestPulses++
+    })
+    OnThreadEnd(void function() : (pulseTarget) { if(IsValid(pulseTarget)) pulseTarget.Destroy() })
     for ( int cycle = 0; cycle < 3; cycle++ )
     {
         if ( cycle == 1 )
@@ -56,6 +68,8 @@ void function FDBarragePlayerNative( entity player )
         float deadline = Time() + 8.0
         while ( Time() < deadline && !( "fdrlBarrageActive" in player.s ) ) WaitFrame()
         FDSelectionCheck( "fdrlBarrageActive" in player.s, "Native core input starts Barrage cycle " + cycle )
+        FDSelectionCheck(pulseTarget.s.fdTestPulses==cycle,"Duration Aftershock does not pulse on activation")
+        FDSelectionCheck(soul.s.fdrlCoreActive && soul.s.fdrlCoreStarted,"Native duration Core activates Guard lifecycle")
         deadline = Time() + 3.0
         while ( Time() < deadline && ( !IsValid( player.GetActiveWeapon() ) || player.GetActiveWeapon().GetWeaponClassName() != "mp_titanweapon_barrage_core_launcher" ) ) WaitFrame()
         wait 0.7
@@ -81,6 +95,10 @@ void function FDBarragePlayerNative( entity player )
         deadline = Time() + expectedDuration + 3.0
         while ( Time() < deadline && "fdrlBarrageActive" in player.s ) WaitFrame()
         FDSelectionCheck( !( "fdrlBarrageActive" in player.s ), "Native Barrage ends and clears slot guard" )
+        print("[FDBARRAGE-PLAYER] pulse="+pulseTarget.s.fdTestPulses+" serial="+soul.s.fdrlCoreSerial+" triggered="+("fdrlAftershockSerial" in soul.s?soul.s.fdrlAftershockSerial:-1)+" deadlineDelta="+(soul.s.fdrlCoreNaturalEnd-Time())+" context="+player.ContextAction_IsActive()+" parent="+(player.GetParent()!=null))
+        print("[FDBARRAGE-PLAYER] target distance="+Distance(player.GetWorldSpaceCenter(),pulseTarget.GetWorldSpaceCenter())+" trace="+TraceLine(player.GetWorldSpaceCenter(),pulseTarget.GetWorldSpaceCenter(),[player,pulseTarget],TRACE_MASK_NPCWORLDSTATIC,TRACE_COLLISION_GROUP_NONE).fraction)
+        FDSelectionCheck(pulseTarget.s.fdTestPulses==cycle+1,"Native duration Core completes with one Aftershock")
+        FDSelectionCheck(soul.s.fdrlCoreGuardUntil<=Time(),"Duration Guard ends with the native Core")
         foreach ( entity gun in guns ) FDSelectionCheck( player.GetMainWeapons().contains( gun ), "Exact original and backup guns return" )
         FDSelectionCheck( player.GetMainWeapons().len() == gunCount, "No leaked temporary core gun" )
         for ( int i = 0; i < offhands.len(); i++ ) FDSelectionCheck( player.GetOffhandWeapons()[i] == offhands[i], "Native offhands retained" )

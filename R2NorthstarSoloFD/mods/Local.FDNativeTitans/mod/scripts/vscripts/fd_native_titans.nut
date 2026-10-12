@@ -3,6 +3,8 @@ global function FDTitanGuard_CreateIon
 global function FDTitanTeam_CreateNPC
 global function FDTitanGuard_Preset
 global function FDTitanTeam_RespawnDeadline
+global function FDTitanTeam_Capture
+global function FDTitanTeam_Restore
 
 const float FD_GUARD_FIGHT_RADIUS = 600.0
 const float FD_GUARD_RETURN_RADIUS = 900.0
@@ -35,6 +37,7 @@ struct {
     string defenderType = ""
     float defenderRespawnAt = 0.0
     bool managerRunning = false
+    bool restoring = false
     int drops = 0
     vector home = < 0, 0, 0 >
     array<entity> attackers = [ null, null ]
@@ -87,6 +90,7 @@ void function FDTitanGuard_Manager()
     array<bool> attackerLocationWarnings = [ false, false ]
     while ( GetGameState() == eGameState.Playing )
     {
+        if(file.restoring) { WaitFrame(); continue }
         file.defenderType = FDRL_DefenderType()
         if ( file.defenderType == "" )
         {
@@ -223,14 +227,22 @@ entity function FDTitanGuard_CreateIon( vector origin, vector angles )
     return FDTitanTeam_CreateNPC( "titan_atlas_stickybomb", origin, angles, "Harvester Defender" )
 }
 
-entity function FDTitanTeam_CreateNPC( string preset, vector origin, vector angles, string role )
+entity function FDTitanTeam_CreateNPC( string preset, vector origin, vector angles, string role, bool drop = true, table saved = {} )
 {
     // Use each class's ordinary FD NPC AI and standard loadout, without a player owner.
     entity titan = CreateNPCTitan( preset, TEAM_MILITIA, origin, angles )
     SetSpawnOption_AISettings( titan, "npc_" + preset )
     titan.ai.titanSpawnLoadout.setFile = preset
+    titan.ai.titanSpawnLoadout.titanClass = GetTitanClassFromSetFile(preset)
     OverwriteLoadoutWithDefaultsForSetFile( titan.ai.titanSpawnLoadout )
-    SetSpawnOption_Titanfall( titan )
+    if(saved.len())
+    {
+        TableToTitanLoadoutInplace(titan.ai.titanSpawnLoadout,expect table(saved.loadout))
+        titan.ai.titanSpawnLoadout.setFileMods=UntypedArrayToStringArray(expect array(saved.setFileMods))
+        table state=expect table(titan.s)
+        state.fdrlSavedAegisRank <- expect int(saved.aegisRank)
+    }
+    if ( drop ) SetSpawnOption_Titanfall( titan )
     SetSpawnOption_Alert( titan )
     SetTargetName( titan, "fd_friendly_npc_titan" )
     DispatchSpawn( titan )
@@ -247,6 +259,46 @@ entity function FDTitanTeam_CreateNPC( string preset, vector origin, vector angl
     titan.DisableNPCFlag( NPC_ALLOW_INVESTIGATE | NPC_ALLOW_PATROL )
     titan.DisableBehavior( "Follow" )
     return titan
+}
+
+table function FDTitanTeam_Capture()
+{
+    array slots
+    table result = { defenderType = file.defenderType, home = FDRL_VectorData(file.home), slots = slots }
+    slots.append({ body=FDRL_BodyData(file.defender), remaining=max(0.0,file.defenderRespawnAt-Time()), drops=file.drops })
+    for ( int i=0; i<file.attackers.len(); i++ )
+        slots.append({ body=FDRL_BodyData(file.attackers[i]), remaining=max(0.0,file.attackerRespawnAt[i]-Time()), drops=file.attackerDrops[i] })
+    return result
+}
+
+void function FDTitanTeam_Restore( table data )
+{
+    file.restoring=true
+    OnThreadEnd(void function() { file.restoring=false })
+    file.defenderType = expect string(data.defenderType)
+    file.home = FDRL_DataVector(data.home)
+    array slots = expect array(data.slots)
+    for ( int i=0; i<3; i++ )
+    {
+        table slot = expect table(slots[i])
+        table body = expect table(slot.body)
+        entity old = i==0 ? file.defender : file.attackers[i-1]
+        if ( IsValid(old) ) old.Destroy()
+        entity titan = null
+        if ( expect bool(body.alive) )
+        {
+            table loadout = expect table(body.loadout)
+            titan = FDTitanTeam_CreateNPC(expect string(loadout.setFile),FDRL_DataVector(body.origin),FDRL_DataVector(body.angles),i==0 ? "Harvester Defender" : "Attacker "+i,false,body)
+            FDRL_RestoreStatBaseline(titan,expect table(body.statBaseline))
+            FDRL_RestoreBodyValues(titan,body)
+            if ( i==0 ) thread FDTitanGuard_Guard(titan,file.home)
+            else thread FDTitanTeam_Attack(titan,i)
+        }
+        float deadline = IsValid(titan) ? -1.0 : Time()+FDRL_Number(slot.remaining)
+        if ( i==0 ) { file.defender=titan; file.defenderRespawnAt=deadline; file.drops=expect int(slot.drops) }
+        else { file.attackers[i-1]=titan; file.attackerRespawnAt[i-1]=deadline; file.attackerDrops[i-1]=expect int(slot.drops) }
+    }
+    file.restoring=false
 }
 
 void function FDTitanTeam_Attack( entity titan, int number )

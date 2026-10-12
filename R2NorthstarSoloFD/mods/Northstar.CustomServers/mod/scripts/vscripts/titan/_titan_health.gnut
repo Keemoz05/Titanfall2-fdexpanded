@@ -991,7 +991,7 @@ void function AddCreditToTitanCoreBuilder( entity titan, float credit )
 	if ( SoulHasPassive( soul, ePassives.PAS_VANGUARD_COREMETER ) )
 		credit *= 1.10
 
-	if ( credit > 0.0 && IsValidPlayer( fdOwner ) ) credit *= FDRL_CoreRate( fdOwner )
+	if ( credit > 0.0 && IsValidPlayer( fdOwner ) ) credit *= FDRL_CoreGainRate( titan )
 	credit *= file.earn_meter_titan_multiplier
 	#if MP
 	if ( titan.IsPlayer() )

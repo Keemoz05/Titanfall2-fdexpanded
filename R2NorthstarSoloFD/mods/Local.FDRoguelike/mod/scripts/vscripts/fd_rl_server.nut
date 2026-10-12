@@ -33,18 +33,31 @@ global function FDRL_CooldownScale
 global function FDRL_SharedTimers
 global function FDRL_MagazineCapacity
 global function FDRL_PilotCharges
+global function FDRL_AddWaveMoney
+global function FDRL_MoneyChanged
+global function FDRL_TransferWaveMoney
+global function FDRL_FailWave
+global function FDRL_ProfileLoaded
+global function FDRL_Owns
+global function FDRL_PlayerForRun
+global function FDRL_PlayerIdentity
+global function FDRL_ReplaceRun
+global function FDRL_RetryRefillPending
+global function FDRL_StatBaseline
+global function FDRL_RestoreStatBaseline
+global function FDRL_ValidCurse
 
 const int FDRL_SAVE_VERSION = 9
 // Testing pause: retain live retry state, but never read or write local checkpoints.
 const bool FDRL_LOCAL_CHECKPOINTS_ENABLED = false
 const int FDRL_CASH_REWARD = 100
 const array<string> FDRL_NATIVE_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard" ]
-const array<string> FDRL_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard", "archon", "brute4" ]
-const array<string> FDRL_STATS = [ "magazine", "sprint", "ability", "meter", "pilot" ]
-const array<string> FDRL_POOL = [ "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
+global const array<string> FDRL_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard", "archon", "brute4" ]
+global const array<string> FDRL_STATS = [ "magazine", "sprint", "ability", "meter", "pilot" ]
+global const array<string> FDRL_POOL = [ "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
 const array<string> FDRL_RETIRED = [ "reinforced_hull", "shield_capacitor", "dash_drive", "quick_thrusters", "rapid_loader", "tactical_cycle", "core_dynamo", "emergency_reserve", "long_stride" ]
 const array<string> FDRL_CURSES = [ "slow_reload", "slow_dash", "weak_shield" ]
-const array<string> FDRL_LOADOUT_FIELDS = [ "name", "titanClass", "primaryMod", "special", "antirodeo", "passive1", "passive2", "passive3", "passive4", "passive5", "passive6", "skinIndex", "camoIndex", "decalIndex", "primarySkinIndex", "primaryCamoIndex", "titanExecution", "isPrime", "primeSkinIndex", "primeCamoIndex", "primeDecalIndex", "showArmBadge" ]
+global const array<string> FDRL_LOADOUT_FIELDS = [ "name", "titanClass", "primaryMod", "special", "antirodeo", "passive1", "passive2", "passive3", "passive4", "passive5", "passive6", "skinIndex", "camoIndex", "decalIndex", "primarySkinIndex", "primaryCamoIndex", "titanExecution", "isPrime", "primeSkinIndex", "primeCamoIndex", "primeDecalIndex", "showArmBadge" ]
 
 struct
 {
@@ -68,6 +81,7 @@ struct
     bool verifyIO = false
     int uiSerial = 0
     int rewardSerial = 0
+    int bankWaveEarnings = 0
 } file
 
 void function FDRL_Init()
@@ -77,6 +91,7 @@ void function FDRL_Init()
     AddClientCommandCallback( "fd_rl", FDRL_Command )
     AddClientCommandCallback( "fd_shop", FDRL_ShopCommand )
     AddClientCommandCallback( "fd_rl_status", FDRL_StatusCommand )
+    FDRL_ProfileServerInit()
     FDRL_AugmentInit()
     FDRL_LifelinesInit()
     FDRL_ExpansionInit()
@@ -87,7 +102,7 @@ void function FDRL_Init()
     AddCallback_OnPlayerRespawned( FDRL_Respawned )
     AddCallback_GameStateEnter( eGameState.Playing, FDRL_Playing )
     thread FDRL_Manager()
-    print( "[FDRL] v0.7.0 ready. Saving paused. Shared points=400; cmd fd_shop; cmd fd_rl_status. Paid test prices=" + GetConVarInt( "fd_rl_test_prices" ) )
+    print( "[FDRL] v0.7.0 ready. Saving paused. Shared points=" + FDRL_UpgradePrice() + "; cmd fd_shop; cmd fd_rl_status. Test prices=" + GetConVarInt( "fd_rl_test_prices" ) )
 }
 
 table function FDRL_NewRun()
@@ -99,7 +114,7 @@ table function FDRL_NewRun()
     return { completed = 0, nextWave = 0, prepared = -1, claimed = -1, seed = RandomIntRange( 1, 1000000 ),
         equipped = "ion", loadoutIndex = 0, loadout = {}, shared = shared, builds = builds, pilotAugments = [],
         reward = { cards = [], revisions = [ 0, 0, 0 ], used = [ false, false, false ], opening = 0, active = false },
-        cash = 0, reserve = 0, retries = 3, curse = "", activeCurse = "", scheduled = -1,
+        cash = 0, waveEarnings = 0, moneyAttached = false, reserve = 0, retries = 3, curse = "", activeCurse = "", scheduled = -1,
         harvesterHealth = 0, harvesterShield = 0, unfinished = true, titanless = false,
         defender = "", customLoadout = {}, monarch = { count = 0, owned = [], scaling = 0 }, totalWaves = 0 }
 }
@@ -205,6 +220,12 @@ string function FDRL_SavePath( var uid, bool previous = false )
 
 void function FDRL_Connected( entity player )
 {
+    FDRL_MobilityAttach( player )
+    if ( GetConVarBool( "fd_rl_local_progression" ) )
+    {
+        if ( FDRL_Document( player ) == null ) thread FDRL_ProfileRequest( player )
+        return
+    }
     string uid = FDRL_UID( player )
     if ( uid in file.stateByUID || uid in file.loading )
         return
@@ -221,6 +242,20 @@ void function FDRL_Connected( entity player )
         else
             FDRL_LoadPrevious( uid )
     }, void function() : ( uid ) { FDRL_LoadPrevious( uid ) } )
+}
+
+void function FDRL_ProfileLoaded( entity player, string identity )
+{
+    foreach ( entity connected, string other in file.uidByPlayer )
+        if ( connected != player && IsValid( connected ) && other == identity )
+            throw "Duplicate local profile identity on this run"
+    file.uidByPlayer[player] <- identity
+    if ( !( identity in file.stateByUID ) )
+    {
+        table doc = FDRL_NewDocument( identity )
+        file.documents[identity] <- doc
+        file.stateByUID[identity] <- doc
+    }
 }
 
 void function FDRL_LoadPrevious( string uid )
@@ -295,6 +330,34 @@ function FDRL_Run( entity player )
     return doc == null ? null : doc.run
 }
 
+entity function FDRL_PlayerForRun( var run )
+{
+    foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) ) if ( FDRL_Run( player ) == run ) return player
+    return null
+}
+
+string function FDRL_PlayerIdentity( entity player ) { return FDRL_UID( player ) }
+bool function FDRL_RetryRefillPending( entity player ) { return player in file.retryTitanHealth && file.retryTitanHealth[player] }
+void function FDRL_ReplaceRun( entity player, table run, bool retryRefill )
+{
+    FDRL_SyncBuilds( run )
+    FDRL_Document( player ).run = run
+    file.retryTitanHealth[player] <- retryRefill
+    file.teamDefender = expect string( run.defender )
+    file.bankWaveEarnings = 0
+}
+
+table function FDRL_StatBaseline( entity titan )
+{
+    entity soul = titan.GetTitanSoul()
+    return soul in file.soulBaselines ? clone file.soulBaselines[soul] : { health = titan.GetMaxHealth(), shield = IsValid(soul) ? soul.GetShieldHealthMax() : 0, superior = false }
+}
+void function FDRL_RestoreStatBaseline( entity titan, table data )
+{
+    file.soulBaselines[titan.GetTitanSoul()] <- clone data
+    if ( titan in file.baselines ) delete file.baselines[titan]
+}
+
 void function FDRL_Disconnected( entity player )
 {
     local run = FDRL_Run( player )
@@ -341,6 +404,8 @@ void function FDRL_Attach( entity player )
     FDRL_RestoreProgression( player, doc.profile.pdata )
     local r = doc.run
     file.attached[player] <- true
+    if ( r.moneyAttached ) SetMoneyForPlayer( player, expect int( r.cash ) )
+    else { r.cash = GetPlayerMoney( player ); r.moneyAttached = true }
 }
 
 void function FDRL_BeforeMatch()
@@ -349,7 +414,7 @@ void function FDRL_BeforeMatch()
     foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
     {
         FDRL_Connected( player )
-        float deadline = Time() + 15.0
+        float deadline = Time() + ( GetConVarBool( "fd_rl_local_progression" ) ? 100.0 : 15.0 )
         while ( FDRL_Document( player ) == null && Time() < deadline )
             WaitFrame()
         if ( FDRL_Document( player ) == null )
@@ -450,6 +515,13 @@ bool function FDRL_Usable( var id, var type, var b )
         case "second_wind": return true
         case "backup_xo16": return type != "vanguard"
         case "backup_leadwall": return type != "ronin"
+        case "dash_reserve":
+        case "combat_strafe":
+        case "slipstream":
+        case "vector_thrusters":
+        case "core_guard":
+        case "core_conduit":
+        case "core_aftershock":
         case "last_stand":
         case "execution_cover":
         case "energy_siphon":
@@ -622,6 +694,7 @@ void function FDRL_PreWave( int wave, bool retry )
 
 void function FDRL_StartWave( int wave )
 {
+    FDRL_AegisBegin()
     file.intermission = false
     foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
     {
@@ -635,7 +708,11 @@ void function FDRL_StartWave( int wave )
 
 void function FDRL_WaveEnd( int wave, bool won )
 {
+    FDRL_AegisWaveComplete()
     file.intermission = true
+    // A cleared wave makes its earnings permanent, including disconnected players.
+    foreach ( uid, live in file.stateByUID ) live.run.waveEarnings = 0
+    file.bankWaveEarnings = 0
     foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
     {
         local doc = FDRL_Document( player )
@@ -668,6 +745,71 @@ void function FDRL_WaveEnd( int wave, bool won )
         doc.generation++
         thread FDRL_WriteCheckpoint( player, DecodeJSON( EncodeJSON( doc ), true ) )
     }
+}
+
+void function FDRL_MoneyChanged( entity player, int money )
+{
+    if ( GAMETYPE != "fd" || player.GetTeam() != TEAM_MILITIA ) return
+    local r = FDRL_Run( player )
+    // Native connection setup must not overwrite the saved live reconnect balance.
+    if ( r == null || !r.moneyAttached || !( player in file.attached ) ) return
+    r.cash = money
+    // Purchases stay owned; spending beyond earlier funds cannot create cash debt.
+    r.waveEarnings = minint( expect int( r.waveEarnings ), money )
+}
+
+void function FDRL_AddWaveMoney( entity player, int amount )
+{
+    // Late combat callbacks after failure/cleanup must not create permanent cash.
+    if ( file.intermission || file.cleanup || amount <= 0 ) return
+    int before = GetPlayerMoney( player )
+    AddMoneyToPlayer( player, amount )
+    local r = FDRL_Run( player )
+    if ( r == null ) return
+    // Record actual credited cash, so the native cash cap cannot inflate rollback.
+    r.waveEarnings += maxint( 0, GetPlayerMoney( player ) - before )
+}
+
+void function FDRL_TransferWaveMoney( entity player, string action, int amount )
+{
+    if ( GAMETYPE != "fd" || amount <= 0 ) return
+    local r = FDRL_Run( player )
+    if ( r == null ) return
+    // Move attempt earnings with bank transfers. Deposit is called before payment;
+    // withdrawal is called after credit. Transfer these funds before earlier cash.
+    if ( action == "deposit" )
+    {
+        int moved = minint( amount, expect int( r.waveEarnings ) )
+        r.waveEarnings -= moved
+        file.bankWaveEarnings += moved
+    }
+    else if ( action == "withdraw" )
+    {
+        int moved = minint( amount, file.bankWaveEarnings )
+        file.bankWaveEarnings -= moved
+        r.waveEarnings += moved
+    }
+}
+
+void function FDRL_FailWave()
+{
+    FDRL_AegisFail()
+    file.intermission = true
+    foreach ( uid, live in file.stateByUID )
+    {
+        local r = live.run
+        r.cash = maxint( 0, expect int( r.cash ) - expect int( r.waveEarnings ) )
+        r.waveEarnings = 0
+    }
+    foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
+    {
+        local r = FDRL_Run( player )
+        if ( r != null && r.moneyAttached ) SetMoneyForPlayer( player, expect int( r.cash ) )
+    }
+    UpdateTeamReserve( maxint( 0, GetTeamReserve() - file.bankWaveEarnings ) )
+    file.bankWaveEarnings = 0
+    foreach ( entity player in GetPlayerArray() )
+        Remote_CallFunction_UI( player, "ServerCallback_UpdateTeamReserve", GetTeamReserve() )
 }
 
 void function FDRL_Defeat()
@@ -757,9 +899,14 @@ bool function FDRL_CanBuy( entity player )
     return file.matchReady && IsValidPlayer( player ) && player.GetTeam() == TEAM_MILITIA && IsAlive( player ) && !player.IsTitan() && !player.IsPhaseShifted() && !player.ContextAction_IsActive() && GetGameState() == eGameState.Playing && FDRL_Run( player ) != null
 }
 
+int function FDRL_ShopPrice( int normalPrice )
+{
+    return GetConVarInt( "fd_rl_test_prices" ) != 0 ? 1 : maxint( 1, normalPrice )
+}
+
 int function FDRL_UpgradePrice()
 {
-    return 400
+    return FDRL_ShopPrice( 400 )
 }
 
 
@@ -911,7 +1058,7 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
     else if ( args[0] == "buy" && args.len() == 3 && args[1].tointeger() == r.prepared && args[2] == type && !b.saleBought )
     {
         string purchased = expect string( b.sale )
-        if ( purchased != "cash" && FDRL_OfferEligible( r, type, purchased ) && FDRL_Pay( player, maxint( 1, GetConVarInt( "fd_rl_augment_price" ) ) ) )
+        if ( purchased != "cash" && FDRL_OfferEligible( r, type, purchased ) && FDRL_Pay( player, FDRL_ShopPrice( GetConVarInt( "fd_rl_augment_price" ) ) ) )
         {
             if ( FDRL_Grant( player, purchased, type ) )
             { b.saleBought = true; FDRL_Acquired( player, purchased, "acquired" ); return true }
@@ -924,7 +1071,7 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
         b.saleBought = false
         b.rerolls++
     }
-    else if ( args[0] == "curse" && file.intermission && difficultyLevel != eFDDifficultyLevel.EASY && r.curse != "" && FDRL_Pay( player, 200 ) )
+    else if ( args[0] == "curse" && file.intermission && difficultyLevel != eFDDifficultyLevel.EASY && r.curse != "" && FDRL_Pay( player, FDRL_ShopPrice( 200 ) ) )
     { r.curse = FDRL_RollCurse( r ); FDRL_Message( player, "Curse changed. Effect starts with next wave." ) }
     FDRL_PushUI( player, "update" )
     return true
@@ -974,7 +1121,7 @@ void function FDRL_PushUI( entity player, var action )
         offers = b.free, claimed = r.claimed == r.prepared, mustChoose = mustChoose, ranks = b.ranks, ownedAugments = r.shared.augments, opening = r.reward.opening, rewardActive = r.reward.active, revisions = r.reward.revisions, cardReroll = canCardReroll, counts = counts,
         sale = b.sale, saleBought = b.saleBought || b.sale == "cash" || !FDRL_OfferEligible( r, type, b.sale ), canReroll = FDRL_Eligible( r, type ).len() > 0, titanless = r.titanless,
         curse = r.curse, activeCurse = r.activeCurse, canCurse = file.intermission && r.curse != "" && difficultyLevel != eFDDifficultyLevel.EASY,
-        magazineText = FDRL_MagazineText( player, r ), upgradePrice = FDRL_UpgradePrice(), augmentPrice = maxint( 1, GetConVarInt( "fd_rl_augment_price" ) ), canBuy = FDRL_CanBuy( player ) }
+        magazineText = FDRL_MagazineText( player, r ), upgradePrice = FDRL_UpgradePrice(), cursePrice = FDRL_ShopPrice( 200 ), augmentPrice = FDRL_ShopPrice( GetConVarInt( "fd_rl_augment_price" ) ), canBuy = FDRL_CanBuy( player ) }
     if ( r.titanless ) { payload.augments = [ "titanless" ]; payload.abilityKeys = {} }
     // Native remote calls use fixed scalar arguments. Use Northstar's existing
     // string-command bridge for JSON, with short hex chunks that survive token splitting.
@@ -1041,6 +1188,7 @@ void function FDRL_Manager()
 {
     while ( true )
     {
+        FDRL_AegisMilestone()
         if ( !file.cleanup && file.matchReady )
             foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
             {
@@ -1134,8 +1282,9 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
     string settings = player ? ent.GetPlayerSettings() : GetNPCTitanSettingFile( ent )
     array<string> cleanSettings
     foreach ( string mod in settingsMods ) if ( mod.find( "fdrl_" ) != 0 ) cleanSettings.append( mod )
-    string signature = settings + "|" + EncodeJSON( ranks ) + "|" + ( build == null ? "" : EncodeJSON( { items = build.augments } ) ) + "|" + curse + "|" + defense + "|" + mobility + "|" + arsenal + "|" + monarch + "|" + titanless + "|" + EncodeJSON( { items = cleanSettings } )
     entity entitySoul = ent.GetTitanSoul()
+    bool slipstream = titan && IsValid( entitySoul ) && "fdrlSlipstreamUntil" in entitySoul.s && entitySoul.s.fdrlSlipstreamUntil > Time() && FDRL_Owns( build, "slipstream" )
+    string signature = settings + "|" + EncodeJSON( ranks ) + "|" + ( build == null ? "" : EncodeJSON( { items = build.augments } ) ) + "|" + curse + "|" + defense + "|" + mobility + "|" + arsenal + "|" + monarch + "|" + titanless + "|" + slipstream + "|" + EncodeJSON( { items = cleanSettings } )
     bool superior = cleanSettings.contains( "core_health_upgrade" ) || ( IsValid( entitySoul ) && "fdrlSuperiorNPC" in entitySoul.s )
     if ( titan && IsValid( entitySoul ) && !( entitySoul in file.soulBaselines ) )
         file.soulBaselines[entitySoul] <- { health = ent.GetMaxHealth(), shield = entitySoul.GetShieldHealthMax(), superior = superior }
@@ -1157,7 +1306,7 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
     // Native recharge scale avoids exhausting player-settings ClassMods.
     // Sword/Shift cores own their recharge overrides while active.
     if ( player && titan && !TitanCoreInUse( ent ) )
-        ent.SetPowerRegenRateScale( mobility >= 4 ? 2.0 : mobility >= 2 ? 1.0 / 0.75 : 1.0 )
+        ent.SetPowerRegenRateScale( ( mobility >= 4 ? 2.0 : mobility >= 2 ? 1.0 / 0.75 : 1.0 ) * ( "dashRatio" in baseline ? FDRL_Number( baseline.dashRatio ) : 1.0 ) )
     if ( baseline.signature != signature && !ent.ContextAction_IsActive() )
     {
         // SetPlayerSettingsWithMods can refill an entity. Snapshot first, including
@@ -1171,8 +1320,16 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
         foreach ( entity weapon in ent.GetOffhandWeapons() )
             ammo.append( { weapon = weapon, clip = weapon.GetWeaponPrimaryClipCount(), reserve = weapon.GetWeaponPrimaryAmmoCount(), charged = weapon.IsChargeWeapon(), charge = weapon.IsChargeWeapon() ? weapon.GetWeaponChargeFraction() : 0.0 } )
         float dodge = player && titan ? ent.GetDodgePower() : 0.0
+        if ( player && slipstream ) cleanSettings.append( "fdrl_slipstream" )
         if ( player && ranks.sprint > 0 ) cleanSettings.append( "fdrl_sprint_" + ranks.sprint )
-        if ( player && titan && curse == "slow_dash" ) cleanSettings.append( "fdrl_curse_dash" )
+        if ( player && titan )
+        {
+            table dash = FDRL_DashSettings( ent, baseline, build, expect string( curse ) )
+            if ( dash.mod != "" ) cleanSettings.append( expect string( dash.mod ) )
+            if ( FDRL_Owns( build, "vector_thrusters" ) ) cleanSettings.append( "fdrl_vector" )
+            if ( curse == "slow_dash" ) cleanSettings.append( "fdrl_curse_dash" )
+            dodge *= FDRL_Number( dash.powerRatio )
+        }
         if ( player && monarch > 0 ) cleanSettings.append( "fdrl_monarch_" + monarch )
         if ( player && EncodeJSON( { items = settingsMods } ) != EncodeJSON( { items = cleanSettings } ) ) ent.SetPlayerSettingsWithMods( settings, cleanSettings )
         foreach ( saved in ammo )
@@ -1185,6 +1342,8 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
         }
         if ( titan && ent.GetSharedEnergyCount() > energy ) ent.TakeSharedEnergy( ent.GetSharedEnergyCount() - energy )
         if ( player && titan ) ent.Server_SetDodgePower( dodge )
+        if ( player && titan && !TitanCoreInUse( ent ) )
+            ent.SetPowerRegenRateScale( ( mobility >= 4 ? 2.0 : mobility >= 2 ? 1.0 / 0.75 : 1.0 ) * FDRL_Number( baseline.dashRatio ) )
         int maxHealth = int( baseline.health * ( 1.0 + 0.1 * monarch ) * ( titanless ? 2.0 : 1.0 ) )
         ent.SetMaxHealth( maxHealth )
         ent.SetHealth( minint( health, maxHealth ) )
@@ -1244,11 +1403,11 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
         if ( curse == "slow_reload" ) mods.append( "fdrl_curse_reload" )
         if ( monarch > 0 ) mods.append( "fdrl_monarch_reload_" + monarch )
         if ( titanless ) mods.append( "fdrl_titanless_reload" )
-        FDRL_ApplyCapacity( weapon, mods, titan ? expect int( ranks.magazine ) : 0, titan && weapon.GetWeaponClassName() == "mp_titanweapon_meteor" )
+        FDRL_ApplyCapacity( weapon, mods, titan ? expect int( ranks.magazine ) : 0, titan && weapon.GetWeaponClassName() == "mp_titanweapon_meteor", false, titan && FDRL_Owns( build, "combat_strafe" ) )
     }
 }
 
-void function FDRL_ApplyCapacity( entity weapon, array<string> mods, int rank, bool scorch, bool ordnance = false )
+void function FDRL_ApplyCapacity( entity weapon, array<string> mods, int rank, bool scorch, bool ordnance = false, bool strafe = false )
 {
     array<string> nativeMods
     foreach ( string mod in mods ) if ( mod.find( "fdrl_" ) != 0 ) nativeMods.append( mod )
@@ -1261,6 +1420,7 @@ void function FDRL_ApplyCapacity( entity weapon, array<string> mods, int rank, b
         try { weapon.SetMods( nativeMods ) }
         catch ( ex ) { throw "Capacity baseline " + weapon.GetWeaponClassName() + " " + EncodeJSON( { items = nativeMods } ) + ": " + ex }
         weapon.s.fdrlCapacityBaseline <- weapon.GetWeaponSettingInt( eWeaponVar.ammo_clip_size )
+        weapon.s.fdrlNativeStrafe <- weapon.GetWeaponSettingFloat( eWeaponVar.ads_move_speed_scale )
         weapon.s.fdrlAmmoCost <- maxint( 1, weapon.GetWeaponSettingInt( eWeaponVar.ammo_per_shot ) )
         weapon.s.fdrlCapacitySignature <- signature
     }
@@ -1274,6 +1434,8 @@ void function FDRL_ApplyCapacity( entity weapon, array<string> mods, int rank, b
     else if ( weapon.GetWeaponClassName().find( "mp_titanweapon_" ) == 0 ) target = FDRL_MagazineCapacity( baseline, rank, scorch )
     int extra = maxint( 0, target - baseline )
     for ( int bit = 0; bit < 12; bit++ ) if ( extra & ( 1 << bit ) ) mods.append( "fdrl_clip_" + bit )
+    if ( strafe && weapon.s.fdrlNativeStrafe >= 0.0 && weapon.s.fdrlNativeStrafe < 1.0 )
+        mods.append( "fdrl_strafe_" + int( floor( FDRL_Number( weapon.s.fdrlNativeStrafe ) * 100.0 + 0.5 ) ) )
     if ( EncodeJSON( { items = weapon.GetMods() } ) != EncodeJSON( { items = mods } ) )
     {
         try { weapon.SetMods( mods ) }
@@ -1475,13 +1637,19 @@ void function FDRL_TestModel()
     FDRL_Check( !r.builds.vanguard.augments.contains( "backup_xo16" ) && !r.builds.ronin.augments.contains( "backup_leadwall" ), "Native backup duplicates inactive" )
     FDRL_Check( FDRL_Usable( "ion_flight", "ion", r.shared ) && !FDRL_OfferEligible( r, "ion", "ion_flight" ), "Ownership and active compatibility are separate" )
     FDRL_Check( FDRL_OfferEligible( r, "legion", "field_repair" ), "Shared prerequisite opens later offers" )
-    FDRL_Check( FDRL_POOL.len() == 32 && !FDRL_POOL.contains( "core_reserve" ), "32 IDs without Core Reserve" )
+    FDRL_Check( FDRL_POOL.len() == 39 && !FDRL_POOL.contains( "core_reserve" ), "39 IDs without Core Reserve" )
+    table totals = { Defense=0, Mobility=0, Firepower=0, Core=0, Pilot=0 }
+    foreach ( string id in FDRL_POOL ) totals[FDRL_IsPilotAugment(id) ? "Pilot" : FDRL_Category(id)]++
+    FDRL_Check(totals.Defense==9 && totals.Mobility==8 && totals.Firepower==10 && totals.Core==8 && totals.Pilot==4,"39 IDs: category totals 9/8/10/8 plus four Pilot")
     table other = FDRL_NewRun()
     FDRL_Check( other.shared.augments.len() == 0 && other.shared.ranks.magazine == 0, "New runs and humans are independent" )
     foreach ( string type in FDRL_TYPES )
     {
         array reachable
         table audit = FDRL_NewRun()
+        int mobilityCount=0
+        foreach ( string id in FDRL_POOL ) if ( FDRL_Category(id)=="Mobility" && FDRL_Usable(id,type,audit.shared) ) mobilityCount++
+        FDRL_Check(mobilityCount>=4,"At least four usable Mobility augments: "+type)
         for ( int pass = 0; pass < 3; pass++ )
         {
             foreach ( string id in FDRL_POOL )
@@ -1494,11 +1662,11 @@ void function FDRL_TestModel()
                 }
             }
         }
-        int expected = type == "northstar" ? 30 : [ "vanguard", "ronin" ].contains( type ) ? 31 : 32
+        int expected = type == "northstar" ? 37 : [ "vanguard", "ronin" ].contains( type ) ? 38 : 39
         FDRL_Check( reachable.len() == expected, "Eligible pool reachability " + type )
-        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( 32 - reachable.len() ) )
+        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( 39 - reachable.len() ) )
     }
-    FDRL_Check( FDRL_UpgradePrice() == 400, "Test price cannot reduce shared point price" )
+    FDRL_Check( FDRL_UpgradePrice() == ( GetConVarInt( "fd_rl_test_prices" ) != 0 ? 1 : 400 ), "Shared point price follows testing switch" )
     foreach ( int rank in [ 0,1,2,3,4,5 ] )
     {
         FDRL_Check( FDRL_MagazineCapacity( 5, rank ) == [ 5,6,7,8,9,10 ][rank], "Magazine baseline and rounding" )

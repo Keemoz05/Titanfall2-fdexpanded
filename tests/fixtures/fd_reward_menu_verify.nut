@@ -7,7 +7,7 @@ void function FDRL_TestNativeMenus()
         counts = { Defense = 0, Mobility = 0, Firepower = 0, Core = 0 },
         ranks = { magazine = 0, sprint = 0, ability = 0, meter = 0, pilot = 0 },
         opening = 123, rewardActive = true, cardReroll = [ 1,1,1 ], revisions = [ 1,1,1 ], magazineText = "Fixture: 12 -> 14 rounds", titanless = false, sale = "ion_flight", saleBought = false,
-        curse = "", activeCurse = "", canCurse = false, upgradePrice = 400, augmentPrice = 1, canBuy = true }
+        curse = "", activeCurse = "", canCurse = false, upgradePrice = 1, cursePrice = 1, augmentPrice = 1, canBuy = true }
     CloseAllInGameMenus()
     file.state.clear()
     file.choosing = false
@@ -81,7 +81,22 @@ void function FDRL_TestNativeMenus()
         FDRL_UIState( EncodeJSON( payload ) )
         if ( file.rewardRenderSignature == rendered || Hud_GetUTF8Text( title ) != FDRL_Name( payload.offers[0] ) ) throw "Changed reward content failed to redraw"
         payload.counts.Defense = 0
+        // Native click/Space and held input must never submit a card or reroll.
         FDRL_Choose( 0 )
+        FDRL_CardReroll( 0 )
+        if ( file.choosing || file.rerolling ) throw "Native/Space click bypassed fresh input"
+        file.rewardHeld[KEY_ENTER] <- true
+        FDRL_RewardPressed( KEY_ENTER )
+        if ( file.choosing ) throw "Held Enter submitted on opening/repaint"
+        file.rewardMouseTarget = Hud_GetChild( file.reward, "Select0" )
+        file.rewardMouseEpoch = file.rewardInputEpoch - 1
+        FDRL_RewardReleased( MOUSE_LEFT )
+        if ( file.choosing ) throw "Old mouse press survived opening/repaint"
+        FDRL_RewardReleased( KEY_ENTER )
+        // The native fixture's mouse can move focus between SetFocused and GetFocus.
+        // Call the same guarded dispatcher with the intended native control.
+        FDRL_RewardActivate( Hud_GetChild( file.reward, "Select0" ) )
+        FDRL_RewardReleased( KEY_ENTER )
         FDRL_Choose( 1 )
         if ( GetTopNonDialogMenu() != null || !file.choosing ) throw "Choice failed to close"
         FDRL_UIState( EncodeJSON( payload ) )
@@ -108,6 +123,7 @@ void function FDRL_TestNativeMenus()
     for ( int i = 5; i < 8; i++ ) if ( Hud_IsVisible( Hud_GetChild( file.shop, "Item" + i ) ) ) throw "Retired row still visible"
     if ( Hud_IsEnabled( Hud_GetChild( file.shop, "Item3" ) ) ) throw "Full shared row remains purchasable"
     print( "[FDUI-VERIFY] PASS independent native reroll targets and five shared shop rows/cap" )
+    print( "[FDUI-VERIFY] PASS native click/Space ignored, held Enter and stale mouse rejected, guarded fresh activation accepted" )
     CloseAllInGameMenus()
     file.choosing = true
     file.rewardDismissed = true

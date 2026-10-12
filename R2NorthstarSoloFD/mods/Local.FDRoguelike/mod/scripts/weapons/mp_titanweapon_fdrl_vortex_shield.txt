@@ -414,6 +414,11 @@ fdrl_curse_reload
 
 
 
+
+
+
+
+
 }
 
 	active_crosshair_count				"1"

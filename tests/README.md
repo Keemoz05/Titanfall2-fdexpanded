@@ -40,8 +40,37 @@ cover the callback routes; actual attacks/animations still need player tests.
 The native speed API does not expose stance speeds, so sprint/walk/dash measurement
 stays manual. Three card rerolls use opening/revision/ID tokens and separate targets.
 
+The listen fixture also checks failed-attempt cash removal, retained purchases/
+cash rewards, repeated failures, native cash-cap credit, bank bookkeeping,
+disconnected state and permanent cleared-wave earnings. It uses the real Monarch
+Upgrade Core attack callback at paid levels 1/4/10 and the cap, then checks Encore's
+half-shield restoration, unchanged health/progression/seed, retained charge,
+no chain and independent Second Wind. Both completion markers are required.
+Natural wave failures, bank UI use and two-human reconnect remain player checks.
+
 Current 2026-10-12 evidence is local under
 `.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`.
+
+## Progression and checkpoint development checks
+
+`Test-FDSharedUpgrades.ps1` also supports these isolated development options:
+
+| Option | Coverage |
+| --- | --- |
+| `-NextOnly` | Seven additions and native reward/weapon control checks on a real player. |
+| `-Listen -Progression` | Opt in to permanent profiles in the test copy; first-boot defaults, profile transport and nine-chassis Aegis thresholds. |
+| `-ProfileRoundTrip write/read -ProfileRecords <path>` | Preserve verified profile records beneath `.fd-preparation/testing`, then copy them into a separate fresh test profile for restart restoration. Requires `-Listen -Progression`; write precedes read. |
+| `-CheckpointProbe` | Snapshot validation, spent resources, friendly Titans, sentry shields, salvage drone lifetimes, walls/Field Repair, flight phase, Pilot cooldown keys, Stim, cloak and Phase Shift expiry. Requires `-Listen -NextOnly`. |
+
+The runner checks explicit completion markers and script errors. Progression tests
+take longer because profile transport is paced to the engine's reliable-message
+limit. Use a fresh label for every attempt. These options do not enable production
+saving or prove full-wave resume. The checkpoint probe requires both snapshot and
+effect completion markers. Deployed traps, decoys, other active controllers,
+inventory and match-lifecycle reconstruction still need work.
+
+The `barrage-player` fixture additionally checks no activation Aftershock and one
+pulse at each natural normal, extended and Encore ending, with Core Guard expired.
 
 ## Native checks
 

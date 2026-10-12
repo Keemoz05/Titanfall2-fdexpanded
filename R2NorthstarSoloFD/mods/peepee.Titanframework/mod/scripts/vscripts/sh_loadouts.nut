@@ -1888,6 +1888,9 @@ void function SetCachedTitanLoadoutValue( entity player, int loadoutIndex, strin
 // 		If a child change is invalid for the parent, it should be changed to a valid default based on the parent
 void function SetCachedLoadoutValue( entity player, string loadoutType, int loadoutIndex, string loadoutProperty, string value )
 {
+    #if UI
+        FDRL_ProfileLoadoutEdited( loadoutType, loadoutIndex, loadoutProperty, value )
+    #endif
 	// Keep CLIENT matching UI
 	#if UI
 		RunClientScript( "SetCachedLoadoutValue", player, loadoutType, loadoutIndex, loadoutProperty, value )

@@ -46,13 +46,19 @@ and borrowed abilities work again after the core ends. Repeat through death/ejec
 7. Check Pilot Battery Raider: faster stealing, capacity three, increased removal/
    grenade damage and normal animation speed after an interrupted rodeo. Check
    Titanless eligibility and ownership through death/type changes/retry.
-8. Check Monarch progression, healing only on successful core use, real death reset
-   and retained state through retry cleanup. Lose a wave: cash/purchases/builds
-   remain, and the first retry Titan refills once to restored health/shield capacity.
+8. Check Monarch paid progression/healing, real death reset and retained state
+   through retry cleanup. Free Encore must add 50% maximum shields, capped at full,
+   with no health heal, upgrade/stat step or chain. Test with and without Second
+   Wind, whose independent full-shield effect remains. Lose a wave: remove its
+   combat earnings, keep earlier cash/purchases/builds, and refill the first retry
+   Titan once to restored health/shield capacity. Repeat a failure; check no double
+   deduction or extra reward. Include purchases during combat, bank deposits/
+   withdrawals, the 5000-coin cap and guest disconnect/reconnect. Clear a wave:
+   its earnings must remain permanent on a later failure.
 9. Finish a match and lose all retries in another. Check native results and return
    to selection. Start again: custom run state must be fresh. Run saving is paused.
-10. On Medium/Regular or above, check wave-5 curse display/activation and the 200-coin
-    intermission reroll restriction. Other shop actions use the documented test prices.
+10. On Medium/Regular or above, check wave-5 curse display/activation and the 1-coin testing
+    intermission reroll restriction (normal price: 200). Other shop actions use the documented test prices.
 11. On a second PC with identical dependencies/mods, use pause → LAN address and
     `connect ADDRESS:PORT`. Check separate builds/cash/rewards, reconnect, unchanged
     shared defender and correct behavior when guest/host leaves.
@@ -97,7 +103,7 @@ steps, expected/actual behavior and useful log excerpts when reporting an issue.
 
 ## Exact shared-upgrade checks
 
-- Buy five points in each row at 400 coins each; the sixth click takes no cash.
+- Buy five points in each row at 1 coin each while testing (400 with test prices off); the sixth click takes no cash.
   Check immediate effects after changing type. Native kit/Aegis capacities stay
   part of the baseline. Check half-up rounding, Scorch 1/2/2/3/3 rounds, and three
   actual ordnance throws. Ordinary refresh/purchases must not refill ammunition.
@@ -119,5 +125,6 @@ steps, expected/actual behavior and useful log excerpts when reporting an issue.
   and category messages visibly finish in order, including interruptions.
 - With 400% stored charge, a duration Core lasts four normal durations before
   other modifiers; Encore then lasts half normal, spends no charge and cannot chain.
-  Instant/Monarch use 100% and keep 300%, including free half-strength Encore.
+  Paid instant/Monarch use 100% and keep 300%. Free Encore retains that charge;
+  Monarch gets half maximum shields and no health heal or progression.
   Check Tab's inactive ownership and stable keys across all nine types.

@@ -48,6 +48,32 @@ dodgeStopSpeed "*0.8"
 }
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// FD added movement BEGIN
+fdrl_vector
+{
+dodgeSpeed "*1.2"
+dodgeStopSpeed "*1.2"
+}
+fdrl_slipstream
+{
+}
+// FD added movement END
 }
 }
 }

@@ -1,0 +1,54 @@
+"""Check the native asset limits before starting isolated game tests."""
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[1]
+FOLDER = ROOT / 'R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts'
+
+def parse(text):
+    tokens = [m.group() for m in re.finditer(r'//[^\n]*|/\*.*?\*/|"(?:[^"\\]|\\.)*"|[^\s{}]+|[{}]', text, re.S) if not m.group().startswith(('//', '/*', '['))]
+    pos = 0
+    def block():
+        nonlocal pos
+        out = []
+        while pos < len(tokens) and tokens[pos] != '}':
+            key = tokens[pos].strip('"'); pos += 1
+            value = tokens[pos]; pos += 1
+            if value == '{': value = block(); pos += 1
+            else: value = value.strip('"')
+            out.append((key, value))
+        return out
+    return block()
+
+def find(tree, name):
+    for key, value in tree:
+        if key == name: return value
+        if isinstance(value, list):
+            result = find(value, name)
+            if result is not None: return result
+    return None
+
+def entries(tree):
+    return sum(entries(value) if isinstance(value, list) else 1 for _, value in tree)
+
+def inherited(path):
+    text = path.read_text(encoding='utf-8-sig')
+    mods = find(find(parse(text), 'global') or [], 'ClassMods') or []
+    names = {key for key, _ in mods}
+    for base in re.findall(r'#base\s+"([^"]+)"', text):
+        parent = path.parent / base
+        if parent.exists(): names.update(inherited(parent))
+    return names
+
+if __name__ == '__main__':
+    failures = []
+    for path in (FOLDER / 'weapons').glob('*.txt'):
+        mods = find(parse(path.read_text(encoding='utf-8-sig')), 'Mods') or []
+        if len(mods) > 32 or entries(mods) >= 200:
+            failures.append(f'{path.name}: {len(mods)} mods, {entries(mods)} entries')
+    for path in (FOLDER / 'players/mp').glob('*.set'):
+        names = inherited(path)
+        # The installed engine crashed with 31 inherited names and accepted 29.
+        if len(names) > 29: failures.append(f'{path.name}: {len(names)} inherited ClassMods; tested limit is 29')
+    if failures: raise SystemExit('FAIL native asset limits\n' + '\n'.join(failures))
+    print('PASS native weapon mods/entries and inherited ClassMods limits')

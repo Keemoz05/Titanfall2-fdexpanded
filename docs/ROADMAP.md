@@ -15,16 +15,17 @@ Updated 2026-10-12. [Plan](design/FD-Roguelike-Plan.md) gives the specification;
 
 ## Shared rework: installed, player checks pending
 
-Shared upgrades/augments across Titan types; five-point, 400-coin shop rows; new
+Shared upgrades/augments across Titan types; five-point shop rows (1 coin for testing, normal price 400); new
 category tiers; fixed four-human meter baseline and 2.5% grunt gains; Core Reserve
 removal, 200%/400% storage; per-card rerolls and queued category animations.
 See the [final plan](design/FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments).
 
 ## Later features
 
-- Twenty waves with wave-15/20 pacing and more Mobility augments.
+- Twenty waves with wave-15/20 pacing.
 - Grunt reinforcement, Side Objectives and wider maps/recruits.
 - Native added-skill HUD icons; the text fallback is installed.
-- Saving/resume only after explicit authorization and durable checks.
+- Complete the authorized progression/save/resume work after reconstruction and
+  durable checks. Saving remains disabled while this work is incomplete.
 
 Further Armory-style shop styling is deferred. Keep the approved layout.

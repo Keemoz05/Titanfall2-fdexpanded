@@ -163,7 +163,7 @@ void function FDFW_EditDirect( string ref )
 
 bool function FDFW_IsFDContext()
 {
-    return Lobby_IsFDMode() || GetCurrentPlaylistVarString( "mp_gamemode", "" ) == "fd" || GetCurrentPlaylistName().find( "fd_" ) == 0
+    return Lobby_IsFDMode() || ( IsFullyConnected() && ( GetCurrentPlaylistVarString( "mp_gamemode", "" ) == "fd" || GetCurrentPlaylistName().find( "fd_" ) == 0 ) )
 }
 
 void function FDFW_PreviewDirect( var menu, string ref )
@@ -320,6 +320,7 @@ void function FDFW_SelectNative( int index )
     uiGlobal.titanSpawnLoadoutIndex = index
     if ( !IsLobby() ) uiGlobal.updateTitanSpawnLoadout = true
     clientframeworkPersistentTitanLoadouts.moddedLoadoutIndex = ""
+    FDRL_ProfileLibraryEdited()
     RunClientScript( "FDFW_SelectNative", index )
     #elseif CLIENT
     // Clear and request in the same queue as custom kit transfers. UI commands

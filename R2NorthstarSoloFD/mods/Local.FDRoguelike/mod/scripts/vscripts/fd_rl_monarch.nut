@@ -187,8 +187,15 @@ bool function FDRL_MonarchCore( entity titan )
     // The native successful weapon attack is the only progression entry point.
     if ( "fdrlLastMonarchUse" in soul.s && Time() - soul.s.fdrlLastMonarchUse < 0.1 ) return true
     soul.s.fdrlLastMonarchUse <- Time()
+    // This callback runs before CoreActivate consumes Encore readiness.
+    if ( run.builds.vanguard.encoreReady )
+    {
+        soul.SetShieldHealth( minint( soul.GetShieldHealthMax(), soul.GetShieldHealth() + int( soul.GetShieldHealthMax() * 0.5 ) ) )
+        FDRL_Message( titan, "Monarch Encore: half shields, no upgrade or health heal" )
+        return true
+    }
     int tier = expect int( run.monarch.count )
-    if ( tier >= 10 ) return true
+    if ( tier >= 10 ) { soul.SetShieldHealth( soul.GetShieldHealthMax() ); return true }
     array<int> passives = [ ePassives.PAS_VANGUARD_CORE1, ePassives.PAS_VANGUARD_CORE2, ePassives.PAS_VANGUARD_CORE3, ePassives.PAS_VANGUARD_CORE4, ePassives.PAS_VANGUARD_CORE5, ePassives.PAS_VANGUARD_CORE6, ePassives.PAS_VANGUARD_CORE7, ePassives.PAS_VANGUARD_CORE8, ePassives.PAS_VANGUARD_CORE9 ]
     int selected = 0
     if ( tier < 3 )

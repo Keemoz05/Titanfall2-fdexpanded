@@ -6,6 +6,8 @@ global function FDPowers_FlightVelocity
 global function FDPowers_FlightCommand
 global function FDPowers_SetBuild
 global function FDPowers_HUDText
+global function FDPowers_Capture
+global function FDPowers_Restore
 
 const FD_POWER_WALL = "mp_titanability_particle_wall"
 const FD_POWER_REPAIR_FRACTION = 0.50
@@ -21,16 +23,19 @@ struct FDPowerState
     bool flying = false
     float flightReadyAt = 0.0
     float flightEndsAt = 0.0
+    float flightStartedAt = 0.0
     float nextFlightHudAt = 0.0
     float dashUntil = 0.0
     float wallReadyAt = 0.0
     float wallEndsAt = 0.0
+    bool restoringWall = false
 }
 
 struct FDPowerWall
 {
     entity owner
     entity wall
+    float expires = 0.0
 }
 
 struct
@@ -128,12 +133,11 @@ int function FDPowers_RepairShield( entity titan )
 }
 
 // Called only after the native wall helper has created a real vortex_sphere.
-void function FDPowers_OnWallCreated( entity owner, entity wall )
+void function FDPowers_OnWallCreated( entity owner, entity wall, float duration = 6.0 )
 {
     if ( !FDPowers_Allowed( owner ) || !IsValid( wall ) || !owner.IsTitan() )
         return
-    if ( !FDRL_HasAugment( owner, "legion_wall" ) ) return
-    bool repair = FDRL_HasAugment( owner, "field_repair" )
+    bool repair = FDRL_HasAugment( owner, "field_repair" ) && !FDPowers_State(owner).restoringWall
     if ( !( owner in file.players ) )
         return
     foreach ( record in file.walls )
@@ -142,6 +146,7 @@ void function FDPowers_OnWallCreated( entity owner, entity wall )
     FDPowerWall record
     record.owner = owner
     record.wall = wall
+    record.expires = Time()+duration
     file.walls.append( record )
     if ( repair )
     {
@@ -211,6 +216,38 @@ void function FDPowers_Disconnected( entity player )
     if ( player in file.players )
         delete file.players[player]
     if ( player in file.activeType ) delete file.activeType[player]
+}
+
+table function FDPowers_Capture( entity player )
+{
+    FDPowerState state = FDPowers_State(player)
+    array walls
+    table data = { flight = state.flying ? max(0.0,state.flightEndsAt-Time()) : 0.0, flightElapsed = state.flying ? max(0.0,Time()-state.flightStartedAt) : 0.0, dash = max(0.0,state.dashUntil-Time()), walls = walls }
+    foreach ( record in file.walls )
+        if ( record.owner == player && IsValid(record.wall) )
+            walls.append( { origin = FDRL_VectorData(record.wall.GetOrigin()), angles = FDRL_VectorData(record.wall.GetAngles()), duration = max(0.0,record.expires-Time()), health = record.wall.GetHealth() } )
+    return data
+}
+
+void function FDPowers_Restore( entity player, table data )
+{
+    if ( !IsAlive(player) || !player.IsTitan() ) return
+    FDPowerState state = FDPowers_State(player)
+    state.dashUntil = Time()+FDRL_Number(data.dash)
+    if ( data.flight > 0.0 && FDRL_HasAugment(player,"ion_flight") )
+    {
+        state.flying = true
+        state.flightEndsAt = Time()+FDRL_Number(data.flight)
+        thread FDPowers_Flight(player,state,player.GetTitanSoul(),FDRL_Number(data.flightElapsed))
+    }
+    state.restoringWall = true
+    array walls = expect array(data.walls)
+    foreach ( value in walls )
+    {
+        table wall = expect table(value)
+        if ( FDRL_Number(wall.duration) > 0.0 ) FDPowers_RestoreWall(player,wall)
+    }
+    state.restoringWall = false
 }
 
 bool function FDPowers_ResetCommand( entity player, array<string> args )
@@ -298,7 +335,7 @@ vector function FDPowers_FlightVelocity( vector current, float elapsed )
     return current
 }
 
-void function FDPowers_Flight( entity player, FDPowerState state, entity soul )
+void function FDPowers_Flight( entity player, FDPowerState state, entity soul, float elapsed = 0.0 )
 {
     player.EndSignal( "OnDestroy" )
     player.EndSignal( "OnDeath" )
@@ -310,7 +347,8 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul )
     array<entity> flightFX
     table sharedTimers = FDRL_SharedTimers( player )
     float cooldownScale = FDRL_CooldownScale( player )
-    float startedAt = Time()
+    float startedAt = Time() - elapsed
+    state.flightStartedAt = startedAt
     // Read the active settings once. Cleanup does not overwrite a newly spawned pilot/Titan.
     // GetPlayerSettingsField returns a boxed float. A float(...) conversion on
     // that value raises "Cannot cast type float to float" in this game's VM.
@@ -322,6 +360,7 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul )
     {
         state.flying = false
         state.flightEndsAt = 0.0
+        state.flightStartedAt = 0.0
         // Cancel/interrupt never clears cooldown. It starts from the actual end of flight.
         float endingScale = IsValidPlayer( player ) ? FDRL_CooldownScale( player ) : cooldownScale
         state.flightReadyAt = Time() + FD_POWER_FLIGHT_COOLDOWN * endingScale

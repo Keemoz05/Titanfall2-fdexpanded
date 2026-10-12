@@ -9,13 +9,53 @@ global function FDRL_NativeCarrier
 global function FDRL_NativeAttack
 global function FDRL_NativeDefense
 global function FDRL_StopCarriers
+global function FDRL_CycleWeapon
 
 void function FDRL_ExpansionInit()
 {
+    AddClientCommandCallback( "fd_rl_cycle", FDRL_CycleWeapon )
     RegisterSignal( "FDRL_ReleaseShield" )
     foreach ( string name in [ "mp_titanweapon_fdrl_stun_laser", "mp_titanweapon_fdrl_laser_lite", "mp_titanweapon_fdrl_arc_wave", "mp_titanweapon_fdrl_dumbfire_rockets", "mp_weapon_fdrl_grenade_sonar" ] ) PrecacheWeapon( name )
     foreach ( string name in [ "mp_titanweapon_stun_laser", "mp_titanweapon_heat_shield", "mp_titanweapon_vortex_shield", "mp_titanweapon_fdrl_heat_shield", "mp_titanweapon_fdrl_vortex_shield", "mp_titanweapon_fdrl_flame_wall", "mp_titanability_tether_trap", "mp_titanweapon_arc_wave", "mp_titanweapon_flame_wall", "mp_titanweapon_laser_lite", "mp_titanweapon_dumbfire_rockets", "mp_titanability_laser_trip", "mp_titanweapon_xo16_vanguard", "mp_titanweapon_leadwall", "mp_weapon_grenade_sonar" ] ) PrecacheWeapon( name )
     thread FDRL_ExpansionHUD()
+}
+
+bool function FDRL_CycleWeapon( entity player, array<string> args )
+{
+    if ( args.len() == 1 && args[0] == "clear" )
+    {
+        if ( "fdrlWheelTarget" in player.s ) delete player.s.fdrlWheelTarget
+        return true
+    }
+    if ( args.len() != 1 || ( args[0] != "1" && args[0] != "-1" ) ) return true
+    if ( !IsValidPlayer( player ) || !IsAlive( player ) || !player.IsTitan() || FDRL_Run( player ) == null ) return true
+    if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || FDRL_CoreControlsWeapons( player ) ) return true
+    array<entity> guns
+    foreach ( entity weapon in player.GetMainWeapons() )
+    {
+        // A cast must finish before its exact displaced gun is returned and cycled.
+        if ( "fdrlCarrier" in weapon.s ) return true
+        // GetMainWeapons already separates the inventory from offhand slots.
+        // The native offhand flag is also set on some legitimate backup guns.
+        if ( ![ "mp_titanweapon_barrage_core_launcher", "mp_titanweapon_flightcore_rockets" ].contains( weapon.GetWeaponClassName() ) ) guns.append( weapon )
+    }
+    if ( guns.len() < 2 ) return true
+    int current = guns.find( player.GetActiveWeapon() )
+    // Fast wheel steps can arrive while the native holster animation is running.
+    // Advance the requested gun rather than repeatedly requesting its neighbour.
+    if ( "fdrlWheelTarget" in player.s && player.s.fdrlWheelUntil > Time() )
+    {
+        int pending = guns.find( expect entity(player.s.fdrlWheelTarget) )
+        if ( pending >= 0 ) current = pending
+    }
+    if ( current < 0 ) return true
+    int next = ( current + ( args[0] == "1" ? 1 : guns.len() - 1 ) ) % guns.len()
+    player.s.fdrlWheelTarget <- guns[next]
+    player.s.fdrlWheelUntil <- Time() + 2.0
+    player.SetActiveWeaponByName( guns[next].GetWeaponClassName() )
+    player.DeployWeapon()
+    ServerToClientStringCommand( player, "fd_rl_select_gun " + guns[next].GetWeaponClassName() )
+    return true
 }
 
 string function FDRL_PowerWeapon( string id )
@@ -310,7 +350,8 @@ void function FDRL_PilotPower( entity player, int slot, bool release )
     if ( combo == "" ) return
     if ( !( "pilotReady" in run ) ) run.pilotReady <- {}
     if ( !( "pilotActive" in run ) ) run.pilotActive <- {}
-    if ( slot in run.pilotReady && run.pilotReady[slot] > Time() ) return
+    string slotKey = string( slot )
+    if ( slotKey in run.pilotReady && run.pilotReady[slotKey] > Time() ) return
     if ( player.IsPhaseShifted() ) return
     float cooldown = 20.0
     if ( combo == "movement_demon" )
@@ -319,7 +360,7 @@ void function FDRL_PilotPower( entity player, int slot, bool release )
         {
             if ( StatusEffect_Get( player, eStatusEffect.speed_boost ) > 0.0 ) return
             StimPlayer( player, 6.0 )
-            run.pilotActive[slot] <- Time() + 6.0
+            run.pilotActive[slotKey] <- Time() + 6.0
             cooldown = 25.0
         }
         else
@@ -335,13 +376,13 @@ void function FDRL_PilotPower( entity player, int slot, bool release )
         {
             if ( IsCloaked( player ) ) return
             EnableCloak( player, 8.0 )
-            run.pilotActive[slot] <- Time() + 8.0
+            run.pilotActive[slotKey] <- Time() + 8.0
             cooldown = 25.0
         }
         else
         {
             PhaseShift( player, 0.0, 2.0 )
-            run.pilotActive[slot] <- Time() + 2.0
+            run.pilotActive[slotKey] <- Time() + 2.0
         }
     }
     if ( combo == "pulse_holo" )
@@ -358,7 +399,7 @@ void function FDRL_PilotPower( entity player, int slot, bool release )
             CreateHoloPilotDecoys( player, 1 )
         }
     }
-    run.pilotReady[slot] <- Time() + cooldown * FDRL_CooldownScale( player, true )
+    run.pilotReady[slotKey] <- Time() + cooldown * FDRL_CooldownScale( player, true )
 }
 
 void function FDRL_AddedGrapple( entity player )
@@ -428,8 +469,9 @@ void function FDRL_ExpansionHUD()
                 array<string> names = id == "movement_demon" ? [ "Stim", "Grapple" ] : id == "cloak_phase" ? [ "Cloak", "Phase Shift" ] : [ "Pulse Blade", "Holo Pilot" ]
                 for ( int slot = 4; slot <= 5; slot++ )
                 {
-                    float remaining = "pilotReady" in run && slot in run.pilotReady ? max( 0.0, expect float( run.pilotReady[slot] ) - Time() ) : 0.0
-                    bool active = "pilotActive" in run && slot in run.pilotActive && run.pilotActive[slot] > Time()
+                    string slotKey = string( slot )
+                    float remaining = "pilotReady" in run && slotKey in run.pilotReady ? max( 0.0, expect float( run.pilotReady[slotKey] ) - Time() ) : 0.0
+                    bool active = "pilotActive" in run && slotKey in run.pilotActive && run.pilotActive[slotKey] > Time()
                     if ( id == "movement_demon" && slot == 4 ) active = active && StatusEffect_Get( player, eStatusEffect.speed_boost ) > 0.0
                     if ( id == "movement_demon" && slot == 5 ) active = "fdrlAddedGrapple" in player.s
                     if ( id == "cloak_phase" && slot == 4 ) active = IsCloaked( player )

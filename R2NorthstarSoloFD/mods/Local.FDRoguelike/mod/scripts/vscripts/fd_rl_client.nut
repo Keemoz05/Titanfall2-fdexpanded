@@ -18,6 +18,8 @@ void function FDRL_ClientInit()
     AddServerToClientStringCommandCallback( "fd_rl_state", FDRL_StateCommand )
     AddServerToClientStringCommandCallback( "fd_rl_core_min", FDRL_CoreMinimumCommand )
     #if CLIENT
+    FDRL_ProfileClientInit()
+    AddServerToClientStringCommandCallback( "fd_rl_select_gun", FDRL_SelectGunCommand )
     FDRL_TabInit()
     AddServerToClientStringCommandCallback( "fd_rl_animation", FDRL_AnimationCommand )
     AddServerToClientStringCommandCallback( "fd_rl_animation_stop", FDRL_AnimationStopCommand )
@@ -25,6 +27,11 @@ void function FDRL_ClientInit()
     RegisterSignal( "FDRL_StopGateHUD" )
     AddServerToClientStringCommandCallback( "fd_rl_gate", FDRL_GateCommand )
     thread FDRL_ApplyControls()
+    RegisterButtonPressedCallback( MOUSE_WHEEL_UP, void function( entity player ) { FDRL_Wheel( player, -1 ) } )
+    RegisterButtonPressedCallback( MOUSE_WHEEL_DOWN, void function( entity player ) { FDRL_Wheel( player, 1 ) } )
+    foreach ( int key in [ KEY_F1, KEY_F2, KEY_F3 ] )
+        RegisterButtonPressedCallback( key, void function(entity player)
+        { if ( IsValid(player) ) player.ClientCommand("fd_rl_cycle clear") } )
     #endif
     array<int> keys = [ KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9 ]
     RegisterButtonPressedCallback( KEY_LSHIFT, void function( entity player ) { file.leftShift = true } )
@@ -51,6 +58,34 @@ void function FDRL_ClientInit()
 }
 
 #if CLIENT
+void function FDRL_SelectGunCommand( array<string> args )
+{
+    if ( args.len() != 1 ) return
+    entity player = GetLocalClientPlayer()
+    if ( !IsValid( player ) || !IsAlive( player ) || !player.IsTitan() ) return
+    array<entity> guns = player.GetMainWeapons()
+    for ( int i = 0; i < guns.len(); i++ )
+        if ( guns[i].GetWeaponClassName() == args[0] )
+        {
+            // Select through native input as well as the authoritative server.
+            // Prediction would otherwise restore the client's previous gun.
+            player.ClientCommand( "weaponSelectPrimary" + i )
+            return
+        }
+}
+
+void function FDRL_Wheel( entity player, int direction )
+{
+    if ( !IsValid( player ) || !IsAlive( player ) ) return
+    if ( player.IsTitan() ) player.ClientCommand( "fd_rl_cycle " + direction )
+    else
+    {
+        // Match the native wheel press/release without changing Pilot inventory rules.
+        player.ClientCommand( "+weaponCycle" )
+        player.ClientCommand( "-weaponCycle" )
+    }
+}
+
 void function FDRL_ApplyControls()
 {
     while ( !IsValid( GetLocalClientPlayer() ) ) WaitFrame()

@@ -247,7 +247,12 @@ fdrl_cd_titan_5
 			"charge_end_forces_fire" "1"
 			"charge_require_input" "1"
 		}
-	}
+
+
+
+
+
+}
 	"active_crosshair_count" "1"
 	"rui_crosshair_index" "0"
 	RUI_CrosshairData

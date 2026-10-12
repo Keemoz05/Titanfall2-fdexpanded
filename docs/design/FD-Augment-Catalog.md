@@ -1,6 +1,6 @@
 # Frontier Defense augments
 
-Updated 2026-10-12. Local.FDRoguelike/Local.FDPowers 0.7.0 contain **32 coded
+Updated 2026-10-12. Local.FDRoguelike/Local.FDPowers 0.7.0 contain **39 coded
 augments**, schema 9. **All effects need player testing**; native fixture results
 are noted below. Saving/resume are paused. Retries/reconnect retain live ownership;
 New Starts clear it. Emergency Reserve and Long Stride are removed. Cash fills
@@ -10,6 +10,12 @@ The [shared rework](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrad
 is installed. Ownership/ranks/keys/cooldowns are shared across all nine Titan types;
 compatibility controls active effects. Core Reserve is removed.
 
+The [agreed next additions](FD-Roguelike-Plan.md#seven-new-augments-and-starting-values)
+are Dash Reserve, Combat Strafe, Slipstream, Vector Thrusters, Core Guard,
+Core Conduit and Core Aftershock. They are coded in the installed 39-ID pool.
+Category totals are Defense 9, Mobility 8, Firepower 10 and Core 8, plus four
+separate Pilot IDs. Their values and acceptance rules stay in the next plan.
+
 ## Shared rules
 
 - Categories: Defense, Mobility, Firepower and Core. Count distinct compatible
@@ -17,7 +23,7 @@ compatibility controls active effects. Core Reserve is removed.
   two. Mixed categories work independently, with no extra set bonus.
 - One collection per player/run across nine types. Apply/count compatible ownership;
   offer only unowned eligible IDs. Pilot Firepower uses the selected next type.
-  Northstar's two-only Mobility limit is accepted; more augments come later.
+  Every chassis now has at least four usable Mobility IDs, including Northstar.
 - Keep normal abilities. Added powers use next-free 1–9 then Shift+1–9, with shared
   assignments/cooldowns across types and independent native copies. Both Shift keys
   work; release addresses the slot pressed. Flight excludes Northstar; backup guns
@@ -39,7 +45,7 @@ Exact stacking, compatibility and gain rules are in the final plan.
 All listed timings are before shop points. Five Titan ability points reduce native
 and added timed cooldowns by 40%, including Flight/Wall. Five Pilot points reduce
 native/added tactical cooldowns and reload time by 40%, and raise ordnance to three
-usable throws. Each point costs 400 coins.
+usable throws. Each point currently costs 1 coin for testing (normal price: 400).
 
 ## Defense
 
@@ -73,6 +79,10 @@ passed; player lifecycle timing remains pending.
 | Afterburner | Native dash bursts during owned Flight, spending normal dash charges. Requires Flight; excludes Northstar. |
 | Borrowed Phase Dash | Native Ronin phase, 1s duration, independent 12s cooldown. |
 | Emergency Thrusters | +50% movement speed for 3s on native doomed entry, once per transition. |
+| Dash Reserve | +1 dash capacity; preserve charged amount on acquisition and refresh. Native kit capacity remains. |
+| Combat Strafe | Reduce aiming/firing movement penalties by 25%; keep ammo and fire rate. |
+| Slipstream | +20% sprint speed for 3s after a dash; refresh without stacking. |
+| Vector Thrusters | +20% dash distance; normal charge cost and recharge rules. |
 
 ## Firepower
 
@@ -133,24 +143,27 @@ Pilot and outside the one-combo limit.
 | Overdrive | +50% Core damage, −25% duration. |
 | Extended Operation | +50% Core duration, −25% damage. |
 | Emergency Activation | Duration Cores start at 50%, with proportional duration; instant/Monarch require 100%. |
-| Encore | One free repeat: half duration or half instant damage, no charge spent or Encore chain. Monarch advances one step per successful use. |
+| Encore | One free repeat: half duration or half instant damage, no charge spent or Encore chain. Monarch adds 50% max shields, capped at full, with no upgrade/stat step or health heal. |
+| Core Guard | 20% incoming damage reduction during a duration Core, or for 3s after successful instant Core/Monarch activation. Multiply with Defense/Gate. |
+| Core Conduit | +10% positive Titan Core gains, once; exclude restores, transfers and spending. |
+| Core Aftershock | One 400-unit Arc pulse on normal completion or successful instant activation: 500 Titan/50 other damage and 2s slow. Encore halves damage. Solid walls block it; slow refreshes. Firepower applies once; Overdrive/Extended Operation do not change its damage. |
 
 ### Four-Core milestone: extended charge storage
 
 With **2/4 distinct active Core augments**, the equipped Titan can store up to **200%/400% core charge**. Core activation remains available from **100%**; the player does not have to wait for 400%. This is a coded category milestone, not a separately offered augment.
 
 - **Duration cores:** activation spends all stored charge. Duration is the otherwise applicable duration multiplied by spent charge / 100%; 200% gives 2× duration and 400% gives 4x duration.
-- **Instant cores and Monarch Upgrade Core:** each activation spends 100% and retains the remainder. Monarch advances normally once per successful use, never several steps from one activation.
+- **Instant cores and Monarch Upgrade Core:** each paid activation spends 100% and retains the remainder. Monarch advances once per successful paid use; free Encore grants no progression.
 - Encore spends no charge and uses half normal duration/instant strength, before other modifiers; it cannot chain. Emergency Activation starts duration Cores at 50%; instant/Monarch require 100%. Charge stays with its Titan life/type; shared ownership does not transfer it. Titanless blocks Core earning/activation.
 
 
 ## Monarch scaling
 
-Coded in Local.FDRoguelike 0.3.0: normal starting health/shield; first three selected native upgrades; uses 4–10 add an unowned native core upgrade and +10% baseline reload, dash/movement, health and shield per step. Track all nine IDs, including native/Aegis upgrades. Exhaustion gives stats only. Steps 1–10 heal 8% maximum health; later uses only refill shields. Real Titan death resets core progression; artificial retry/load cleanup preserves it. Model/native fixtures and manual limits are in the [report](../history/reports/fd-monarch-augments-2026-10-08/README.md).
+Coded in Local.FDRoguelike: normal starting health/shield; first three selected native upgrades; paid uses 4–10 add an unowned native core upgrade and +10% baseline reload, dash/movement, health and shield per step. Track all nine IDs, including native/Aegis upgrades. Exhaustion gives stats only. Paid steps 1–10 heal 8% maximum health; later paid uses only refill shields. Free Encore restores half maximum shields, capped at full, without health healing, upgrades or stat steps. Second Wind still independently refills shields on successful use. Real Titan death resets progression; artificial retry cleanup preserves it. Earlier progression evidence is in the [report](../history/reports/fd-monarch-augments-2026-10-08/README.md); current checks are in [verification](../VERIFICATION.md).
 
 ## Implementation status (2026-10-12)
 
-All 32 IDs are coded in free/paid offers and Tab. Schema 9 retains per-type Last
+All 39 IDs are coded in free/paid offers and Tab. Schema 9 retains per-type Last
 Stand use, stored Core charge and Encore readiness. Actual death rearms Last Stand
 and clears charge/Encore; artificial cleanup preserves them.
 

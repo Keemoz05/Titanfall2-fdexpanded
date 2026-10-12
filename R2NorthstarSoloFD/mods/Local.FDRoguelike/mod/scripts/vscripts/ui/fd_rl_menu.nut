@@ -18,6 +18,11 @@ struct
     int dismissedWave = -1
     string dismissedType = ""
     bool rerolling = false
+    table rewardHeld
+    int rewardInputEpoch = 0
+    var rewardMouseTarget = null
+    int rewardMouseEpoch = -1
+    bool rewardActivating = false
 } file
 
 void function FDRL_ClearSessionUI()
@@ -31,6 +36,9 @@ void function FDRL_ClearSessionUI()
     file.dismissedWave = -1
     file.dismissedType = ""
     file.message = ""
+    file.rewardInputEpoch++
+    file.rewardMouseTarget = null
+    file.rewardActivating = false
 }
 
 void function FDRL_AddMenus()
@@ -47,6 +55,13 @@ void function FDRL_ButtonText( var menu, string name, string text )
 void function FDRL_InitReward()
 {
     file.reward = GetMenu( "FDRLRewardMenu" )
+    // Native click events also accept Space and can replay held gameplay input.
+    // Dispatch only new physical edges; leave native focus/navigation untouched.
+    foreach ( int key in [ MOUSE_LEFT, KEY_ENTER, BUTTON_A ] )
+    {
+        RegisterButtonPressedCallback( key, void function( var unused ) : ( key ) { FDRL_RewardPressed( key ) } )
+        RegisterButtonReleasedCallback( key, void function( var unused ) : ( key ) { FDRL_RewardReleased( key ) } )
+    }
     for ( int i = 0; i < 3; i++ )
     {
         int index = i
@@ -67,12 +82,50 @@ void function FDRL_InitReward()
         { if ( file.focused == index ) FDRL_RewardFocus( -1 ) } )
     }
     AddMenuEventHandler( file.reward, eUIEvent.MENU_OPEN, void function()
-    { SetBlurEnabled( false ); file.rewardRenderSignature = ""; ClientCommand( "cmd fd_rl reward_open" ); FDRL_DrawReward() } )
+    { SetBlurEnabled( false ); file.rewardInputEpoch++; file.rewardMouseTarget = null; file.rewardRenderSignature = ""; ClientCommand( "cmd fd_rl reward_open" ); FDRL_DrawReward() } )
     AddMenuEventHandler( file.reward, eUIEvent.MENU_CLOSE, void function()
-    { if ( file.state.len() && "opening" in file.state ) ClientCommand( "cmd fd_rl reward_close " + file.state.opening ) } )
+    { file.rewardInputEpoch++; file.rewardMouseTarget = null; if ( file.state.len() && "opening" in file.state ) ClientCommand( "cmd fd_rl reward_close " + file.state.opening ) } )
     AddMenuEventHandler( file.reward, eUIEvent.MENU_NAVIGATE_BACK, void function()
     { FDRL_RewardBack() } )
     AddMenuFooterOption( file.reward, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+}
+
+void function FDRL_RewardPressed( int key )
+{
+    if ( key in file.rewardHeld && file.rewardHeld[key] ) return
+    file.rewardHeld[key] <- true
+    if ( GetTopNonDialogMenu() != file.reward ) return
+    if ( key == MOUSE_LEFT )
+    {
+        file.rewardMouseTarget = GetFocus()
+        file.rewardMouseEpoch = file.rewardInputEpoch
+    }
+    else FDRL_RewardActivate( GetFocus() )
+}
+
+void function FDRL_RewardReleased( int key )
+{
+    file.rewardHeld[key] <- false
+    if ( key != MOUSE_LEFT ) return
+    var target = file.rewardMouseTarget
+    file.rewardMouseTarget = null
+    if ( file.rewardMouseEpoch == file.rewardInputEpoch && target != null && target == GetFocus() ) FDRL_RewardActivate( target )
+}
+
+void function FDRL_RewardActivate( var target )
+{
+    if ( GetTopNonDialogMenu() != file.reward || target == null || !Hud_IsEnabled( target ) ) return
+    file.rewardActivating = true
+    try
+    {
+        for ( int i = 0; i < 3; i++ )
+        {
+            if ( target == Hud_GetChild( file.reward, "Select" + i ) ) { FDRL_Choose( i ); break }
+            if ( target == Hud_GetChild( file.reward, "Reroll" + i ) ) { FDRL_CardReroll( i ); break }
+        }
+    }
+    catch ( ex ) { file.rewardActivating = false; throw ex }
+    file.rewardActivating = false
 }
 
 void function FDRL_RewardBack()
@@ -184,6 +237,9 @@ void function FDRL_DrawReward()
     string signature = EncodeJSON( { wave = file.state.wave, total = file.state.total, type = file.state.type,
         offers = file.state.offers, counts = file.state.counts, claimed = file.state.claimed, choosing = file.choosing, opening = file.state.opening, active = file.state.rewardActive, rerolls = file.state.cardReroll, revisions = file.state.revisions } )
     if ( signature == file.rewardRenderSignature ) return
+    // A press against the old offers cannot claim a repainted replacement on release.
+    file.rewardInputEpoch++
+    file.rewardMouseTarget = null
     file.rewardRenderSignature = signature
     var menu = file.reward
     FDRL_Tint( menu, "Backdrop", <0.01, 0.025, 0.04>, 0.62 )
@@ -233,6 +289,7 @@ void function FDRL_RewardFocus( int index )
 
 void function FDRL_Choose( int index )
 {
+    if ( !file.rewardActivating ) return
     if ( !file.state.len() || file.choosing || file.state.claimed || !file.state.rewardActive || index < 0 || index >= file.state.offers.len() ) return
     file.choosing = true
     ClientCommand( FDRL_CardCommand( "choose", index ) )
@@ -247,6 +304,7 @@ string function FDRL_CardCommand( string action, int index )
 
 void function FDRL_CardReroll( int index )
 {
+    if ( !file.rewardActivating ) return
     if ( !file.state.len() || file.choosing || file.rerolling || file.state.claimed || file.state.cardReroll[index] != 1 ) return
     file.rerolling = true
     ClientCommand( FDRL_CardCommand( "card_reroll", index ) )
@@ -289,11 +347,11 @@ void function FDRL_DrawShop()
     {
         local t = file.state.ranks
         items = [ "TITAN MAGAZINE: " + t.magazine + "/5", "PILOT / TITAN SPRINT: " + t.sprint + "/5", "TITAN ABILITY TIME: " + t.ability + "/5", "CORE / TITAN METER GAIN: " + t.meter + "/5", "PILOT PACKAGE: " + t.pilot + "/5" ]
-        detail = "400 coins per point. Cap: 5. Shared across all Titans.\n\nMagazine +20% per point (Scorch: +1 at 2/4).\nSprint +10%; ability time -8%; meter gain +20%.\nPilot: up to 3 throws, reload/tactical time -8%.\n\n" + file.state.magazineText
+        detail = file.state.upgradePrice + ( file.state.upgradePrice == 1 ? " coin" : " coins" ) + " per point. Cap: 5. Shared across all Titans.\n\nMagazine +20% per point (Scorch: +1 at 2/4).\nSprint +10%; ability time -8%; meter gain +20%.\nPilot: up to 3 throws, reload/tactical time -8%.\n\n" + file.state.magazineText
     }
     else
     {
-        items = [ "REROLL CURSE: 200", "BUY AUGMENT: " + file.state.augmentPrice, "REROLL OFFER: 1" ]
+        items = [ "REROLL CURSE: " + file.state.cursePrice, "BUY AUGMENT: " + file.state.augmentPrice, "REROLL OFFER: 1" ]
         detail = FDRL_Name( file.state.sale ) + "\n" + FDRL_Description( file.state.sale ) + ( file.state.saleBought ? "\nSold. Reroll for a new offer." : "" ) + "\n\nCurse: " + FDRL_CurseText( file.state.activeCurse )
         if ( file.state.curse != file.state.activeCurse ) detail += "\nNext wave: " + FDRL_CurseText( file.state.curse )
         detail += "\nCurse reroll: between waves, Medium+."
@@ -311,12 +369,12 @@ void function FDRL_DrawShop()
         {
             array<string> stats = [ "magazine", "sprint", "ability", "meter", "pilot" ]
             local ranks = file.state.ranks
-            enabled = enabled && ranks[stats[i]] < 5 && file.state.cash >= 400
+            enabled = enabled && ranks[stats[i]] < 5 && file.state.cash >= file.state.upgradePrice
             if ( file.state.titanless && i != 1 && i != 4 ) enabled = false
         }
         if ( file.section == 2 )
         {
-            if ( i == 0 ) enabled = enabled && expect bool( file.state.canCurse ) && file.state.cash >= 200
+            if ( i == 0 ) enabled = enabled && expect bool( file.state.canCurse ) && file.state.cash >= file.state.cursePrice
             if ( i == 1 ) enabled = enabled && !file.state.saleBought && file.state.cash >= file.state.augmentPrice
             if ( i == 2 ) enabled = enabled && file.state.cash >= 1 && ( "canReroll" in file.state ? expect bool( file.state.canReroll ) : !( "titanless" in file.state && file.state.titanless ) )
         }

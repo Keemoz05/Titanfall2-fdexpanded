@@ -98,6 +98,7 @@ string function FDRL_TabDescription( string id )
         case "afterburner": return "Normal dashes while flying."
         case "titanless": return "2x pilot health/tactical. Amped."
         case "battery_raider": return "Pilot: 2x steal/damage. +2 batteries."
+        case "encore": return "Free half core. Monarch: half shield, no upgrade/heal."
     }
     return FDRL_Description( id )
 }

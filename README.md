@@ -3,12 +3,24 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
-**Development alpha: 2026-10-12.** There are 32 coded augments and one
+**Development alpha: 2026-10-12.** There are 39 coded augments and one
 upgrade/augment collection per player across all nine Titan types. The
 [shared-upgrade rework](docs/design/FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 is installed; focused checks and player testing are tracked in the TODO. Twenty waves are planned; Homestead and Black
 Water Canal have five. Saving and automatic resume are paused. Closing the server
-loses the custom run; same-session retries keep it.
+loses the custom run; same-session retries keep earlier cash and purchases, but
+remove money earned during the failed attempt. Monarch Encore restores half the
+maximum shield amount without health healing or upgrade progression.
+
+The [agreed next plan](docs/design/FD-Roguelike-Plan.md#next-development-plan-local-progression-resume-and-controls)
+covers local progression/resume, weapon-wheel and Space-input fixes, and seven
+new augments. The controls and seven augments are coded. Fresh native checks pass
+for profile restart restoration, Aegis accounting, Titan resource snapshots,
+friendly Titan and sentry reconstruction, and normal/extended/Encore Aftershock.
+Checkpoint checks also pass for spent sentry shields, salvage drone lifetimes,
+walls, flight phase, Pilot cooldown keys and remaining Stim/cloak/Phase Shift.
+Permanent profiles remain disabled in the live profile. Complete run
+reconstruction and verified exit/resume remain in progress; saving is still paused.
 
 ## Play
 

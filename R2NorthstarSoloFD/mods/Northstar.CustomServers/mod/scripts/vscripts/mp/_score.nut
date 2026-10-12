@@ -108,7 +108,7 @@ void function AddPlayerScore( entity targetPlayer, string scoreEventName, entity
 		ownValue *= pilotScaleVar
 	}
 	
-	if ( ownValue > 0 ) ownValue *= FDRL_CoreRate( targetPlayer )
+	if ( ownValue > 0 ) ownValue *= targetPlayer.IsTitan() ? FDRL_CoreGainRate( targetPlayer ) : FDRL_CoreRate( targetPlayer )
 
 	Remote_CallFunction_NonReplay( targetPlayer, "ServerCallback_ScoreEvent", event.eventId, event.pointValue, event.displayType, associatedHandle, earnValue, ownValue )
 	

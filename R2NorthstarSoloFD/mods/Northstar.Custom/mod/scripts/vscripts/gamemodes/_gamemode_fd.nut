@@ -942,6 +942,7 @@ bool function runWave( int waveIndex, bool shouldDoBuyTime )
 	{
 		print( "Stopping Wave, Harvester Died" )
 		SetGlobalNetBool( "FD_waveActive", false )
+		FDRL_FailWave()
 		float totalDamage = 0.0
 		array<float> highestDamage = [ 0.0, 0.0, 0.0 ]
 		array<int> highestDamageSource = [ -1, -1, -1 ]
@@ -1826,7 +1827,7 @@ void function WaveRestart_ResetPlayersInventory()
 {
 	foreach ( entity player in GetPlayerArray() )
 	{
-		// Preserve current cash with immediate run purchases on retry.
+		// Failed-attempt earnings were removed by FDRL_FailWave; keep earlier cash.
 		player.SetPlayerNetInt( "numHarvesterShieldBoost", 0 )
 		player.SetPlayerNetInt( "numSuperRodeoGrenades", 0 )
 		PlayerInventory_TakeAllInventoryItems( player )
@@ -2052,7 +2053,7 @@ void function FD_DamageToMoney( entity victim, var damageInfo )
 				while( victim.s.moneydamage >= moneybuffer )
 				{
 					victim.s.moneydamage -= moneybuffer
-					AddMoneyToPlayer( attacker, 1 )
+					FDRL_AddWaveMoney( attacker, 1 )
 				}
 			}
 
@@ -2613,7 +2614,7 @@ void function AddTurretSentry( entity turret )
 	entity player = turret.GetBossPlayer()
 	if ( player != null && player.GetTeam() == TEAM_MILITIA )
 	{
-		UpdatePlayerStat( player, "fd_stats", "turretsPlaced" )
+        if(!("fdrlRestoredEquipment" in turret.s)) UpdatePlayerStat( player, "fd_stats", "turretsPlaced" )
 		
 		turret.Minimap_AlwaysShow( TEAM_MILITIA, null )
 		turret.Minimap_SetHeightTracking( true )
@@ -2677,7 +2678,7 @@ void function GamemodeFD_OnPlayerKilled( entity victim, entity attacker, var dam
 	if ( victim.GetTeam() == TEAM_IMC && attacker.IsPlayer() && attacker.GetTeam() == TEAM_MILITIA && GetGlobalNetBool( "FD_waveActive" ) ) //Give money to Militia players killing IMC players
 	{
 		PlayerEarnMeter_AddEarnedFrac( attacker, 0.15 )
-		AddMoneyToPlayer( attacker, 25 )
+		FDRL_AddWaveMoney( attacker, 25 )
 		victim.s.didthepvpglitch = true //Flag the player to force it to stay on IMC side for the whole wave as punishment
 		if ( !victim.s.isbeingmonitored )
 			thread PvPGlitchMonitor( victim )
@@ -2839,7 +2840,7 @@ void function FD_OnNPCDeath( entity victim, entity attacker, var damageInfo )
 	{
 		if ( victim.GetClassName() != "npc_drone" && GetCurrentPlaylistVarInt( "fd_money_flyouts", 0 ) == 1 ) //Drones returns null because they stop existing right on death frame
 			Remote_CallFunction_NonReplay( attacker, "ServerCallback_FD_MoneyFly", victim.GetEncodedEHandle(), money )
-		AddMoneyToPlayer( attacker , money )
+		FDRL_AddWaveMoney( attacker, money )
 	}
 
 	if ( IsValid( inflictor ) )
@@ -2921,7 +2922,7 @@ void function FD_OnNPCLeeched( entity victim, entity attacker )
 	if ( victim.IsNPC() && victim.GetClassName() == "npc_spectre" )
 	{
 		file.players[attacker].assaultScoreThisRound += FD_SCORE_SPECTRE
-		AddMoneyToPlayer( attacker, 10 )
+		FDRL_AddWaveMoney( attacker, 10 )
 		victim.kv.AccuracyMultiplier = 1.0
 		victim.kv.WeaponProficiency = eWeaponProficiency.AVERAGE
 		victim.SetBehaviorSelector( "behavior_spectre" )
@@ -2948,7 +2949,7 @@ void function OnTickDeath( entity victim, var damageInfo )
 			EmitSoundOnEntityOnlyToPlayer( attacker, attacker, "HUD_Grunt_Killed_Indicator" )
 			AddPlayerScore( attacker, "FDGruntKilled" )
 			file.players[attacker].assaultScoreThisRound += FD_SCORE_GRUNT
-			AddMoneyToPlayer( attacker , 5 )
+			FDRL_AddWaveMoney( attacker, 5 )
 		}
 	}
 }

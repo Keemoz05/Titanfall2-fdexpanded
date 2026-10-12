@@ -4,6 +4,177 @@ Updated 2026-10-12. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
 Older implementation history is [preserved separately](../history/design/FD-Roguelike-Plan.md).
 
+## Next development plan: local progression, resume and controls
+
+Agreed 2026-10-12; implementation requested the same day. Work is in progress.
+Saving/resume stays paused until the replacement storage and reconstruction pass
+their checks. The installed shared rework remains below.
+
+Confirmed implementation choices:
+
+- Titan contribution uses damage dealt, including owned spawned attacks. Pilot-only
+  Aegis credit goes to the selected next Titan. Restored Titans keep their saved kit;
+  new drops use the current earned ranks.
+- One run slot per local profile, with replacement confirmation. Each LAN player
+  keeps their own permanent profile; only the host saves/resumes the team run.
+- Apply native movement bonuses once. Dash Reserve increases capacity without an
+  immediate free dash. Aftershock respects solid walls and refreshes Arc slow.
+- Borrowed augments stay independent of native unlocks. Capture durable deployed
+  equipment and remaining temporary-effect durations without replaying damage.
+
+Checkpoint reconstruction milestone, 2026-10-12: native checks now cover spent
+sentry shields, individual salvage drone lifetimes and original chassis damage
+context, restored walls without another Field Repair, remaining flight without
+another lift-off thrust, and remaining Stim/cloak/Phase Shift controllers. Pilot
+cooldowns use string slot keys so JSON restoration retains the same input slots.
+Short Stim durations and native cloak cleanup order are handled. These are focused
+reconstruction checks; deployed traps, decoys, other active controllers, dead-player
+inventory and the complete wave/exit/resume lifecycle remain unfinished. Saving
+and live permanent progression remain disabled. Evidence: `checkpoint-effects06`
+in `.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`.
+
+### Local profile and first boot
+
+- Keep permanent progression separate from the current run checkpoint. Save
+  Pilot/weapon/Titan XP, gameplay unlocks, all equipped loadouts and independent
+  Aegis XP/upgrades for all nine Titans locally.
+- On the first boot without a local profile, use default loadouts and zero earned
+  Aegis progress. Enable normal weapon and kit progression. All nine Titan chassis
+  remain selectable from the beginning with basic loadouts. Keep cosmetic unlocks.
+- First-boot initialization happens once. Later boots restore the local profile.
+  A damaged profile must report failure or recover a valid backup; it must never
+  silently reset progression or overwrite an unknown existing file.
+- Retain all actually earned XP, including unfinished and failed waves. This is
+  an explicit choice: replaying a wave can earn more XP. Loading a checkpoint must
+  not award XP again or roll back newer permanent XP/unlocks.
+- Split Aegis XP across the chassis used according to each chassis's combat
+  contribution, not the selected next loadout or time used. The contribution
+  metric is damage dealt, including owned attacks; Pilot-only credit goes to the
+  selected next Titan. Award incremental wave progress and prevent duplicate
+  awards when the match summary runs.
+- Loadout edits persist independently from run saves. A living/restored Titan
+  retains its checkpoint kit; newer unlocks are available through normal selection
+  and subsequent drops. Refreshing progression must not refill live resources.
+- Archon and Brute4 currently apply their Aegis packages through the playlist
+  switch. Replace that all-at-once behavior with their own earned rank checks.
+  Check zero XP, each unlock threshold and displayed rank on all nine types.
+- Preserve existing old save files. Audit their format before deciding whether
+  they can be imported; no automatic historical-run migration is approved here.
+
+### Wave checkpoints and leaving
+
+- Offer **Leave and abandon**, **Save and leave game**, and Cancel in the existing
+  exit flow, using native menus/fonts/controls. Abandon discards the current run
+  but keeps permanent XP, unlocks, loadouts and cosmetics.
+- Save and leave is available anytime. During combat, save the complete starting
+  checkpoint for that attempt. Resume restarts that wave with its starting money,
+  purchases, offers and Titan state. All later changes to run state roll back;
+  permanent XP/unlocks earned during the attempt stay saved separately.
+- During intermission, save the current choices/purchases. Refresh the checkpoint
+  after reward claims and other durable intermission changes; freeze a coherent
+  starting snapshot immediately before combat begins.
+- Capture map, difficulty, next/current wave, remaining retries, player money,
+  team bank, shared upgrades/ownership/ability keys, separate Pilot ownership,
+  pending cards and paid offers, reward claim/reroll state, curses, selected next
+  kit, current Titan life/resources/Monarch state, Harvester state and friendly
+  slots/replacement timers. Rebuild entities from this data; do not save entity
+  handles or try to restore mid-battle enemies/projectiles.
+- Store remaining cooldown/replacement durations rather than server timestamps.
+  Retain consumed Last Stand, Encore and first-retry refill flags. Resume must not
+  act as a new Titan life, rearm effects, grant another wave reward or cost a retry.
+- Normal retries remain separate: remove failed-attempt earnings, retain purchases
+  and earlier cash/builds, and keep the normal three retries. A save/resume rollback
+  must not silently change that existing retry rule.
+- Free save/resume rewinds are explicitly accepted. A player can save before
+  losing and restart that wave repeatedly without spending a retry. Actual failed
+  waves still follow the normal retry rules; finished-run handling remains intact.
+- Add **Resume previous run** to Solo FD with its saved map, difficulty and wave.
+  Resume is an explicit action. Keep New Start fresh. Initial design uses one run
+  slot per local profile and confirms replacement before starting another run.
+- Verify profile and run writes before disconnecting. On failure, retain the last
+  valid files, stay in the match and show a clear error. Use versioned validation,
+  coherent snapshots and backup recovery; do not just enable the dormant writer.
+- Victory, final defeat and abandonment finish the run. Backup recovery must not
+  resurrect an abandoned/finished run. Permanent progression is still retained.
+
+### Titan weapon wheel and augment input
+
+- Replace reliance on both wheel directions using native `+weaponCycle` with a
+  reliable cycle through every available regular Titan gun. Include both backups,
+  wrap in either direction, and keep F1/F2/F3 direct selection.
+- Exclude temporary borrowed-ability carriers from the regular gun cycle. Respect
+  forced Core weapon locks; preserve exact weapons/ammo after borrowed abilities,
+  Barrage, embark, replacement and death. Pilot switching retains native behavior.
+- Ignore Space throughout augment selection, including card and reroll activation.
+  Accept mouse click, Enter and controller confirm only as fresh input after the
+  screen opens. A held gameplay input must not claim/reroll on opening or repaint.
+  Keep native controller navigation, separate targets and the approved layout.
+
+### Seven new augments and starting values
+
+Preserve all 32 existing IDs. Add four Mobility and three Core IDs: **39 total**.
+Titan category totals become **Defense 9, Mobility 8, Firepower 10, Core 8**; the
+four Pilot augments stay separate. Aim for 8-10 per Titan category and at least
+four usable Mobility IDs on every chassis, including Northstar. Keep two/four
+category milestones, shared ownership, prerequisites and the Pilot combo limit.
+
+| Category | New augment | Agreed starting effect |
+| --- | --- | --- |
+| Mobility | Dash Reserve | +1 dash charge capacity. |
+| Mobility | Combat Strafe | Reduce aiming/firing movement penalties by 25%. |
+| Mobility | Slipstream | +20% sprint speed for 3 seconds after a dash; refresh without stacking. |
+| Mobility | Vector Thrusters | +20% dash distance, with normal charge cost and recharge rules. |
+| Core | Core Guard | 20% damage reduction while a duration Core is active; instant Cores/Monarch get 3 seconds after successful activation. |
+| Core | Core Conduit | +10% positive Titan Core-charge gains. |
+| Core | Core Aftershock | On normal Core completion, a 400-unit Arc pulse deals 500 base damage to Titans and 50 to other enemies, with a 2-second native Arc slow. Instant Cores/Monarch trigger it after successful activation. |
+
+- Dash Reserve must retain native kit/Aegis/Core charge-capacity overrides without
+  accumulating extra charges on refresh. Combat Strafe changes movement penalties,
+  not damage or weapon fire rate. Slipstream changes sprint, not walk/dash speed.
+  Vector Thrusters is the approved augment-specific distance change; it does not
+  change normal dash cost/recharge or the shop/category recharge rules.
+- Core Guard applies once and multiplies with Defense/Shield Gate. It does not
+  heal or refill shields. Repeated instant activations refresh protection rather
+  than stacking another reduction; Encore keeps its existing native effects.
+- Core Conduit applies once to actual positive Titan Core gains, alongside other
+  independent modifiers. Exclude restores, transfers and spending; preserve caps
+  and native Core-in-use earning restrictions. It does not boost Pilot Titan meter.
+- Aftershock triggers once per successful activation/completion. No pulse on
+  death, eject or interruption. Free Encore produces **half damage (250/25)**,
+  with the normal radius and slow duration. Preserve original player/chassis
+  damage ownership and apply compatible Firepower once. No friendly damage.
+- Aftershock ignores Overdrive and Extended Operation damage modifiers. Use its
+  stated base damage, halve that base once for Encore, then retain the existing
+  once-only Firepower damage handling. No special Core damage boost is added.
+- These are starting balance values. Audit stacking with native kits, Aegis,
+  Monarch, shop points and Core modifiers before coding each effect; do not
+  compound modifiers through refresh or allow a restore to replay a trigger.
+
+### Implementation order and acceptance
+
+1. Fix wheel enumeration and fresh-input/Space handling in the existing controls
+   and reward UI, with native input checks followed by player testing.
+2. Audit local identity, native progression/loadout storage and custom Aegis
+   thresholds. Build independent profile persistence with safe first-boot and
+   failure handling before run restore. Review LAN host/guest save ownership.
+3. Add coherent wave checkpoints, verified exit actions and explicit Solo resume.
+   Replace incomplete old validation; preserve existing files and retry rules.
+4. Add the seven augments, then update pools, compatibility, category counts,
+   native HUD/Tab descriptions and source/override manifests.
+
+Use fresh test copies and keep failure evidence. Check first boot/restart, default
+and edited loadouts, all nine Aegis progressions, gameplay unlocks/cosmetics,
+profile/run separation, active-wave rollback with retained XP, intermission saves,
+retries, stale/repeated rewards, remaining timers, interrupted/failed writes,
+backup recovery and finished-run handling. Check all seven effects, original
+damage ownership, stacking, Encore and natural/interrupted Core ends.
+
+Player checks must cover physical wheel use with one/two/three guns, Space held
+before menu opening, fresh keyboard/mouse/controller input, all nine chassis,
+resume through real combat, full matches and existing LAN behavior. Native
+startup/model checks do not establish these gameplay results. Twenty waves,
+reinforcements and Side Objectives remain separate work. Testing prices stay 1.
+
 ## Final implementation plan: shared upgrades and augments
 
 Confirmed 2026-10-11; implemented 2026-10-12 in Local.FDRoguelike/Local.FDPowers
@@ -51,9 +222,12 @@ paid offer rerolls and curses with their existing rules/prices. Remove the old
 shop health, shield, dash speed, dash recharge and Titan reload purchases; native
 kit/Aegis/Monarch/augment effects remain.
 
-Each row has five points maximum, costs **400 coins per point**, and stops taking
-payment when full. One click buys one point. Do not let the old test-price switch
-turn these purchases into 1-coin points. Validate cash/rank/row on the server and
+Each row has five points maximum, with a normal balance price of **400 coins per
+point**, and stops taking payment when full. One click buys one point. The user
+restored **1-coin testing prices on 2026-10-12**: `fd_rl_test_prices 1` applies to
+upgrade points, paid augments and curse rerolls; paid offer rerolls also cost 1.
+The switch defaults to 1. With it disabled, points cost 400, curse rerolls cost
+200 and paid augments use `fd_rl_augment_price`. Validate cash/rank/row on the server and
 apply the change immediately under the existing purchase restrictions.
 
 The user chose the earlier final targets at point five. Steps are therefore
@@ -184,8 +358,12 @@ for instant Cores, before other existing modifiers. It does not use half the
 preceding stored-charge extension and consumes no charge. After a 400% duration
 Core, Encore is 0.5x normal duration; after an instant Core, it still leaves 300%.
 Encore cannot generate Encore; a later paid activation can earn a new Encore.
-Keep Monarch's existing successful-activation progression, including Encore,
-its cap/healing rules, actual-death reset and retry preservation.
+Confirmed balance change 2026-10-12: Monarch Encore restores 50% of maximum
+shields, added to current shields and capped at full. It grants no upgrade,
+progression/stat step, health heal or random upgrade roll. Only paid activations
+advance Monarch's progression. Keep paid cap/healing rules, actual-death reset and
+retry preservation. Second Wind remains an independent full-shield augment on
+successful Core use, including Encore.
 
 ### 6. Category acquisition animation
 
@@ -285,7 +463,8 @@ results under `.fd-preparation/test-results`, then remove temporary copies. Do n
 launch the user's game for documentation work or stop their processes.
 
 - Model/server: one collection shared across nine types but separate humans; fresh
-  New Starts; cash/ranks/ownership retained on retry/reconnect; no duplicate grants.
+  New Starts; earlier cash/ranks/ownership retained on retry/reconnect; failed-
+  attempt cash removed once, including bank transfers/disconnected players; no duplicate grants.
   Buying through another type must not buy the same augment twice or reset keys.
 - Shop/native: all five points and 400-coin costs, caps, kit/Aegis baselines,
   nearest-whole rounding, Scorch milestones, ordnance ammo-per-throw, no free refill
@@ -324,7 +503,11 @@ and the first retry Titan's one-time health/shield refill remain unchanged.
 The detailed shared rules above are installed, with these lifecycle rules:
 
 - **Runs:** 12-map/five-difficulty Solo menu; fresh New Starts; three retries
-  preserve cash, purchases, ownership, offers and the team defender roll. One
+  preserve earlier cash, purchases, ownership, offers and the team defender roll.
+  Failed attempts lose their actual credited combat earnings, including money
+  moved through the team bank; purchases stay owned, with no refund or cash debt.
+  Successful wave earnings become permanent. Late combat callbacks after failure
+  cannot grant cash. Repeated failure/cleanup cannot deduct twice. One
   free three-card reward per new wave, never another on retry. Back dismisses;
   Armory reopens the same cards, and the wave waits for a choice.
 - **Saving:** checkpoint reads/writes and automatic resume are paused. Keep old
@@ -335,9 +518,10 @@ The detailed shared rules above are installed, with these lifecycle rules:
   Compatibility controls active effects. Selected next type does not change a
   living Titan/Auto-Titan kit. Pilot augment ownership remains separate. Native and custom selection share the validated
   command queue; custom indices cannot enter native slots.
-- **Shop:** five shared rows, five points each, 400 coins per point. Paid augments
-  and paid offer rerolls retain their 1-coin testing price. Curses on Regular+
-  start at wave 5; 200-coin curse rerolls are intermission-only.
+- **Shop:** five shared rows, five points each, currently **1 coin per point for
+  testing** (normal price 400). Paid augments, paid offer rerolls and curse rerolls
+  also cost 1 while testing. Curses on Regular+ start at wave 5; curse rerolls
+  remain intermission-only (normal price 200).
 - **Categories:** two/four compatible IDs give 15%/30% Defense or Firepower,
   25%/50% shorter dash recharge, or 200%/400% Core storage. Core Reserve is removed.
   Duration Cores spend all charge; instant/Monarch spend 100%. Free Encore uses
@@ -347,9 +531,10 @@ The detailed shared rules above are installed, with these lifecycle rules:
   4/5, one combo per run; Battery Raider is passive. Backups use normal switching.
   Borrowed carriers restore the exact displaced gun without replacing offhands.
 - **Monarch:** normal starting health/shields and three selected native upgrades.
-  Uses 4–10 add unowned native upgrades plus baseline stat steps; exhaustion gives
-  stats only. Uses 1–10 heal 8% max health and refill shields; later uses only
-  refill shields. Actual death resets progression; retry cleanup preserves it.
+  Paid uses 4–10 add unowned native upgrades plus baseline stat steps; exhaustion
+  gives stats only. Paid uses 1–10 heal 8% max health and refill shields; later paid
+  uses only refill shields. Free Encore adds half maximum shields, capped at full,
+  without health healing or progression. Actual death resets progression; retry cleanup preserves it.
   Earning charge/stat refresh does not heal. First retry Titan/Auto-Titan gets
   one full health/shield refill after build restoration.
 - **Friendlies:** three ownerless NPC Titans: one defender retains a seven-native-

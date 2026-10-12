@@ -8,7 +8,7 @@ void function FDRL_TestPilotRodeoUI()
         ranks = { magazine = 0, sprint = 0, ability = 0, meter = 0, pilot = 0 },
         rewardActive = true, opening = 1, revisions = [ 1,1,1 ], cardReroll = [ 1,1,1 ], magazineText = "", sale = "battery_raider", saleBought = false,
         canReroll = true, titanless = true, curse = "", activeCurse = "", canCurse = false,
-        upgradePrice = 400, augmentPrice = 1, canBuy = true }
+        upgradePrice = 1, cursePrice = 1, augmentPrice = 1, canBuy = true }
     FDRL_UIState( EncodeJSON( payload ) )
     var reward = GetMenu( "FDRLRewardMenu" )
     if ( Hud_GetChild( reward, "CardTitle0" ).text != "Battery Raider" || Hud_GetChild( reward, "CardCategory0" ).text != "PILOT" ) throw "Pilot card text/category missing"

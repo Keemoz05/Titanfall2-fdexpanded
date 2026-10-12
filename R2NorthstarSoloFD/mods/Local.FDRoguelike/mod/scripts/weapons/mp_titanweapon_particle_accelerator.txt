@@ -671,6 +671,26 @@ fdrl_curse_reload
 
 
 
+
+
+
+
+
+
+
+
+
+
+// FD strafe BEGIN
+fdrl_strafe_50
+{
+ads_move_speed_scale "0.625000000"
+}
+fdrl_strafe_75
+{
+ads_move_speed_scale "0.812500000"
+}
+// FD strafe END
 }
 
 

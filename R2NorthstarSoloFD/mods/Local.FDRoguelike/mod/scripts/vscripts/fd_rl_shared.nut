@@ -8,6 +8,40 @@ global function FDRL_Description
 global function FDRL_Category
 global function FDRL_HexEncode
 global function FDRL_HexDecode
+global function FDRL_KeepCosmeticUnlocked
+global function FDRL_RunMetadataValid
+global function FDRL_RunStorageAvailable
+
+// Complete entity/equipment reconstruction must pass before this path is opened.
+bool function FDRL_RunStorageAvailable() { return false }
+
+bool function FDRL_RunMetadataValid( var data )
+{
+    try
+    {
+        if ( typeof data != "table" ) return false
+        table snapshot = expect table(data)
+        if ( snapshot.schema != 1 || typeof snapshot.identity != "string" || (expect string(snapshot.identity)).len()==0 || typeof snapshot.unfinished != "bool" ) return false
+        if ( typeof snapshot.map != "string" || typeof snapshot.playlist != "string" || !FDSolo_ValidPair(expect string(snapshot.map),expect string(snapshot.playlist)) ) return false
+        if ( typeof snapshot.wave != "int" || typeof snapshot.retries != "int" || typeof snapshot.players != "table" ) return false
+        int wave = expect int(snapshot.wave)
+        int retries = expect int(snapshot.retries)
+        table players = expect table(snapshot.players)
+        return wave>=0 && wave<20 && retries>=0 && retries<=3 && players.len()>0 && players.len()<=4
+    }
+    catch ( ex ) { return false }
+}
+
+bool function FDRL_KeepCosmeticUnlocked( string ref )
+{
+    if ( !GetConVarBool("fd_rl_local_progression") || !ItemDefined(ref) ) return false
+    int type = GetItemType(ref)
+    return [ eItemTypes.CAMO_SKIN, eItemTypes.CAMO_SKIN_TITAN, eItemTypes.CAMO_SKIN_PILOT, eItemTypes.WEAPON_SKIN,
+        eItemTypes.TITAN_WARPAINT, eItemTypes.TITAN_NOSE_ART, eItemTypes.PRIME_TITAN_NOSE_ART, eItemTypes.PRIME_TITAN,
+        eItemTypes.CALLING_CARD, eItemTypes.CALLSIGN_ICON, eItemTypes.PILOT_EXECUTION, eItemTypes.PILOT_SUIT,
+        eItemTypes.TITAN_ION_EXECUTION, eItemTypes.TITAN_TONE_EXECUTION, eItemTypes.TITAN_SCORCH_EXECUTION,
+        eItemTypes.TITAN_LEGION_EXECUTION, eItemTypes.TITAN_NORTHSTAR_EXECUTION, eItemTypes.TITAN_RONIN_EXECUTION, eItemTypes.TITAN_VANGUARD_EXECUTION ].contains(type)
+}
 
 string function FDRL_HexEncode( string text )
 {
@@ -35,6 +69,13 @@ string function FDRL_Name( var id )
 {
     switch ( id )
     {
+        case "dash_reserve": return "Dash Reserve"
+        case "combat_strafe": return "Combat Strafe"
+        case "slipstream": return "Slipstream"
+        case "vector_thrusters": return "Vector Thrusters"
+        case "core_guard": return "Core Guard"
+        case "core_conduit": return "Core Conduit"
+        case "core_aftershock": return "Core Aftershock"
         case "last_stand": return "Last Stand"
         case "execution_cover": return "Execution Cover"
         case "energy_siphon": return "Borrowed Energy Siphon"
@@ -76,6 +117,13 @@ string function FDRL_Description( var id )
 {
     switch ( id )
     {
+        case "dash_reserve": return "+1 dash capacity. No free charged dash on acquisition."
+        case "combat_strafe": return "25% less movement penalty while aiming or firing."
+        case "slipstream": return "Dash: +20% sprint speed for 3s. Refreshes; does not stack."
+        case "vector_thrusters": return "+20% dash distance. Normal dash cost and recharge."
+        case "core_guard": return "20% less damage during a duration Core, or 3s after an instant Core."
+        case "core_conduit": return "+10% actual Titan Core gains. Does not affect Pilot build meter."
+        case "core_aftershock": return "Core: 400-radius Arc pulse, 500 Titan / 50 other damage; 2s slow. Duration Cores pulse on natural end. Encore: half damage."
         case "last_stand": return "Enter doomed: refill shields once per Titan life."
         case "execution_cover": return "Complete an execution: leave native Electric Smoke."
         case "energy_siphon": return "Added key: Energy Siphon. Cooldown: 12s."
@@ -95,7 +143,7 @@ string function FDRL_Description( var id )
         case "overdrive": return "Core damage +50%; duration -25%."
         case "extended_operation": return "Core duration +50%; damage -25%."
         case "emergency_activation": return "Duration cores start at 50% with proportional duration."
-        case "encore": return "One free second core: half duration, or half instant damage. No chain."
+        case "encore": return "One free second core: half duration/damage. Monarch: half shields, no upgrade/heal. No chain."
         case "movement_demon": return "4: Stim (6s/25s). 5: Grapple (15s cooldown)."
         case "cloak_phase": return "4: Cloak (8s/25s). 5: Phase Shift (2s/20s)."
         case "pulse_holo": return "4: Pulse Blade (25s). 5: Holo Pilot (20s). Native Phase Embark."
@@ -117,6 +165,13 @@ string function FDRL_Category( var id )
 {
     switch ( id )
     {
+        case "dash_reserve":
+        case "combat_strafe":
+        case "slipstream":
+        case "vector_thrusters": return "Mobility"
+        case "core_guard":
+        case "core_conduit":
+        case "core_aftershock": return "Core"
         case "last_stand": return "Defense"
         case "execution_cover": return "Defense"
         case "energy_siphon": return "Defense"

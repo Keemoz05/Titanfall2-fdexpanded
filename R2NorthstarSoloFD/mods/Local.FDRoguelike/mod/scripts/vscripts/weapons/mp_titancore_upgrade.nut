@@ -38,8 +38,10 @@ var function OnWeaponPrimaryAttack_UpgradeCore( entity weapon, WeaponPrimaryAtta
 	#if SERVER
 		int fdHealthBeforeCore = owner.GetHealth()
 		float coreDuration = weapon.GetCoreDuration()
-		thread UpgradeCoreThink( weapon, coreDuration )
 		bool fdManaged = FDRL_MonarchCore( owner )
+		// Managed FD handles paid/Encore shields; the native refill must not override it.
+		if ( !fdManaged ) soul.SetShieldHealth( soul.GetShieldHealthMax() )
+		thread UpgradeCoreThink( weapon, coreDuration )
 		if ( !fdManaged )
 		{
 		int currentUpgradeCount = soul.GetTitanSoulNetInt( "upgradeCount" )
@@ -315,7 +317,6 @@ void function UpgradeCoreThink( entity weapon, float coreDuration )
 	EmitSoundOnEntityOnlyToPlayer( owner, owner, "Titan_Monarch_Smart_Core_ActiveLoop_1P" )
 	EmitSoundOnEntityExceptToPlayer( owner, owner, "Titan_Monarch_Smart_Core_Activated_3P" )
 	entity soul = owner.GetTitanSoul()
-	soul.SetShieldHealth( soul.GetShieldHealthMax() )
 
 	OnThreadEnd(
 	function() : ( weapon, owner, soul )

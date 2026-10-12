@@ -8,7 +8,7 @@ is deferred. Layout approval does not authorize implementation.
 The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 defines values and server checks. Keep the three tabs and point purchase flow.
 Replace only upgrade sections with five shared rows, five points each,
-**400 coins per point**. The Pilot row bundles ordnance, reload and tactical.
+**1 coin per point for testing** (normal price: 400). The Pilot row bundles ordnance, reload and tactical.
 Keep Armory, paid augments/rerolls and curses. Remove Core Reserve.
 
 All types share purchases, augments and ability keys/cooldowns. Show compatible
@@ -61,10 +61,11 @@ Installed tabs: **Armory** (blue), **Upgrades** (green), **Augments & curses**
 Restrictions remain server-side.
 
 Installed shared rows: Titan magazine, Pilot/Titan sprint, Titan cooldown, both
-meters, and Pilot ordnance/reload/tactical. Each has five points at 400 coins.
+meters, and Pilot ordnance/reload/tactical. Each has five points at 1 coin for testing (normal price: 400).
 Show actual current/next magazine capacity, including Scorch plateaus. Native
 Sword/Shift Core overrides remain. Paid augments/offer rerolls retain the 1-coin
-testing price; curse rerolls cost 200 between waves on Regular+.
+testing price; curse rerolls also cost 1 for testing between waves on Regular+
+(normal price: 200).
 
 ## Owned augments and scoreboard: selected Tab overlay
 

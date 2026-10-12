@@ -193,6 +193,11 @@ void function FDRL_BeforeTitanDamage( entity titan, var damageInfo )
     if ( DamageInfo_GetCustomDamageType( damageInfo ) & ( DF_SKIPS_DOOMED_STATE | DF_DOOMED_HEALTH_LOSS ) ) return
     int tier = FDRL_CategoryStep( data.build, "Defense" )
     DamageInfo_ScaleDamage( damageInfo, tier >= 4 ? 0.70 : tier >= 2 ? 0.85 : 1.0 )
+    entity guardSoul = titan.GetTitanSoul()
+    bool guarded = IsValid(guardSoul) && ( FDRL_DurationCore(titan) ?
+        ( "fdrlCoreActive" in guardSoul.s && expect bool(guardSoul.s.fdrlCoreActive) && expect bool(guardSoul.s.fdrlCoreStarted) ) :
+        ( "fdrlCoreGuardUntil" in guardSoul.s && guardSoul.s.fdrlCoreGuardUntil > Time() ) )
+    if ( guarded && data.build.augments.contains("core_guard") ) DamageInfo_ScaleDamage(damageInfo,0.8)
     if ( !data.build.augments.contains( "shield_gate" ) ) return
     entity soul = titan.GetTitanSoul()
     if ( !IsValid( soul ) ) return

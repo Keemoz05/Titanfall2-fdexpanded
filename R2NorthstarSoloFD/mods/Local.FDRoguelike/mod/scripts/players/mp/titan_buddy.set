@@ -145,6 +145,40 @@ dodgeStopSpeed "*0.8"
 }
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// FD added movement BEGIN
+fdrl_vector
+{
+dodgeSpeed "*1.2"
+dodgeStopSpeed "*1.2"
+}
+fdrl_reserve
+{
+dodgePowerDrain 33
+}
+fdrl_reserve_kit
+{
+dodgePowerDrain 25
+}
+fdrl_slipstream
+{
+}
+// FD added movement END
 }
 	}
 	"crouch"
@@ -178,6 +212,16 @@ fdrl_sprint_5
 {
 sprintspeed "*1.5"
 }
+
+
+
+
+// FD added movement BEGIN
+fdrl_slipstream
+{
+sprintspeed "*1.2"
+}
+// FD added movement END
 }
 
 		speed				280

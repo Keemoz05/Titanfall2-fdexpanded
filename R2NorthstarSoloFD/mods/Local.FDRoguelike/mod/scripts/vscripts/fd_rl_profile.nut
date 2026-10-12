@@ -1,0 +1,630 @@
+untyped
+globalize_all_functions
+
+const array<string> FDRL_PROFILE_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard", "archon", "brute4" ]
+
+array<string> function FDRL_ProfilePaths()
+{
+    array<string> paths = FDRL_ProgressionPaths()
+    array<string> pilot = [ "name", "suit", "race", "execution", "primary", "primaryAttachment", "primaryMod1", "primaryMod2", "primaryMod3", "secondary", "secondaryMod1", "secondaryMod2", "secondaryMod3", "weapon3", "weapon3Mod1", "weapon3Mod2", "weapon3Mod3", "ordnance", "passive1", "passive2", "skinIndex", "camoIndex", "primarySkinIndex", "primaryCamoIndex", "secondarySkinIndex", "secondaryCamoIndex", "weapon3SkinIndex", "weapon3CamoIndex" ]
+    array<string> titan = [ "name", "titanClass", "primaryMod", "special", "antirodeo", "passive1", "passive2", "passive3", "passive4", "passive5", "passive6", "titanExecution", "skinIndex", "camoIndex", "decalIndex", "primarySkinIndex", "primaryCamoIndex", "isPrime", "primeSkinIndex", "primeCamoIndex", "primeDecalIndex", "showArmBadge" ]
+    for ( int i = 0; i < NUM_PERSISTENT_PILOT_LOADOUTS; i++ )
+        foreach ( string key in pilot ) paths.append( "pilotLoadouts[" + i + "]." + key )
+    for ( int i = 0; i < NUM_PERSISTENT_TITAN_LOADOUTS; i++ )
+        foreach ( string key in titan ) paths.append( "titanLoadouts[" + i + "]." + key )
+    paths.extend( [ "pilotSpawnLoadout.index", "titanSpawnLoadout.index", "factionChoice", "activeCallsignIconIndex", "activeCallingCardIndex" ] )
+    return paths
+}
+
+table function FDRL_EmptyProfile( string identity )
+{
+    table aegis
+    foreach ( string type in FDRL_PROFILE_TYPES ) aegis[type] <- 0
+    return { schema = 1, identity = identity, initialized = false, values = [], custom = {}, customXP = {}, selectedCustom = "", aegis = aegis }
+}
+
+bool function FDRL_ProfileValid( var data )
+{
+    try
+    {
+        if ( typeof data != "table" || data.schema != 1 || typeof data.identity != "string" || data.identity.len() < 1 || data.identity.len() > 80 || typeof data.initialized != "bool" || typeof data.values != "array" || typeof data.custom != "table" || typeof data.aegis != "table" ) return false
+        if ( data.values.len() != ( data.initialized ? FDRL_ProfilePaths().len() : 0 ) ) return false
+        // Wrap values: this VM incorrectly serializes bare booleans in arrays.
+        foreach ( item in data.values )
+        {
+            if ( typeof item != "table" || item.len() != 1 || !( "v" in item ) ) return false
+            var value = item.v
+            if ( ![ "int", "bool", "string", "float" ].contains( typeof value ) || ( typeof value == "string" && value.len() > 256 ) ) return false
+        }
+        foreach ( string type in FDRL_PROFILE_TYPES )
+            if ( !( type in data.aegis ) || !["int","float"].contains( typeof data.aegis[type] ) || data.aegis[type] < 0 || data.aegis[type] > 10000000 ) return false
+        if ( typeof data.customXP != "table" || typeof data.selectedCustom != "string" ) return false
+        foreach ( key, value in data.customXP ) if ( typeof key != "string" || typeof value != "int" || value < 0 ) return false
+        foreach ( key, value in data.custom ) if ( !FDFW_ValidSnapshot( value ) || !value.len() || key != value.fileName ) return false
+        if ( data.selectedCustom != "" && !( data.selectedCustom in data.custom ) ) return false
+        return true
+    }
+    catch ( ex ) { return false }
+}
+
+int function FDRL_ProfileInt( entity player, string path )
+{
+    #if UI
+    if ( GetConVarBool("fd_rl_local_progression") && !IsFullyConnected() && path in fdrlProfileView )
+        return expect int(fdrlProfileView[path])
+    #endif
+    return player.GetPersistentVarAsInt(path)
+}
+
+int function FDRL_ProfilePlayerLevel( entity player )
+{
+    #if UI
+    if ( GetConVarBool("fd_rl_local_progression") && !IsFullyConnected() && "xp" in fdrlProfileView )
+        return GetLevelForXP(expect int(fdrlProfileView.xp))
+    #endif
+    return player.GetLevel()
+}
+
+int function FDRL_ProfilePlayerGen( entity player )
+{
+    #if UI
+    if ( GetConVarBool("fd_rl_local_progression") && !IsFullyConnected() && "gen" in fdrlProfileView )
+        return expect int(fdrlProfileView.gen)
+    #endif
+    return player.GetGen()
+}
+
+#if SERVER
+var function FDRL_ProfileValue( entity player, string path )
+{
+    var value = player.GetPersistentVar(path)
+    // Native persistence exposes an unset string as null. JSON cannot encode it.
+    return value == null ? "" : value
+}
+
+struct
+{
+    table<entity, table> incoming
+    table<entity, table> profiles
+    table<entity, int> pendingAck
+    table<entity, bool> verified
+    table<entity, table> committed
+    int serial = 0
+} fdrlProfiles
+
+void function FDRL_ProfileServerInit()
+{
+    AddClientCommandCallback( "fd_rl_profile", FDRL_ProfileReceive )
+    AddClientCommandCallback( "fd_rl_profile_ack", FDRL_ProfileAck )
+    thread FDRL_ProfileManager()
+}
+
+void function FDRL_ProfileRequest( entity player )
+{
+    if ( player in fdrlProfiles.incoming || player in fdrlProfiles.profiles ) return
+    player.EndSignal( "OnDestroy" )
+    int token = ++fdrlProfiles.serial
+    fdrlProfiles.incoming[player] <- { token = token, chunks = {}, total = 0, complete = false }
+    float deadline = Time() + 90.0
+    while ( !( player in fdrlProfiles.profiles ) && Time() < deadline )
+    {
+        ServerToClientStringCommand( player, "fd_rl_profile_request " + token )
+        wait 2.0
+    }
+    if ( !( player in fdrlProfiles.profiles ) )
+    {
+        FDRL_Message( player, "Local profile could not load. Existing files were preserved." )
+        print( "[FDRL-PROFILE] LOAD FAILED; player=" + player.GetPlayerName() )
+    }
+}
+
+bool function FDRL_ProfileReceive( entity player, array<string> args )
+{
+    if ( args.len() != 4 || !( player in fdrlProfiles.incoming ) || player in fdrlProfiles.profiles ) return true
+    try
+    {
+        local transfer = fdrlProfiles.incoming[player]
+        if(transfer.complete) return true
+        int token = args[0].tointeger(), index = args[1].tointeger(), total = args[2].tointeger()
+        if ( token != transfer.token || total < 1 || total > 1024 || index < 0 || index >= total || args[3].len() > 400 ) return true
+        if ( transfer.total != 0 && transfer.total != total ) return true
+        transfer.total = total
+        transfer.chunks[index] <- args[3]
+        if ( transfer.chunks.len() != total ) return true
+        transfer.complete=true
+        thread FDRL_ProfileComplete(player,expect table(transfer))
+    }
+    catch ( ex ) { print("[FDRL-PROFILE] Packet rejected: "+ex) }
+    return true
+}
+
+void function FDRL_ProfileComplete(entity player, table transfer)
+{
+    player.EndSignal("OnDestroy")
+    // Threads run until their first wait. Yield before heavy work so it does
+    // not count against Northstar's per-client network-processing allowance.
+    WaitFrame()
+    try
+    {
+        string encoded = ""
+        for ( int i = 0; i < transfer.total; i++ ) encoded += expect string( transfer.chunks[i] )
+        table profile = DecodeJSON( FDRL_HexDecode( encoded ), true )
+        if ( !FDRL_ProfileValid( profile ) ) throw "Invalid local profile payload"
+        if ( profile.initialized )
+        {
+            array<string> paths = FDRL_ProfilePaths()
+            for ( int i = 0; i < paths.len(); i++ )
+                if ( typeof profile.values[i].v != typeof FDRL_ProfileValue( player, paths[i] ) ) throw "Profile field type mismatch: " + paths[i]
+        }
+        fdrlProfiles.profiles[player] <- profile
+        FDRL_ProfileAttach( player, profile )
+    }
+    catch ( ex )
+    {
+        if ( player in fdrlProfiles.profiles ) delete fdrlProfiles.profiles[player]
+        print( "[FDRL-PROFILE] REJECTED: " + ex )
+        FDRL_Message( player, "Local profile was rejected. Existing files were preserved." )
+    }
+}
+
+void function FDRL_ProfileAttach( entity player, table profile )
+{
+    if ( !profile.initialized )
+    {
+        // Retain the cosmetic bits while initializing earned gameplay progress.
+        table cosmetics
+        foreach ( string path in FDRL_ProgressionPaths() )
+            if ( FDRL_CosmeticPath( path ) ) cosmetics[path] <- player.GetPersistentVar( path )
+        SetPersistentLoadoutsToDefaults( player )
+        ResetPlayerProgression( player )
+        foreach ( string type in [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard" ] )
+        {
+            player.SetPersistentVar( "titanXP[" + type + "]", 0 )
+            player.SetPersistentVar( "fdTitanXP[" + type + "]", 0 )
+            player.SetPersistentVar( "titanFDUnlockPoints[" + type + "]", 0 )
+        }
+        foreach ( string path, value in cosmetics ) player.SetPersistentVar( path, value )
+        player.SetPersistentVar( "unlockedTitanChassis", 127 )
+    }
+    else
+    {
+        array<string> paths = FDRL_ProfilePaths()
+        for ( int i = 0; i < paths.len(); i++ )
+        {
+            var value = profile.values[i].v
+            if ( typeof value != typeof FDRL_ProfileValue( player, paths[i] ) ) throw "Profile field type mismatch: " + paths[i]
+            player.SetPersistentVar( paths[i], value )
+        }
+    }
+    // The local profile owns the whole library, including unselected custom kits.
+    // Old framework files remain on disk, but cannot replace this in-memory view.
+    if ( !profile.initialized && !profile.custom.len() ) profile.custom = FDRL_DefaultCustomLibrary()
+    frameworkPlayerLoadouts.playerLoadouts[player] <- {}
+    foreach ( key, value in profile.custom )
+    {
+        frameworkPersistentTitanLoadout loadout = FDFW_FromSnapshot( value )
+        loadout.loadout.ownerPlayer = player
+        frameworkPlayerLoadouts.playerLoadouts[player][expect string( key )] <- loadout
+    }
+    FDFW_RestoreServer( player, profile.selectedCustom == "" ? {} : profile.custom[profile.selectedCustom] )
+    SetActivePilotLoadoutIndex(player,GetPersistentSpawnLoadoutIndex(player,"pilot"))
+    SetActivePilotLoadout(player)
+    SetActiveTitanLoadoutIndex( player, GetPersistentSpawnLoadoutIndex( player, "titan" ) )
+    SetActiveTitanLoadout( player )
+    player.XPChanged()
+    RecalculateHighestTitanFDLevel( player )
+    FDRL_ProfileLoaded( player, expect string( profile.identity ) )
+    thread FDRL_ProfileFlush( player )
+}
+
+bool function FDRL_CosmeticPath( string path )
+{
+    foreach ( string part in [ "Skins", "Decals", "CallingCards", "Callsign", "Executions", "Prime", "Suits" ] ) if ( path.find( part ) != null ) return true
+    return false
+}
+
+table function FDRL_ProfileCapture( entity player )
+{
+    local profile = fdrlProfiles.profiles[player]
+    table result = FDRL_EmptyProfile( expect string( profile.identity ) )
+    result.initialized = true
+    foreach ( string path in FDRL_ProfilePaths() ) result.values.append( { v = FDRL_ProfileValue( player, path ) } )
+    foreach ( string type in FDRL_PROFILE_TYPES ) result.aegis[type] = profile.aegis[type]
+    result.customXP = clone expect table( profile.customXP )
+    if ( player in frameworkPlayerLoadouts.playerLoadouts )
+        foreach ( string key, frameworkPersistentTitanLoadout loadout in frameworkPlayerLoadouts.playerLoadouts[player] ) result.custom[key] <- FDFW_Snapshot( loadout )
+    if ( PlayerHasModdedTitanLoadout( player ) ) result.selectedCustom = GetPlayerActiveModdedLoadout( player ).fileName
+    return result
+}
+
+bool function FDRL_ProfileFlush( entity player )
+{
+    if ( !( player in fdrlProfiles.profiles ) ) return false
+    while ( player in fdrlProfiles.pendingAck ) { if ( !IsValidPlayer( player ) ) return false; WaitFrame() }
+    table snapshot = FDRL_ProfileCapture( player )
+    int serial = ++fdrlProfiles.serial
+    fdrlProfiles.pendingAck[player] <- serial
+    OnThreadEnd( void function() : ( player, serial )
+    {
+        if ( player in fdrlProfiles.pendingAck && fdrlProfiles.pendingAck[player] == serial ) delete fdrlProfiles.pendingAck[player]
+    } )
+    fdrlProfiles.verified[player] <- false
+    string encoded = FDRL_HexEncode( EncodeJSON( snapshot ) )
+    int total = int( ceil( encoded.len() / 400.0 ) )
+    for ( int i = 0; i < total; i++ )
+    {
+        if ( !IsValidPlayer( player ) ) return false
+        ServerToClientStringCommand( player, "fd_rl_profile_store " + serial + " " + i + " " + total + " " + encoded.slice( i * 400, minint( encoded.len(), ( i + 1 ) * 400 ) ) )
+        // Share the reliable command channel with the HUD/state streams.
+        wait 0.05
+    }
+    float deadline = Time() + 30.0
+    while ( IsValidPlayer( player ) && player in fdrlProfiles.pendingAck && Time() < deadline ) WaitFrame()
+    if ( player in fdrlProfiles.pendingAck ) delete fdrlProfiles.pendingAck[player]
+    bool ok = player in fdrlProfiles.verified && fdrlProfiles.verified[player]
+    if ( ok ) fdrlProfiles.committed[player] <- snapshot
+    else
+    {
+        print("[FDRL-PROFILE] TRANSFER FAILED serial="+serial+"; last verified profile preserved")
+        if(IsValidPlayer(player)) FDRL_Message(player,"Permanent progress could not be saved. Stay in the match and retry saving.")
+    }
+    return ok
+}
+
+bool function FDRL_ProfileAck( entity player, array<string> args )
+{
+    if ( args.len() != 2 || !( player in fdrlProfiles.pendingAck ) ) return true
+    if ( args[0] != string( fdrlProfiles.pendingAck[player] ) ) return true
+    fdrlProfiles.verified[player] <- args[1] == "1"
+    delete fdrlProfiles.pendingAck[player]
+    return true
+}
+
+void function FDRL_ProfileManager()
+{
+    while ( true )
+    {
+        wait 5.0
+        foreach ( entity player, profile in clone fdrlProfiles.profiles )
+        {
+            if ( !IsValidPlayer( player ) ) { delete fdrlProfiles.profiles[player]; continue }
+            if ( !( player in fdrlProfiles.pendingAck ) && ( !( player in fdrlProfiles.committed ) || !FDRL_JSONEqual( FDRL_ProfileCapture( player ), fdrlProfiles.committed[player] ) ) ) thread FDRL_ProfileFlush( player )
+        }
+    }
+}
+
+int function FDRL_EarnedAegisRank( entity player, string type )
+{
+    if ( !( player in fdrlProfiles.profiles ) ) return 1
+    return FD_TitanGetLevelForXP( "ion", int( floor( FDRL_Number( fdrlProfiles.profiles[player].aegis[type] ) + 0.00001 ) ) )
+}
+
+int function FDRL_ServerAegisXP( entity player, string type )
+{
+    if ( !( player in fdrlProfiles.profiles ) || !( type in fdrlProfiles.profiles[player].aegis ) ) return 0
+    return int( floor( FDRL_Number( fdrlProfiles.profiles[player].aegis[type] ) + 0.00001 ) )
+}
+
+void function FDRL_AddAegisXP( entity player, string type, float amount )
+{
+    if ( amount <= 0.0 || !( player in fdrlProfiles.profiles ) ) return
+    local profile = fdrlProfiles.profiles[player]
+    float previous = FDRL_Number( profile.aegis[type] )
+    int before = FD_TitanGetLevelForXP( "ion", int( floor( previous + 0.00001 ) ) )
+    profile.aegis[type] = min( FDRL_Number( FD_TitanGetMaxXP( "ion" ) ), previous + amount )
+    int after = FDRL_EarnedAegisRank( player, type )
+    if ( !["archon","brute4"].contains( type ) )
+    {
+        player.SetPersistentVar( "fdTitanXP[" + type + "]", FDRL_ServerAegisXP( player, type ) )
+        if ( after > before && ProgressionEnabledForPlayer( player ) ) AwardRandomItemsForFDTitanLevels( player, type, before, after )
+    }
+    if ( after > before ) FDRL_Message( player, type + " earned Aegis rank " + after + ". Applies to new drops." )
+}
+#endif
+
+#if CLIENT
+struct
+{
+    bool exporting = false
+    int storeSerial = -1
+    int storeTotal = 0
+    table chunks
+} fdrlLocalProfile
+
+void function FDRL_ProfileClientInit()
+{
+    AddServerToClientStringCommandCallback( "fd_rl_profile_request", FDRL_LocalProfileRequest )
+    AddServerToClientStringCommandCallback( "fd_rl_profile_store", FDRL_LocalProfileStore )
+}
+
+void function FDRL_LocalProfileRequest( array<string> args )
+{
+    if ( args.len() != 1 || fdrlLocalProfile.exporting ) return
+    thread FDRL_LocalProfileExport( args[0] )
+}
+
+void function FDRL_LocalProfileExport( string token )
+{
+    fdrlLocalProfile.exporting = true
+    OnThreadEnd( void function() { fdrlLocalProfile.exporting = false } )
+    table loaded = FDRL_StoreLoad( "profile" )
+    if ( !loaded.ok ) { print( "[FDRL-PROFILE] Local file load failed; no reset" ); return }
+    if ( loaded.absent )
+    {
+        string identity = "local_" + RandomIntRange( 1, 1000000000 ) + "_" + RandomIntRange( 1, 1000000000 )
+        loaded.payload = FDRL_EmptyProfile( identity )
+        if ( !FDRL_StoreSave( "profile", identity, expect table( loaded.payload ) ) ) return
+    }
+    if ( !FDRL_ProfileValid( loaded.payload ) ) { print( "[FDRL-PROFILE] Invalid existing profile; preserved" ); return }
+    if ( !loaded.payload.initialized ) loaded.payload.custom = FDRL_DefaultCustomLibrary()
+    waitthread FDRL_ApplyLocalLoadouts(FDRL_HexEncode(EncodeJSON(loaded.payload)))
+    RunUIScript("FDRL_ApplyProfileUI",FDRL_HexEncode(EncodeJSON(loaded.payload)))
+    FDRL_SetLocalAegis( FDRL_HexEncode( EncodeJSON( loaded.payload.aegis ) ) )
+    FDRL_ApplyLocalCustomXP( FDRL_HexEncode( EncodeJSON( loaded.payload.customXP ) ) )
+    RunUIScript( "FDRL_ApplyLocalCustomXP", FDRL_HexEncode( EncodeJSON( loaded.payload.customXP ) ) )
+    RunUIScript( "FDRL_SetLocalAegis", FDRL_HexEncode( EncodeJSON( loaded.payload.aegis ) ) )
+    string encoded = FDRL_HexEncode( EncodeJSON( loaded.payload ) )
+    int total = int( ceil( encoded.len() / 400.0 ) )
+    entity player = GetLocalClientPlayer()
+    if ( !IsValid( player ) ) return
+    player.ClientCommand( "ns_progression 1" )
+    Progression_SetPreference( true )
+    for ( int i = 0; i < total; i++ )
+    {
+        if ( !IsValid( player ) ) return
+        player.ClientCommand( "fd_rl_profile " + token + " " + i + " " + total + " " + encoded.slice( i * 400, minint( encoded.len(), ( i + 1 ) * 400 ) ) )
+        // A restored profile is much larger than the first-boot request. Stay
+        // below Northstar's client string-command limit, including normal input.
+        wait 0.05
+    }
+}
+
+void function FDRL_LocalProfileStore( array<string> args )
+{
+    if ( args.len() != 4 ) return
+    try
+    {
+        int serial = args[0].tointeger(), index = args[1].tointeger(), total = args[2].tointeger()
+        if ( serial < fdrlLocalProfile.storeSerial || total < 1 || total > 1024 || index < 0 || index >= total || args[3].len() > 400 ) return
+        if ( serial != fdrlLocalProfile.storeSerial ) { fdrlLocalProfile.storeSerial = serial; fdrlLocalProfile.storeTotal = total; fdrlLocalProfile.chunks.clear() }
+        if ( total != fdrlLocalProfile.storeTotal ) return
+        fdrlLocalProfile.chunks[index] <- args[3]
+        if ( fdrlLocalProfile.chunks.len() != total ) return
+        string encoded = ""
+        for ( int i = 0; i < total; i++ ) encoded += expect string( fdrlLocalProfile.chunks[i] )
+        fdrlLocalProfile.chunks.clear()
+        thread FDRL_LocalProfileCommitEncoded( serial, encoded )
+    }
+    catch ( ex ) { print( "[FDRL-PROFILE] Store packet rejected: " + ex ) }
+}
+
+void function FDRL_LocalProfileCommitEncoded(int serial, string encoded)
+{
+    WaitFrame()
+    try { waitthread FDRL_LocalProfileCommit(serial,DecodeJSON(FDRL_HexDecode(encoded),true)) }
+    catch(ex)
+    {
+        print("[FDRL-PROFILE] Received profile rejected: "+ex)
+        entity player=GetLocalClientPlayer()
+        if(IsValid(player)) player.ClientCommand("fd_rl_profile_ack "+serial+" 0")
+    }
+}
+
+void function FDRL_LocalProfileCommit( int serial, table snapshot )
+{
+    snapshot.customXP = clone FrameworkModdedXP.xpTable
+    bool ok = FDRL_ProfileValid( snapshot ) && FDRL_StoreSave( "profile", expect string( snapshot.identity ), snapshot )
+    if ( ok )
+    {
+        FDRL_SetLocalAegis( FDRL_HexEncode( EncodeJSON( snapshot.aegis ) ) )
+        RunUIScript( "FDRL_SetLocalAegis", FDRL_HexEncode( EncodeJSON( snapshot.aegis ) ) )
+        RunUIScript("FDRL_SetProfileView",FDRL_HexEncode(EncodeJSON(snapshot)))
+    }
+    entity player = GetLocalClientPlayer()
+    if ( IsValid( player ) ) player.ClientCommand( "fd_rl_profile_ack " + serial + " " + ( ok ? "1" : "0" ) )
+}
+#endif
+
+#if UI
+struct
+{
+    bool committing = false
+    bool applying = false
+    array<string> slots
+} fdrlLobbyProfile
+
+void function FDRL_ProfileUIInit() { thread FDRL_LoadProfileAegisUI() }
+void function FDRL_LoadProfileAegisUI()
+{
+    WaitFrame()
+    if ( !GetConVarBool( "fd_rl_local_progression" ) ) return
+    Progression_SetPreference(true)
+    table loaded = FDRL_StoreLoad( "profile" )
+    if ( loaded.ok && !loaded.absent )
+    {
+        waitthread FDRL_ApplyLocalLoadouts(FDRL_HexEncode(EncodeJSON(loaded.payload)))
+        FDRL_SetLocalAegis( FDRL_HexEncode( EncodeJSON( loaded.payload.aegis ) ) )
+        FDRL_ApplyLocalCustomXP( FDRL_HexEncode( EncodeJSON( loaded.payload.customXP ) ) )
+    }
+}
+
+// Lobby edits commit separately from the team run. Match edits are captured by
+// the server's periodic verified profile flush.
+void function FDRL_ProfileLoadoutEdited( string type, int index, string property, string value )
+{
+    if ( !GetConVarBool( "fd_rl_local_progression" ) || IsFullyConnected() || fdrlLobbyProfile.applying ) return
+    if ( ![ "pilot", "titan" ].contains(type) || index < 0 || index >= 10 ) return
+    string slot = type + "Loadouts[" + index + "]."
+    if ( !fdrlLobbyProfile.slots.contains(slot) ) fdrlLobbyProfile.slots.append(slot)
+    if ( !fdrlLobbyProfile.committing ) thread FDRL_CommitLobbyEdits()
+}
+
+void function FDRL_ProfileLibraryEdited()
+{
+    if ( !GetConVarBool("fd_rl_local_progression") || IsFullyConnected() || fdrlLobbyProfile.applying ) return
+    if ( !fdrlLobbyProfile.slots.contains("library") ) fdrlLobbyProfile.slots.append("library")
+    if ( !fdrlLobbyProfile.committing ) thread FDRL_CommitLobbyEdits()
+}
+
+void function FDRL_CommitLobbyEdits()
+{
+    fdrlLobbyProfile.committing = true
+    OnThreadEnd(void function() { fdrlLobbyProfile.committing = false })
+    while ( fdrlLobbyProfile.slots.len() && !IsFullyConnected() )
+    {
+        // Read after native validation and child-property resets have finished.
+        WaitFrame()
+        array<string> slots = clone fdrlLobbyProfile.slots
+        fdrlLobbyProfile.slots.clear()
+        table loaded = FDRL_StoreLoad( "profile" )
+        if ( !loaded.ok || loaded.absent || !loaded.payload.initialized ) return
+        local profile = loaded.payload
+        array<string> paths = FDRL_ProfilePaths()
+        foreach ( string slot in slots )
+        {
+            if ( slot == "library" ) continue
+            int loadoutIndex = slot.slice(slot.find("[")+1,slot.find("]")).tointeger()
+            foreach ( int index, string path in paths )
+            {
+                if ( path.find(slot) != 0 ) continue
+                string property = path.slice(slot.len())
+                string value = slot.find("pilot") == 0 ? GetPilotLoadoutValue(GetCachedPilotLoadout(loadoutIndex),property) : FDRL_TitanProfileField(GetCachedTitanLoadout(loadoutIndex),property)
+                string fieldType = typeof profile.values[index].v
+                profile.values[index].v = fieldType == "int" ? value.tointeger() : fieldType == "bool" ? value == "1" || value == "true" : value
+            }
+        }
+        profile.custom.clear()
+        foreach ( string key, frameworkPersistentTitanLoadout loadout in clientframeworkPersistentTitanLoadouts.loadouts ) profile.custom[key] <- FDFW_Snapshot( loadout )
+        profile.selectedCustom = clientframeworkPersistentTitanLoadouts.moddedLoadoutIndex
+        profile.values[paths.find("pilotSpawnLoadout.index")].v=uiGlobal.pilotSpawnLoadoutIndex
+        profile.values[paths.find("titanSpawnLoadout.index")].v=uiGlobal.titanSpawnLoadoutIndex
+        profile.customXP = clone FrameworkModdedXP.xpTable
+        if ( !FDRL_ProfileValid( profile ) || !FDRL_StoreSave( "profile", expect string( profile.identity ), expect table( profile ) ) )
+        {
+            print( "[FDRL-PROFILE] LOBBY EDIT SAVE FAILED; existing backup preserved" )
+            return
+        }
+    }
+}
+
+void function FDRL_ApplyProfileUI(string encoded) { thread FDRL_ApplyLocalLoadouts(encoded) }
+#endif
+
+table function FDRL_DefaultCustomLibrary()
+{
+    table result
+    foreach ( int index, string type in ["#DEFAULT_TITAN_1","#DEFAULT_TITAN_6"] )
+    {
+        frameworkPersistentTitanLoadout loadout=FDFW_DefaultLoadout(type)
+        loadout.fileName="T_LOADOUT_"+index+".json"
+        loadout.loadout.frameworkLoadoutRef=loadout.fileName
+        loadout.loadoutName=index==0?"Archon":"Brute4"
+        result[loadout.fileName] <- FDFW_Snapshot(loadout)
+    }
+    return result
+}
+
+#if CLIENT || UI
+table fdrlProfileView
+
+string function FDRL_TitanProfileField(TitanLoadoutDef loadout, string property)
+{
+    // The upstream string getter omits this native integer field.
+    return property == "showArmBadge" ? string(loadout.showArmBadge) : GetTitanLoadoutValue(loadout,property)
+}
+
+void function FDRL_SetTitanProfileField(TitanLoadoutDef loadout, string property, string value)
+{
+    // Chassis is read-only in the native editor's setter, but restore owns it.
+    if(property=="titanClass") loadout.titanClass=value
+    else SetTitanLoadoutValue(loadout,property,value)
+}
+
+void function FDRL_DeriveLocalTitan(TitanLoadoutDef loadout)
+{
+    // Frontend restoration runs before player settings are precached. Derive
+    // from the same native table rather than querying an unloaded set file.
+    TitanLoadoutDef ornull base = GetTitanLoadoutForColumn("titanRef",loadout.titanClass)
+    if(base==null) throw "Unknown native Titan class in local profile"
+    expect TitanLoadoutDef(base)
+    loadout.setFile=(loadout.isPrime=="1" || loadout.isPrime=="true") ? GetPrimeTitanSetFileFromNonPrimeSetFile(base.setFile) : base.setFile
+    loadout.primeTitanRef=base.primeTitanRef
+    loadout.primary=base.primary
+    loadout.melee=base.melee
+    loadout.ordnance=base.ordnance
+    loadout.coreAbility=base.coreAbility
+    loadout.primaryMods=[loadout.primaryMod]
+    loadout.setFileMods=GetSetFileModsForSettingType("titan",[loadout.passive1,loadout.passive2,loadout.passive3,loadout.passive4,loadout.passive5,loadout.passive6])
+}
+
+void function FDRL_SetProfileView(string encoded)
+{
+    table profile=DecodeJSON(FDRL_HexDecode(encoded),true)
+    if(!FDRL_ProfileValid(profile)) return
+    fdrlProfileView.clear()
+    if(profile.initialized)
+    {
+        array<string> paths=FDRL_ProfilePaths()
+        foreach(int index,string path in paths) fdrlProfileView[path] <- profile.values[index].v
+    }
+}
+
+void function FDRL_ApplyLocalLoadouts(string encoded)
+{
+    table profile=DecodeJSON(FDRL_HexDecode(encoded),true)
+    if(!FDRL_ProfileValid(profile)) throw "Invalid local profile; no loadouts replaced"
+    float deadline=Time()+30.0
+    while(clientframeworkPersistentTitanLoadouts.filesToLoad.len() || clientframeworkPersistentPilotLoadouts.filesToLoad.len())
+    { if(Time()>deadline) throw "Framework loadout read timed out; existing files kept"; WaitFrame() }
+    #if UI
+    fdrlLobbyProfile.applying=true
+    OnThreadEnd(void function() { fdrlLobbyProfile.applying=false })
+    #endif
+    FDRL_SetProfileView(encoded)
+    clientframeworkPersistentTitanLoadouts.loadouts.clear()
+    table library=profile.initialized ? expect table(profile.custom) : FDRL_DefaultCustomLibrary()
+    foreach(key,data in library) clientframeworkPersistentTitanLoadouts.loadouts[expect string(key)] <- FDFW_FromSnapshot(data)
+    clientframeworkPersistentTitanLoadouts.moddedLoadoutIndex=expect string(profile.selectedCustom)
+    for(int index=0;index<NUM_PERSISTENT_PILOT_LOADOUTS;index++)
+    {
+        if(!profile.initialized)
+        {
+            foreach(string path in FDRL_ProfilePaths())
+            {
+                string pilot="pilotLoadouts["+index+"].", titan="titanLoadouts["+index+"]."
+                if(path.find(pilot)==0) SetPilotLoadoutValue(shGlobal.cachedPilotLoadouts[index],path.slice(pilot.len()),GetPilotLoadoutValue(GetDefaultPilotLoadout(index),path.slice(pilot.len())))
+                if(index<NUM_PERSISTENT_TITAN_LOADOUTS && path.find(titan)==0) FDRL_SetTitanProfileField(shGlobal.cachedTitanLoadouts[index],path.slice(titan.len()),FDRL_TitanProfileField(GetDefaultTitanLoadout(index),path.slice(titan.len())))
+            }
+            UpdateDerivedPilotLoadoutData(shGlobal.cachedPilotLoadouts[index])
+            if(index<NUM_PERSISTENT_TITAN_LOADOUTS)
+            {
+                FDRL_DeriveLocalTitan(shGlobal.cachedTitanLoadouts[index])
+            }
+            continue
+        }
+        foreach(string path,var value in fdrlProfileView)
+        {
+            string pilot="pilotLoadouts["+index+"].", titan="titanLoadouts["+index+"]."
+            string text=typeof value=="bool"?(value?"1":"0"):string(value)
+            if(path.find(pilot)==0) SetPilotLoadoutValue(shGlobal.cachedPilotLoadouts[index],path.slice(pilot.len()),text)
+            if(index<NUM_PERSISTENT_TITAN_LOADOUTS && path.find(titan)==0) FDRL_SetTitanProfileField(shGlobal.cachedTitanLoadouts[index],path.slice(titan.len()),text)
+        }
+        UpdateDerivedPilotLoadoutData(shGlobal.cachedPilotLoadouts[index])
+        if(index<NUM_PERSISTENT_TITAN_LOADOUTS)
+        {
+            FDRL_DeriveLocalTitan(shGlobal.cachedTitanLoadouts[index])
+        }
+    }
+    #if UI
+    uiGlobal.pilotSpawnLoadoutIndex=profile.initialized?expect int(fdrlProfileView["pilotSpawnLoadout.index"]):0
+    uiGlobal.titanSpawnLoadoutIndex=profile.selectedCustom!=""?GetModdedLoadoutNameIndex(expect string(profile.selectedCustom))+FRAMEWORK_TITAN_OFFSET:profile.initialized?expect int(fdrlProfileView["titanSpawnLoadout.index"]):0
+    #endif
+}
+
+void function FDRL_ApplyLocalCustomXP( string encoded )
+{
+    table data = DecodeJSON( FDRL_HexDecode( encoded ), true )
+    FrameworkModdedXP.xpTable.clear()
+    foreach ( key, value in data ) FrameworkModdedXP.xpTable[expect string( key )] <- expect int( value )
+}
+#endif

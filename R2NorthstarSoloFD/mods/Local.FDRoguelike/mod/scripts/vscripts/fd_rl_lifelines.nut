@@ -6,6 +6,7 @@ global function FDRL_LastStandDoomed
 global function FDRL_ExecutionCompleted
 global function FDRL_ExecutionStarted
 global function FDRL_SalvageDrones
+global function FDRL_SalvageDroneLifetime
 
 void function FDRL_LifelinesInit()
 {
@@ -66,20 +67,21 @@ void function FDRL_LifelinesDeath( entity soul, var damageInfo )
 
 void function FDRL_SalvageDrones( vector origin, int team, var context = null )
 {
-    array<entity> drones
-    OnThreadEnd( void function() : ( drones )
-    {
-        foreach ( entity drone in drones ) if ( IsValid( drone ) ) drone.Destroy()
-    } )
     foreach ( vector offset in [ <80,0,100>, < -80,0,100> ] )
     {
         entity drone = CreateRocketDrone( team, origin + offset, <0,0,0> )
         if ( context != null ) drone.s.fdrlDamageContext <- context
+        drone.s.fdrlSalvageExpires <- Time() + 30.0
         DispatchSpawn( drone )
-        drones.append( drone )
+        thread FDRL_SalvageDroneLifetime( drone )
     }
-    float expires = Time() + 30.0
-    while ( Time() < expires && !FDRL_IsCleanup() ) wait 0.5
+}
+
+void function FDRL_SalvageDroneLifetime( entity drone )
+{
+    drone.EndSignal( "OnDestroy" )
+    OnThreadEnd( void function() : ( drone ) { if ( IsValid( drone ) ) drone.Destroy() } )
+    while ( Time() < expect float( drone.s.fdrlSalvageExpires ) && !FDRL_IsCleanup() ) WaitFrame()
 }
 
 void function FDRL_ExecutionStarted( entity attacker )

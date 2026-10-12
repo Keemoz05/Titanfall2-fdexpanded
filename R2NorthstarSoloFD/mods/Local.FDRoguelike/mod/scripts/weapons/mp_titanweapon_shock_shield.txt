@@ -311,6 +311,11 @@ fdrl_cd_titan_5
 
 
 
+
+
+
+
+
 }
 
 	active_crosshair_count				"2"

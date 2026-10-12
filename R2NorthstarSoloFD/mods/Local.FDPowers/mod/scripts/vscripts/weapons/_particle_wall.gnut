@@ -3,6 +3,7 @@ untyped
 global function ParticleWall_Init
 
 global function CreateTurretParticleWall
+global function FDPowers_RestoreWall
 global function CreateParticleWallFromOwner
 global function CreateShieldWithSettings
 global function DrainHealthOverTime
@@ -106,13 +107,21 @@ void function CreateParticleWallForOwnerFromDirection( entity weaponOwner, float
 	entity vortexSphere = CreateShieldWithSettings( origin + < 0, 0, -64 >, angles, SHIELD_WALL_RADIUS, SHIELD_WALL_RADIUS * 2, SHIELD_WALL_FOV, duration, health, SHIELD_WALL_FX )
 	// Local FD power reward: successful native wall creation, once per wall.
 	#if SERVER
-	FDPowers_OnWallCreated( weaponOwner, vortexSphere )
+    FDPowers_OnWallCreated( weaponOwner, vortexSphere, duration )
 	#endif
 	thread DrainHealthOverTime( vortexSphere,  vortexSphere.e.shieldWallFX, duration )
 
 	entity groundEntity = weaponOwner.GetGroundEntity()
 	if ( groundEntity != null && groundEntity.HasPusherRootParent() )
 		vortexSphere.SetParent( groundEntity, "", true, 0 )
+}
+
+void function FDPowers_RestoreWall( entity owner, table data )
+{
+    float duration = FDRL_Number(data.duration)
+    entity wall = CreateShieldWithSettings(FDRL_DataVector(data.origin),FDRL_DataVector(data.angles),SHIELD_WALL_RADIUS,SHIELD_WALL_RADIUS*2,SHIELD_WALL_FOV,duration,expect int(data.health),SHIELD_WALL_FX)
+    FDPowers_OnWallCreated(owner,wall,duration)
+    thread DrainHealthOverTime(wall,wall.e.shieldWallFX,duration)
 }
 
 entity function CreateTurretParticleWall( vector origin, vector angles, float duration )

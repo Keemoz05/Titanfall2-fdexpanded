@@ -9,6 +9,8 @@ global function FDRL_CoreEnd
 global function FDRL_CoreMinimum
 global function FDRL_CoreStarted
 global function FDRL_CoreControlsWeapons
+global function FDRL_CoreGainRate
+global function FDRL_DurationCore
 
 bool function FDRL_CoreControlsWeapons( entity titan )
 {
@@ -20,6 +22,8 @@ bool function FDRL_CoreControlsWeapons( entity titan )
 
 void function FDRL_CoreInit()
 {
+    RegisterWeaponDamageSources( { fdrl_core_aftershock = "Core Aftershock" } )
+    PrecacheParticleSystem( $"P_arcwave_exp" )
     AddDamageCallback( "player", FDRL_CoreDamage )
     AddDamageCallback( "npc_titan", FDRL_CoreDamage )
     AddDamageCallback( "npc_soldier", FDRL_CoreDamage )
@@ -145,6 +149,9 @@ void function FDRL_CoreEnd( entity titan )
     entity soul = titan.GetTitanSoul()
     if ( !( "fdrlCoreActive" in soul.s ) || !soul.s.fdrlCoreActive ) return
     soul.s.fdrlCoreActive = false
+    bool natural = "fdrlCoreNaturalEnd" in soul.s && Time() + 0.05 >= soul.s.fdrlCoreNaturalEnd && IsAlive( titan ) && !titan.ContextAction_IsActive() && titan.GetParent() == null
+    if ( FDRL_DurationCore( titan ) && soul.s.fdrlCoreStarted && natural ) FDRL_Aftershock( titan )
+    if ( FDRL_DurationCore( titan ) ) soul.s.fdrlCoreGuardUntil <- 0.0
     entity weapon = titan.GetOffhandWeapon( OFFHAND_EQUIPMENT )
     if ( IsValid( weapon ) && FDRL_DurationCore( titan ) ) FDRL_CoreScaleMods( weapon, 1.0 )
     SoulTitanCore_SetNextAvailableTime( soul, max( soul.GetNextCoreChargeAvailable(), expect float( soul.s.fdrlCoreRemainder ) ) )
@@ -161,7 +168,58 @@ void function FDRL_CoreEnd( entity titan )
 void function FDRL_CoreStarted( entity titan )
 {
     entity soul = titan.GetTitanSoul()
-    if ( IsValid( soul ) && "fdrlCoreActive" in soul.s ) soul.s.fdrlCoreStarted = true
+    if ( !IsValid( soul ) || !( "fdrlCoreActive" in soul.s ) || soul.s.fdrlCoreStarted ) return
+    soul.s.fdrlCoreStarted = true
+    bool duration = FDRL_DurationCore( titan )
+    entity weapon = titan.GetOffhandWeapon( OFFHAND_EQUIPMENT )
+    float seconds = duration ? ( weapon.IsSustainedDischargeWeapon() ? weapon.GetSustainedDischargeDuration() : weapon.GetCoreDuration() ) : 3.0
+    soul.s.fdrlCoreNaturalEnd <- Time() + seconds
+    local build = FDRL_CoreBuild( titan )
+    if ( build != null && build.augments.contains( "core_guard" ) ) soul.s.fdrlCoreGuardUntil <- Time() + seconds
+    if ( !duration ) FDRL_Aftershock( titan )
+}
+
+float function FDRL_CoreGainRate( entity titan )
+{
+    entity player = FDRL_TitanOwner( titan )
+    float rate = IsValidPlayer( player ) ? FDRL_CoreRate( player ) : 1.0
+    local build = FDRL_CoreBuild( titan )
+    return rate * ( build != null && build.augments.contains( "core_conduit" ) ? 1.1 : 1.0 )
+}
+
+void function FDRL_Aftershock( entity titan )
+{
+    local build = FDRL_CoreBuild( titan )
+    entity soul = titan.GetTitanSoul()
+    if ( build == null || !build.augments.contains( "core_aftershock" ) || !IsValid( soul ) || !IsAlive( titan ) || FDRL_IsCleanup() ) return
+    if ( "fdrlAftershockSerial" in soul.s && soul.s.fdrlAftershockSerial == soul.s.fdrlCoreSerial ) return
+    soul.s.fdrlAftershockSerial <- soul.s.fdrlCoreSerial
+    float multiplier = soul.s.fdrlCoreEncore ? 0.5 : 1.0
+    vector origin = titan.GetWorldSpaceCenter()
+    PlayFX( $"P_arcwave_exp", titan.GetOrigin() )
+    entity source = CreateEntity( "info_target" )
+    FDRL_CaptureDamageSource( source, titan )
+    DispatchSpawn( source )
+    array<entity> targets = GetNPCArray()
+    targets.extend( GetPlayerArray() )
+    foreach ( entity target in targets )
+    {
+        if ( !IsAlive( target ) || target.GetTeam() == titan.GetTeam() || DistanceSqr( origin, target.GetWorldSpaceCenter() ) > 400.0 * 400.0 ) continue
+        TraceResults obstruction = TraceLine( origin, target.GetWorldSpaceCenter(), [ titan, target ], TRACE_MASK_NPCWORLDSTATIC, TRACE_COLLISION_GROUP_NONE )
+        if ( obstruction.fraction < 1.0 ) continue
+        target.TakeDamage( ( target.IsTitan() ? 500.0 : 50.0 ) * multiplier, titan, source,
+            { origin = target.GetWorldSpaceCenter(), force = <0,0,0>, scriptType = DF_ELECTRICAL | DF_STOPS_TITAN_REGEN, damageSourceId = eDamageSourceId["fdrl_core_aftershock"] } )
+        if ( !IsValid( target ) || !IsAlive( target ) ) continue
+        // Native Arc Wave puts Titan movement effects on the soul, which survives
+        // embark/disembark. Pilot and other NPC effects belong to their body.
+        entity slowTarget=target.GetTitanSoul()
+        if(!IsValid(slowTarget)) slowTarget=target
+        if ( "fdrlAftershockSlow" in slowTarget.s ) StatusEffect_Stop( slowTarget, expect int( slowTarget.s.fdrlAftershockSlow ) )
+        if ( "fdrlAftershockDodgeSlow" in slowTarget.s ) StatusEffect_Stop( slowTarget, expect int( slowTarget.s.fdrlAftershockDodgeSlow ) )
+        slowTarget.s.fdrlAftershockSlow <- StatusEffect_AddTimed( slowTarget, eStatusEffect.move_slow, 0.5, 2.0, 1.0 )
+        slowTarget.s.fdrlAftershockDodgeSlow <- StatusEffect_AddTimed( slowTarget, eStatusEffect.dodge_speed_slow, 0.5, 2.0, 1.0 )
+    }
+    source.Destroy()
 }
 
 void function FDRL_CoreDamage( entity victim, var damageInfo )

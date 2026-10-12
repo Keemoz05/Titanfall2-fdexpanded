@@ -6,12 +6,20 @@
   "RequiredOnClient": true,
   "ConVars": [
     {
+      "Name": "fd_rl_local_progression",
+      "DefaultValue": "0"
+    },
+    {
       "Name": "fd_rl_test_prices",
       "DefaultValue": "1"
     },
     {
       "Name": "fd_rl_augment_price",
       "DefaultValue": "1"
+    },
+    {
+      "DefaultValue": "0",
+      "Name": "fd_rl_resume"
     }
   ],
   "Scripts": [
@@ -21,7 +29,18 @@
     },
     {
       "Path": "fd_rl_progression.nut",
-      "RunOn": "SERVER && MP"
+      "RunOn": "UI || MP"
+    },
+    {
+      "Path": "fd_rl_storage.nut",
+      "RunOn": "UI || MP"
+    },
+    {
+      "Path": "fd_rl_profile.nut",
+      "RunOn": "UI || MP",
+      "UICallback": {
+        "After": "FDRL_ProfileUIInit"
+      }
     },
     {
       "Path": "fd_rl_monarch.nut",
@@ -68,6 +87,22 @@
       "ClientCallback": {
         "After": "FDRL_ClientInit"
       }
+    },
+    {
+      "RunOn": "SERVER && MP",
+      "Path": "fd_rl_mobility.nut"
+    },
+    {
+      "Path": "fd_rl_aegis.nut",
+      "RunOn": "UI || MP"
+    },
+    {
+      "Path": "fd_rl_checkpoints.nut",
+      "RunOn": "SERVER && MP"
+    },
+    {
+      "Path": "fd_rl_restore.nut",
+      "RunOn": "SERVER && MP"
     }
   ]
 }

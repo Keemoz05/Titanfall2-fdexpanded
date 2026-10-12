@@ -135,6 +135,40 @@ dodgeSpeed "*1.7"
 dodgeStopSpeed "*1.7"
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// FD added movement BEGIN
+fdrl_vector
+{
+dodgeSpeed "*1.2"
+dodgeStopSpeed "*1.2"
+}
+fdrl_reserve
+{
+dodgePowerDrain 50
+}
+fdrl_reserve_kit
+{
+dodgePowerDrain 33
+}
+fdrl_slipstream
+{
+}
+// FD added movement END
 }
 	}
 }

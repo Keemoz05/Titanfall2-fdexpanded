@@ -499,8 +499,61 @@ fdrl_curse_reload
 "reloadempty_time" "*1.25"
 }
 
+// Monarch progression also applies to an owned Leadwall backup.
+fdrl_monarch_reload_1
+{
+"reload_time" "*0.909090909"
+"reloadempty_time" "*0.909090909"
+}
+fdrl_monarch_reload_2
+{
+"reload_time" "*0.833333333"
+"reloadempty_time" "*0.833333333"
+}
+fdrl_monarch_reload_3
+{
+"reload_time" "*0.769230769"
+"reloadempty_time" "*0.769230769"
+}
+fdrl_monarch_reload_4
+{
+"reload_time" "*0.714285714"
+"reloadempty_time" "*0.714285714"
+}
+fdrl_monarch_reload_5
+{
+"reload_time" "*0.666666667"
+"reloadempty_time" "*0.666666667"
+}
+fdrl_monarch_reload_6
+{
+"reload_time" "*0.625000000"
+"reloadempty_time" "*0.625000000"
+}
+fdrl_monarch_reload_7
+{
+"reload_time" "*0.588235294"
+"reloadempty_time" "*0.588235294"
+}
 
 
+
+
+
+
+
+
+
+
+
+
+
+// FD strafe BEGIN
+fdrl_strafe_50
+{
+ads_move_speed_scale "0.625000000"
+}
+// FD strafe END
 }
 
 	RUI_CrosshairData

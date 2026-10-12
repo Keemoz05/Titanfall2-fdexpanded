@@ -157,6 +157,9 @@ void function setModdedTitanLoadoutIndex(string index, callback = false)
 {
     clientframeworkPersistentTitanLoadouts.moddedLoadoutIndex = index
     #if UI
+    FDRL_ProfileLibraryEdited()
+    #endif
+    #if UI
     if(!callback)
         RunClientScript("setModdedTitanLoadoutIndex", index, true)
     //ClientCommand("titanFrameworkSelectLoadout " + index )
@@ -382,11 +385,17 @@ void function saveTitanLoadout(frameworkPersistentTitanLoadout loadout)
     loadoutTable.fileName <- loadout.fileName
     NSSaveJSONFile(loadout.fileName, loadoutTable)
     clientframeworkPersistentTitanLoadouts.loadouts[loadout.fileName] <- loadout
+    #if UI
+    FDRL_ProfileLibraryEdited()
+    #endif
 }
 void function DeleteFrameworkTitanLoadout(string fileName, bool callback = false)
 {
     if(fileName in clientframeworkPersistentTitanLoadouts.loadouts) //Might be deleted already just for funky ui stuff
         delete clientframeworkPersistentTitanLoadouts.loadouts[fileName]
+    #if UI
+    FDRL_ProfileLibraryEdited()
+    #endif
     
     if(!callback)
     {

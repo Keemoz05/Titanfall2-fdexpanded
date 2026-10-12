@@ -1,0 +1,45 @@
+untyped
+globalize_all_functions
+
+void function FDRL_MobilityAttach( entity player )
+{
+    if ( "fdrlDodgeCallback" in player.s ) return
+    player.s.fdrlDodgeCallback <- true
+    AddPlayerMovementEventCallback( player, ePlayerMovementEvents.DODGE, FDRL_Dodged )
+}
+
+void function FDRL_Dodged( entity player )
+{
+    if ( !player.IsTitan() || !IsAlive( player ) || !FDRL_HasAugment( player, "slipstream" ) ) return
+    entity soul = player.GetTitanSoul()
+    if ( !IsValid( soul ) ) return
+    soul.s.fdrlSlipstreamUntil <- Time() + 3.0
+    FDRL_Apply( player )
+}
+
+float function FDRL_Number( var value )
+{
+    return typeof value == "int" ? float( expect int( value ) ) : expect float( value )
+}
+
+// Native kit capacity is measured before our modifier. Reduce normalized stored
+// power with the cost, retaining the same number of already charged dashes.
+table function FDRL_DashSettings( entity player, var baseline, var build, string curse )
+{
+    string type = FDRL_TitanType( player )
+    int normal = ["ronin","northstar","brute4"].contains( type ) ? 2 : 1
+    float oldRatio = 1.0
+    array<string> current = UntypedArrayToStringArray( player.GetPlayerSettingsMods() )
+    if ( current.contains( "fdrl_reserve" ) || current.contains( "fdrl_reserve_kit" ) )
+    {
+        int previousCapacity = normal + ( current.contains( "fdrl_reserve_kit" ) ? 1 : 0 )
+        oldRatio = [0.0,50.0,33.0,25.0,20.0][previousCapacity] / [0.0,100.0,50.0,33.0,25.0][previousCapacity]
+    }
+    float drain = FDRL_Number( GetSettingsForPlayer_DodgeTable( player )["dodgePowerDrain"] ) / oldRatio
+    int capacity = maxint( 1, minint( 4, int( floor( 100.0 / drain + 0.5 ) ) ) )
+    int reserve = FDRL_Owns( build, "dash_reserve" ) ? capacity : 0
+    float ratio = reserve ? [0.0,50.0,33.0,25.0,20.0][capacity] / drain : 1.0
+    baseline.dashRatio <- ratio
+    return { mod = reserve ? ( capacity > normal ? "fdrl_reserve_kit" : "fdrl_reserve" ) : "", powerRatio = ratio / oldRatio }
+}
+

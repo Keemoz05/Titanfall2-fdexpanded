@@ -619,6 +619,26 @@ fdrl_curse_reload
 
 
 
+
+
+
+
+
+
+
+
+
+
+// FD strafe BEGIN
+fdrl_strafe_40
+{
+ads_move_speed_scale "0.550000000"
+}
+fdrl_strafe_50
+{
+ads_move_speed_scale "0.625000000"
+}
+// FD strafe END
 }
 
 	active_crosshair_count				"2"

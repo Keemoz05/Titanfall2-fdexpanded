@@ -69,7 +69,7 @@ void function FDRL_UIVerify()
         counts = { Defense = 0, Mobility = 0, Firepower = 0, Core = 0 },
         ranks = { magazine = 0, sprint = 0, ability = 0, meter = 0, pilot = 0 },
         sale = "ion_flight", saleBought = false, curse = "", activeCurse = "", canCurse = false,
-        upgradePrice = 400, augmentPrice = 1, canBuy = true, titanless = false, magazineText = "" }
+        upgradePrice = 1, cursePrice = 1, augmentPrice = 1, canBuy = true, titanless = false, magazineText = "" }
     FDRL_UIState( EncodeJSON( payload ) )
     var reward = GetMenu( "FDRLRewardMenu" )
     file.back[reward]()
@@ -102,9 +102,9 @@ void function FDRL_UIVerify()
     payload.titanless = true
     FDRL_UIState( EncodeJSON( payload ) )
     if ( Hud_GetChild( shop, "Item0" ).enabled || !Hud_GetChild( shop, "Item1" ).enabled || !Hud_GetChild( shop, "Item4" ).enabled ) throw "Titanless retains sprint/Pilot only"
-    payload.cash = 399
+    payload.cash = 0
     FDRL_UIState( EncodeJSON( payload ) )
-    if ( Hud_GetChild( shop, "Item4" ).enabled ) throw "400 coin cost enforced in UI"
+    if ( Hud_GetChild( shop, "Item4" ).enabled ) throw "One coin test cost enforced in UI"
     print( "[FDRL-UI-VERIFY] PASS current shared packet/claim guards/five shop rows using stubs; native UI tested separately" )
 }
 
