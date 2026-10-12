@@ -27,9 +27,10 @@ bool function FDRL_CycleWeapon( entity player, array<string> args )
         if ( "fdrlWheelTarget" in player.s ) delete player.s.fdrlWheelTarget
         return true
     }
-    if ( args.len() != 1 || ( args[0] != "1" && args[0] != "-1" ) ) return true
-    if ( !IsValidPlayer( player ) || !IsAlive( player ) || !player.IsTitan() || FDRL_Run( player ) == null ) return true
-    if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || FDRL_CoreControlsWeapons( player ) ) return true
+    bool direct = args.len()==2 && args[0]=="slot" && ["0","1","2"].contains(args[1])
+    if ( !direct && (args.len() != 1 || ( args[0] != "1" && args[0] != "-1" )) ) return true
+    if ( !IsValidPlayer( player ) || !IsAlive( player ) || FDRL_Run( player ) == null ) return true
+    if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || (player.IsTitan() && FDRL_CoreControlsWeapons( player )) ) return true
     array<entity> guns
     foreach ( entity weapon in player.GetMainWeapons() )
     {
@@ -39,17 +40,18 @@ bool function FDRL_CycleWeapon( entity player, array<string> args )
         // The native offhand flag is also set on some legitimate backup guns.
         if ( ![ "mp_titanweapon_barrage_core_launcher", "mp_titanweapon_flightcore_rockets" ].contains( weapon.GetWeaponClassName() ) ) guns.append( weapon )
     }
-    if ( guns.len() < 2 ) return true
+    if ( guns.len() < (direct ? 1 : 2) ) return true
     int current = guns.find( player.GetActiveWeapon() )
     // Fast wheel steps can arrive while the native holster animation is running.
     // Advance the requested gun rather than repeatedly requesting its neighbour.
-    if ( "fdrlWheelTarget" in player.s && player.s.fdrlWheelUntil > Time() )
+    if ( !direct && "fdrlWheelTarget" in player.s && player.s.fdrlWheelUntil > Time() )
     {
         int pending = guns.find( expect entity(player.s.fdrlWheelTarget) )
         if ( pending >= 0 ) current = pending
     }
-    if ( current < 0 ) return true
-    int next = ( current + ( args[0] == "1" ? 1 : guns.len() - 1 ) ) % guns.len()
+    if ( !direct && current < 0 ) return true
+    int next = direct ? args[1].tointeger() : ( current + ( args[0] == "1" ? 1 : guns.len() - 1 ) ) % guns.len()
+    if ( next >= guns.len() ) return true
     player.s.fdrlWheelTarget <- guns[next]
     player.s.fdrlWheelUntil <- Time() + 2.0
     player.SetActiveWeaponByName( guns[next].GetWeaponClassName() )

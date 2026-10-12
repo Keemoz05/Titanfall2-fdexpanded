@@ -56,6 +56,41 @@ int function FDRL_ProfileInt( entity player, string path )
     return player.GetPersistentVarAsInt(path)
 }
 
+// Send only changes after an acknowledged full record. The receiver rebuilds
+// the complete profile and still verifies the complete file before acknowledging.
+table function FDRL_ProfileDelta(table snapshot, table baseline, int serial)
+{
+    table packet = { deltaBase=serial, identity=snapshot.identity, fields={}, values={} }
+    foreach ( key, value in snapshot )
+    {
+        if ( key == "values" ) continue
+        if ( !FDRL_JSONEqual(value,baseline[key]) ) packet.fields[key] <- value
+    }
+    foreach ( index, value in snapshot.values )
+        if ( !FDRL_JSONEqual(value,baseline.values[index]) ) packet.values[string(index)] <- value
+    return packet
+}
+
+table function FDRL_ExpandProfileDelta(table packet, table baseline, int serial)
+{
+    if ( packet.deltaBase != serial || !FDRL_ProfileValid(baseline) || packet.identity != baseline.identity )
+        throw "Profile delta base mismatch"
+    table result = DecodeJSON(EncodeJSON(baseline),true)
+    foreach ( key, value in packet.fields )
+    {
+        if ( key == "values" || key == "identity" || !(key in result) ) throw "Invalid profile delta field"
+        result[key] = value
+    }
+    foreach ( key, value in packet.values )
+    {
+        int index = expect string(key).tointeger()
+        if ( string(index)!=key || index<0 || index>=result.values.len() ) throw "Invalid profile delta index"
+        result.values[index] = value
+    }
+    if ( !FDRL_ProfileValid(result) ) throw "Invalid rebuilt profile"
+    return result
+}
+
 int function FDRL_ProfilePlayerLevel( entity player )
 {
     #if UI
@@ -89,6 +124,7 @@ struct
     table<entity, int> pendingAck
     table<entity, bool> verified
     table<entity, table> committed
+    table<entity, int> committedSerial
     int serial = 0
 } fdrlProfiles
 
@@ -249,7 +285,10 @@ bool function FDRL_ProfileFlush( entity player )
         if ( player in fdrlProfiles.pendingAck && fdrlProfiles.pendingAck[player] == serial ) delete fdrlProfiles.pendingAck[player]
     } )
     fdrlProfiles.verified[player] <- false
-    string encoded = FDRL_HexEncode( EncodeJSON( snapshot ) )
+    table packet = snapshot
+    if ( player in fdrlProfiles.committedSerial )
+        packet = FDRL_ProfileDelta(snapshot, fdrlProfiles.committed[player], fdrlProfiles.committedSerial[player])
+    string encoded = FDRL_HexEncode( EncodeJSON( packet ) )
     int total = int( ceil( encoded.len() / 400.0 ) )
     for ( int i = 0; i < total; i++ )
     {
@@ -262,13 +301,34 @@ bool function FDRL_ProfileFlush( entity player )
     while ( IsValidPlayer( player ) && player in fdrlProfiles.pendingAck && Time() < deadline ) WaitFrame()
     if ( player in fdrlProfiles.pendingAck ) delete fdrlProfiles.pendingAck[player]
     bool ok = player in fdrlProfiles.verified && fdrlProfiles.verified[player]
-    if ( ok ) fdrlProfiles.committed[player] <- snapshot
+    if ( ok )
+    {
+        fdrlProfiles.committed[player] <- snapshot
+        fdrlProfiles.committedSerial[player] <- serial
+    }
     else
     {
+        // The receiver may have rejected a stale base. Retry with a full record.
+        if ( player in fdrlProfiles.committedSerial ) delete fdrlProfiles.committedSerial[player]
         print("[FDRL-PROFILE] TRANSFER FAILED serial="+serial+"; last verified profile preserved")
         if(IsValidPlayer(player)) FDRL_Message(player,"Permanent progress could not be saved. Stay in the match and retry saving.")
     }
     return ok
+}
+
+bool function FDRL_ProfileFlushCurrent( entity player )
+{
+    // Native combat/summary callbacks may earn XP while a paced write is in
+    // flight. Exit only when the latest state matches an acknowledged record.
+    for ( int attempt = 0; attempt < 4; attempt++ )
+    {
+        while ( player in fdrlProfiles.pendingAck ) { if ( !IsValidPlayer(player) ) return false; WaitFrame() }
+        if ( !IsValidPlayer(player) || !(player in fdrlProfiles.profiles) ) return false
+        if ( player in fdrlProfiles.committed && player in fdrlProfiles.verified && fdrlProfiles.verified[player] &&
+            FDRL_JSONEqual(FDRL_ProfileCapture(player),fdrlProfiles.committed[player]) ) return true
+        if ( !FDRL_ProfileFlush(player) ) return false
+    }
+    return false
 }
 
 bool function FDRL_ProfileAck( entity player, array<string> args )
@@ -329,6 +389,8 @@ struct
     int storeSerial = -1
     int storeTotal = 0
     table chunks
+    int committedSerial = -1
+    table committed
 } fdrlLocalProfile
 
 void function FDRL_ProfileClientInit()
@@ -412,10 +474,16 @@ void function FDRL_LocalProfileCommitEncoded(int serial, string encoded)
 
 void function FDRL_LocalProfileCommit( int serial, table snapshot )
 {
+    if ( "deltaBase" in snapshot )
+        snapshot = FDRL_ExpandProfileDelta(snapshot,fdrlLocalProfile.committed,fdrlLocalProfile.committedSerial)
+    if ( !FDRL_ProfileValid(snapshot) ) throw "Invalid received profile"
+    table baseline = DecodeJSON(EncodeJSON(snapshot),true)
     snapshot.customXP = clone FrameworkModdedXP.xpTable
     bool ok = FDRL_ProfileValid( snapshot ) && FDRL_StoreSave( "profile", expect string( snapshot.identity ), snapshot )
     if ( ok )
     {
+        fdrlLocalProfile.committed = baseline
+        fdrlLocalProfile.committedSerial = serial
         FDRL_SetLocalAegis( FDRL_HexEncode( EncodeJSON( snapshot.aegis ) ) )
         RunUIScript( "FDRL_SetLocalAegis", FDRL_HexEncode( EncodeJSON( snapshot.aegis ) ) )
         RunUIScript("FDRL_SetProfileView",FDRL_HexEncode(EncodeJSON(snapshot)))

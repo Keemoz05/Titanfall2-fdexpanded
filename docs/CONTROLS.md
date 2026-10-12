@@ -1,14 +1,17 @@
 # Controls and launch
 
 Open **NorthstarLauncher.exe → Solo Frontier Defense → Map → Difficulty → Start**.
-Starts are fresh; retries keep live state. Exit/Postmatch return reopens selection.
+Starts are fresh; retries keep live state. Verified host exits return to the main menu.
 
 - Titan add-ons: **1–9**, then **Shift+1–9**; native abilities keep their controls.
 - Pilot add-ons: **4/5**, alongside the normal tactical.
 - Weapons: wheel or **F1/F2/F3**. F1 replaces the loadout shortcut.
-- Titan wheel steps visit every regular gun in both directions and wrap, including
-  rapid steps. Native Core locks and borrowed carriers block switching. Pilot
-  wheel behavior stays native.
+- Pilot and Titan wheel steps visit every regular gun in both directions and wrap,
+  including the Pilot Anti-Titan gun and rapid steps. Native Core locks and borrowed
+  carriers block switching. Gun selection uses native input and retains inventory.
+- **Save and leave game / Leave and abandon:** show a waiting dialog while records
+  are verified, then return to the main menu. Failures show a dialog and keep the
+  match open. Save keeps a checkpoint; Abandon ends the run and keeps permanent progress.
 - **Tab**, **Up/Down:** scoreboard and scrolling owned-augment list.
 - **Armory:** reopen pending cards; each card has one free icon reroll per opening.
   Claiming any card uses the wave reward. Buy after choosing it.

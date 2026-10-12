@@ -1,6 +1,7 @@
 untyped
 
 global function FDRL_Init
+global function FDRL_NewRun
 global function FDRL_BeforeMatch
 global function FDRL_PreWave
 global function FDRL_StartWave
@@ -92,6 +93,7 @@ void function FDRL_Init()
     AddClientCommandCallback( "fd_shop", FDRL_ShopCommand )
     AddClientCommandCallback( "fd_rl_status", FDRL_StatusCommand )
     FDRL_ProfileServerInit()
+    FDRL_CheckpointInit()
     FDRL_AugmentInit()
     FDRL_LifelinesInit()
     FDRL_ExpansionInit()
@@ -102,7 +104,7 @@ void function FDRL_Init()
     AddCallback_OnPlayerRespawned( FDRL_Respawned )
     AddCallback_GameStateEnter( eGameState.Playing, FDRL_Playing )
     thread FDRL_Manager()
-    print( "[FDRL] v0.7.0 ready. Saving paused. Shared points=" + FDRL_UpgradePrice() + "; cmd fd_shop; cmd fd_rl_status. Test prices=" + GetConVarInt( "fd_rl_test_prices" ) )
+    print( "[FDRL] v0.7.0 ready. Verified saving=" + FDRL_RunStorageAvailable() + ". Shared points=" + FDRL_UpgradePrice() + "; cmd fd_shop; cmd fd_rl_status. Test prices=" + GetConVarInt( "fd_rl_test_prices" ) )
 }
 
 table function FDRL_NewRun()
@@ -279,7 +281,7 @@ void function FDRL_LoadPrevious( string uid )
 
 bool function FDRL_Validate( var data, var uid )
 {
-    // File saving/resume is paused. Historical schemas are never migrated here.
+    // The retired per-player writer stays disabled. Versioned storage is separate.
     if ( !FDRL_LOCAL_CHECKPOINTS_ENABLED ) return false
     return false
 }
@@ -454,6 +456,7 @@ void function FDRL_BeforeMatch()
             FDRL_Message( player, "Resumed after wave " + r.completed + ( r.titanless ? ". Titanless." : ". Call your Titan normally." ) )
         }
     }
+    FDRL_CheckpointBeforeMatch()
     file.cleanup = false
     file.matchReady = true
 }
@@ -664,6 +667,7 @@ string function FDRL_RollCurse( var r )
 
 void function FDRL_PreWave( int wave, bool retry )
 {
+    FDRL_CheckpointIntermission()
     file.intermission = true
     file.cleanup = false
     file.retryTitanHealth.clear()
@@ -694,20 +698,25 @@ void function FDRL_PreWave( int wave, bool retry )
 
 void function FDRL_StartWave( int wave )
 {
+    while ( FDRL_CheckpointBusy() ) WaitFrame()
     FDRL_AegisBegin()
     file.intermission = false
     foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
     {
         local r = FDRL_Run( player )
         if ( r == null ) continue
+        r.nextWave = wave
+        r.completed = wave
         r.activeCurse = difficultyLevel == eFDDifficultyLevel.EASY ? "" : r.curse
         FDRL_Apply( player )
         FDRL_PushUI( player, "update" )
     }
+    FDRL_FreezeCheckpoint()
 }
 
 void function FDRL_WaveEnd( int wave, bool won )
 {
+    FDRL_CheckpointIntermission()
     FDRL_AegisWaveComplete()
     file.intermission = true
     // A cleared wave makes its earnings permanent, including disconnected players.
@@ -728,7 +737,7 @@ void function FDRL_WaveEnd( int wave, bool won )
         // Save the selected next drop, even while the previous Titan is still alive.
         r.equipped = FDFW_Type( GetActiveTitanLoadout( player ).titanClass )
         if ( !won ) FDRL_Prepare( r, wave + 1 )
-        // Live wave/reward state is needed for retries; checkpoint snapshots are paused.
+        // Retain live retry state. The versioned checkpoint flow uses separate hooks.
         if ( !FDRL_LOCAL_CHECKPOINTS_ENABLED ) continue
         r.customLoadout = FDFW_CaptureServer( player )
         r.loadoutIndex = minint( 6, maxint( 0, GetActiveTitanLoadoutIndex( player ) ) )
@@ -745,6 +754,7 @@ void function FDRL_WaveEnd( int wave, bool won )
         doc.generation++
         thread FDRL_WriteCheckpoint( player, DecodeJSON( EncodeJSON( doc ), true ) )
     }
+    if ( won ) FDRL_FinishCheckpoint()
 }
 
 void function FDRL_MoneyChanged( entity player, int money )
@@ -814,6 +824,7 @@ void function FDRL_FailWave()
 
 void function FDRL_Defeat()
 {
+    FDRL_FinishCheckpoint()
     if ( !FDRL_LOCAL_CHECKPOINTS_ENABLED ) return
     // Finish the run without committing purchases from an uncleared wave.
     foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
@@ -992,7 +1003,7 @@ bool function FDRL_Command( entity player, array<string> args )
 
 bool function FDRL_HandleCommand( entity player, array<string> args )
 {
-    if ( !IsValidPlayer( player ) || player.GetTeam() != TEAM_MILITIA || FDRL_Run( player ) == null ) return true
+    if ( FDRL_CheckpointBusy() || !IsValidPlayer( player ) || player.GetTeam() != TEAM_MILITIA || FDRL_Run( player ) == null ) return true
     local r = FDRL_Run( player )
     string type = FDRL_Type( player )
     local b = r.builds[type]

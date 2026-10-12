@@ -20,6 +20,8 @@ struct
     string message = ""
     bool checkingSave = false
     string replacing = ""
+    string resuming = ""
+    bool leaving = false
 } soloUI
 #endif
 #if SERVER
@@ -173,7 +175,10 @@ void function FDSolo_ReviewNewRun()
     table previous = FDRL_StoreLoad("run")
     soloUI.checkingSave = false
     if ( !previous.ok ) { soloUI.message="Saved run could not be read. Existing files were preserved."; FDSolo_Draw(); return }
-    if ( previous.absent || !previous.payload.unfinished ) { FDSolo_StartFresh(); return }
+    if ( previous.absent ) { FDSolo_StartFresh(); return }
+    if ( !("unfinished" in previous.payload) || typeof previous.payload.unfinished != "bool" )
+    { soloUI.message="Unknown saved run format. Existing files were preserved."; FDSolo_Draw(); return }
+    if ( !previous.payload.unfinished ) { FDSolo_StartFresh(); return }
     soloUI.replacing = expect string(previous.identity)
     DialogData data
     data.header="REPLACE SAVED RUN?"
@@ -186,7 +191,11 @@ void function FDSolo_ReviewNewRun()
 void function FDSolo_ConfirmReplacement() { CloseAllDialogs(); thread FDSolo_ReplaceSavedRun() }
 void function FDSolo_ReplaceSavedRun()
 {
-    if ( !FDRL_StoreFinish(soloUI.replacing) ) { soloUI.message="Replacement could not be verified. The previous run was kept."; FDSolo_Draw(); return }
+    if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() ) return
+    soloUI.checkingSave=true
+    bool ok = FDRL_StoreFinish(soloUI.replacing)
+    soloUI.checkingSave=false
+    if ( !ok ) { soloUI.message="Replacement could not be verified. The previous run was kept."; FDSolo_Draw(); return }
     FDSolo_StartFresh()
 }
 
@@ -199,6 +208,7 @@ void function FDSolo_LoadResume()
     soloUI.checkingSave=false
     if ( !previous.ok || previous.absent || !("unfinished" in previous.payload) || !previous.payload.unfinished || !FDRL_RunMetadataValid(previous.payload) )
     { soloUI.message="No valid unfinished run is available. Existing files were preserved."; FDSolo_Draw(); return }
+    soloUI.resuming = expect string(previous.identity)
     SetConVarString("fd_solo_map",expect string(previous.payload.map))
     SetConVarString("fd_solo_playlist",expect string(previous.payload.playlist))
     soloUI.message="Resume wave "+(previous.payload.wave+1)+" on "+Localize(GetMapDisplayName(expect string(previous.payload.map)))
@@ -211,7 +221,17 @@ void function FDSolo_LoadResume()
     OpenDialog(data)
 }
 
-void function FDSolo_ConfirmResume() { CloseAllDialogs(); FDSolo_StartFresh(true) }
+void function FDSolo_ConfirmResume() { CloseAllDialogs(); thread FDSolo_VerifyResumeSelection() }
+void function FDSolo_VerifyResumeSelection()
+{
+    if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() ) return
+    soloUI.checkingSave=true
+    table current=FDRL_StoreLoad("run")
+    soloUI.checkingSave=false
+    if ( !current.ok || current.absent || current.identity!=soloUI.resuming || !FDRL_RunMetadataValid(current.payload) || !current.payload.unfinished )
+    { soloUI.message="Saved run changed or could not be validated. Select Resume again."; FDSolo_Draw(); return }
+    FDSolo_StartFresh(true)
+}
 
 void function FDSolo_StartFresh( bool resume = false )
 {
@@ -268,6 +288,7 @@ void function FDSolo_Launch( string mapName, string playlist, int port, int atte
 
 void function FDSolo_MainMenuOpen()
 {
+    soloUI.leaving = false
     soloUI.connected = false
     soloUI.host = false
     soloUI.address = ""
@@ -318,13 +339,15 @@ bool function FDSolo_HasConnection()
 
 bool function FDSolo_LeaveMenu()
 {
+    if ( soloUI.leaving ) return true
     if ( !soloUI.connected && !GetConVarBool( "fd_solo_active" ) ) return false
     DialogData data
     data.header = soloUI.host ? "END LOCAL MATCH?" : "LEAVE MATCH?"
     data.message = soloUI.host ? "This ends the match for everyone." : "The host's match continues."
     AddDialogButton( data, "#CANCEL" )
-    if ( FDRL_RunStorageAvailable() )
+    if ( FDRL_RunStorageAvailable() && soloUI.host )
     {
+        data.message="Save during combat restarts this wave. Resume gives you a fresh Pilot with zero Titan meter. Permanent progress is kept."
         AddDialogButton(data,"Leave and abandon",FDSolo_Abandon)
         AddDialogButton(data,"Save and leave game",FDSolo_SaveLeave)
         OpenDialog(data)
@@ -335,8 +358,54 @@ bool function FDSolo_LeaveMenu()
     return true
 }
 
-void function FDSolo_Abandon() { CloseAllDialogs(); ClientCommand("cmd fd_rl_leave abandon") }
-void function FDSolo_SaveLeave() { CloseAllDialogs(); ClientCommand("cmd fd_rl_leave save") }
+void function FDSolo_Abandon() { FDSolo_RequestLeave("abandon") }
+void function FDSolo_SaveLeave() { FDSolo_RequestLeave("save") }
+
+void function FDSolo_RequestLeave(string action)
+{
+    if ( soloUI.leaving || !IsFullyConnected() ) return
+    soloUI.leaving = true
+    CloseAllDialogs()
+    thread FDSolo_BeginLeave(action)
+}
+
+void function FDSolo_BeginLeave(string action)
+{
+    // Let the clicked confirmation finish closing before opening its status.
+    WaitFrame()
+    if ( !IsFullyConnected() ) { soloUI.leaving=false; return }
+    DialogData data
+    data.header = action == "save" ? "SAVING AND LEAVING..." : "ABANDONING MATCH..."
+    data.message = "Verifying permanent progress and the run record. Please wait."
+    data.showSpinner = true
+    data.forceChoice = true
+    OpenDialog(data)
+    ClientCommand("cmd fd_rl_leave " + action)
+}
+
+void function FDSolo_LeaveFailed(string message)
+{
+    soloUI.leaving = false
+    CloseAllDialogs()
+    DialogData data
+    data.header = "COULD NOT LEAVE MATCH"
+    data.message = message
+    AddDialogButton(data,"#OK")
+    OpenDialog(data)
+}
+
+void function FDSolo_ReturnToMainMenu()
+{
+    soloUI.leaving = false
+    soloUI.returnPending = false
+    SetConVarBool("fd_solo_return",false)
+    SetConVarBool("fd_solo_active",false)
+    soloUI.starting = false
+    soloUI.attempt++
+    CloseAllDialogs()
+    FDRL_ClearSessionUI()
+    ClientCommand("disconnect")
+}
 
 void function FDSolo_ConfirmLeave()
 {
@@ -371,6 +440,7 @@ void function FDSolo_ServerInit()
 bool function FDSolo_StopCommand( entity p, array<string> args )
 {
     if ( !NSIsPlayerLocalPlayer( p ) ) return true
+    if ( FDRL_RunStorageAvailable() ) { FDRL_LeaveCommand(p,["abandon"]); return true }
     FDSolo_EndLocalMatch()
     return true
 }
@@ -406,6 +476,7 @@ void function FDSolo_Finish()
 {
     // Preserve native result/fade time, then leave before native lobby/rotation.
     wait GAME_POSTMATCH_LENGTH
+    if ( !FDRL_CanFinishExit() ) return
     FDSolo_EndLocalMatch()
 }
 
@@ -413,6 +484,22 @@ void function FDSolo_EndLocalMatch()
 {
     if ( soloServerEnding ) return
     soloServerEnding = true
+    thread FDSolo_VerifiedShutdown()
+}
+
+void function FDSolo_VerifiedShutdown()
+{
+    // Stop native Titan resource threads before disconnect unregisters netvars.
+    // The checkpoint and permanent record have already been verified.
+    foreach ( entity soul in GetEntArrayByClass_Expensive("titan_soul") )
+        soul.Signal("OnTitanDeath")
+    WaitFrame()
+    if ( GetPlayerArray().len()==1 )
+    {
+        foreach ( entity p in GetPlayerArray() )
+            if ( NSIsPlayerLocalPlayer(p) ) ServerToClientStringCommand(p,"FDSoloReturn")
+        return
+    }
     foreach ( entity p in GetPlayerArray() )
         if ( !NSIsPlayerLocalPlayer( p ) ) ServerToClientStringCommand( p, "FDSoloReturn" )
     thread FDSolo_DisconnectHost()
@@ -431,7 +518,9 @@ void function FDSolo_ClientInit()
 {
     if ( GAMETYPE != "fd" ) return
     AddServerToClientStringCommandCallback( "FDSoloInfo", FDSolo_InfoReceived )
-    AddServerToClientStringCommandCallback( "FDSoloReturn", void function( array<string> args ) { RunUIScript( "FDSolo_ReturnToSelection" ) } )
+    AddServerToClientStringCommandCallback( "FDSoloReturn", void function( array<string> args ) { RunUIScript( "FDSolo_ReturnToMainMenu" ) } )
+    AddServerToClientStringCommandCallback( "FDSoloLeaveFailed", void function( array<string> args )
+    { if ( args.len()==1 ) RunUIScript("FDSolo_LeaveFailed",FDRL_HexDecode(args[0])) } )
     // The server also sends after connect; no unsupported command sent to other FD servers.
 }
 

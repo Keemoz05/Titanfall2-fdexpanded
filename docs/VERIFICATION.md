@@ -3,6 +3,25 @@
 [Historical reports](history/README.md) retain implementation evidence;
 raw logs/backups/profiles stay local. Use [README](../README.md) for current status.
 
+## MGL and exit actions: 2026-10-13
+
+Fresh native checks passed: `exit-mgl07`, `exit-resume01` and `exit-abandon01` under
+`.fd-preparation/test-results/fd-resume-2026-10-12`. The grouped evidence and failed
+attempt notes are in `.fd-preparation/test-results/fd-gameplay-fixes-2026-10-13`.
+All four Anti-Titan overrides retain their native type. The MGL remains selectable
+through all three direct slots and wheel cycling in both directions. A temporary
+Pilot carrier returns the exact guns and spent ammo. Profile deltas rebuild the
+complete record and reject stale bases; injected run-write failure preserves the
+old checkpoint and keeps the player connected.
+
+Save returned to MainMenu in 2.24 seconds in the combat fixture. Fresh-process
+Resume restored the approved checkpoint and saved the next intermission. Abandon
+returned in 0.64 seconds, kept permanent progress and blocked Resume. Finished-run,
+replacement-confirmation and Cancel checks passed. Both successful exits stayed
+on MainMenu, without the Titan shutdown network-variable error. These timings are
+fixture observations. Physical input, ground pickups and real combat exits remain
+player checks.
+
 Established native/model evidence includes:
 
 - Matched Frontier Defense source initialization and five local mod metadata.
@@ -21,7 +40,7 @@ Not established by those fixtures:
 - Complete player combat, real lost-wave retry or full victory/final defeat.
 - Every friendly AI route, rooftop recovery and class-specific combat.
 - Two-human LAN play/reconnect.
-- Durable checkpoint saving/resume, which is disabled.
+- Full natural matches, including saved/resumed victory or final defeat.
 
 Repository checks cover source hashes, reproducible builds, script syntax,
 doc/fixture paths and Git exclusions. They do not prove gameplay.
@@ -30,10 +49,62 @@ Shop prices were restored to 1 coin for testing on 2026-10-12. The earlier
 native evidence below used 400-coin points. Current source checks cover the
 price switch and matching UI costs; physical shop use still needs player testing.
 
+## Local save/leave/restart/resume: 2026-10-12
+
+Local permanent progression and `fd_rl_saving` default to 1. The old per-player
+writer remains disabled. The versioned checkpoint payload uses schema 2 with an
+explicit `fresh_pilot` spawn rule. Resume is explicit; New Start remains fresh.
+
+Native evidence is retained under
+`.fd-preparation/test-results/fd-resume-2026-10-12`:
+
+- `save-flow07` (also `save-flow05`/`06`): real wave-start freeze; combat money/upgrades roll back while
+  earned XP is saved separately. Injected run-head write failure keeps the player
+  connected and retains the previous valid checkpoint. The successful retry
+  returns through the production Solo save/leave callbacks. The final writer saves
+  while the Pilot is dead with a living Auto-Titan, and retains newer selected
+  Pilot weapons and XP independently from the frozen run. Exit rechecks permanent
+  progress after the run write, including XP earned while transport was pending.
+- `resume-combat03` (also `resume-combat02`): separate fresh process, explicit Solo Resume, skipped
+  dropship intro, fresh living Pilot/current selected loadout/full primary ammo,
+  zero meter at the spawn boundary, retained newer XP, correct wave/retries,
+  money/bank/upgrades/offers/reward claim/purchased inventory and world state.
+  The meter probe runs before combat's normal passive gain. A deployed sentry
+  restores its owner, spent health/shields and kill count with the run state.
+- `resume-intermission03` (also `resume-intermission01`): another fresh process restores the next wave and its
+  pending reward, purchases, bank and two remaining retries. Victory-handler
+  completion and real abandon exit prevent resume. Native replacement callbacks
+  wait for confirmation, keep the save on Cancel and finish it on confirmation.
+  The final New Start request is checked before launching another map.
+- `save-storage03` in the shared-upgrade evidence folder: interrupted first-head
+  recovery from its sole valid generation-one slot, corrupt-profile refusal,
+  backup/history recovery and immutable per-run finish markers. A corrupt finish
+  marker blocks resume; retrying completion can repair it without reviving a run.
+  Existing native shared-state, asset and Monarch model checks pass too.
+
+Early `save-flow01` through `04` failed compilation, including fixture linkage
+errors and a checkpoint-expression error. `resume-combat01` checked meter after
+combat had already started; it remains a failed test. Corrected runs require both
+server and frontend completion markers and reject native compile/script errors.
+`resume-intermission02` failed in native Titan health regeneration during friendly
+reconstruction. Replacement now yields a frame after destroying the old Titan so
+its native soul cleanup finishes. The same saved state passes in `03`.
+
+The intermission/victory fixtures call production wave handlers; they do not prove
+natural full-match completion, Harvester loss or final defeat. Player testing must
+cover those, physical menu/controls and long combat. Traps, decoys, other active
+controllers and LAN ownership/join/reconnect work remain deferred. Player combat
+body reconstruction is intentionally excluded, as requested.
+
+Pinned-source rebuild passed: 1,231 installed and rebuilt files match, with no
+differences after normal line-ending normalization. Source verification covers
+219 local source files and 51 registered upstream overrides. Disposable game
+profiles are removed after each test; logs and status files remain local.
+
 ## Next development checks: 2026-10-12
 
-The controls and seven additions are installed. Permanent progression is enabled
-only in isolated test copies; the live defaults and run-saving gate remain off.
+The controls, seven additions, permanent progression and explicit solo saving are
+installed and enabled. Earlier component checks are listed below.
 Evidence is local under `.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`
 and `.fd-preparation/test-results/fd-augments-2026-10-09`.
 
@@ -72,10 +143,11 @@ script typing, engine health bounds and test assumptions. Barrage duration runs
 `01` and `02` failed; `03` fixes the target setup and passes all required markers.
 These were isolated test profiles, not the user's saves or running game.
 
-Complete wave resume remains unfinished: deployed traps/decoys and other active
-controllers, dead-player/native inventory reconstruction, match metadata and
-verified exit/resume lifecycle still need implementation and checks. Physical
-controls, balance, full matches, natural retries and LAN remain player tests.
+The revised wave resume uses a fresh Pilot, current selected loadout, skipped
+dropship intro and zero Titan meter. Player bodies/ammo, Titans/Auto-Titans and
+active player effects are excluded. Traps/decoys/other active controllers and LAN
+checkpoint ownership are deferred. Physical controls, balance, full matches and
+natural retries remain player tests.
 
 ## Monarch Encore and retry cash: 2026-10-12
 
@@ -102,7 +174,7 @@ completion markers and no native script errors. Logs/status are local under
 Earlier attempts remain failures: `encore-retry-01` produced no native completion
 evidence; `02` exposed a missing spawn step in the new transfer fixture; `03`
 exposed missing Monarch reload modifiers on the Leadwall backup. All four temporary
-profiles were removed; only test-owned processes were used. Saving stays paused.
+profiles were removed; only test-owned processes were used. Saving was paused during that earlier milestone.
 
 ## Shared-upgrade rework: 2026-10-12
 
@@ -139,7 +211,8 @@ Focused native checks passed:
 The native speed API did not expose stance speeds. The engine accepted the sprint
 modifier, but physical sprint/walk/dash measurement remains manual. Full matches,
 real lost-wave retries, all attacks/animations, reconnect and two-human LAN remain
-unverified. Saving/automatic resume remain disabled.
+unverified. Saving was disabled for those earlier rework checks; explicit solo
+saving is now enabled.
 
 Source hashes, 43 live dependency overrides, documentation links and PowerShell
 parsing passed. A pinned build matched all 1,223 installed mod files after text

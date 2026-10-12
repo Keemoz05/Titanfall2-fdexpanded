@@ -7,7 +7,11 @@ struct
     string identity = ""
     bool combat = false
     bool restoring = false
+    bool resumed = false
+    bool skipWaveIntro = false
     bool leaving = false
+    bool ready = false
+    bool terminal = false
     table start
     table resume
 } fdrlCheckpoint
@@ -89,17 +93,25 @@ table function FDRL_PlayerCheckpoint( entity player )
     foreach ( value in live.reward.used ) source.reward.used.append( value ? 1 : 0 )
     table run = DecodeJSON( EncodeJSON( source ), true )
     run.shared.powerReady = FDRL_DurationTable( run.shared.powerReady, false )
-    run.shared.timers = FDRL_DurationTable( run.shared.timers, false )
+    // New Pilot life: do not persist bodies, ammo, pets or active controllers.
+    run.shared.timers = {}
     if ( "pilotReady" in run ) run.pilotReady = FDRL_DurationTable( run.pilotReady, false )
-    if ( "pilotActive" in run ) run.pilotActive = FDRL_DurationTable( run.pilotActive, false )
+    if ( "pilotActive" in run ) run.pilotActive = {}
+    run.monarch = { count = 0, owned = [], scaling = 0.0 }
+    foreach ( type, build in run.builds )
+    {
+        build.lastStandUsed = false
+        build.encoreReady = false
+        build.coreCharge = 0.0
+        build.powerReady = run.shared.powerReady
+    }
+    run.reserve = GetTeamReserve()
+    run.retries = FD_GetNumRestartsLeft()
     run.cash = GetPlayerMoney( player )
+    run.moneyAttached = true
     run.reward.active = false
-    table pet = { alive = false }
-    if ( !player.IsTitan() ) pet = FDRL_BodyData(player.GetPetTitan())
-    return { run = run, body = FDRL_BodyData( player ), pet = pet,
-        aegis=FDRL_AegisPlayerState(player),
-        meter = PlayerEarnMeter_GetOwnedFrac( player ), nextLoadout = TitanLoadoutDefToTable( GetActiveTitanLoadout( player ) ),
-        nextCustom = FDFW_CaptureServer( player ), retryRefill = FDRL_RetryRefillPending( player ), powers = FDPowers_Capture( player ) }
+    return { run = run, aegis = FDRL_AegisPlayerState( player ), inventory = FDRL_CapturePurchasedInventory(player),
+        shields = player.GetPlayerNetInt("numHarvesterShieldBoost"), rodeo = player.GetPlayerNetInt("numSuperRodeoGrenades") }
 }
 
 table function FDRL_CaptureCheckpoint()
@@ -111,8 +123,10 @@ table function FDRL_CaptureCheckpoint()
     entity harvester = GetGlobalNetEnt( "FD_activeHarvester" )
     table harvesterData
     if ( IsValid(harvester) ) harvesterData = { health=harvester.GetHealth(), shield=harvester.GetShieldHealth() }
-    return { schema = 1, identity = fdrlCheckpoint.identity, unfinished = true, map = GetMapName(), playlist = GetCurrentPlaylistName(),
-        wave = GetGlobalNetInt( "FD_currentWave" ), retries = FD_GetNumRestartsLeft(), reserve = GetTeamReserve(),
+    int wave = GetGlobalNetInt( "FD_currentWave" )
+    if ( !fdrlCheckpoint.combat ) foreach ( identity, snapshot in players ) wave = expect int( snapshot.run.nextWave )
+    return { schema = 2, spawn = "fresh_pilot", phase = fdrlCheckpoint.combat ? "combat" : "intermission", identity = fdrlCheckpoint.identity, unfinished = true, map = GetMapName(), playlist = GetCurrentPlaylistName(),
+        wave = wave, retries = FD_GetNumRestartsLeft(), reserve = GetTeamReserve(),
         harvester = harvesterData,
         players = players, friendlies = FDTitanTeam_Capture(), equipment = FDRL_CaptureEquipment() }
 }
@@ -121,11 +135,14 @@ bool function FDRL_CheckpointValid( var data )
 {
     try
     {
-        if ( typeof data != "table" || data.schema != 1 || typeof data.identity != "string" || data.identity.len()<1 || data.identity.len()>80 || typeof data.unfinished != "bool" || !FDSolo_ValidPair( expect string( data.map ), expect string( data.playlist ) ) ) return false
+        if ( typeof data != "table" || data.schema != 2 || data.spawn != "fresh_pilot" || !["combat","intermission"].contains(expect string(data.phase)) || typeof data.identity != "string" || data.identity.len()<1 || data.identity.len()>80 || typeof data.unfinished != "bool" || !FDSolo_ValidPair( expect string( data.map ), expect string( data.playlist ) ) ) return false
         if ( typeof data.wave != "int" || data.wave < 0 || data.wave >= 20 || typeof data.retries != "int" || data.retries < 0 || data.retries > 3 || typeof data.reserve != "int" || data.reserve < 0 || typeof data.players != "table" || data.players.len() < 1 || data.players.len() > 4 ) return false
         foreach ( identity, snapshot in data.players )
         {
-            if ( typeof identity != "string" || identity.len()<1 || identity.len()>80 || typeof snapshot != "table" || !FDRL_ValidateRunSnapshot( snapshot.run ) || !FDRL_BodyDataValid(snapshot.body) || !FDRL_BodyDataValid(snapshot.pet) || !FDRL_PowersDataValid(snapshot.powers) || !FDFW_ValidSnapshot( snapshot.nextCustom ) || !FDRL_LoadoutDataValid(snapshot.nextLoadout) || !FDRL_AegisStateValid(snapshot.aegis) || !FDRL_SnapshotNumber(snapshot.meter,0.0,1.0) || typeof snapshot.retryRefill!="bool" ) return false
+            if ( typeof identity != "string" || identity.len()<1 || identity.len()>80 || typeof snapshot != "table" || snapshot.len()!=5 || !FDRL_ValidateRunSnapshot( snapshot.run ) || !FDRL_AegisStateValid(snapshot.aegis) ) return false
+            if ( typeof snapshot.inventory!="array" || snapshot.inventory.len()>100 || typeof snapshot.shields!="int" || snapshot.shields<0 || snapshot.shields>100 || typeof snapshot.rodeo!="int" || snapshot.rodeo<0 || snapshot.rodeo>100 ) return false
+            foreach ( ref in snapshot.inventory ) if ( typeof ref!="string" || ref.len()>100 || BurnReward_GetByRef(expect string(ref)).ref!=ref ) return false
+            if ( snapshot.run.nextWave != data.wave || snapshot.run.completed != data.wave || !snapshot.run.unfinished ) return false
         }
         if(typeof data.friendlies!="table" || !FDRL_TYPES.contains(expect string(data.friendlies.defenderType)) || !FDRL_VectorValid(data.friendlies.home) || typeof data.friendlies.slots!="array" || data.friendlies.slots.len()!=3) return false
         foreach(slot in data.friendlies.slots)
@@ -139,21 +156,30 @@ bool function FDRL_CheckpointValid( var data )
 void function FDRL_CheckpointInit()
 {
     AddClientCommandCallback( "fd_rl_leave", FDRL_LeaveCommand )
+    if ( FDRL_RunStorageAvailable() && GetConVarBool("fd_rl_resume") )
+        ClassicMP_SetCustomIntro( ClassicMP_DefaultNoIntro_Setup, ClassicMP_DefaultNoIntro_GetLength() )
     fdrlCheckpoint.identity = "run_" + RandomIntRange( 1, 1000000000 ) + "_" + RandomIntRange( 1, 1000000000 )
 }
 
 void function FDRL_CheckpointBeforeMatch()
 {
-    if ( !GetConVarBool( "fd_rl_local_progression" ) || !GetConVarBool( "fd_rl_resume" ) ) return
-    table loaded = FDRL_StoreLoad( "run" )
-    if ( !loaded.ok || loaded.absent || !FDRL_CheckpointValid( loaded.payload ) || !loaded.payload.unfinished || loaded.payload.map != GetMapName() || loaded.payload.playlist != GetCurrentPlaylistName() )
+    fdrlCheckpoint.ready = true
+    if ( !FDRL_RunStorageAvailable() || !GetConVarBool( "fd_rl_resume" ) ) return
+    table loaded = FDRL_StoreLoad( "run", true )
+    if ( !loaded.ok || loaded.absent || !FDRL_CheckpointValid( loaded.payload ) || !loaded.payload.unfinished || loaded.payload.map != GetMapName() || loaded.payload.playlist != GetCurrentPlaylistName() || loaded.payload.wave >= WaveSpawnEvents.len() )
         throw "Saved run could not be validated; existing files were preserved"
     fdrlCheckpoint.resume = expect table( loaded.payload )
     fdrlCheckpoint.identity = expect string( loaded.identity )
     fdrlCheckpoint.restoring = true
+    fdrlCheckpoint.resumed = true
+    fdrlCheckpoint.skipWaveIntro = true
     SetGlobalNetInt( "FD_currentWave", expect int( loaded.payload.wave ) )
     SetGlobalNetInt( "FD_restartsRemaining", expect int( loaded.payload.retries ) )
-    foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) ) FDRL_ResumePlayerState( player )
+    foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
+    {
+        if ( !(FDRL_PlayerIdentity(player) in loaded.payload.players) ) throw "Saved run belongs to another local profile"
+        FDRL_ResumePlayerState( player )
+    }
 }
 
 void function FDRL_ResumePlayerState( entity player )
@@ -166,14 +192,20 @@ void function FDRL_ResumePlayerState( entity player )
     run.shared.powerReady = FDRL_DurationTable( run.shared.powerReady, true )
     run.shared.timers = FDRL_DurationTable( run.shared.timers, true )
     if ( "pilotReady" in run ) run.pilotReady = FDRL_DurationTable( run.pilotReady, true )
-    if ( "pilotActive" in run ) run.pilotActive = FDRL_DurationTable( run.pilotActive, true )
-    FDRL_ReplaceRun( player, run, expect bool( snapshot.retryRefill ) )
+    if ( "pilotActive" in run ) run.pilotActive = {}
+    FDRL_ReplaceRun( player, run, false )
     FDRL_RestoreAegisState(player,expect table(snapshot.aegis))
     SetMoneyForPlayer( player, expect int( run.cash ) )
-    FDFW_RestoreServer( player, snapshot.nextCustom )
-    if ( !snapshot.nextCustom.len() )
-        foreach ( string field in FDRL_LOADOUT_FIELDS ) player.SetPersistentVar( "activeTitanLoadout." + field, snapshot.nextLoadout[field] )
-    thread FDRL_RestorePlayerBody( player, expect table( snapshot ) )
+    // Permanent profile supplies the latest selected Pilot and Titan loadouts.
+    player.SetPersistentVar( "spawnAsTitan", false )
+    GivePilotLoadout( player, GetActivePilotLoadout(player) )
+    ResetPlayerCooldowns( player )
+    PlayerEarnMeter_Reset( player )
+    FDRL_Apply( player )
+    player.SetPlayerNetInt("numHarvesterShieldBoost",expect int(snapshot.shields))
+    player.SetPlayerNetInt("numSuperRodeoGrenades",expect int(snapshot.rodeo))
+    waitthread FDRL_RestorePurchasedInventory(player,UntypedArrayToStringArray(expect array(snapshot.inventory)))
+    FDRL_Message( player, "Resumed wave " + (run.nextWave+1) + ". Fresh Pilot; Titan meter starts at zero." )
 }
 
 void function FDRL_RestoreWorld()
@@ -195,48 +227,93 @@ void function FDRL_RestoreWorld()
 
 void function FDRL_FreezeCheckpoint()
 {
-    if ( !GetConVarBool( "fd_rl_local_progression" ) ) return
-    fdrlCheckpoint.start = FDRL_CaptureCheckpoint()
+    if ( !FDRL_RunStorageAvailable() ) return
     fdrlCheckpoint.combat = true
+    fdrlCheckpoint.start = FDRL_CaptureCheckpoint()
+    fdrlCheckpoint.skipWaveIntro = false
 }
 
 void function FDRL_CheckpointIntermission() { fdrlCheckpoint.combat = false }
 
+bool function FDRL_CheckpointBusy() { return fdrlCheckpoint.leaving }
+bool function FDRL_IsResumedMatch() { return fdrlCheckpoint.resumed }
+bool function FDRL_SkipResumeIntro() { return fdrlCheckpoint.skipWaveIntro }
+bool function FDRL_ResumeIntermission() { return fdrlCheckpoint.resumed && fdrlCheckpoint.resume.phase == "intermission" }
+
 bool function FDRL_LeaveCommand( entity player, array<string> args )
 {
-    if ( args.len() != 1 || ![ "save", "abandon" ].contains( args[0] ) || fdrlCheckpoint.leaving || !GetConVarBool( "fd_rl_local_progression" ) ) return true
+    if ( args.len() != 1 || ![ "save", "abandon" ].contains( args[0] ) || fdrlCheckpoint.leaving ) return true
+    if ( !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Local saving is unavailable. You are still in the match."); return true }
+    if ( !NSIsPlayerLocalPlayer(player) || (args[0]=="save" && GetPlayerArrayOfTeam(TEAM_MILITIA).len()!=1) )
+    { FDRL_LeaveFailed(player,"Save/resume currently supports a solo local match."); return true }
+    if ( !fdrlCheckpoint.ready || fdrlCheckpoint.restoring ) { FDRL_LeaveFailed(player,"Wait for the match to finish loading before leaving."); return true }
     thread FDRL_VerifiedLeave( player, args[0] == "save" )
     return true
 }
 
+void function FDRL_LeaveFailed(entity player, string message)
+{
+    FDRL_Message(player,message)
+    if ( IsValidPlayer(player) ) ServerToClientStringCommand(player,"FDSoloLeaveFailed " + FDRL_HexEncode(message))
+}
+
 void function FDRL_VerifiedLeave( entity player, bool save )
 {
+    if ( fdrlCheckpoint.leaving ) return
     fdrlCheckpoint.leaving = true
     OnThreadEnd( void function() { fdrlCheckpoint.leaving = false } )
-    bool host = NSIsPlayerLocalPlayer( player )
-    bool ok = true
-    foreach ( entity human in host ? GetPlayerArrayOfTeam( TEAM_MILITIA ) : [ player ] )
-        if ( !FDRL_ProfileFlush( human ) ) ok = false
-    if ( ok && host )
+    try
     {
-        if ( save )
+        // Capture before profile transport yields, so a wave transition cannot mix states.
+        table snapshot
+        if ( save && !fdrlCheckpoint.terminal )
+            snapshot = fdrlCheckpoint.combat ? DecodeJSON( EncodeJSON( fdrlCheckpoint.start ), true ) : FDRL_CaptureCheckpoint()
+        bool ok = true
+        foreach ( entity human in GetPlayerArrayOfTeam(TEAM_MILITIA) )
+            if ( !FDRL_ProfileFlushCurrent(human) ) ok = false
+        if ( ok )
         {
-            table snapshot = fdrlCheckpoint.combat ? DecodeJSON( EncodeJSON( fdrlCheckpoint.start ), true ) : FDRL_CaptureCheckpoint()
-            ok = FDRL_CheckpointValid( snapshot ) && FDRL_StoreSave( "run", fdrlCheckpoint.identity, snapshot )
+            if ( save && !fdrlCheckpoint.terminal )
+                ok = FDRL_CheckpointValid(snapshot) && FDRL_StoreSave("run",fdrlCheckpoint.identity,snapshot)
+            else ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
         }
-        else ok = FDRL_StoreFinish( fdrlCheckpoint.identity )
+        // Keep XP earned during the run write too. This check is immediate when
+        // the already verified permanent record is current.
+        if ( ok ) foreach ( entity human in GetPlayerArrayOfTeam(TEAM_MILITIA) )
+            if ( !FDRL_ProfileFlushCurrent(human) ) ok = false
+        if ( !ok ) { FDRL_LeaveFailed(player,"Save failed. You are still in the match; the last valid files were kept."); return }
+        print("[FDRL-CHECKPOINT] VERIFIED LEAVE " + (save && !fdrlCheckpoint.terminal ? "save" : "finish"))
+        FDSolo_EndLocalMatch()
     }
-    if ( !ok ) { FDRL_Message( player, "Save failed. Stay in the match; the last valid files were kept." ); return }
-    if ( host ) FDSolo_EndLocalMatch()
-    else ServerToClientStringCommand( player, "FDSoloReturn" )
+    catch(ex) { print("[FDRL-CHECKPOINT] LEAVE FAILED " + ex); FDRL_LeaveFailed(player,"Save failed. You are still in the match; existing files were preserved.") }
 }
 
 void function FDRL_FinishCheckpoint()
 {
-    if ( GetConVarBool( "fd_rl_local_progression" ) )
+    fdrlCheckpoint.terminal = true
+    fdrlCheckpoint.combat = false
+    if ( FDRL_RunStorageAvailable() ) thread FDRL_VerifyTerminalCheckpoint()
+}
+
+bool function FDRL_VerifyTerminalCheckpoint()
+{
+    if ( !FDRL_RunStorageAvailable() ) return true
+    bool ok = false
+    try
     {
-        if ( !FDRL_StoreFinish( fdrlCheckpoint.identity ) ) print( "[FDRL-STORAGE] FINISH FAILED; automatic exit must wait" )
-        foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) ) thread FDRL_ProfileFlush( player )
+        ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
+        foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
+            if ( !FDRL_ProfileFlushCurrent(player) ) ok = false
     }
+    catch(ex) { print("[FDRL-CHECKPOINT] FINISH FAILED " + ex) }
+    if ( !ok ) foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
+        FDRL_Message(player,"Finished-run save failed. Automatic exit was stopped; use Leave to try again.")
+    return ok
+}
+
+bool function FDRL_CanFinishExit()
+{
+    if ( !FDRL_RunStorageAvailable() ) return true
+    return FDRL_VerifyTerminalCheckpoint()
 }
 #endif

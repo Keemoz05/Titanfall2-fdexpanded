@@ -58,14 +58,13 @@ Current 2026-10-12 evidence is local under
 | Option | Coverage |
 | --- | --- |
 | `-NextOnly` | Seven additions and native reward/weapon control checks on a real player. |
-| `-Listen -Progression` | Opt in to permanent profiles in the test copy; first-boot defaults, profile transport and nine-chassis Aegis thresholds. |
+| `-Listen -Progression` | Verify permanent profiles in the test copy; first-boot defaults, profile transport and nine-chassis Aegis thresholds. |
 | `-ProfileRoundTrip write/read -ProfileRecords <path>` | Preserve verified profile records beneath `.fd-preparation/testing`, then copy them into a separate fresh test profile for restart restoration. Requires `-Listen -Progression`; write precedes read. |
 | `-CheckpointProbe` | Snapshot validation, spent resources, friendly Titans, sentry shields, salvage drone lifetimes, walls/Field Repair, flight phase, Pilot cooldown keys, Stim, cloak and Phase Shift expiry. Requires `-Listen -NextOnly`. |
 
 The runner checks explicit completion markers and script errors. Progression tests
 take longer because profile transport is paced to the engine's reliable-message
-limit. Use a fresh label for every attempt. These options do not enable production
-saving or prove full-wave resume. The checkpoint probe requires both snapshot and
+limit. Use a fresh label for every attempt. These component checks do not prove full-wave resume. The checkpoint probe requires both snapshot and
 effect completion markers. Deployed traps, decoys, other active controllers,
 inventory and match-lifecycle reconstruction still need work.
 
@@ -146,3 +145,32 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSoloMen
 All runners pass PowerShell parsing. The 2026-10-12 shared regression evidence is
 recorded separately from older repository preparation. Mouse/controller use, embarked switching, visible
 animation and Barrage death/ejection/disembark remain player checks.
+
+## Complete local save/leave/restart/resume
+
+`Test-FDResume.ps1` uses the real Solo Start/Resume/Save-and-leave functions. Run
+three fresh processes in order, sharing only verified records inside the testing
+directory. Every stage requires explicit gameplay and frontend completion markers.
+Failed stages retain logs and are never counted as passes.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDResume.ps1 -GameRoot 'D:\Games\Titanfall2' -Label resume-write-01 -Stage write -Records .fd-preparation/testing/fd-resume/records
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDResume.ps1 -GameRoot 'D:\Games\Titanfall2' -Label resume-combat-01 -Stage read-combat -Records .fd-preparation/testing/fd-resume/records
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDResume.ps1 -GameRoot 'D:\Games\Titanfall2' -Label resume-intermission-01 -Stage read-intermission -Records .fd-preparation/testing/fd-resume/records
+```
+
+The write stage enters real combat, captures its starting state, changes money,
+upgrades and permanent XP, then injects a failed run-head commit. It requires the
+player to stay connected with the previous valid checkpoint. It then saves/leaves
+with a dead Pilot and living Auto-Titan. The saved run excludes both. A newer
+selected Pilot weapon and earned XP remain in the permanent profile.
+It also checks MGL weapon type, F1/F2/F3, wheel access to every Pilot gun in both
+directions, exact borrowed-carrier gun/ammo return and verified profile-delta
+reconstruction with stale-base rejection. Successful exits must stay on MainMenu.
+The second process resumes and checks fresh Pilot/zero meter, retained permanent
+XP, wave/retries/money/bank/upgrades/offers/rewards/purchased equipment/world,
+including deployed sentry ownership, spent health/shields and kill count.
+It calls the cleared-wave handler to prepare and save an intermission checkpoint.
+The third process resumes that checkpoint and checks finished/abandoned safeguards
+and the native replacement-confirmation/Cancel callbacks.
+Full natural wave completion, actual lost-wave retries and LAN remain player tests.

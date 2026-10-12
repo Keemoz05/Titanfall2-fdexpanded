@@ -30,7 +30,7 @@
       {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
         "before_sha256_lf": "885ae07b86b9bb0b8329f11a5df83135f563dae1f164cbc5105102855b8de5b4",
-        "after_sha256_lf": "c0ea2888c8fc8cb08f69ac3a3d6f57528de96231dfdf318f1300a82126ddd8f6"
+        "after_sha256_lf": "3daf6923c560c144e91fb7cc1b200f9d4a2673790325561e6e1983c49d6bdf7a"
       },
       {
         "path": "mod/scripts/vscripts/rodeo/_rodeo_titan.gnut",
@@ -141,6 +141,11 @@
         "path": "mod/scripts/vscripts/mp/_score.nut",
         "before_sha256_lf": "fbc9aad34d7086e3ecd29ae65bcc34d7220c03c751bca4158b51e6c98881c218",
         "after_sha256_lf": "694b4ad9dc711081d6eace1f1a9fd302f24f36ee14b7bc73f97720bbbb2a351f"
+      },
+      {
+        "path": "mod/scripts/vscripts/item_inventory/sv_item_inventory.gnut",
+        "before_sha256_lf": "e6b08f201261793fc05678b10ad7b1af3a1a893bf65e8492d6d376a20d81d2fe",
+        "after_sha256_lf": "c6f68cb3a642092d9a441d1064fb73d5ff3d378501a15096b5b0bc8a8641c3f8"
       }
     ]
   },

@@ -1,22 +1,40 @@
 # Current run plan
 
-Updated 2026-10-12. [README](../../README.md) describes installed behavior;
+Updated 2026-10-13. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
 Older implementation history is [preserved separately](../history/design/FD-Roguelike-Plan.md).
+
+## Gameplay fixes: MGL and exit actions, 2026-10-13
+
+The player reported an Anti-Titan MGL becoming an Alternator and unreachable guns,
+plus exit buttons with no visible response. A native check reproduced the Pilot
+wheel skipping the MGL, while direct slot selection worked. The wheel now visits
+all carried regular Pilot guns in both directions using native selection. The MGL
+override and the other three Anti-Titan overrides explicitly retain their native
+weapon type, protecting inventory and pickup rules. Direct selection uses the
+Anti-Titan command when needed. Borrowed carriers must return the exact guns and spent ammo.
+
+The live log showed a verified save 37 seconds after a click. Later permanent
+profile transfers now send changed fields against an acknowledged baseline. The
+client rebuilds and verifies the full file before acknowledging; stale baselines
+fail safely and the next transfer sends a full record. Exit shows native waiting
+and failure dialogs. Verified Save and Abandon return to the main menu. Titan
+resource threads stop before disconnect unregisters their network variables.
+Physical inputs, actual ground pickups and natural combat still need player tests.
 
 ## Next development plan: local progression, resume and controls
 
 Agreed 2026-10-12; implementation requested the same day. Work is in progress.
-Saving/resume stays paused until the replacement storage and reconstruction pass
-their checks. The installed shared rework remains below.
+The user authorized enabling local saving and completing the resume flow.
+The revised resume rule below replaces the earlier player-body restoration plan.
 
 Confirmed implementation choices:
 
 - Titan contribution uses damage dealt, including owned spawned attacks. Pilot-only
-  Aegis credit goes to the selected next Titan. Restored Titans keep their saved kit;
-  new drops use the current earned ranks.
+  Aegis credit goes to the selected next Titan. New drops use current earned ranks.
 - One run slot per local profile, with replacement confirmation. Each LAN player
-  keeps their own permanent profile; only the host saves/resumes the team run.
+  keeps their own permanent profile; LAN ownership, joining and reconnecting are
+  deferred. The implemented save/leave path supports a solo listen host.
 - Apply native movement bonuses once. Dash Reserve increases capacity without an
   immediate free dash. Aftershock respects solid walls and refreshes Arc slow.
 - Borrowed augments stay independent of native unlocks. Capture durable deployed
@@ -28,10 +46,12 @@ context, restored walls without another Field Repair, remaining flight without
 another lift-off thrust, and remaining Stim/cloak/Phase Shift controllers. Pilot
 cooldowns use string slot keys so JSON restoration retains the same input slots.
 Short Stim durations and native cloak cleanup order are handled. These are focused
-reconstruction checks; deployed traps, decoys, other active controllers, dead-player
-inventory and the complete wave/exit/resume lifecycle remain unfinished. Saving
-and live permanent progression remain disabled. Evidence: `checkpoint-effects06`
-in `.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`.
+reconstruction checks. Deployed traps, decoys and other active controllers are
+deferred. Player-body/inventory reconstruction is no longer required for resume.
+The revised wave/exit/resume lifecycle now passes native integration checks.
+Lifecycle evidence is in `.fd-preparation/test-results/fd-resume-2026-10-12`.
+Earlier component evidence is `checkpoint-effects06` in
+`.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`.
 
 ### Local profile and first boot
 
@@ -52,9 +72,9 @@ in `.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`.
   metric is damage dealt, including owned attacks; Pilot-only credit goes to the
   selected next Titan. Award incremental wave progress and prevent duplicate
   awards when the match summary runs.
-- Loadout edits persist independently from run saves. A living/restored Titan
-  retains its checkpoint kit; newer unlocks are available through normal selection
-  and subsequent drops. Refreshing progression must not refill live resources.
+- Loadout edits persist independently from run saves. Resume uses the current
+  selected Pilot loadout. A living Titan keeps its kit during ordinary gameplay;
+  the player Titan and Auto-Titan are not reconstructed on resume.
 - Archon and Brute4 currently apply their Aegis packages through the playlist
   switch. Replace that all-at-once behavior with their own earned rank checks.
   Check zero XP, each unlock threshold and displayed rank on all nine types.
@@ -68,20 +88,24 @@ in `.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`.
   but keeps permanent XP, unlocks, loadouts and cosmetics.
 - Save and leave is available anytime. During combat, save the complete starting
   checkpoint for that attempt. Resume restarts that wave with its starting money,
-  purchases, offers and Titan state. All later changes to run state roll back;
+  purchases and offers. All later changes to run state roll back;
   permanent XP/unlocks earned during the attempt stay saved separately.
 - During intermission, save the current choices/purchases. Refresh the checkpoint
   after reward claims and other durable intermission changes; freeze a coherent
   starting snapshot immediately before combat begins.
 - Capture map, difficulty, next/current wave, remaining retries, player money,
   team bank, shared upgrades/ownership/ability keys, separate Pilot ownership,
-  pending cards and paid offers, reward claim/reroll state, curses, selected next
-  kit, current Titan life/resources/Monarch state, Harvester state and friendly
-  slots/replacement timers. Rebuild entities from this data; do not save entity
-  handles or try to restore mid-battle enemies/projectiles.
-- Store remaining cooldown/replacement durations rather than server timestamps.
-  Retain consumed Last Stand, Encore and first-retry refill flags. Resume must not
-  act as a new Titan life, rearm effects, grant another wave reward or cost a retry.
+  pending cards and paid offers, reward claim/reroll state, curses, purchased
+  equipment, Harvester state and friendly slots/replacement timers. Rebuild
+  supported world entities; never save entity handles or mid-battle enemies.
+- Resume spawns a fresh living Pilot with their current selected loadout/ammo,
+  skips the intro and starts Titan meter at zero. Do not save or restore dead
+  bodies, Pilot weapons/ammo, player Titans, Auto-Titans or active player effects.
+  Titan life resources, Last Stand/Encore state and Monarch life upgrades reset
+  with the fresh spawn. Shared purchases, augments, keys and remaining added
+  power cooldowns stay in the checkpoint. Friendly replacement durations use
+  remaining seconds. Resume never grants the same wave reward twice or costs
+  a retry. Traps, decoys and remaining active-controller restoration are deferred.
 - Normal retries remain separate: remove failed-attempt earnings, retain purchases
   and earlier cash/builds, and keep the normal three retries. A save/resume rollback
   must not silently change that existing retry rule.
@@ -104,7 +128,8 @@ in `.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`.
   wrap in either direction, and keep F1/F2/F3 direct selection.
 - Exclude temporary borrowed-ability carriers from the regular gun cycle. Respect
   forced Core weapon locks; preserve exact weapons/ammo after borrowed abilities,
-  Barrage, embark, replacement and death. Pilot switching retains native behavior.
+  Barrage, embark, replacement and death. Pilot wheel switching uses the same
+  full-inventory selection after the 2026-10-13 MGL fix; native inventory rules stay intact.
 - Ignore Space throughout augment selection, including card and reroll activation.
   Accept mouse click, Enter and controller confirm only as fresh input after the
   screen opens. A held gameplay input must not claim/reroll on opening or repaint.
@@ -212,7 +237,7 @@ drafts. Original audit evidence:
   must not clone resources, heal on refresh, rearm life-limited effects or transfer
   Monarch's native progression to another chassis. Preserve retry restoration.
 - New Start initializes empty shared ownership/ranks. Retries/reconnect reuse
-  live state. Saving/resume stays paused; no old-save migration or file deletion.
+  live state. Saving uses the new versioned checkpoint; no old-save migration or file deletion.
 
 ### 2. Shop points and exact progression
 
@@ -495,7 +520,7 @@ launch the user's game for documentation work or stop their processes.
 The shared rework is installed. Focused checks cover state, native assets, purchases,
 reroll tokens and native announcement completion/interruption. Player controls,
 visible animation timing, full combat/matches and LAN still need testing. Wider 20-wave/Mobility expansion remains
-separate work. Saving remains paused; three friendly Titans, normal three retries
+separate work. Saving uses the revised fresh-Pilot resume rule; three friendly Titans, normal three retries
 and the first retry Titan's one-time health/shield refill remain unchanged.
 
 ## Installed behavior
@@ -510,9 +535,9 @@ The detailed shared rules above are installed, with these lifecycle rules:
   cannot grant cash. Repeated failure/cleanup cannot deduct twice. One
   free three-card reward per new wave, never another on retry. Back dismisses;
   Armory reopens the same cards, and the wave waits for a choice.
-- **Saving:** checkpoint reads/writes and automatic resume are paused. Keep old
-  saves. Reconnect/retry retains live state; a new session clears it. Menu
-  preferences are separate. Homestead/Black Water Canal have five waves; twenty,
+- **Saving:** explicit local wave checkpoint save/resume is enabled. Keep old
+  saves. Resume restores the selected checkpoint; New Start creates a fresh run.
+  Normal retries retain live purchases. Menu preferences are separate. Homestead/Black Water Canal have five waves; twenty,
   with harder waves 15/20, remain planned.
 - **Builds:** shared ranks/ownership/keys/cooldowns per player across all nine types.
   Compatibility controls active effects. Selected next type does not change a

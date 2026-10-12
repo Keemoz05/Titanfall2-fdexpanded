@@ -681,9 +681,15 @@ void function mainGameLoop()
 	
 	FDRL_BeforeMatch()
 	startHarvester()
+	FDRL_RestoreWorld()
+	if ( FDRL_IsResumedMatch() )
+	{
+		foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
+			file.players[player].wavesCompleted = expect int(FDRL_Run(player).completed)
+	}
 	int currentWave = GetGlobalNetInt( "FD_currentWave" )
 	
-	if ( !file.waveRestart )
+	if ( !file.waveRestart && !FDRL_IsResumedMatch() )
 	{
 		if ( currentWave == 0 && GetCurrentPlaylistVarFloat( "riff_minimap_state", 0 ) == 0 && !file.isLiveFireMap )
 		{
@@ -697,7 +703,8 @@ void function mainGameLoop()
 	}
 
 	thread FD_AlivePlayersMonitor()
-	bool showShop = false
+	bool showShop = FDRL_ResumeIntermission()
+	if ( showShop ) SetGlobalNetTime( "FD_nextWaveStartTime", Time() + GetCurrentPlaylistVarFloat( "fd_wave_buy_time", 60 ) )
 	for ( currentWave = GetGlobalNetInt( "FD_currentWave" ); currentWave < WaveSpawnEvents.len(); currentWave++ )
 	{
 		//Wait per wave as well
@@ -836,7 +843,7 @@ bool function runWave( int waveIndex, bool shouldDoBuyTime )
 			Remote_CallFunction_NonReplay( player, "ServerCallback_FD_AnnouncePreParty", enemys[0], enemys[1], enemys[2], enemys[3], enemys[4], enemys[5], enemys[6], enemys[7], enemys[8] )
 	}
 	
-	if ( waveIndex < file.waveAnnouncement.len() && file.waveAnnouncement[waveIndex] != "" && !file.waveRestart )
+	if ( waveIndex < file.waveAnnouncement.len() && file.waveAnnouncement[waveIndex] != "" && !file.waveRestart && !FDRL_SkipResumeIntro() )
 	{
 		PlayFactionDialogueToTeam( file.waveAnnouncement[waveIndex], TEAM_MILITIA )
 		if ( waveIndex == 0 )
@@ -881,7 +888,7 @@ bool function runWave( int waveIndex, bool shouldDoBuyTime )
 		// Roguelike shop remains active during combat.
 		OpenBoostStores()
 	}
-	else if ( waveIndex > 0 )
+	else if ( waveIndex > 0 && !FDRL_SkipResumeIntro() )
 	{
 		SetGlobalNetInt( "FD_waveState", WAVE_STATE_BREAK )
 		SetGlobalNetTime( "FD_nextWaveStartTime", Time() + 15.0 )
@@ -1710,7 +1717,7 @@ void function TryDisableTitanSelectionForPlayerAfterDelay( entity player )
 				if ( PlayerEarnMeter_Enabled() )
 				{
 					DisableTitanSelectionForPlayer( player )
-					if ( GetGlobalNetInt( "FD_waveState" ) == WAVE_STATE_BREAK ) //On wave break, let joiners have their Titan instantly
+					if ( GetGlobalNetInt( "FD_waveState" ) == WAVE_STATE_BREAK && !FDRL_SkipResumeIntro() ) //On wave break, let joiners have their Titan instantly
 						GiveTitanToPlayer( player )
 				}
 				else if ( waveNumber > 0 && !PlayerEarnMeter_Enabled() && !file.isLiveFireMap ) //Let joiners know why their Titan Meter is not building up if they joined during a Titanfall Block event

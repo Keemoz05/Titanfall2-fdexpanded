@@ -11,6 +11,8 @@ WeaponData
 
 	"weaponClass" 									"human"
 	"weaponSubClass"								"rocket"
+	// Keep native Anti-Titan inventory and pickup rules in this full-file override.
+	"weaponType"                                    "anti_titan"
 	"fire_mode"   									"semi-auto"
 	"pickup_hold_prompt"  							"Hold [USE] [WEAPONNAME]"
 	"pickup_press_prompt" 							"[USE] [WEAPONNAME]"

@@ -12,8 +12,8 @@ global function FDRL_KeepCosmeticUnlocked
 global function FDRL_RunMetadataValid
 global function FDRL_RunStorageAvailable
 
-// Complete entity/equipment reconstruction must pass before this path is opened.
-bool function FDRL_RunStorageAvailable() { return false }
+// Saving uses the versioned store; the retired per-player writer stays disabled.
+bool function FDRL_RunStorageAvailable() { return GetConVarBool("fd_rl_saving") && GetConVarBool("fd_rl_local_progression") }
 
 bool function FDRL_RunMetadataValid( var data )
 {
@@ -21,7 +21,7 @@ bool function FDRL_RunMetadataValid( var data )
     {
         if ( typeof data != "table" ) return false
         table snapshot = expect table(data)
-        if ( snapshot.schema != 1 || typeof snapshot.identity != "string" || (expect string(snapshot.identity)).len()==0 || typeof snapshot.unfinished != "bool" ) return false
+        if ( snapshot.schema != 2 || snapshot.spawn != "fresh_pilot" || typeof snapshot.phase != "string" || typeof snapshot.identity != "string" || (expect string(snapshot.identity)).len()==0 || typeof snapshot.unfinished != "bool" ) return false
         if ( typeof snapshot.map != "string" || typeof snapshot.playlist != "string" || !FDSolo_ValidPair(expect string(snapshot.map),expect string(snapshot.playlist)) ) return false
         if ( typeof snapshot.wave != "int" || typeof snapshot.retries != "int" || typeof snapshot.players != "table" ) return false
         int wave = expect int(snapshot.wave)

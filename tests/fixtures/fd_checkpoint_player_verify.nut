@@ -1,4 +1,4 @@
-// Native snapshot checks. Saving remains disabled in the live profile.
+// Native component checks; player combat bodies are excluded from run saves.
 void function FDRL_VerifyCheckpointPlayer(entity player)
 {
     entity soul=player.GetTitanSoul()
@@ -49,7 +49,7 @@ void function FDRL_VerifyCheckpointPlayer(entity player)
     table checkpoint=FDRL_CaptureCheckpoint()
     string identity=FDRL_PlayerIdentity(player)
     local state=checkpoint.players[identity]
-    print("[FDRL-CHECKPOINT] parts run="+FDRL_ValidateRunSnapshot(state.run)+" body="+FDRL_BodyDataValid(state.body)+" pet="+FDRL_BodyDataValid(state.pet)+" powers="+FDRL_PowersDataValid(state.powers)+" custom="+FDFW_ValidSnapshot(state.nextCustom)+" harvester="+EncodeJSON(checkpoint.harvester))
+    print("[FDRL-CHECKPOINT] parts run="+FDRL_ValidateRunSnapshot(state.run)+" aegis="+FDRL_AegisStateValid(state.aegis)+" harvester="+EncodeJSON(checkpoint.harvester))
     FDRL_Check(FDRL_CheckpointValid(checkpoint),"Native player, Harvester, run, friendly slots and powers form a valid checkpoint")
     table frozen=DecodeJSON(EncodeJSON(checkpoint),true)
     FDRL_Check(FDRL_CheckpointValid(frozen),"Complete checkpoint validates after JSON round trip")

@@ -1,15 +1,25 @@
 # Remaining work
 
-Updated 2026-10-12. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
+Updated 2026-10-13. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 contains exact values, file targets and acceptance checks. Shop prices are
 currently 1 coin for testing, as requested on 2026-10-12; normal point price is 400. The
 [older checklist](../history/design/FD-Roguelike-TODO.md) is historical.
+
+## Reported gameplay issues: 2026-10-13
+
+- [x] Replace Pilot wheel tap cycling with selection through all carried guns;
+  explicitly preserve the MGL's Anti-Titan classification.
+- [x] Reduce repeated permanent-profile transfers to changed fields, while verifying
+  the complete file; add exit waiting/failure dialogs and return to the main menu.
+- [ ] Player-test MGL retention/switching with an Alternator, ground pickups, Pilot
+  abilities, respawns and Titan exits. Confirm both exit buttons, saved-run Resume
+  and abandonment through natural combat and intermission.
 
 ## Next development: implementation in progress
 
 The [next plan](FD-Roguelike-Plan.md#next-development-plan-local-progression-resume-and-controls)
 records the user decisions and exact starting values. Coding was requested on
-2026-10-12. Saving/resume remains paused until its replacement passes verification.
+2026-10-12. The user authorized enabling saving with the fresh-Pilot resume rule.
 
 - [x] Agree first-boot defaults, gameplay unlock progression, retained cosmetics,
   all nine selectable chassis and independent Aegis progress.
@@ -31,39 +41,46 @@ three friendly Titans and sentry reconstruction. Normal, extended and Encore
 Barrage Aftershock also pass. `checkpoint-effects06` adds spent sentry shields,
 salvage drone resources/independent expiry, walls without replayed Field Repair,
 flight phase without another lift-off, JSON Pilot cooldown keys and remaining
-Stim/cloak/Phase Shift expiry. These checks use isolated copies with progression
-enabled only for the fixture. The live defaults remain disabled. Full wave
-reconstruction, deployed traps/decoys and other active controllers, dead-player
-inventory, exit/resume flow,
-full matches and LAN are still unfinished; the broad tasks below remain unchecked.
+Stim/cloak/Phase Shift expiry. These checks use isolated copies. Local permanent profiles and the new checkpoint
+save path are enabled. Native integrated combat/intermission save, fresh-process
+resume, failed-write, abandon/finish and replacement checks pass.
+Resume gives a fresh living Pilot with the current selected loadout, intro skipped
+and Titan meter zero. Player bodies, Pilot ammo, Titans/Auto-Titans and active
+player effects are deliberately excluded. Traps/decoys/other active controllers
+and LAN ownership/join/reconnect work are deferred by the user.
 
 - [x] Fix Titan wheel cycling through all regular guns in both directions; keep
-  F1-F3, native Pilot behavior, borrowed carriers and Core locks intact.
+  F1-F3, native inventory, borrowed carriers and Core locks intact. Pilot wheel
+  cycling now covers all three slots after the reported MGL fix.
 - [x] Ignore Space in reward selection; require fresh mouse/Enter/controller
   activation and keep reroll/claim targets separate.
-- [ ] Audit native progression, stable local identity, all loadout storage,
-  Archon/Brute4 earned Aegis thresholds and LAN host/guest save ownership.
-- [ ] Implement separate permanent profile storage: first-boot defaults, weapon/
+- [x] Audit native progression, stable local identity, all loadout storage and
+  Archon/Brute4 earned Aegis thresholds.
+- [ ] Deferred: LAN host/guest save ownership, joining and reconnecting.
+- [x] Implement separate permanent profile storage: first-boot defaults, weapon/
   kit progression, independent nine-Titan Aegis and unchanged cosmetic unlocks.
-- [ ] Implement versioned wave checkpoints and complete resume reconstruction,
-  including resources, timers, retry/life flags, offers and once-only wave rewards.
+- [x] Implement versioned wave checkpoints and the revised resume reconstruction,
+  including money/bank, purchases, offers, once-only rewards, retries, Harvester,
+  three friendly slots and supported equipment. Use fresh-Pilot spawn on resume.
 - [x] Verify sentry shields, salvage drone resources/lifetimes, walls/Field Repair,
   flight phase and remaining Stim/cloak/Phase Shift; retain Pilot cooldown slots
   across JSON restoration. This does not complete wave reconstruction.
-- [ ] Reconstruct deployed Tether/Tripwire/Arc traps, decoys and remaining native
-  or borrowed active controllers without replaying attacks or granting resources.
-- [ ] Finish dead-player/Pilot inventory reconstruction and coherent wave/world
-  metadata; check reconstruction through a fresh server and explicit resume.
-- [ ] Add Leave and abandon / Save and leave game / Cancel; verify both records
+- [ ] Deferred: reconstruct deployed Tether/Tripwire/Arc traps, decoys and remaining
+  native or borrowed active controllers. This does not block the revised resume.
+- [x] Replace dead-player/Pilot combat-inventory reconstruction with the approved
+  fresh-Pilot spawn rule. Purchased equipment remains part of the run checkpoint.
+- [x] Check coherent wave/world metadata through a fresh server and explicit resume.
+- [x] Add Leave and abandon / Save and leave game / Cancel; verify both records
   before exit and show failures without disconnecting or losing the valid backup.
-- [ ] Add explicit Resume previous run and finished-run/replacement handling.
+- [x] Add explicit Resume previous run and finished-run/replacement handling.
 - [x] Add Dash Reserve, Combat Strafe, Slipstream and Vector Thrusters.
 - [x] Add Core Guard, Core Conduit and Core Aftershock with the agreed Encore rule.
 - [x] Audit 39-ID free/paid pools, category totals 9/8/10/8 and at least four usable
   Mobility augments per chassis; keep Pilot separate and all existing IDs.
-- [ ] Test first boot, XP retention, restart/rollback, intermission changes, normal
-  retries, duplicate grants, failed writes/backups, abandoned/finished runs and
-  native effect/control lifecycles on fresh copies; retain clear failure evidence.
+- [x] Native checks: first boot, XP retention, restart/rollback, intermission changes,
+  duplicate claims, failed writes/backups, abandoned/finished runs and replacement
+  confirmation on fresh copies. Retain clear failure evidence.
+- [ ] Player-test natural retries, full-match victory/final defeat and long gameplay.
 - [ ] Player-test real saving/resume, controls, progression, seven augment effects,
   Core endings/Encore, full matches and LAN; update docs/manifests after coding.
 
@@ -114,7 +131,7 @@ All 39 augments, shared upgrades/ownership/keys/cooldowns, compatibility tiers,
 Last Stand, native borrowed powers/controllers, HUD/Tab, backup guns, execution
 rewards, drones, 200%/400% Core storage, free Encore and three one-combo Pilot
 choices are coded. Core Reserve/Emergency Reserve/Long Stride are removed.
-Saving and automatic resume remain paused. Later features below remain separate.
+Explicit solo saving is enabled; automatic resume is not used. Later features below remain separate.
 
 Use [manual checks](../MANUAL_TEST.md) for the detailed procedures:
 

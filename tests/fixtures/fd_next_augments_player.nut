@@ -63,13 +63,22 @@ void function FDRL_VerifyNextAugments( entity player )
     burstDeadline=Time()+2.0
     while(player.GetActiveWeapon()!=guns[0] && Time()<burstDeadline) WaitFrame()
     FDRL_Check(player.GetActiveWeapon()==guns[0],"Rapid reverse steps retain the requested position")
+    foreach(int i in [2,1,0])
+    {
+        FDRL_CycleWeapon(player,["slot",string(i)])
+        float directDeadline=Time()+2.0
+        while(player.GetActiveWeapon()!=guns[i] && Time()<directDeadline) WaitFrame()
+        FDRL_Check(player.GetActiveWeapon()==guns[i],"Direct Titan selection reaches slot "+i)
+    }
     FDRL_CycleWeapon(player,["clear"])
     soul.s.fdrlCoreActive <- true
     FDRL_CycleWeapon( player, ["1"] )
+    FDRL_CycleWeapon( player, ["slot","2"] )
     FDRL_Check( player.GetActiveWeapon() == guns[0], "Core lock rejects wheel switch" )
     soul.s.fdrlCoreActive = false
     guns[1].s.fdrlCarrier <- true
     FDRL_CycleWeapon( player, ["1"] )
+    FDRL_CycleWeapon( player, ["slot","2"] )
     FDRL_Check( player.GetActiveWeapon() == guns[0], "Borrowed carrier rejects wheel switch" )
     delete guns[1].s.fdrlCarrier
     r.shared.augments = [ "core_conduit" ]

@@ -14,6 +14,15 @@ Barrage; repeat with scaled duration and Encore, with no backups, one backup and
 both backups. Confirm the normal gun visibly returns and can fire, and native
 and borrowed abilities work again after the core ends. Repeat through death/ejection/disembark; borrowed casts must stay blocked during Core.
 
+For the 2026-10-13 fixes, equip an Alternator and MGL. Wheel in both directions
+through every gun and use F1/F2/F3. Check that ground pickups cannot replace the
+MGL with a normal gun, and borrowed Pulse Blade returns the same guns and ammo.
+Repeat after respawning and leaving a Titan. Click Save and leave game during
+combat and intermission: a waiting dialog must appear, then the main menu. Resume
+and verify the checkpoint. Click Leave and abandon: return to the main menu with
+permanent progress kept and no resumable run. Failed writes must show a clear dialog
+and keep you in the match. Repeat clicks must not start several exits.
+
 1. Open NorthstarLauncher.exe and choose Solo Frontier Defense. Check all 12 map
    entries with native images/names and no test-status text, five difficulties,
    remembered selection, Back and one-click Start. Check that the feature-summary
@@ -56,7 +65,8 @@ and borrowed abilities work again after the core ends. Repeat through death/ejec
    withdrawals, the 5000-coin cap and guest disconnect/reconnect. Clear a wave:
    its earnings must remain permanent on a later failure.
 9. Finish a match and lose all retries in another. Check native results and return
-   to selection. Start again: custom run state must be fresh. Run saving is paused.
+   to selection. Starting another run must request replacement if an unfinished save
+   exists. Confirming replacement starts fresh and keeps permanent progress.
 10. On Medium/Regular or above, check wave-5 curse display/activation and the 1-coin testing
     intermission reroll restriction (normal price: 200). Other shop actions use the documented test prices.
 11. On a second PC with identical dependencies/mods, use pause → LAN address and
@@ -128,3 +138,24 @@ steps, expected/actual behavior and useful log excerpts when reporting an issue.
   Paid instant/Monarch use 100% and keep 300%. Free Encore retains that charge;
   Monarch gets half maximum shields and no health heal or progression.
   Check Tab's inactive ownership and stable keys across all nine types.
+
+## Local save and resume
+
+- During combat, use **Save and leave game**. Restart Northstar and choose
+  **Resume previous run**. Check the saved map/difficulty/wave, starting money,
+  bank, purchased ranks/augments, offers and claimed reward. Late combat purchases
+  and earnings must roll back; earned permanent XP must remain.
+- Resume must spawn a fresh Pilot with the current selected Pilot loadout and
+  normal ammunition, skip the dropship intro and start Titan meter at zero.
+  A player Titan, Auto-Titan, dead body or active player effect must not return.
+- Save during intermission after buying/rerolling/claiming. Resume must keep those
+  choices and purchased equipment and continue at the correct next wave.
+- Check Harvester health/shields, three friendly slots/replacement timers and
+  supported deployed sentries. Traps/decoys and other active controllers are deferred.
+- Cancel replacement: keep the saved run. Confirm replacement: start fresh. Abandon,
+  victory and final defeat must prevent resume even if an older backup is recovered.
+- A failed write must show an error and leave the player connected. Normal retries
+  must still remove failed-attempt earnings, retain earlier purchases and spend
+  one of the normal three retries. Full matches and natural failures remain manual.
+- LAN checkpoint ownership, joining and reconnecting are deferred. The verified
+  save-and-leave action currently supports a solo local host.

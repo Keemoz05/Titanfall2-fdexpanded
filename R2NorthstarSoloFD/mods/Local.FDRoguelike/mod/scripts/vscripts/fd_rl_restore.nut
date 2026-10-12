@@ -146,7 +146,23 @@ bool function FDRL_ValidateRunSnapshot( var run )
 {
     try
     {
-        if ( typeof run != "table" || typeof run.completed!="int" || typeof run.nextWave!="int" || typeof run.cash!="int" || typeof run.seed!="int" || run.completed < 0 || run.completed > 20 || run.nextWave < 0 || run.nextWave > 20 || run.cash < 0 || run.seed <= 0 ) return false
+        if ( typeof run != "table" ) return false
+        table model=FDRL_NewRun()
+        foreach ( key,value in model ) if ( !(key in run) || typeof run[key]!=typeof value ) return false
+        if ( run.prepared < -1 || run.prepared>20 || run.claimed < -1 || run.claimed>run.prepared || run.waveEarnings<0 || run.retries<0 || run.retries>3 || run.loadoutIndex<0 || run.loadoutIndex>8 ) return false
+        if ( !FDRL_TYPES.contains(expect string(run.defender)) ) return false
+        if ( typeof run.reward.active!="bool" || typeof run.reward.opening!="int" || run.reward.opening<0 ) return false
+        foreach(revision in run.reward.revisions) if(typeof revision!="int" || revision<0) return false
+        foreach(key,value in model.shared) if(!(key in run.shared) || typeof value!=typeof run.shared[key]) return false
+        foreach(key,value in run.shared.notified) if(typeof key!="string" || key.len()>100 || typeof value!="bool") return false
+        foreach(key,value in run.shared.abilityKeys) if(typeof key!="string" || !FDRL_POOL.contains(expect string(key)) || typeof value!="int" || value<1 || value>18) return false
+        foreach ( string type in FDRL_TYPES )
+        {
+            var build=run.builds[type]
+            foreach(key,value in model.builds[type]) if(!(key in build) || typeof value!=typeof build[key]) return false
+            if(build.rerolls<0 || (build.sale!="cash" && !FDRL_POOL.contains(expect string(build.sale)))) return false
+        }
+        if ( typeof run.completed!="int" || typeof run.nextWave!="int" || typeof run.cash!="int" || typeof run.seed!="int" || run.completed < 0 || run.completed > 20 || run.nextWave < 0 || run.nextWave > 20 || run.cash < 0 || run.seed <= 0 ) return false
         if ( !FDRL_TYPES.contains(expect string(run.equipped)) || !FDRL_ValidCurse(run.curse) || !FDRL_ValidCurse(run.activeCurse) ) return false
         foreach ( string key in FDRL_STATS ) if ( typeof run.shared.ranks[key] != "int" || run.shared.ranks[key] < 0 || run.shared.ranks[key] > 5 ) return false
         array<string> owned

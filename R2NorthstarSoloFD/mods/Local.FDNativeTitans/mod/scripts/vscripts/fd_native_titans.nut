@@ -283,7 +283,12 @@ void function FDTitanTeam_Restore( table data )
         table slot = expect table(slots[i])
         table body = expect table(slot.body)
         entity old = i==0 ? file.defender : file.attackers[i-1]
-        if ( IsValid(old) ) old.Destroy()
+        if ( IsValid(old) )
+        {
+            old.Destroy()
+            // Let native soul cleanup finish before creating its replacement.
+            WaitFrame()
+        }
         entity titan = null
         if ( expect bool(body.alive) )
         {

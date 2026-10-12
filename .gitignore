@@ -68,6 +68,7 @@
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/earn_meter/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/gamemodes/
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/item_inventory/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/rodeo/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/superbar/
@@ -80,6 +81,7 @@
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/earn_meter/sv_earn_meter.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/gamemodes/_gamemode_fd.nut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/item_inventory/sv_item_inventory.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_base_gametype.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_codecallbacks.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_score.nut

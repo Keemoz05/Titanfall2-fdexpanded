@@ -1,13 +1,13 @@
 {
   "Name": "Local.FDRoguelike",
-  "Description": "Local solo FD rewards, shop and curses. Local checkpoints paused during testing.",
+  "Description": "Solo FD rewards, shop, permanent local progress and verified wave checkpoint saving.",
   "Version": "0.7.0",
   "LoadPriority": 5,
   "RequiredOnClient": true,
   "ConVars": [
     {
       "Name": "fd_rl_local_progression",
-      "DefaultValue": "0"
+      "DefaultValue": "1"
     },
     {
       "Name": "fd_rl_test_prices",
@@ -20,6 +20,10 @@
     {
       "DefaultValue": "0",
       "Name": "fd_rl_resume"
+    },
+    {
+      "Name": "fd_rl_saving",
+      "DefaultValue": "1"
     }
   ],
   "Scripts": [
