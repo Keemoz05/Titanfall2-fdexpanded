@@ -298,6 +298,7 @@ void function FDRL_HeldShield( entity player, entity weapon, string id, entity p
     if ( id == "vortex_shield" ) OnWeaponChargeBegin_titanweapon_vortex_shield( weapon )
     else OnWeaponChargeBegin_titanweapon_heat_shield( weapon )
     float until = Time() + 4.0
+    player.s.fdrlHeldShieldUntil <- until
     while ( Time() < until && !FDRL_IsCleanup() && !player.IsPhaseShifted() && player.GetActiveWeapon() == weapon ) WaitFrame()
 }
 

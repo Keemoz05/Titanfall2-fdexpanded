@@ -2,9 +2,13 @@ untyped
 globalize_all_functions
 
 const array<string> FDRL_PROFILE_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard", "archon", "brute4" ]
+const float FDRL_PROFILE_COMBAT_INTERVAL = 30.0
+const int FDRL_PROFILE_FIELDS_PER_FRAME = 128
+array<string> fdrlProfilePaths
 
 array<string> function FDRL_ProfilePaths()
 {
+    if ( fdrlProfilePaths.len() ) return fdrlProfilePaths
     array<string> paths = FDRL_ProgressionPaths()
     array<string> pilot = [ "name", "suit", "race", "execution", "primary", "primaryAttachment", "primaryMod1", "primaryMod2", "primaryMod3", "secondary", "secondaryMod1", "secondaryMod2", "secondaryMod3", "weapon3", "weapon3Mod1", "weapon3Mod2", "weapon3Mod3", "ordnance", "passive1", "passive2", "skinIndex", "camoIndex", "primarySkinIndex", "primaryCamoIndex", "secondarySkinIndex", "secondaryCamoIndex", "weapon3SkinIndex", "weapon3CamoIndex" ]
     array<string> titan = [ "name", "titanClass", "primaryMod", "special", "antirodeo", "passive1", "passive2", "passive3", "passive4", "passive5", "passive6", "titanExecution", "skinIndex", "camoIndex", "decalIndex", "primarySkinIndex", "primaryCamoIndex", "isPrime", "primeSkinIndex", "primeCamoIndex", "primeDecalIndex", "showArmBadge" ]
@@ -13,7 +17,8 @@ array<string> function FDRL_ProfilePaths()
     for ( int i = 0; i < NUM_PERSISTENT_TITAN_LOADOUTS; i++ )
         foreach ( string key in titan ) paths.append( "titanLoadouts[" + i + "]." + key )
     paths.extend( [ "pilotSpawnLoadout.index", "titanSpawnLoadout.index", "factionChoice", "activeCallsignIconIndex", "activeCallingCardIndex" ] )
-    return paths
+    fdrlProfilePaths = paths
+    return fdrlProfilePaths
 }
 
 table function FDRL_EmptyProfile( string identity )
@@ -42,9 +47,23 @@ bool function FDRL_ProfileValid( var data )
         foreach ( key, value in data.customXP ) if ( typeof key != "string" || typeof value != "int" || value < 0 ) return false
         foreach ( key, value in data.custom ) if ( !FDFW_ValidSnapshot( value ) || !value.len() || key != value.fileName ) return false
         if ( data.selectedCustom != "" && !( data.selectedCustom in data.custom ) ) return false
+        if ("lobbyEdits" in data)
+        {
+            if (typeof data.lobbyEdits != "table") return false
+            foreach (path, value in data.lobbyEdits)
+                if (typeof path != "string" || !FDRL_LobbyLoadoutPath(expect string(path)) ||
+                    !["int","bool","string"].contains(typeof value) || (typeof value == "string" && value.len() > 256)) return false
+        }
         return true
     }
     catch ( ex ) { return false }
+}
+
+bool function FDRL_LobbyLoadoutPath(string path)
+{
+    return FDRL_ProfilePaths().contains(path) &&
+        (path.find("pilotLoadouts[") == 0 || path.find("titanLoadouts[") == 0 ||
+         path == "pilotSpawnLoadout.index" || path == "titanSpawnLoadout.index")
 }
 
 int function FDRL_ProfileInt( entity player, string path )
@@ -110,6 +129,26 @@ int function FDRL_ProfilePlayerGen( entity player )
 }
 
 #if SERVER
+bool function FDRL_ImmediateCreditsEnabled()
+{
+    return GAMETYPE == "fd" && GetConVarBool("fd_rl_local_progression")
+}
+
+void function FDRL_AwardXPCredits(entity player, int before, int after)
+{
+    // Restoring persistence never calls this. Pay only XP actually added,
+    // including the capped final increment, and save both in the same profile.
+    if (!FDRL_ImmediateCreditsEnabled() || !(player in fdrlProfiles.profiles)) return
+    int earned = maxint(0, after - before)
+    if (earned > 0) Player_GiveCredits(player, earned)
+}
+
+void function FDRL_PayMatchCredits()
+{
+    // Other modes keep their normal payout. FD already paid each XP increment.
+    if (!FDRL_ImmediateCreditsEnabled()) AddCreditsForXPGained()
+}
+
 var function FDRL_ProfileValue( entity player, string path )
 {
     var value = player.GetPersistentVar(path)
@@ -125,6 +164,9 @@ struct
     table<entity, bool> verified
     table<entity, table> committed
     table<entity, int> committedSerial
+    table<entity, int> flushing
+    table<entity, table> queued
+    table<entity, float> nextRoutine
     int serial = 0
 } fdrlProfiles
 
@@ -221,6 +263,13 @@ void function FDRL_ProfileAttach( entity player, table profile )
         }
         foreach ( string path, value in cosmetics ) player.SetPersistentVar( path, value )
         player.SetPersistentVar( "unlockedTitanChassis", 127 )
+        // Before the first match, save menu edits without initializing earned
+        // progression from the native frontend's old/default persistence.
+        if ("lobbyEdits" in profile) foreach (path, value in profile.lobbyEdits)
+        {
+            if (typeof value != typeof FDRL_ProfileValue(player,expect string(path))) throw "First-boot loadout field type mismatch"
+            player.SetPersistentVar(expect string(path),value)
+        }
     }
     else
     {
@@ -232,6 +281,9 @@ void function FDRL_ProfileAttach( entity player, table profile )
             player.SetPersistentVar( paths[i], value )
         }
     }
+    // Pilot persistence is complete here. Titan library/spawn setup may yield;
+    // notify menus before that work so the editor does not wait for a live spawn.
+    thread FDRL_RefreshProfileMenus(player)
     // The local profile owns the whole library, including unselected custom kits.
     // Old framework files remain on disk, but cannot replace this in-memory view.
     if ( !profile.initialized && !profile.custom.len() ) profile.custom = FDRL_DefaultCustomLibrary()
@@ -253,18 +305,32 @@ void function FDRL_ProfileAttach( entity player, table profile )
     thread FDRL_ProfileFlush( player )
 }
 
+void function FDRL_RefreshProfileMenus(entity player)
+{
+    player.EndSignal("OnDestroy")
+    // The initial native refresh can precede the local-profile import.
+    wait 0.5
+    Remote_CallFunction_NonReplay(player,"UpdateAllCachedPilotLoadouts")
+    Remote_CallFunction_NonReplay(player,"UpdateAllCachedTitanLoadouts")
+    ServerToClientStringCommand(player,"fd_rl_profile_ready 1")
+}
+
 bool function FDRL_CosmeticPath( string path )
 {
     foreach ( string part in [ "Skins", "Decals", "CallingCards", "Callsign", "Executions", "Prime", "Suits" ] ) if ( path.find( part ) != null ) return true
     return false
 }
 
-table function FDRL_ProfileCapture( entity player )
+table function FDRL_ProfileCapture( entity player, bool spread = false )
 {
     local profile = fdrlProfiles.profiles[player]
     table result = FDRL_EmptyProfile( expect string( profile.identity ) )
     result.initialized = true
-    foreach ( string path in FDRL_ProfilePaths() ) result.values.append( { v = FDRL_ProfileValue( player, path ) } )
+    foreach ( int index, string path in FDRL_ProfilePaths() )
+    {
+        if ( spread && index > 0 && index % FDRL_PROFILE_FIELDS_PER_FRAME == 0 ) WaitFrame()
+        result.values.append( { v = FDRL_ProfileValue( player, path ) } )
+    }
     foreach ( string type in FDRL_PROFILE_TYPES ) result.aegis[type] = profile.aegis[type]
     result.customXP = clone expect table( profile.customXP )
     if ( player in frameworkPlayerLoadouts.playerLoadouts )
@@ -273,11 +339,26 @@ table function FDRL_ProfileCapture( entity player )
     return result
 }
 
-bool function FDRL_ProfileFlush( entity player )
+bool function FDRL_ProfileFlush( entity player, bool spread = false )
 {
-    if ( !( player in fdrlProfiles.profiles ) ) return false
-    while ( player in fdrlProfiles.pendingAck ) { if ( !IsValidPlayer( player ) ) return false; WaitFrame() }
-    table snapshot = FDRL_ProfileCapture( player )
+    if ( !IsValidPlayer( player ) || !( player in fdrlProfiles.profiles ) ) return false
+    player.EndSignal( "OnDestroy" )
+    // Reserve before collection yields, so routine and boundary requests cannot
+    // capture/transfer the same player concurrently.
+    while ( player in fdrlProfiles.flushing ) WaitFrame()
+    int reservation = ++fdrlProfiles.serial
+    fdrlProfiles.flushing[player] <- reservation
+    OnThreadEnd( void function() : ( player, reservation )
+    { if ( player in fdrlProfiles.flushing && fdrlProfiles.flushing[player] == reservation ) delete fdrlProfiles.flushing[player] } )
+    fdrlProfiles.nextRoutine[player] <- Time() + FDRL_PROFILE_COMBAT_INTERVAL
+    table snapshot = FDRL_ProfileCapture( player, spread )
+    // Reuse this snapshot for the comparison, delta and acknowledged baseline.
+    if ( player in fdrlProfiles.committed && player in fdrlProfiles.verified && fdrlProfiles.verified[player] &&
+        FDRL_JSONEqual( snapshot, fdrlProfiles.committed[player] ) )
+    {
+        delete fdrlProfiles.flushing[player]
+        return true
+    }
     int serial = ++fdrlProfiles.serial
     fdrlProfiles.pendingAck[player] <- serial
     OnThreadEnd( void function() : ( player, serial )
@@ -313,6 +394,7 @@ bool function FDRL_ProfileFlush( entity player )
         print("[FDRL-PROFILE] TRANSFER FAILED serial="+serial+"; last verified profile preserved")
         if(IsValidPlayer(player)) FDRL_Message(player,"Permanent progress could not be saved. Stay in the match and retry saving.")
     }
+    delete fdrlProfiles.flushing[player]
     return ok
 }
 
@@ -322,11 +404,12 @@ bool function FDRL_ProfileFlushCurrent( entity player )
     // flight. Exit only when the latest state matches an acknowledged record.
     for ( int attempt = 0; attempt < 4; attempt++ )
     {
-        while ( player in fdrlProfiles.pendingAck ) { if ( !IsValidPlayer(player) ) return false; WaitFrame() }
         if ( !IsValidPlayer(player) || !(player in fdrlProfiles.profiles) ) return false
+        if ( !FDRL_ProfileFlush(player) ) return false
+        // Exit alone needs a coherent fresh check after transport. Routine saves
+        // use the paced collection and leave newer earnings for the next batch.
         if ( player in fdrlProfiles.committed && player in fdrlProfiles.verified && fdrlProfiles.verified[player] &&
             FDRL_JSONEqual(FDRL_ProfileCapture(player),fdrlProfiles.committed[player]) ) return true
-        if ( !FDRL_ProfileFlush(player) ) return false
     }
     return false
 }
@@ -344,12 +427,48 @@ void function FDRL_ProfileManager()
 {
     while ( true )
     {
-        wait 5.0
+        wait 0.5
         foreach ( entity player, profile in clone fdrlProfiles.profiles )
         {
-            if ( !IsValidPlayer( player ) ) { delete fdrlProfiles.profiles[player]; continue }
-            if ( !( player in fdrlProfiles.pendingAck ) && ( !( player in fdrlProfiles.committed ) || !FDRL_JSONEqual( FDRL_ProfileCapture( player ), fdrlProfiles.committed[player] ) ) ) thread FDRL_ProfileFlush( player )
+            if ( !IsValidPlayer( player ) )
+            {
+                delete fdrlProfiles.profiles[player]
+                if ( player in fdrlProfiles.nextRoutine ) delete fdrlProfiles.nextRoutine[player]
+                continue
+            }
+            if ( player in fdrlProfiles.flushing || player in fdrlProfiles.queued ) continue
+            if ( !( player in fdrlProfiles.nextRoutine ) || Time() >= fdrlProfiles.nextRoutine[player] )
+                FDRL_ProfileQueue( player, true )
         }
+    }
+}
+
+void function FDRL_ProfileQueue( entity player, bool spread = false )
+{
+    if ( !IsValidPlayer( player ) || !( player in fdrlProfiles.profiles ) ) return
+    if ( player in fdrlProfiles.queued )
+    {
+        // A wave result during paced collection must get a fresh coherent save.
+        if ( !spread ) { fdrlProfiles.queued[player].revision++; fdrlProfiles.queued[player].spread = false }
+        return
+    }
+    table request = { revision = 0, spread = spread }
+    fdrlProfiles.queued[player] <- request
+    thread FDRL_ProfileQueuedWrite( player, request )
+}
+
+void function FDRL_ProfileQueuedWrite( entity player, table request )
+{
+    player.EndSignal( "OnDestroy" )
+    OnThreadEnd( void function() : ( player )
+    { if ( player in fdrlProfiles.queued ) delete fdrlProfiles.queued[player] } )
+    // Combine same-frame wave/summary requests. If a write is already active,
+    // the flush waits and then captures the latest state once.
+    WaitFrame()
+    while ( true )
+    {
+        int revision = expect int( request.revision )
+        if ( !FDRL_ProfileFlush( player, expect bool( request.spread ) ) || revision == request.revision ) return
     }
 }
 
@@ -397,6 +516,15 @@ void function FDRL_ProfileClientInit()
 {
     AddServerToClientStringCommandCallback( "fd_rl_profile_request", FDRL_LocalProfileRequest )
     AddServerToClientStringCommandCallback( "fd_rl_profile_store", FDRL_LocalProfileStore )
+    AddServerToClientStringCommandCallback( "fd_rl_profile_ready", FDRL_ProfileReadyCommand )
+}
+
+void function FDRL_ProfileReadyCommand(array<string> args)
+{
+    if(args.len()!=1 || args[0]!="1") return
+    print("[FDRL-PROFILE] Pilot cache replication refresh requested")
+    FDRL_ProfileMenusReady()
+    RunUIScript("FDRL_ProfileMenusReady")
 }
 
 void function FDRL_LocalProfileRequest( array<string> args )
@@ -501,7 +629,18 @@ struct
     array<string> slots
 } fdrlLobbyProfile
 
-void function FDRL_ProfileUIInit() { thread FDRL_LoadProfileAegisUI() }
+void function FDRL_ProfileUIInit() { thread FDRL_LoadProfileAegisUI(); thread FDRL_PilotConnectionWatch() }
+void function FDRL_PilotConnectionWatch()
+{
+    bool connected=false
+    while(true)
+    {
+        bool current=IsFullyConnected()
+        if(connected && !current) { fdrlPilotCacheReady=null; fdrlPilotUIReady=false; fdrlPilotCacheSerial++ }
+        connected=current
+        wait 0.1
+    }
+}
 void function FDRL_LoadProfileAegisUI()
 {
     WaitFrame()
@@ -514,6 +653,8 @@ void function FDRL_LoadProfileAegisUI()
         FDRL_SetLocalAegis( FDRL_HexEncode( EncodeJSON( loaded.payload.aegis ) ) )
         FDRL_ApplyLocalCustomXP( FDRL_HexEncode( EncodeJSON( loaded.payload.customXP ) ) )
     }
+    else if (loaded.ok && loaded.absent)
+        waitthread FDRL_ApplyLocalLoadouts(FDRL_HexEncode(EncodeJSON(FDRL_EmptyProfile("lobby_defaults"))))
 }
 
 // Lobby edits commit separately from the team run. Match edits are captured by
@@ -542,11 +683,13 @@ void function FDRL_CommitLobbyEdits()
     {
         // Read after native validation and child-property resets have finished.
         WaitFrame()
+        table loaded = FDRL_StoreLoad( "profile" )
+        if (!loaded.ok) return
+        // Keep dirty slots protected while the asynchronous read yields.
         array<string> slots = clone fdrlLobbyProfile.slots
         fdrlLobbyProfile.slots.clear()
-        table loaded = FDRL_StoreLoad( "profile" )
-        if ( !loaded.ok || loaded.absent || !loaded.payload.initialized ) return
-        local profile = loaded.payload
+        local profile = loaded.absent ? FDRL_EmptyProfile("local_" + RandomIntRange(1,1000000000) + "_" + RandomIntRange(1,1000000000)) : loaded.payload
+        if (!profile.initialized && !("lobbyEdits" in profile)) profile.lobbyEdits <- {}
         array<string> paths = FDRL_ProfilePaths()
         foreach ( string slot in slots )
         {
@@ -557,21 +700,37 @@ void function FDRL_CommitLobbyEdits()
                 if ( path.find(slot) != 0 ) continue
                 string property = path.slice(slot.len())
                 string value = slot.find("pilot") == 0 ? GetPilotLoadoutValue(GetCachedPilotLoadout(loadoutIndex),property) : FDRL_TitanProfileField(GetCachedTitanLoadout(loadoutIndex),property)
-                string fieldType = typeof profile.values[index].v
-                profile.values[index].v = fieldType == "int" ? value.tointeger() : fieldType == "bool" ? value == "1" || value == "true" : value
+                // Some frontend defaults (notably execution) are unset until
+                // native persistence initializes. Keep the server's valid default.
+                if (!profile.initialized && value == "") continue
+                string fieldType = profile.initialized ? typeof profile.values[index].v :
+                    (property.find("Index") != null || property == "showArmBadge" ? "int" : "string")
+                var stored = fieldType == "int" ? value.tointeger() : fieldType == "bool" ? value == "1" || value == "true" : value
+                if (profile.initialized) profile.values[index].v = stored
+                else profile.lobbyEdits[path] <- stored
             }
         }
         profile.custom.clear()
         foreach ( string key, frameworkPersistentTitanLoadout loadout in clientframeworkPersistentTitanLoadouts.loadouts ) profile.custom[key] <- FDFW_Snapshot( loadout )
         profile.selectedCustom = clientframeworkPersistentTitanLoadouts.moddedLoadoutIndex
-        profile.values[paths.find("pilotSpawnLoadout.index")].v=uiGlobal.pilotSpawnLoadoutIndex
-        profile.values[paths.find("titanSpawnLoadout.index")].v=uiGlobal.titanSpawnLoadoutIndex
-        profile.customXP = clone FrameworkModdedXP.xpTable
+        if (profile.initialized)
+        {
+            profile.values[paths.find("pilotSpawnLoadout.index")].v=uiGlobal.pilotSpawnLoadoutIndex
+            profile.values[paths.find("titanSpawnLoadout.index")].v=uiGlobal.titanSpawnLoadoutIndex
+        }
+        else
+        {
+            profile.lobbyEdits["pilotSpawnLoadout.index"] <- uiGlobal.pilotSpawnLoadoutIndex
+            profile.lobbyEdits["titanSpawnLoadout.index"] <- uiGlobal.titanSpawnLoadoutIndex
+        }
+        if (profile.initialized) profile.customXP = clone FrameworkModdedXP.xpTable
+        else profile.customXP = {}
         if ( !FDRL_ProfileValid( profile ) || !FDRL_StoreSave( "profile", expect string( profile.identity ), expect table( profile ) ) )
         {
             print( "[FDRL-PROFILE] LOBBY EDIT SAVE FAILED; existing backup preserved" )
             return
         }
+        FDRL_SetProfileView(FDRL_HexEncode(EncodeJSON(profile)))
     }
 }
 
@@ -594,6 +753,115 @@ table function FDRL_DefaultCustomLibrary()
 
 #if CLIENT || UI
 table fdrlProfileView
+entity fdrlPilotCacheReady = null
+bool fdrlPilotUIReady = false
+int fdrlPilotCacheSerial = 0
+string fdrlPilotCacheMismatch = ""
+
+bool function FDRL_PilotMenuReady(entity player)
+{
+    #if UI
+        return IsFullyConnected() && fdrlPilotUIReady
+    #else
+        return IsValid(player) && fdrlPilotCacheReady==player
+    #endif
+}
+
+string function FDRL_PilotMenuPendingField() { return fdrlPilotCacheMismatch }
+
+void function FDRL_ProfileMenusReady()
+{
+    fdrlPilotCacheReady = null
+    fdrlPilotUIReady = false
+    fdrlPilotCacheMismatch = ""
+    fdrlPilotCacheSerial++
+    thread FDRL_WaitPilotMenuReplication(fdrlPilotCacheSerial)
+}
+
+bool function FDRL_PilotProfileReplicated(entity player)
+{
+    if(player.GetPersistentVar("pilotLoadouts[0].primary") == null) return false
+    int fields = 0
+    foreach(string path, var value in fdrlProfileView)
+    {
+        if(path.find("pilotLoadouts[") != 0 && path != "pilotSpawnLoadout.index") continue
+        // Native validation can normalize invalid/unused child mod slots. Match
+        // the imported loadout identity and equipment, then let native caches
+        // supply the complete validated loadout, including those child fields.
+        if(path.find("pilotLoadouts[")==0 && !["name","suit","primary","secondary","weapon3","ordnance","passive1","passive2"].contains(path.slice(path.find("]")+2))) continue
+        if(string(player.GetPersistentVar(path)) != string(value)) { fdrlPilotCacheMismatch=path; return false }
+        if(++fields % 64 == 0) WaitFrame()
+        if(!IsValid(player)) return false
+    }
+    return true
+}
+
+void function FDRL_WaitPilotMenuReplication(int serial)
+{
+    #if UI
+        entity player = GetUIPlayer()
+    #else
+        entity player = GetLocalClientPlayer()
+    #endif
+    if(!IsValid(player)) return
+    #if CLIENT
+        player.EndSignal("OnDestroy")
+    #endif
+    float deadline = Time()+30.0
+    while(serial == fdrlPilotCacheSerial && Time()<deadline)
+    {
+        #if UI
+            player=GetUIPlayer()
+            if(!IsFullyConnected() || !IsValid(player)) { wait 0.2; continue }
+        #endif
+        if(!IsValid(player)) return
+        if(FDRL_PilotProfileReplicated(player))
+        {
+            if(serial != fdrlPilotCacheSerial) return
+            fdrlPilotCacheReady = player
+            fdrlPilotUIReady = true
+            UpdateAllCachedPilotLoadouts()
+            #if UI
+                uiGlobal.pilotSpawnLoadoutIndex = GetPersistentSpawnLoadoutIndex(player,"pilot")
+                FDRL_RepaintPilotMenu()
+            #endif
+            print("[FDRL-PROFILE] Pilot cache replication ready")
+            return
+        }
+        wait 0.2
+    }
+    if(serial == fdrlPilotCacheSerial) print("[FDRL-PROFILE] Pilot cache replication timed out at "+fdrlPilotCacheMismatch+"; saved cache retained")
+}
+
+#if UI
+int function FDRL_PilotMenuIndex(entity player)
+{
+    if (GetConVarBool("fd_rl_local_progression") && (!IsFullyConnected() || !fdrlPilotUIReady) && "pilotSpawnLoadout.index" in fdrlProfileView)
+        return expect int(fdrlProfileView["pilotSpawnLoadout.index"])
+    return GetPersistentSpawnLoadoutIndex(player,"pilot")
+}
+#endif
+
+bool function FDRL_RestorePilotMenuCache(int index)
+{
+    if (!GetConVarBool("fd_rl_local_progression")) return false
+    #if UI
+        if (IsFullyConnected() && fdrlPilotUIReady) return false
+    #elseif CLIENT
+        if (IsConnected() && fdrlPilotCacheReady == GetLocalClientPlayer()) return false
+    #endif
+    string slot = "pilotLoadouts[" + index + "]."
+    #if UI
+        // A native refresh must not erase a menu edit waiting for its save.
+        if (fdrlLobbyProfile.slots.contains(slot)) return true
+    #endif
+    if (!(slot + "primary" in fdrlProfileView)) return false
+    foreach (string path, var value in fdrlProfileView)
+        if (path.find(slot) == 0)
+            SetPilotLoadoutValue(shGlobal.cachedPilotLoadouts[index],path.slice(slot.len()),string(value))
+    UpdateDerivedPilotLoadoutData(shGlobal.cachedPilotLoadouts[index])
+    return true
+}
 
 string function FDRL_TitanProfileField(TitanLoadoutDef loadout, string property)
 {
@@ -635,6 +903,12 @@ void function FDRL_SetProfileView(string encoded)
         array<string> paths=FDRL_ProfilePaths()
         foreach(int index,string path in paths) fdrlProfileView[path] <- profile.values[index].v
     }
+    else if ("lobbyEdits" in profile)
+        foreach (path, value in profile.lobbyEdits) fdrlProfileView[expect string(path)] <- value
+    #if UI
+        UpdateAllCachedPilotLoadouts()
+        FDRL_RepaintPilotMenu()
+    #endif
 }
 
 void function FDRL_ApplyLocalLoadouts(string encoded)
@@ -649,6 +923,8 @@ void function FDRL_ApplyLocalLoadouts(string encoded)
     OnThreadEnd(void function() { fdrlLobbyProfile.applying=false })
     #endif
     FDRL_SetProfileView(encoded)
+    if (GetDefaultPilotLoadout(0).suit == "") PopulateDefaultPilotLoadouts(shGlobal.defaultPilotLoadouts)
+    bool nativeTitanDefaultsReady = GetDefaultTitanLoadout(0).titanClass != ""
     clientframeworkPersistentTitanLoadouts.loadouts.clear()
     table library=profile.initialized ? expect table(profile.custom) : FDRL_DefaultCustomLibrary()
     foreach(key,data in library) clientframeworkPersistentTitanLoadouts.loadouts[expect string(key)] <- FDFW_FromSnapshot(data)
@@ -661,10 +937,16 @@ void function FDRL_ApplyLocalLoadouts(string encoded)
             {
                 string pilot="pilotLoadouts["+index+"].", titan="titanLoadouts["+index+"]."
                 if(path.find(pilot)==0) SetPilotLoadoutValue(shGlobal.cachedPilotLoadouts[index],path.slice(pilot.len()),GetPilotLoadoutValue(GetDefaultPilotLoadout(index),path.slice(pilot.len())))
-                if(index<NUM_PERSISTENT_TITAN_LOADOUTS && path.find(titan)==0) FDRL_SetTitanProfileField(shGlobal.cachedTitanLoadouts[index],path.slice(titan.len()),FDRL_TitanProfileField(GetDefaultTitanLoadout(index),path.slice(titan.len())))
+                if(nativeTitanDefaultsReady && index<NUM_PERSISTENT_TITAN_LOADOUTS && path.find(titan)==0) FDRL_SetTitanProfileField(shGlobal.cachedTitanLoadouts[index],path.slice(titan.len()),FDRL_TitanProfileField(GetDefaultTitanLoadout(index),path.slice(titan.len())))
+            }
+            foreach(string path,var value in fdrlProfileView)
+            {
+                string pilot="pilotLoadouts["+index+"].", titan="titanLoadouts["+index+"]."
+                if(path.find(pilot)==0) SetPilotLoadoutValue(shGlobal.cachedPilotLoadouts[index],path.slice(pilot.len()),string(value))
+                if(nativeTitanDefaultsReady && index<NUM_PERSISTENT_TITAN_LOADOUTS && path.find(titan)==0) FDRL_SetTitanProfileField(shGlobal.cachedTitanLoadouts[index],path.slice(titan.len()),string(value))
             }
             UpdateDerivedPilotLoadoutData(shGlobal.cachedPilotLoadouts[index])
-            if(index<NUM_PERSISTENT_TITAN_LOADOUTS)
+            if(nativeTitanDefaultsReady && index<NUM_PERSISTENT_TITAN_LOADOUTS)
             {
                 FDRL_DeriveLocalTitan(shGlobal.cachedTitanLoadouts[index])
             }
@@ -684,8 +966,9 @@ void function FDRL_ApplyLocalLoadouts(string encoded)
         }
     }
     #if UI
-    uiGlobal.pilotSpawnLoadoutIndex=profile.initialized?expect int(fdrlProfileView["pilotSpawnLoadout.index"]):0
+    uiGlobal.pilotSpawnLoadoutIndex="pilotSpawnLoadout.index" in fdrlProfileView?expect int(fdrlProfileView["pilotSpawnLoadout.index"]):0
     uiGlobal.titanSpawnLoadoutIndex=profile.selectedCustom!=""?GetModdedLoadoutNameIndex(expect string(profile.selectedCustom))+FRAMEWORK_TITAN_OFFSET:profile.initialized?expect int(fdrlProfileView["titanSpawnLoadout.index"]):0
+    fdrlLobbyProfile.applying=false
     #endif
 }
 

@@ -259,29 +259,9 @@ fdrl_sprint_5
 
 	"stand"
 	{
-ClassMods
-{
-fdrl_sprint_1
-{
-sprintspeed "*1.1"
-}
-fdrl_sprint_2
-{
-sprintspeed "*1.2"
-}
-fdrl_sprint_3
-{
-sprintspeed "*1.3"
-}
-fdrl_sprint_4
-{
-sprintspeed "*1.4"
-}
-fdrl_sprint_5
-{
-sprintspeed "*1.5"
-}
-}
+
+
+
 
 		footstepWalkSoundRadius	100
 		footstepRunSoundRadius	300

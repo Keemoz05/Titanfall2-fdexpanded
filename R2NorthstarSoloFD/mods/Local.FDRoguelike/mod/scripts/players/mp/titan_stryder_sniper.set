@@ -107,11 +107,11 @@ dodgeStopSpeed "*1.2"
 }
 fdrl_reserve
 {
-dodgePowerDrain 33
+dodgePowerDrain "*0.66"
 }
 fdrl_reserve_kit
 {
-dodgePowerDrain 25
+dodgePowerDrain "*0.757575758"
 }
 fdrl_slipstream
 {

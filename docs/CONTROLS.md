@@ -5,7 +5,9 @@ Starts are fresh; retries keep live state. Verified host exits return to the mai
 
 - Titan add-ons: **1–9**, then **Shift+1–9**; native abilities keep their controls.
 - Pilot add-ons: **4/5**, alongside the normal tactical.
-- Weapons: wheel or **F1/F2/F3**. F1 replaces the loadout shortcut.
+- Pilot weapons: **1/2/3**, wheel or **F1/F2/F3**. Shift does not change Pilot slots.
+- Titan weapons: wheel or **F1/F2/F3**. Titan **1–9** remain added powers.
+  F1 replaces the loadout shortcut.
 - Pilot and Titan wheel steps visit every regular gun in both directions and wrap,
   including the Pilot Anti-Titan gun and rapid steps. Native Core locks and borrowed
   carriers block switching. Gun selection uses native input and retains inventory.

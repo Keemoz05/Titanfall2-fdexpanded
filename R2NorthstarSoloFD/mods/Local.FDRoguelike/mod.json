@@ -107,6 +107,10 @@
     {
       "Path": "fd_rl_restore.nut",
       "RunOn": "SERVER && MP"
+    },
+    {
+      "Path": "fd_rl_buffs.nut",
+      "RunOn": "MP"
     }
   ]
 }

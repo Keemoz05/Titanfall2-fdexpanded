@@ -1,12 +1,42 @@
 # Manual player checks
 
+Slipstream checks (2026-10-13):
+
+1. Restart Northstar. Sprint in a Titan before and after a dash with Slipstream;
+   confirm the stronger 50% boost, three-second expiry and duration refresh without
+   stacking. Test with zero and five paid sprint ranks.
+2. Walk during the buff, stop/resume sprint and embark/disembark. Check other Titan
+   types, native speed buffs and ordinary dash behavior during combat. Check the animated buff rows/countdowns on the right; Slipstream should show
+   SPRINT while walking and return to its active color while sprinting.
+3. Change a Pilot slot name and guns in the frontend, then start two runs and
+   restart Northstar. Check every edited slot and the selected slot. Open the menu
+   during connection; saved names/guns must remain visible while importing. Make
+   a normal connected edit after import and confirm it survives a later refresh.
+4. Check Shield Gate, Thrusters, Core buffs, borrowed Flight/Wall, held shields and
+   Pilot Stim/Cloak/Phase timers. Cancel/release an effect, die, change body and open
+   Tab: rows should expire/hide, without hiding normal native ability indicators.
+
+Immediate credits and Pilot menu checks (2026-10-13):
+
+1. Put SMR in Custom Loadout 1. Save/leave, restart, and start another run.
+   Confirm both the menu and spawned primary show SMR. Change it to R-201 and
+   back once to check an ordinary edit. Check slot selection and side-weapon swaps.
+2. Watch permanent credits while gaining Pilot, weapon or Titan XP: one credit
+   per actual XP point, including custom Titans. Aegis/faction XP gives none.
+   Check the match cash separately. Finish a match and check there is no second
+   conversion of the same XP to credits.
+3. Retry a failed wave, then use Save/leave and Abandon on separate runs. Earned
+   credits should remain saved. A normal exit verifies the profile; a crash can
+   lose the last routine batch. Check the saved balance after restarting.
+
 These checks cover installed shared upgrades/ownership and 200%/400% Core
 storage. The [shared rework](design/FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 is installed. Restart the source-built profile; test Homestead/Easy, then
 Black Water Canal/Hard.
 
-Check the new controls in a Titan and as a pilot: wheel cycles guns, F1/F2/F3
-select their slots, and 1-9 never select guns while activating borrowed abilities.
+Check Pilot 1/2/3 weapon selection, including holding Shift and returning from a
+Titan. Wheel and F1/F2/F3 also select Pilot guns. In a Titan, wheel/F1/F2/F3 select
+guns, while 1-9 and Shift+1-9 activate added abilities.
 F1 now selects a gun; choose Titans through the loadout menu. Check Shift release
 order, held shield release and Fire Wall while switching between Leadwall and
 Brute4's primary. With magazine upgrades and both backup guns, activate/fire/end
@@ -22,6 +52,21 @@ combat and intermission: a waiting dialog must appear, then the main menu. Resum
 and verify the checkpoint. Click Leave and abandon: return to the main menu with
 permanent progress kept and no resumable run. Failed writes must show a clear dialog
 and keep you in the match. Repeat clicks must not start several exits.
+
+For the Colony crash fix, equip Brute4 with Turbo Engine, acquire Dash Reserve,
+then embark, disembark and call a replacement Titan. It should have four dash
+charges. Acquiring Reserve must retain the charged amount without adding a free
+dash or refilling health/shields/ammo. Repeat normal combat and a full match.
+
+For the crash/search/save-batching fixes, play Relic through wave 2 with enemy
+Laser Tripwires. Friendly hunters must keep fighting without a game-logic exit.
+Watch rooftop and blocked targets: hunters must recover or choose another target,
+then reconsider after movement. Initial/retry drops stay immediate and destroyed
+slots still return after 60 seconds. Compare stutter during sustained combat and
+at wave results. Routine profile writes should be about 30 seconds apart, except
+for wave results and explicit exits. Save/Abandon must keep the latest earned XP
+and stats after a restart. A crash may lose the unsaved portion of that interval.
+Repeat on Homestead/Easy and Black Water Canal/Hard; full matches/LAN remain open.
 
 1. Open NorthstarLauncher.exe and choose Solo Frontier Defense. Check all 12 map
    entries with native images/names and no test-status text, five difficulties,

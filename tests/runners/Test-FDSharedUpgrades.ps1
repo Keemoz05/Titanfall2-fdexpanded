@@ -7,12 +7,25 @@ param(
     [switch]$Storage,
     [switch]$Progression,
     [switch]$NextOnly,
+    [switch]$DashReserve,
+    [switch]$PilotControls,
+    [switch]$SlipstreamProbe,
+    [switch]$SlipstreamBaseline,
+    [switch]$LoadoutProbe,
+    [switch]$PilotMenuFix,
+    [switch]$BuffHUD,
     [switch]$CheckpointProbe,
     [ValidateSet('','aftershock','mobility','assets','weapon-assets','movement-assets','reserve-assets','reserve-values')][string]$CompileProbe='',
     [ValidateSet('','write','read')][string]$ProfileRoundTrip='',
     [string]$ProfileRecords=''
 )
 $ErrorActionPreference='Stop'
+if($DashReserve -and (-not $Listen -or -not $NextOnly)){throw 'Dash Reserve fixture requires Listen and NextOnly'}
+if($PilotControls -and (-not $Listen -or -not $NextOnly)){throw 'Pilot control fixture requires Listen and NextOnly'}
+if(($SlipstreamProbe -or $LoadoutProbe) -and (-not $Listen -or -not $NextOnly -or $DashReserve -or $PilotControls -or $Progression -or $CheckpointProbe)){throw 'Movement/loadout probes require Listen and NextOnly without the other optional fixtures'}
+if($SlipstreamBaseline -and -not $SlipstreamProbe){throw 'Baseline requires the movement probe'}
+if($PilotMenuFix -and -not $LoadoutProbe){throw 'Pilot menu fix checks require the loadout probe'}
+if($BuffHUD -and (-not $Listen -or -not $NextOnly -or $LoadoutProbe -or $SlipstreamProbe -or $DashReserve -or $PilotControls)){throw 'Buff HUD checks require Listen and NextOnly without the other probes'}
 $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
 $fdProfileName='.fd-preparation\testing\fd-shared-upgrades\'+$Label
 $fdProfile=Join-Path $fdRoot $fdProfileName
@@ -35,10 +48,24 @@ if($ProfileRoundTrip){
     }elseif(Test-Path -LiteralPath $fdRecordsPath){throw 'Choose a fresh profile records path'}
 }
 Copy-Item -LiteralPath (Join-Path $fdRoot 'R2NorthstarSoloFD\Northstar.dll') -Destination (Join-Path $fdProfile 'Northstar.dll')
+if($LoadoutProbe){
+    $fdSeed=Join-Path $fdRoot 'R2NorthstarSoloFD\save_data\Local.FDRoguelike'
+    $fdSeedDestination=Join-Path $fdProfile 'save_data\Local.FDRoguelike'
+    New-Item -ItemType Directory -Path $fdSeedDestination -Force|Out-Null
+    foreach($fdRecord in Get-ChildItem -LiteralPath $fdSeed -Filter 'fd_profile_v1*.json' -File){Copy-Item -LiteralPath $fdRecord.FullName -Destination $fdSeedDestination}
+}
 foreach($fdName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDRoguelike','Local.FDSolo','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4')){
     Copy-Item -LiteralPath (Join-Path $fdRoot ('R2NorthstarSoloFD\mods\'+$fdName)) -Destination (Join-Path $fdProfile 'mods') -Recurse
 }
 $fdMod=Join-Path $fdProfile 'mods\Local.FDRoguelike'
+if($SlipstreamBaseline){
+    $fdMobilityPath=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_mobility.nut'
+    $fdProbeText=Get-Content -LiteralPath $fdMobilityPath -Raw
+    $fdOldBoost='StatusEffect_AddEndless( soul, eStatusEffect.speed_boost, 0.25 )'
+    if(-not $fdProbeText.Contains($fdOldBoost)){throw 'Comparison boost source is missing'}
+    $fdProbeText=$fdProbeText.Replace($fdOldBoost,'StatusEffect_AddEndless( soul, eStatusEffect.speed_boost, 0.1 )')
+    [IO.File]::WriteAllText($fdMobilityPath,$fdProbeText,[Text.UTF8Encoding]::new($false))
+}
 if($CompileProbe -in @('assets','weapon-assets','movement-assets','reserve-assets','reserve-values')){
     $fdExtensions=if($CompileProbe -eq 'weapon-assets'){@('.txt')}elseif($CompileProbe -in @('movement-assets','reserve-assets','reserve-values')){@('.set')}else{@('.set','.txt')}
     foreach($fdAsset in Get-ChildItem -LiteralPath (Join-Path $fdMod 'mod\scripts') -Recurse -File | Where-Object {$_.Extension -in $fdExtensions}){
@@ -112,6 +139,74 @@ void function FDRL_VerifySharedPlayer(entity player)
 }
 '@
     }
+    if($DashReserve){
+        $fdLifelinesPath=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_lifelines.nut'
+        [IO.File]::WriteAllText($fdLifelinesPath,(Get-Content -LiteralPath $fdLifelinesPath -Raw).Replace('global function FDRL_LifelinesInit',"global function FDRL_LifelinesDeath`nglobal function FDRL_LifelinesInit"),[Text.UTF8Encoding]::new($false))
+        $fdServerText=$fdServerText.Replace('TitanLoadoutDef kit=GetBaseTitanByClassNoPersist("tone")','TitanLoadoutDef kit=FDFW_DefaultLoadout("#DEFAULT_TITAN_6").loadout'+"`n"+'    kit.passive1="pas_mobility_dash_capacity"')
+        $fdServerText=$fdServerText.Replace('    FDRL_VerifyNextAugments(player)','    FDRL_VerifyDashReserve(player)')+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_dash_reserve_verify.nut') -Raw)
+    }
+    if($PilotControls){
+        $fdMeta.ConVars+=@{Name='fd_controls_stage';DefaultValue='0'}
+        $fdClientPath=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_client.nut'
+        $fdClientText=(Get-Content -LiteralPath $fdClientPath -Raw).Replace('    thread FDRL_ApplyControls()',"    thread FDControls_Verify()`n    thread FDRL_ApplyControls()")
+        $fdClientText=$fdClientText.Replace('player.ClientCommand( "fd_ability " + assigned )','FDControls_AbilityCommand( player, "fd_ability " + assigned )').Replace('player.ClientCommand( "fd_ability " + file.heldKeys[slot] + " up" )','FDControls_AbilityCommand( player, "fd_ability " + file.heldKeys[slot] + " up" )')
+        $fdClientText+="`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_pilot_controls_verify.nut') -Raw)
+        [IO.File]::WriteAllText($fdClientPath,$fdClientText,[Text.UTF8Encoding]::new($false))
+        $fdServerText=$fdServerText.Replace('    TitanLoadoutDef kit=',@'
+    player.SetPersistentVar("pilotLoadouts[0].secondary","mp_weapon_mgl")
+    SetActivePilotLoadoutIndex(player,0)
+    SetActivePilotLoadout(player)
+    GivePilotLoadout(player,GetActivePilotLoadout(player))
+    array<entity> pilotGuns=player.GetMainWeapons()
+    foreach(entity gun in pilotGuns) gun.SetWeaponPrimaryClipCount(1)
+    FDRL_NativeCarrier(player,"mp_weapon_fdrl_grenade_sonar")
+    wait 0.1
+    FDRL_StopCarriers(player)
+    foreach(entity gun in pilotGuns) FDRL_Check(IsValid(gun) && player.GetMainWeapons().contains(gun) && gun.GetWeaponPrimaryClipCount()==1,"Pilot carrier returns exact guns and spent ammo")
+    SetConVarInt("fd_controls_stage",1)
+    float controlsDeadline=Time()+24.0
+    while(GetConVarInt("fd_controls_stage")!=2 && Time()<controlsDeadline) WaitFrame()
+    FDRL_Check(GetConVarInt("fd_controls_stage")==2,"Pilot controls completed")
+    TitanLoadoutDef kit=
+'@)
+        $fdServerText=$fdServerText.Replace('    SetConVarInt("fd_shared_player_done",1)',@'
+    SetConVarInt("fd_controls_stage",3)
+    float titanControlsDeadline=Time()+10.0
+    while(GetConVarInt("fd_controls_stage")!=4 && Time()<titanControlsDeadline) WaitFrame()
+    FDRL_Check(GetConVarInt("fd_controls_stage")==4,"Titan number/Shift release routing completed")
+    SetConVarInt("fd_shared_player_done",1)
+'@)
+    }
+    if($SlipstreamProbe -or $LoadoutProbe){
+        $fdServerText=$fdServerText.Replace('    if(GetConVarBool("fd_rl_local_progression")) FDRL_VerifyProfilePlayer(player)','')
+        $fdMeta.ConVars+=@{Name='fd_probe_stage';DefaultValue=$(if($LoadoutProbe -and -not $SlipstreamProbe){'5'}else{'0'})},@{Name='fd_probe_sprint_factor';DefaultValue=$(if($SlipstreamBaseline){'1.2'}else{'1.5'})},@{Name='fd_probe_pilot_fix';DefaultValue=$(if($PilotMenuFix){'1'}else{'0'})}
+        if($LoadoutProbe -and -not $SlipstreamProbe){$fdMeta.Scripts=@($fdMeta.Scripts|Where-Object Path -ne 'fd_shared_listen_verify.nut')}
+        $fdProbe=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_movement_loadout_probe.nut') -Raw
+        $fdClientPath=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_client.nut'
+        [IO.File]::WriteAllText($fdClientPath,(Get-Content -LiteralPath $fdClientPath -Raw).Replace('    thread FDRL_ApplyControls()',"    FDProbe_ClientInit()`n    thread FDRL_ApplyControls()")+"`n"+$fdProbe,[Text.UTF8Encoding]::new($false))
+        if($SlipstreamProbe){
+            # Reward popups must not steal movement input during velocity samples.
+            $fdServerText=[regex]::Replace($fdServerText,'(void function FDRL_PushUI\( entity player, var action \)\s*\{)','$1'+"`n    return`n")
+            $fdServerText=$fdServerText.Replace('TitanLoadoutDef kit=GetBaseTitanByClassNoPersist("tone")','TitanLoadoutDef kit=FDFW_DefaultLoadout("#DEFAULT_TITAN_6").loadout')
+            $fdServerText=$fdServerText.Replace('    FDRL_VerifyNextAugments(player)','    waitthread FDProbe_Movement(player)')+"`n"+$fdProbe
+        }else{
+            # Loadout tracing needs only the Pilot and the menu connection lifecycle.
+            $fdServerText=[regex]::Replace($fdServerText,'    TitanLoadoutDef kit=GetBaseTitanByClassNoPersist\("tone"\).*?    FDRL_VerifyNextAugments\(player\)','    print("[FDRL-REWORK] PLAYER PASS new Mobility probe skipped")',[Text.RegularExpressions.RegexOptions]::Singleline)
+        }
+        if($LoadoutProbe){$fdServerText=$fdServerText.Replace('    SetConVarInt("fd_shared_player_done",1)',"    SetConVarInt(`"fd_probe_stage`",5)`n    SetConVarInt(`"fd_shared_player_done`",1)")}
+    }
+    if($BuffHUD){
+        $fdAugmentPath=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_augments.nut'
+        [IO.File]::WriteAllText($fdAugmentPath,(Get-Content -LiteralPath $fdAugmentPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_GateBreak`nglobal function FDRL_ThrustersDoomed"),[Text.UTF8Encoding]::new($false))
+        $fdMeta.ConVars+=@{Name='fd_buff_stage';DefaultValue='0'},@{Name='fd_buff_label';DefaultValue=$Label}
+        $fdBuffPath=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_buffs.nut'
+        [IO.File]::WriteAllText($fdBuffPath,(Get-Content -LiteralPath $fdBuffPath -Raw)+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_buff_hud_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
+        $fdClientPath=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_client.nut'
+        [IO.File]::WriteAllText($fdClientPath,(Get-Content -LiteralPath $fdClientPath -Raw).Replace('    FDRL_BuffClientInit()',"    FDRL_BuffClientInit()`n    FDRL_BuffTestClientInit()"),[Text.UTF8Encoding]::new($false))
+        $fdServerText=[regex]::Replace($fdServerText,'(void function FDRL_PushUI\( entity player, var action \)\s*\{)','$1'+"`n    return`n")
+        $fdServerText=$fdServerText.Replace('    TitanLoadoutDef kit=',"    waitthread FDRL_BuffTestPilot(player)`n    TitanLoadoutDef kit=")
+        $fdServerText=$fdServerText.Replace('    FDRL_VerifyNextAugments(player)','    waitthread FDRL_BuffTestTitan(player)')
+    }
     [IO.File]::WriteAllText($fdServerPath,$fdServerText,[Text.UTF8Encoding]::new($false))
     if($CheckpointProbe){
         if(-not $NextOnly){throw 'Checkpoint probe currently requires NextOnly'}
@@ -126,6 +221,16 @@ void function FDRL_VerifySharedPlayer(entity player)
     [IO.File]::WriteAllText($fdMenuPath,$fdMenuText,[Text.UTF8Encoding]::new($false))
     $fdLaunchPath=Join-Path $fdMod 'mod\scripts\vscripts\fd_shared_ui_launch.nut'
     $fdLaunchText=(Get-Content -LiteralPath $fdLaunchPath -Raw).Replace('37018',[string]$Port)
+    if($LoadoutProbe){
+        $fdLaunchText=$fdLaunchText.Replace('    FDSolo_Open( null )',"    FDProbe_LogMenu(`"frontend-before-start`")`n    FDSolo_Open( null )")
+        $fdLaunchText=$fdLaunchText.Replace('    wait 5.0',"    thread FDProbe_MenuLifecycle()`n    wait 5.0")
+        $fdLaunchText+="`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_movement_loadout_probe.nut') -Raw)
+    }
+    if($SlipstreamProbe -or $LoadoutProbe -or $BuffHUD){
+        # Keep natural profile imports independent of the unrelated reward UI fixture.
+        $fdLaunchText=$fdLaunchText.Substring(0,$fdLaunchText.IndexOf('    wait 5.0'))+"    print(`"[FDRL-REWORK] UI PASS probe launch`")`n}`n"
+        if($LoadoutProbe){$fdLaunchText+="`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_movement_loadout_probe.nut') -Raw)}
+    }
     if($ProfileRoundTrip -eq 'read'){
         $fdLaunchText=$fdLaunchText.Replace('wait 2.0',"wait 2.0`n    waitthread FDRL_ProfileVerifyLobby()")
         # The full reward/menu fixture was tested separately. Keep this restart
@@ -156,7 +261,8 @@ try{
                 $fdLog=$fdCandidate.FullName
                 $fdText=Get-Content -LiteralPath $fdLog -Raw
                 if($fdText -match '\[FDRL-REWORK\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError'){break}
-                if($fdText -match '\[FDRL-REWORK\] FINISHED' -and (-not $Listen -or ($fdText -match '\[FDRL-REWORK\] UI PASS' -and ($NextOnly -or $fdText -match '\[FDRL-REWORK\] QUEUE PASS')))){break}
+                if($LoadoutProbe -and -not $SlipstreamProbe -and $fdText -match '\[FD-PROBE\] PASS menu lifecycle'){break}
+                if($fdText -match '\[FDRL-REWORK\] FINISHED' -and (-not $Listen -or ($fdText -match '\[FDRL-REWORK\] UI PASS' -and ($NextOnly -or $fdText -match '\[FDRL-REWORK\] QUEUE PASS'))) -and (-not $LoadoutProbe -or $fdText -match '\[FD-PROBE\] PASS menu lifecycle')){break}
             }
         }
     }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
@@ -172,10 +278,15 @@ try{
         }
     }
     if($fdLog){Copy-Item -LiteralPath $fdLog -Destination (Join-Path $fdReport ($Label+'-native.log'))}
-    $fdPass=$fdText -match '\[FDRL-REWORK\] FINISHED' -and $fdText -notmatch '\[FDRL-REWORK\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError'
+    $fdCompletion=if($LoadoutProbe -and -not $SlipstreamProbe){'\[FD-PROBE\] PASS menu lifecycle'}else{'\[FDRL-REWORK\] FINISHED'}
+    $fdPass=$fdText -match $fdCompletion -and $fdText -notmatch '\[FDRL-REWORK\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'
     if($Listen){
         $fdPass=$fdPass -and $fdText -match '\[FDRL-REWORK\] UI PASS'
-        if($NextOnly){$fdPass=$fdPass -and $fdText -match '\[FDRL-REWORK\] PLAYER PASS new Mobility'}
+        if($DashReserve){$fdPass=$fdPass -and $fdText -match '\[FDRL-REWORK\] PLAYER PASS Dash Reserve'}
+        elseif($SlipstreamProbe){$fdPass=$fdPass -and $fdText -match '\[FD-PROBE\] PASS movement'}
+        elseif($BuffHUD){$fdPass=$fdPass -and $fdText -match '\[FDRL-BUFF-TEST\] PASS'}
+        elseif($NextOnly -and -not $LoadoutProbe){$fdPass=$fdPass -and $fdText -match '\[FDRL-REWORK\] PLAYER PASS new Mobility'}
+        elseif($LoadoutProbe){} # UI-only diagnostic; completion does not mean the bug is fixed.
         else{$fdPass=$fdPass -and $fdText -match '\[FDRL-REWORK\] QUEUE PASS' -and $fdText -match '\[FDRL-REWORK\] PLAYER PASS retry cash' -and $fdText -match '\[FDRL-REWORK\] PLAYER PASS native Monarch paid/Encore'}
     }
     if($Progression){$fdPass=$fdPass -and $fdText -match '\[FDRL-PROFILE\] PASS (first boot|restart)'}
@@ -183,6 +294,9 @@ try{
     if($CheckpointProbe){$fdPass=$fdPass -and $fdText -match '\[FDRL-CHECKPOINT\] PASS native JSON' -and $fdText -match '\[FDRL-CHECKPOINT\] EFFECTS PASS'}
     if($CheckpointProbe -and $Progression){$fdPass=$fdPass -and $fdText -match '\[FDRL-PROFILE\] PASS nine independent rank thresholds'}
     if($Storage){$fdPass=$fdPass -and $fdText -match '\[FDRL-STORAGE\] PASS native writes'}
+    if($PilotControls){$fdPass=$fdPass -and $fdText -match '\[FD-CONTROLS\] PASS Pilot' -and $fdText -match '\[FD-CONTROLS\] PASS Titan' -and $fdText -notmatch '\[FD-CONTROLS\] FAIL'}
+    if($LoadoutProbe){$fdPass=$fdPass -and $fdText -match '\[FD-PROBE\] PASS menu lifecycle'}
+    if($SlipstreamProbe -or $LoadoutProbe){$fdPass=$fdPass -and $fdText -notmatch '\[FD-PROBE\] FAIL'}
     $fdResolved=(Resolve-Path -LiteralPath $fdProfile).Path
     if(-not $fdResolved.StartsWith($fdTestRoot+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Refusing cleanup outside testing directory'}
     if($ProfileRoundTrip -eq 'write' -and $fdPass){
@@ -190,7 +304,7 @@ try{
         foreach($fdRecord in Get-ChildItem -LiteralPath (Join-Path $fdResolved 'save_data\Local.FDRoguelike') -Filter 'fd_profile_v1*.json' -File){Copy-Item -LiteralPath $fdRecord.FullName -Destination $fdRecordsPath}
     }
     Remove-Item -LiteralPath $fdResolved -Recurse -Force
-    @{label=$Label;playlist=$Playlist;pass=$fdPass;listen=[bool]$Listen;storage=[bool]$Storage;progression=[bool]$Progression;nextOnly=[bool]$NextOnly;checkpointProbe=[bool]$CheckpointProbe;profileRoundTrip=$ProfileRoundTrip;compileProbe=$CompileProbe;pid=if($fdProcess){$fdProcess.Id}else{$null};profileRemoved=$true}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
+    @{label=$Label;playlist=$Playlist;pass=$fdPass;listen=[bool]$Listen;storage=[bool]$Storage;progression=[bool]$Progression;nextOnly=[bool]$NextOnly;dashReserve=[bool]$DashReserve;pilotControls=[bool]$PilotControls;slipstreamProbe=[bool]$SlipstreamProbe;slipstreamBaseline=[bool]$SlipstreamBaseline;loadoutProbe=[bool]$LoadoutProbe;pilotMenuFix=[bool]$PilotMenuFix;buffHUD=[bool]$BuffHUD;checkpointProbe=[bool]$CheckpointProbe;profileRoundTrip=$ProfileRoundTrip;compileProbe=$CompileProbe;pid=if($fdProcess){$fdProcess.Id}else{$null};profileRemoved=$true}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
 }
 $fdText -split "`n" | Where-Object {$_ -match 'FDRL-REWORK|COMPILE ERROR|SCRIPT ERROR|ERROR:|FAIL' -and $_ -notmatch 'log flush'} | Select-Object -Last 35
 if(-not $fdPass){throw 'Native shared-upgrade checks failed; see retained result log'}

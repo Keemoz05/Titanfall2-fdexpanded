@@ -1,8 +1,120 @@
 # Current run plan
 
-Updated 2026-10-13. [README](../../README.md) describes installed behavior;
+Updated 2026-10-14. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
 Older implementation history is [preserved separately](../history/design/FD-Roguelike-Plan.md).
+
+## Pilot menus and temporary buff HUD: 2026-10-14
+
+The player authorized the Pilot menu fix and active-buff HUD. Keep the current
+loadout/menu layout, saved files, controls and Slipstream's existing 50% balance.
+
+Both CLIENT and UI protect saved Pilot caches while the profile is importing.
+After all persistent values are assigned, the server notifies them before Titan
+library/spawn setup. Each waits for imported names, suits, guns, ordnance, kits
+and selected slot to replicate, then refreshes the complete native cache. Native
+validation can change unused/invalid child mod fields, so these are read from the
+validated native loadout rather than blocking readiness. UI tracks its connection
+separately from game entities. Disconnect cancels old work. Menu-open refreshes
+the cache, and import/verified profile updates repaint an open menu without
+changing the player's focused slot. Normal connected edits use native persistence
+again after readiness; frontend edit saving remains unchanged.
+
+A compact native HUD list on the right shows only timed active effects, using
+existing fonts and icons. Rows pulse on activation/refresh and drain a remaining-
+duration bar with a numeric countdown. Slipstream stays visible for its three-
+second window: cyan while sprinting, amber with SPRINT while the boost is available
+but not being used. Other rows cover Shield Gate, Emergency Thrusters, Core Guard,
+Overdrive, Extended Operation, borrowed Flight/Wall, held Heat/Vortex Shield,
+Stim, Cloak and Phase Shift. Instant heals and permanent ownership are not timed
+buffs. Deployed Wall uses the surviving wall entity's expiry. Native effect state
+controls Pilot timers; Core cancellation clears its rows. Metadata timestamps for
+Thrusters/held shields follow their existing gameplay timers without changing them.
+
+The server sends small changed/removed-row packets at a 0.1-second check interval.
+Client countdown/bar animation runs locally; it does not request repeated profile
+writes or full menu snapshots. Titan rows belong to the current soul, resolved
+from the server's handle; stale rows hide during body changes. Death, expiry,
+cancellation and scoreboard display hide rows. Keep the existing acquisition
+announcements, Shield Gate animation and added-ability cooldown text.
+
+Native evidence and visual checks are in [verification](../VERIFICATION.md).
+Natural menu edits, combat, other resolutions/chassis and full matches remain
+player checks.
+
+## Slipstream movement and menu diagnosis: 2026-10-13
+
+The old Slipstream flag appeared active but actual Brute4 sprint stayed near 400
+units/second. The installed three-second boost uses its own 0.25 native speed
+effect only while sprinting; Titan movement doubles that severity. Paid sprint
+uses three additive standing PoseMods and their separate native mask. Native pose
+storage has four entries, leaving room for the Pilot Coliseum mod. Applying a pose
+multiplier before additive paid ranks gave the wrong combination, so the native
+speed effect scales the finished sprint value instead. Keep refresh without
+stacking, walking/dash rules and removal of only Slipstream's own effect.
+
+The seeded two-run diagnosis found frontend MyLadout/SMR, an early connected
+refresh reading defaults, then correct UI-player persistence beside a stale
+R-201 menu cache. Import refreshed CLIENT while UI held another cache. A late
+manual UI refresh repaired both runs. The October 14 implementation above removes
+that manual step.
+
+## Pilot keys and Dash Reserve crash: 2026-10-13
+
+The player requested Pilot weapon selection on 1/2/3 again. Number callbacks now
+select Pilot slots 1/2/3, including while Shift is held; they send no added-power
+press or release for those Pilot inputs. Titan 1–9/Shift+1–9 and Pilot 4/5 keep
+their power routing. Both wheel directions and F1/F2/F3 remain available. Native
+gun selection uses the existing `weaponSelectPrimary0/1/2` commands; the previous
+Anti-Titan command was rejected as unknown by the live game.
+
+The Colony log showed Brute4 crashing on embark with Turbo Engine and Dash
+Reserve. A fresh native test reproduced the same settings error. Both modifiers
+assigned an absolute dash cost. Reserve now multiplies the existing native cost,
+so Turbo Engine's three charges become four without a settings conflict. Update
+the generator as well as the live settings definitions. Preserve the charged
+amount on acquisition, refresh and removal; do not refill health, shields or ammo.
+The soul-death callback also ignores null damage information during shutdown,
+preventing the second error recorded after the match was interrupted.
+
+Focused native checks cover Pilot number/F-key/wheel selection, MGL classification,
+Pilot 4/5 routing, Titan number/both-Shift routing and release order, and all nine
+Titan settings with/without the native mobility kit. Physical keyboard use,
+natural embark/replacement/combat and full matches still need player testing.
+
+## Gameplay crash and save batching: 2026-10-13
+
+The Relic wave-2 log showed a friendly Northstar passing a Laser Tripwire Base
+to an NPC-only AI-settings call. Hunters now let native AI fight hostile equipment
+without passing props to the custom NPC path search. The firing-point helper also
+checks the class before reading NPC settings; enemy players use geometric checks.
+
+Both hunters share a budget of two search candidates per server frame, including
+recovery steps. Hunter 2 starts its decisions half a second later after landing;
+initial/retry drops are unchanged. A clear shot from the current position avoids
+a path search. Existing goals remain usable until movement, blockage or stalling
+requires another search. Searches recheck entity lifetime after yielding, and
+controllers discard results after large Titan/target movement. Failed positions
+back off for 20, 40 and 60 seconds, capped at 60. Movement over 300 units clears
+the failed-position record; a clear native shot also releases the native target.
+
+The player approved a 30-second routine permanent-profile save interval and its
+crash-loss tradeoff. Native combat statistics had triggered full profile commits
+every five seconds. The field list is now cached; routine collection reads at
+most 128 native fields before yielding. One snapshot supplies comparison, delta
+transport and the acknowledged baseline. Unchanged records do not write another
+generation. One worker per player combines queued requests and serializes direct
+flushes. A wave result during collection requests a fresh follow-up snapshot.
+Wave completion/failure, match summary and explicit Save/Abandon still request
+prompt verified saves. Exit uses coherent current snapshots and verifies newer
+earnings before disconnecting. Existing full-file validation, previous heads,
+backup slots and failed-write handling remain. No save format or migration changes.
+An unexpected crash can lose roughly the latest 30 seconds of unsaved permanent
+progress plus collection/transport/write time. Dialogue logging is unchanged.
+
+Focused native evidence belongs in [verification](../VERIFICATION.md). Frame-time
+improvement, natural retries, Relic routes/rooftop combat and full matches remain
+player checks. Generic Relic offsets are not a complete map-specific route plan.
 
 ## Gameplay fixes: MGL and exit actions, 2026-10-13
 
@@ -11,18 +123,39 @@ plus exit buttons with no visible response. A native check reproduced the Pilot
 wheel skipping the MGL, while direct slot selection worked. The wheel now visits
 all carried regular Pilot guns in both directions using native selection. The MGL
 override and the other three Anti-Titan overrides explicitly retain their native
-weapon type, protecting inventory and pickup rules. Direct selection uses the
-Anti-Titan command when needed. Borrowed carriers must return the exact guns and spent ammo.
+weapon type, protecting inventory and pickup rules. Direct selection uses native
+primary-slot commands, including the Anti-Titan slot. Borrowed carriers must
+return the exact guns and spent ammo.
 
 The live log showed a verified save 37 seconds after a click. Later permanent
 profile transfers now send changed fields against an acknowledged baseline. The
 client rebuilds and verifies the full file before acknowledging; stale baselines
 fail safely and the next transfer sends a full record. Exit shows native waiting
-and failure dialogs. Verified Save and Abandon return to the main menu. Titan
-resource threads stop before disconnect unregisters their network variables.
+and failure dialogs. Verified Save and Abandon return to the main menu. Pilot
+and Titan resource threads stop before disconnect unregisters their network variables.
 Physical inputs, actual ground pickups and natural combat still need player tests.
 
 ## Next development plan: local progression, resume and controls
+
+### Immediate credits and Pilot menu correction: 2026-10-13
+
+The user approved immediate permanent credits and the Pilot loadout menu fix.
+Award one credit for each actual Pilot, weapon or Titan XP increase, including
+Archon/Brute4 Titan XP. A capped increase pays only the XP actually added. Aegis
+and faction XP do not award credits. Profile restoration and run rollback do not
+award credits. Skip the old match-end conversion in local FD to prevent a second
+payout. Credits use the existing permanent profile, routine combat save batching
+and verified exit writes; this does not add a disk write for every kill.
+
+The reported slot-1 mismatch was SMR in the spawned inventory while the menu
+still showed the old R-201. Native frontend cache refreshes must use the restored
+local Pilot fields. Refresh connected menus after the server imports the profile.
+Persist ordinary edits, selected Pilot slots and side-weapon swaps separately
+from the run. First-boot frontend edits are stored as pending loadout fields;
+the first match still initializes earned progression from zero. Keep the existing
+native menu layout. The credit label reads the saved local balance when outside
+a match. Natural combat, full matches and physical menu interaction need player
+testing after the focused native checks.
 
 Agreed 2026-10-12; implementation requested the same day. Work is in progress.
 The user authorized enabling local saving and completing the resume flow.
@@ -147,7 +280,7 @@ category milestones, shared ownership, prerequisites and the Pilot combo limit.
 | --- | --- | --- |
 | Mobility | Dash Reserve | +1 dash charge capacity. |
 | Mobility | Combat Strafe | Reduce aiming/firing movement penalties by 25%. |
-| Mobility | Slipstream | +20% sprint speed for 3 seconds after a dash; refresh without stacking. |
+| Mobility | Slipstream | +50% sprint speed for 3 seconds after a dash; refresh without stacking. Revised by the player on 2026-10-13. |
 | Mobility | Vector Thrusters | +20% dash distance, with normal charge cost and recharge rules. |
 | Core | Core Guard | 20% damage reduction while a duration Core is active; instant Cores/Monarch get 3 seconds after successful activation. |
 | Core | Core Conduit | +10% positive Titan Core-charge gains. |

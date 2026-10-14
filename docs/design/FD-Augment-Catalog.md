@@ -81,7 +81,7 @@ passed; player lifecycle timing remains pending.
 | Emergency Thrusters | +50% movement speed for 3s on native doomed entry, once per transition. |
 | Dash Reserve | +1 dash capacity; preserve charged amount on acquisition and refresh. Native kit capacity remains. |
 | Combat Strafe | Reduce aiming/firing movement penalties by 25%; keep ammo and fire rate. |
-| Slipstream | +20% sprint speed for 3s after a dash; refresh without stacking. |
+| Slipstream | +50% sprint speed for 3s after a dash; refresh without stacking. Updated at the player's request on 2026-10-13. |
 | Vector Thrusters | +20% dash distance; normal charge cost and recharge rules. |
 
 ## Firepower

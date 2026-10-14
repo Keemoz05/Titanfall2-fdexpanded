@@ -119,7 +119,7 @@ string function FDRL_Description( var id )
     {
         case "dash_reserve": return "+1 dash capacity. No free charged dash on acquisition."
         case "combat_strafe": return "25% less movement penalty while aiming or firing."
-        case "slipstream": return "Dash: +20% sprint speed for 3s. Refreshes; does not stack."
+        case "slipstream": return "Dash: +50% sprint speed for 3s. Refreshes; does not stack."
         case "vector_thrusters": return "+20% dash distance. Normal dash cost and recharge."
         case "core_guard": return "20% less damage during a duration Core, or 3s after an instant Core."
         case "core_conduit": return "+10% actual Titan Core gains. Does not affect Pilot build meter."

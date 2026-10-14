@@ -1,19 +1,21 @@
 param([Parameter(Mandatory=$true)][string]$GameRoot, 
     [ValidatePattern('^[a-z0-9-]+$')][string]$Label = 'first',
-    [ValidateSet('mp_homestead','mp_black_water_canal')][string]$Map = 'mp_black_water_canal'
+    [ValidateSet('mp_homestead','mp_black_water_canal','mp_grave')][string]$Map = 'mp_black_water_canal'
 )
 $ErrorActionPreference = 'Stop'
 $aiRoot = (Resolve-Path -LiteralPath $GameRoot).Path
 $aiPort = 37018
 $aiProfileName = '.fd-preparation\testing\fd-ai-test\' + $Label
 $aiProfile = Join-Path $aiRoot $aiProfileName
+$aiTestRoot = [IO.Path]::GetFullPath((Join-Path $aiRoot '.fd-preparation\testing'))
+if (-not [IO.Path]::GetFullPath($aiProfile).StartsWith($aiTestRoot+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'AI profile escaped testing directory' }
 if (Test-Path -LiteralPath $aiProfile) { throw 'Test profile already exists; choose a fresh -Label.' }
-$aiReport = Join-Path $aiRoot '.fd-preparation\test-results\fd-ai-2026-10-08'
+$aiReport = Join-Path $aiRoot '.fd-preparation\test-results\fd-ai-2026-10-13'
 if (Get-NetUDPEndpoint -LocalPort $aiPort -ErrorAction SilentlyContinue) { throw 'AI verification port occupied; leave it alone' }
 if (Test-Path -LiteralPath $aiProfile) { throw 'AI verification profile already exists; choose a fresh label' }
 New-Item -ItemType Directory -Path (Join-Path $aiProfile 'mods'),$aiReport -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $aiRoot 'R2NorthstarSoloFD\Northstar.dll') -Destination (Join-Path $aiProfile 'Northstar.dll')
-foreach ($aiName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDRoguelike')) {
+foreach ($aiName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDRoguelike','Local.FDSolo','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4')) {
     Copy-Item -LiteralPath (Join-Path $aiRoot ('R2NorthstarSoloFD\mods\' + $aiName)) -Destination (Join-Path $aiProfile 'mods') -Recurse
 }
 $aiMod = Join-Path $aiProfile 'mods\Local.FDNativeTitans'
@@ -64,6 +66,9 @@ try {
             } else { throw 'Refusing to stop changed process identity' }
         }
     }
-    @{label=$Label;map=$Map;port=$aiPort;pid=if($aiProcess){$aiProcess.Id}else{$null};stopped=$true;finished=($aiText -match '\[FDAI-VERIFY\] FINISHED');failed=($aiText -match 'COMPILE ERROR|SCRIPT ERROR|\[FDAI-VERIFY\] FAIL');profile=$aiProfileName;log=$aiLog;scope='Native server/decision/navigation fixtures only; user gameplay remains required'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $aiReport "$Label-status.json") -Encoding utf8
+    @{label=$Label;map=$Map;port=$aiPort;pid=if($aiProcess){$aiProcess.Id}else{$null};stopped=$true;finished=($aiText -match '\[FDAI-VERIFY\] FINISHED');failed=($aiText -notmatch '\[FDAI-VERIFY\] FINISHED' -or $aiText -match 'COMPILE ERROR|SCRIPT ERROR|\[FDAI-VERIFY\] FAIL');profile=$aiProfileName;log=$aiLog;scope='Native server/decision/navigation fixtures only; user gameplay remains required'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $aiReport "$Label-status.json") -Encoding utf8
+    $aiResolved = (Resolve-Path -LiteralPath $aiProfile).Path
+    if (-not $aiResolved.StartsWith($aiTestRoot+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'AI cleanup escaped testing directory' }
+    Remove-Item -LiteralPath $aiResolved -Recurse -Force
 }
 if ($aiText -notmatch '\[FDAI-VERIFY\] FINISHED' -or $aiText -match 'COMPILE ERROR|SCRIPT ERROR|\[FDAI-VERIFY\] FAIL') { throw 'AI check failed; inspect the saved log' }

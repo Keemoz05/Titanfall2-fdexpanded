@@ -21,6 +21,16 @@
         "path": "mod/scripts/vscripts/ui/panel_mainmenu.nut",
         "before_sha256_lf": "c69c57101fea0acc7622ecc9bfe4b3f9042e240789c0bef4c37a781389c78354",
         "after_sha256_lf": "89a077af0823b89a1cddb88426c9dc1cd08aa7e08cb5cb9e8ce23b70fd3c56d3"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/menu_edit_pilot_loadouts.nut",
+        "before_sha256_lf": "4f9b1d8aec00f4f6be86a86b3feecf90fe4f9b0e0b33535f2d3f91f90c3d5708",
+        "after_sha256_lf": "c72f2cd237d33af83f7be83f36c8cb513cbcc4bffc738942cf19afa0b716f3ac"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/menu_lobby.nut",
+        "before_sha256_lf": "167d14d9726f57fa8d2873f6a8c55c4965d0385d8d294baffb78fea902d62fd3",
+        "after_sha256_lf": "03b3f838d7aaef0bde11ac7fd368431df63e73a3488b0ac3f509c6470c59a843"
       }
     ]
   },
@@ -146,6 +156,16 @@
         "path": "mod/scripts/vscripts/item_inventory/sv_item_inventory.gnut",
         "before_sha256_lf": "e6b08f201261793fc05678b10ad7b1af3a1a893bf65e8492d6d376a20d81d2fe",
         "after_sha256_lf": "c6f68cb3a642092d9a441d1064fb73d5ff3d378501a15096b5b0bc8a8641c3f8"
+      },
+      {
+        "path": "mod/scripts/vscripts/weapon_xp.gnut",
+        "before_sha256_lf": "baef127b202c304874c0e79a3024212fd3b8939a1e1c4a063bf7a9537a4f45e0",
+        "after_sha256_lf": "b9ef2c6438ad54811d9762ad4b5dde3ac937f277926dd99208250a8479b6f85f"
+      },
+      {
+        "path": "mod/scripts/vscripts/mp/_changemap.nut",
+        "before_sha256_lf": "83d5f12a16c3eebb2f1c77b0b5f7564474a42498df303eb1f15cfceec8570ec9",
+        "after_sha256_lf": "9252024665adb4b4c3467d10e5b5360ae586681e887e520b0d28ceba146f285c"
       }
     ]
   },
@@ -180,7 +200,7 @@
       {
         "path": "mod/scripts/vscripts/sh_loadouts.nut",
         "before_sha256_lf": "68e5eeeaa873329612b01a3d8c69eda46b851a43f9148d196535b5b0cb696500",
-        "after_sha256_lf": "70010111e3ae9793899dfad3abe677ee79996b4c102ed629269e52a370d43718"
+        "after_sha256_lf": "8a0c380d4e823e3c33c06d74d0648746c7d711c68c8f78e57b88c56b8be72fd9"
       },
       {
         "path": "mod/scripts/vscripts/sh_loadouts_common.gnut",
@@ -260,7 +280,7 @@
       {
         "path": "mod/scripts/vscripts/titan_xp.gnut",
         "before_sha256_lf": "79d8a81c2b0f69887ee389a39b60c6f754f4d293b8b11d10f0e07fa02e3d0f1e",
-        "after_sha256_lf": "5eb95cc5a33116b5744219e3bc0b624ab5116b3dfae97f255e193ef499d151b4"
+        "after_sha256_lf": "7de2b095f85d6f557a79c080ee83c9b45f39629f36b5afb60ba83f24ce45ee05"
       },
       {
         "before_sha256_lf": "b6ace3cd8d45c5774f0e17e5cdf082bf08ff6a37a2aeba87ac667e09276a8e1b",
@@ -271,6 +291,16 @@
         "before_sha256_lf": "fe107df628fd30002c95efffdf64d475f285535247d12ed29f6da4f1cd8a9fe8",
         "after_sha256_lf": "a85670756641336857b19b3d4e73478809ef971c7491d147a6417c9f28b7e218",
         "path": "mod/scripts/vscripts/sh_weapon_xp.gnut"
+      },
+      {
+        "path": "mod/scripts/vscripts/_xp.gnut",
+        "before_sha256_lf": "245f74e12156f6347b922b46e5a0c6c22845e8f7954d21a2288f75499ffa5cb8",
+        "after_sha256_lf": "18b00ea1266dc80c1c26f48a92edaa1c43a9c4edfb307e65a89b0474fda7dc6c"
+      },
+      {
+        "path": "mod/scripts/vscripts/sh_progression.nut",
+        "before_sha256_lf": "cba73c63ae946b1d9c988ca600219c2873a6cf57f73c136844884028ce0c5a8f",
+        "after_sha256_lf": "d05d2897aa20b8dde6145cf4e49be95e35b13a96d051d0b53e47c5a4792a6aad"
       }
     ]
   }

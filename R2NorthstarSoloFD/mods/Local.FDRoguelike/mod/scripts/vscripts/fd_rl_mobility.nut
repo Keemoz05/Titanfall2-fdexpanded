@@ -6,6 +6,37 @@ void function FDRL_MobilityAttach( entity player )
     if ( "fdrlDodgeCallback" in player.s ) return
     player.s.fdrlDodgeCallback <- true
     AddPlayerMovementEventCallback( player, ePlayerMovementEvents.DODGE, FDRL_Dodged )
+    thread FDRL_SlipstreamMovement( player )
+}
+
+void function FDRL_SlipstreamMovement( entity player )
+{
+    player.EndSignal( "OnDestroy" )
+    table movement = { soul = null, effect = -1 }
+    OnThreadEnd( function() : ( movement )
+    {
+        if ( movement.effect >= 0 && IsValid( movement.soul ) ) StatusEffect_Stop( movement.soul, movement.effect )
+    } )
+    while ( IsValid( player ) )
+    {
+        entity soul = player.GetTitanSoul()
+        bool active = IsAlive( player ) && player.IsTitan() && player.IsSprinting() && IsValid( soul ) && "fdrlSlipstreamUntil" in soul.s && soul.s.fdrlSlipstreamUntil > Time() && FDRL_HasAugment( player, "slipstream" )
+        if ( movement.effect >= 0 && ( !active || movement.soul != soul ) )
+        {
+            if ( IsValid( movement.soul ) ) StatusEffect_Stop( movement.soul, movement.effect )
+            movement.soul = null
+            movement.effect = -1
+        }
+        // Native speed boosts scale the final sprint value, including paid ranks.
+        // Apply only while sprinting; keep walking and other native effects intact.
+        if ( active && movement.effect < 0 )
+        {
+            movement.soul = soul
+            // Native Titan movement contributes twice the effect severity.
+            movement.effect = StatusEffect_AddEndless( soul, eStatusEffect.speed_boost, 0.25 )
+        }
+        WaitFrame()
+    }
 }
 
 void function FDRL_Dodged( entity player )

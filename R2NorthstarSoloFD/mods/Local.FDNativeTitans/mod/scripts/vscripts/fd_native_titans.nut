@@ -13,6 +13,14 @@ const float FD_ATTACK_FIGHT_RADIUS = 800.0
 const float FD_MOVE_STALL_TIME = 6.0
 const float FD_TARGET_RETRY_TIME = 20.0
 const float FD_FRIENDLY_RESPAWN_DELAY = 60.0
+const int FD_SEARCH_POINTS_PER_FRAME = 2
+
+struct FDTitanDeferred {
+    float retryAt = 0.0
+    vector targetOrigin = < 0, 0, 0 >
+    vector titanOrigin = < 0, 0, 0 >
+    int failures = 0
+}
 
 struct FDTitanMotion {
     string mode = "idle"
@@ -27,7 +35,7 @@ struct FDTitanMotion {
     float travelUntil = 0.0
     int patrolIndex = 0
     bool waveActive = false
-    table<entity, float> deferred
+    table<entity, FDTitanDeferred> deferred
     vector rejectedGoal = < 0, 0, 0 >
     float rejectUntil = 0.0
 }
@@ -38,6 +46,8 @@ struct {
     float defenderRespawnAt = 0.0
     bool managerRunning = false
     bool restoring = false
+    float searchFrame = -1.0
+    int searchPoints = 0
     int drops = 0
     vector home = < 0, 0, 0 >
     array<entity> attackers = [ null, null ]
@@ -319,11 +329,21 @@ void function FDTitanTeam_Attack( entity titan, int number )
     titan.AssaultSetArrivalTolerance( 120.0 )
     titan.AssaultSetFightRadius( FD_ATTACK_FIGHT_RADIUS )
     print( "[FDTITAN] Attacker " + number + " landed; hunting FD enemies across the map." )
+    // Offset decisions, not the initial/retry hotdrop.
+    if ( number == 2 ) wait 0.5
 
     while ( IsAlive( titan ) )
     {
-        FDTitanTeam_PruneDeferred( motion )
+        FDTitanTeam_PruneDeferred( motion, titan )
         entity nativeEnemy = titan.GetEnemy()
+        // Native AI can shoot hostile equipment. Props must never enter the
+        // NPC navigation path (Laser Tripwire Base caused a server error).
+        if ( IsValid( nativeEnemy ) && IsAlive( nativeEnemy ) && nativeEnemy.GetTeam() == TEAM_IMC && !nativeEnemy.IsNPC() && !nativeEnemy.IsPlayer() )
+        {
+            FDTitanTeam_HoldForCombat( titan, motion )
+            wait 1.0
+            continue
+        }
         // Clear only this Titan's unusable target, never disable sensing globally.
         if ( FDTitanTeam_IsDeferred( motion, nativeEnemy ) )
         {
@@ -363,7 +383,13 @@ void function FDTitanTeam_Attack( entity titan, int number )
             bool newTarget = target != motion.target
             if ( newTarget || !motion.activeGoal || Distance( target.GetOrigin(), motion.targetOrigin ) > 300.0 )
             {
+                vector targetBefore = target.GetOrigin()
+                vector titanBefore = titan.GetOrigin()
                 vector ornull goal = FDTitanTeam_FindAttackPoint( titan, target )
+                // The search can yield. Never order toward a dead target or a
+                // result computed before a large target/Titan movement.
+                if ( !FDTitanTeam_LiveEnemy( target ) ) { wait 0.1; continue }
+                if ( Distance( target.GetOrigin(), targetBefore ) > 300.0 || Distance( titan.GetOrigin(), titanBefore ) > 300.0 ) { wait 0.1; continue }
                 if ( goal == null )
                 {
                     FDTitanTeam_DeferTarget( titan, motion, target, "no reachable firing/approach point" )
@@ -415,19 +441,21 @@ void function FDTitanTeam_Attack( entity titan, int number )
 
 bool function FDTitanTeam_LiveEnemy( entity target )
 {
-    return IsValid( target ) && IsAlive( target ) && target.GetTeam() == TEAM_IMC
+    return IsValid( target ) && ( target.IsNPC() || target.IsPlayer() ) && IsAlive( target ) && target.GetTeam() == TEAM_IMC
 }
 
 bool function FDTitanTeam_IsDeferred( FDTitanMotion motion, entity target )
 {
-    return IsValid( target ) && target in motion.deferred && motion.deferred[target] > Time()
+    return IsValid( target ) && target in motion.deferred && motion.deferred[target].retryAt > Time()
 }
 
-void function FDTitanTeam_PruneDeferred( FDTitanMotion motion )
+void function FDTitanTeam_PruneDeferred( FDTitanMotion motion, entity titan = null )
 {
     array<entity> expired
-    foreach ( entity target, float retryAt in motion.deferred )
-        if ( !FDTitanTeam_LiveEnemy( target ) || retryAt <= Time() )
+    foreach ( entity target, FDTitanDeferred rejected in motion.deferred )
+        // Keep expired live records for backoff, until the situation changes.
+        if ( !FDTitanTeam_LiveEnemy( target ) || Distance( target.GetOrigin(), rejected.targetOrigin ) > 300.0 ||
+            ( IsValid( titan ) && Distance( titan.GetOrigin(), rejected.titanOrigin ) > 300.0 ) )
             expired.append( target )
     foreach ( entity target in expired )
         delete motion.deferred[target]
@@ -455,7 +483,17 @@ entity function FDTitanTeam_FindGroundEnemy( entity titan, FDTitanMotion motion 
 
 bool function FDTitanTeam_NeedsFiringPoint( entity titan, entity target )
 {
-    return target.GetAISettingsName() == "npc_spectre_mortar" || target.GetOrigin().z - titan.GetOrigin().z > 180.0
+    if ( !FDTitanTeam_LiveEnemy( target ) ) return false
+    return ( target.IsNPC() && target.GetAISettingsName() == "npc_spectre_mortar" ) || target.GetOrigin().z - titan.GetOrigin().z > 180.0
+}
+
+void function FDTitanTeam_SearchStep()
+{
+    // Both hunters share this allowance. Avoid a whole 24-point search in one
+    // server frame; native sensing and combat continue during these yields.
+    while ( file.searchFrame == Time() && file.searchPoints >= FD_SEARCH_POINTS_PER_FRAME ) WaitFrame()
+    if ( file.searchFrame != Time() ) { file.searchFrame = Time(); file.searchPoints = 0 }
+    file.searchPoints++
 }
 
 bool function FDTitanTeam_HasShot( entity titan, entity target, vector point )
@@ -472,6 +510,11 @@ bool function FDTitanTeam_HasShot( entity titan, entity target, vector point )
 
 vector ornull function FDTitanTeam_FindAttackPoint( entity titan, entity target )
 {
+    if ( !FDTitanTeam_LiveEnemy( target ) ) return null
+    if ( Distance( titan.GetOrigin(), target.GetOrigin() ) <= 2400.0 && FDTitanTeam_HasShot( titan, target, titan.GetOrigin() ) )
+        return titan.GetOrigin()
+    FDTitanTeam_SearchStep()
+    if ( !IsValid( titan ) || !IsAlive( titan ) || !FDTitanTeam_LiveEnemy( target ) ) return null
     if ( !FDTitanTeam_NeedsFiringPoint( titan, target ) )
     {
         vector ornull direct = NavMesh_ClampPointForHullWithExtents( target.GetOrigin(), HULL_TITAN, < 240, 240, 256 > )
@@ -496,6 +539,8 @@ vector ornull function FDTitanTeam_FindAttackPoint( entity titan, entity target 
     {
         foreach ( vector direction in directions )
         {
+            FDTitanTeam_SearchStep()
+            if ( !IsValid( titan ) || !IsAlive( titan ) || !FDTitanTeam_LiveEnemy( target ) ) return null
             vector ornull point = NavMesh_ClampPointForHullWithExtents( center + direction * radius, HULL_TITAN, < 192, 192, 512 > )
             if ( point == null )
                 continue
@@ -536,14 +581,21 @@ bool function FDTitanTeam_Stalled( entity titan, FDTitanMotion motion )
 
 void function FDTitanTeam_DeferTarget( entity titan, FDTitanMotion motion, entity target, string reason )
 {
-    motion.deferred[target] <- Time() + FD_TARGET_RETRY_TIME
+    FDTitanDeferred rejected
+    if ( target in motion.deferred ) rejected = motion.deferred[target]
+    rejected.failures = minint( 3, rejected.failures + 1 )
+    float delay = FD_TARGET_RETRY_TIME * rejected.failures
+    rejected.retryAt = Time() + delay
+    rejected.targetOrigin = target.GetOrigin()
+    rejected.titanOrigin = titan.GetOrigin()
+    motion.deferred[target] <- rejected
     motion.rejectedGoal = motion.goal
     motion.rejectUntil = Time() + FD_TARGET_RETRY_TIME
     motion.target = null
     motion.activeGoal = false
     if ( titan.GetEnemy() == target )
         titan.ClearEnemy()
-    print( "[FDTITAN] " + titan.GetTitle() + " target deferred for 20s: " + reason + " enemy=" + target )
+    print( "[FDTITAN] " + titan.GetTitle() + " target deferred for " + delay + "s: " + reason + " enemy=" + target )
 }
 
 bool function FDTitanTeam_PointSafe( entity titan, vector point, bool defender )
@@ -667,6 +719,8 @@ void function FDTitanTeam_Recover( entity titan, FDTitanMotion motion, int numbe
     array<vector> offsets = [ < 450, 0, 0 >, < 0, 450, 0 >, < -450, 0, 0 >, < 0, -450, 0 > ]
     for ( int i = 0; i < offsets.len(); i++ )
     {
+        FDTitanTeam_SearchStep()
+        if ( !IsValid( titan ) || !IsAlive( titan ) ) return
         vector ornull point = NavMesh_ClampPointForHullWithExtents( titan.GetOrigin() + offsets[( i + number ) % offsets.len()], HULL_TITAN, < 128, 128, 256 > )
         if ( point == null )
             continue

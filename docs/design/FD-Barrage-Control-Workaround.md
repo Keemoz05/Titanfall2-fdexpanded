@@ -6,11 +6,12 @@ Installed 2026-10-11 after the user approved the fix and selected the keys.
 
 - Mouse wheel up/down cycles main weapons.
 - F1, F2 and F3 select main weapon slots 1, 2 and 3.
+- Pilot 1, 2 and 3 also select weapon slots again as of 2026-10-13.
 - 1-9 activate added Titan abilities; Shift+1-9 keeps the second bank.
 - Pilot additions keep 4/5. Native tactical, core and controller buttons stay intact.
 
 F1 replaces the previous Titan-loadout shortcut. Use the loadout menu to select
-Titans. Number keys no longer also select guns. The user settings were updated,
+Titans. Titan number keys activate added powers. The user settings were updated,
 and the live Solo FD control config reapplies these binds on entering FD.
 The config is `Local.FDRoguelike/mod/cfg/fd_rl_controls.cfg`.
 

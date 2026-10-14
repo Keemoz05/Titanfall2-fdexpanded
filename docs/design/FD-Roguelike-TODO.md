@@ -1,16 +1,72 @@
 # Remaining work
 
-Updated 2026-10-13. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
+Updated 2026-10-14. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 contains exact values, file targets and acceptance checks. Shop prices are
 currently 1 coin for testing, as requested on 2026-10-12; normal point price is 400. The
 [older checklist](../history/design/FD-Roguelike-TODO.md) is historical.
 
 ## Reported gameplay issues: 2026-10-13
 
+- [x] Apply Slipstream as a sprint-only 50% native speed effect; restore paid sprint
+  through the standing pose mask and respect the four-entry native stance limit.
+- [x] Verify actual native dash/sprint, refresh/expiry, all paid ranks and their
+  Slipstream combination, unchanged walking and cleanup preserving another buff.
+- [ ] Player-test Slipstream in natural combat and across other chassis, embark
+  transitions and native effects.
+- [x] Reproduce Pilot menu cache reverting during connection despite correct
+  saved MyLadout/SMR and later correct UI-player persistence.
+- [x] Protect import-time caches and refresh/repaint both client and UI after
+  native replication; preserve saved files and the existing menu layout.
+- [x] Add temporary buff icons, activation pulse, duration bars/countdowns, paused
+  Slipstream state and expiry/death/body/scoreboard cleanup.
+- [x] Native two-run checks for all Pilot slots, open menus and connected edits;
+  native HUD timers/refresh/expiry/Core cancellation/death, real Flight/Wall,
+  scoreboard visibility and a rendered image.
+- [ ] Player-test natural edits across runs/restart and buff clarity in combat,
+  other resolutions/chassis, borrowed defenses and full matches.
+
+- [x] Restore Pilot 1/2/3 weapon slots while keeping Titan numbered powers,
+  Pilot 4/5, F1/F2/F3 and both wheel directions. Use valid native slot commands.
+- [x] Reproduce Colony Brute4 + Turbo Engine + Dash Reserve settings crash;
+  use multiplicative Reserve cost modifiers and update the asset generator.
+- [x] Ignore null soul-death damage information during shutdown.
+- [x] Fresh native controls and nine-chassis/kit dash checks, including charged
+  amount, refresh/removal and unchanged health/shields. See verification.
+- [ ] Player-test physical Pilot 1/2/3, MGL pickups, embark/disembark and replacement
+  Brute4 with Turbo Engine + Reserve on Colony; complete a full combat match.
+
+- [x] Add immediate permanent credits for actual Pilot/weapon/Titan XP increments;
+  exclude Aegis/faction XP, capped excess and the old duplicate match-end payout.
+- [x] Preserve saved Pilot fields across native frontend cache refreshes; persist
+  slot selection, side-weapon swaps and first-boot edits. Read local menu credits.
+- [x] Native checks: immediate credits, cap/exclusions, duplicate prevention,
+  saved balances, SMR menu/spawn agreement, first-boot edits, slot selection,
+  side-weapon swaps, combat/intermission restart and living-Pilot Save/Abandon.
+- [ ] Player-test natural XP/coins, menu edits and SMR agreement, failed waves,
+  full matches and permanent balances after Save/Abandon and restart.
+
+- [x] Keep hostile props out of friendly NPC path/AI-settings calls; guard the
+  firing-point helper and retain native equipment combat.
+- [x] Budget shared hunter searches across frames, stagger decisions after landing
+  and back off unchanged failed positions with movement/clear-shot recovery.
+- [x] Batch routine permanent-profile saves every 30 seconds, pace native field
+  collection, cache paths, reuse snapshots and serialize/coalesce player writes.
+  Keep prompt wave-result/exit saves and verified backups. Crash-loss tradeoff approved.
+- [x] Native checks: Relic/Canal hostile props and shared search/backoff rules;
+  timed continuous-stat batching, unchanged writes, boundary saves, failed-write
+  recovery and fresh-process combat/intermission Resume/Abandon. See
+  [verification](../VERIFICATION.md) for limits and retained failure evidence.
+- [ ] Player-test Relic tripwires, friendly hunting/rooftops, FPS stutter, natural
+  failed waves, full matches and Save/Resume with batched permanent progress.
+
 - [x] Replace Pilot wheel tap cycling with selection through all carried guns;
   explicitly preserve the MGL's Anti-Titan classification.
 - [x] Reduce repeated permanent-profile transfers to changed fields, while verifying
   the complete file; add exit waiting/failure dialogs and return to the main menu.
+- [x] Fresh native checks: MGL type/three-slot controls/carrier ammo, verified
+  profile deltas, failed writes, combat/intermission save/resume, Abandon and
+  replacement confirmation. Titan wheel/direct controls and Core/carrier locks
+  passed the existing regression. See [verification](../VERIFICATION.md).
 - [ ] Player-test MGL retention/switching with an Alternator, ground pickups, Pilot
   abilities, respawns and Titan exits. Confirm both exit buttons, saved-run Resume
   and abandonment through natural combat and intermission.

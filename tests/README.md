@@ -1,15 +1,55 @@
 # Tests
 
+`Test-FDResume.ps1 -ProgressionMenus` adds native checks for immediate permanent
+credits and the SMR Pilot menu correction. Use the normal write, read-combat and
+read-intermission stages with a fresh shared `-Records` directory. It checks
+first-boot edits, actual XP increments/custom Titan/caps/exclusions, duplicate
+match-end suppression, verified credits, frontend refreshes, standalone swaps,
+real Pilot slot callbacks and restart menu state. Temporary copies are removed.
+
 `fixtures/` contains native Squirrel checks; `runners/` contains PowerShell runners
 using `-GameRoot`. They copy the installed profile, disable plugins and stop only
 test-owned processes. Use a new label and free ports for each run. Profiles/results
 go under `.fd-preparation/testing` and `.fd-preparation/test-results`.
+
+`Test-FDSharedUpgrades.ps1 -Listen -NextOnly -SlipstreamProbe` measures Brute4
+sprint velocity after actual native dashes, refresh/expiry, all five paid sprint
+ranks, combined sprint, walking and preservation of another native speed effect.
+Only the temporary copy suppresses reward popup transfers and NPC collision during
+velocity samples; long runs reset position inside a traced full-height corridor
+while retaining velocity.
+
+`-Listen -NextOnly -LoadoutProbe` independently traces frontend, connected and
+second-run Pilot caches against native persistence without waiting for combat.
+The loadout probe seeds only a read-only copy of the live permanent profile into
+the test copy; it does not copy run saves or change live saves. The trace is
+diagnostic, so a completed trace is not a claim that the Pilot menu bug is fixed.
+`-SlipstreamBaseline` compares the working movement path at 20% only in the
+temporary copy. It does not recreate the old inactive modifier bug.
+`-PilotMenuFix` turns the two-run trace into automatic restoration/all-slot/open-
+menu checks and a connected edit regression; no late refresh may rescue a failed
+cache. No Save/Leave action is used.
+
+`-Listen -NextOnly -BuffHUD` exercises real Pilot timers, Titan trigger state,
+refresh/expiry, Core cancellation, death and native HUD visibility. It captures a
+named JPEG from its own client for visual review. Borrowed Flight/Wall and Tab
+visibility checks extend this fixture. Natural combat and other resolutions remain
+player checks.
 
 Startup/native checks do not prove physical controls, visible animations, real
 executions, full matches, retries or LAN. Use [manual checks](../docs/MANUAL_TEST.md).
 Require completion markers, reject SERVER/CLIENT errors and retain failed runs as
 failures. Dedicated fixtures exit gracefully to flush logs. Use explicit failures;
 release `Assert` may be omitted.
+
+`Test-FDSharedUpgrades.ps1 -Listen -NextOnly -DashReserve -PilotControls` checks
+the reported Brute4/Turbo Engine/Reserve crash in a fresh copy, then all nine
+Titan settings with/without the mobility kit. It checks one extra capacity,
+charged-amount preservation, refresh/removal, health/shields and null-damage
+soul cleanup. The client invokes the production input handlers for Pilot 1–3,
+Shift+1–3, F1–F3, both wheel directions/MGL, Pilot 4/5 and Titan 1–9/Shift routing
+and release order. It records and forwards real ability commands. It does not
+exercise Save/Leave. Physical keyboard events and full combat remain manual.
 
 ## Source and packaging checks
 
@@ -174,3 +214,14 @@ It calls the cleared-wave handler to prepare and save an intermission checkpoint
 The third process resumes that checkpoint and checks finished/abandoned safeguards
 and the native replacement-confirmation/Cancel callbacks.
 Full natural wave completion, actual lost-wave retries and LAN remain player tests.
+
+Add `-ProfileBatching` to a fresh `write` stage to check the real 30-second manager
+with continuously changing native statistics, paced capture, unchanged-save
+suppression, combined urgent failed-wave requests and a failed profile-head commit
+followed by a verified retry. A boundary arriving during a routine transfer must
+recapture and verify the newer statistics. The fixture then runs the existing
+combat Save/leave check.
+Use its records for both restart stages. The AI runner also accepts `mp_grave`
+for the hostile CScriptProp regression and search-budget/backoff checks. Relic
+generic-offset coverage is recorded separately from established Canal/Homestead
+route thresholds; neither establishes full combat routes or FPS improvement.

@@ -6,6 +6,7 @@ global function FDPowers_FlightVelocity
 global function FDPowers_FlightCommand
 global function FDPowers_SetBuild
 global function FDPowers_HUDText
+global function FDPowers_BuffState
 global function FDPowers_Capture
 global function FDPowers_Restore
 
@@ -454,6 +455,15 @@ string function FDPowers_HUDText( entity player )
         else status += "READY"
     }
     return status
+}
+
+table function FDPowers_BuffState(entity player)
+{
+    FDPowerState state=FDPowers_State(player)
+    float wall=0.0
+    foreach(FDPowerWall entry in file.walls)
+        if(entry.owner==player && IsValid(entry.wall)) wall=max(wall,entry.expires)
+    return {flight=state.flying?state.flightEndsAt:0.0,wall=wall}
 }
 
 bool function FDPowers_TestCoreCommand( entity player, array<string> args )

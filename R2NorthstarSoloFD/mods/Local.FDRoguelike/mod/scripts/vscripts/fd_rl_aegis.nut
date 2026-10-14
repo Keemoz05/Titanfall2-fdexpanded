@@ -90,9 +90,15 @@ void function FDRL_AegisWaveComplete()
         FDRL_AegisAward( player, 1, player in fdrlAegis.interval ? fdrlAegis.interval[player] : {} )
     fdrlAegis.combat = false
     fdrlAegis.attempt.clear()
+    foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) ) FDRL_ProfileQueue( player )
 }
 
-void function FDRL_AegisFail() { FDRL_AegisMilestone(); fdrlAegis.combat = false }
+void function FDRL_AegisFail()
+{
+    FDRL_AegisMilestone()
+    fdrlAegis.combat = false
+    foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) ) FDRL_ProfileQueue( player )
+}
 
 table function FDRL_AegisPlayerState(entity player)
 {
@@ -133,7 +139,7 @@ bool function FDRL_AegisSummary( entity player, int amount )
     fdrlAegis.summary[player] <- true
     int remaining = maxint( 0, amount - ( player in fdrlAegis.awarded ? fdrlAegis.awarded[player] : 0 ) )
     FDRL_AegisAward( player, remaining, player in fdrlAegis.matchDamage ? fdrlAegis.matchDamage[player] : {} )
-    thread FDRL_ProfileFlush( player )
+    FDRL_ProfileQueue( player )
     return true
 }
 

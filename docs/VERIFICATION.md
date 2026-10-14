@@ -3,6 +3,208 @@
 [Historical reports](history/README.md) retain implementation evidence;
 raw logs/backups/profiles stay local. Use [README](../README.md) for current status.
 
+## Pilot cache fix and temporary buff HUD: 2026-10-14
+
+`pilot-menu-fix11` passed the seeded two-run check without a manual late refresh
+rescuing the cache. MyLadout/SMR/MGL/RE-45 survived early connected refreshes,
+normal profile import, an already open Pilot menu, disconnect/frontend refresh
+and the second connection. Every saved slot/field matched independently populated
+native loadouts after validation. A connected name edit and restoration survived
+native refreshes. Both CLIENT and UI reached replication readiness. Native
+validation normalized an unused child mod slot; matching every raw saved child
+field had incorrectly blocked the earlier readiness check.
+
+`buff-hud04` passed real Pilot Stim/Cloak/Phase timers, Titan Slipstream/Gate/
+Thrusters trigger state, packet delivery, refresh, expiry, Core cancellation and
+death cleanup. The captured native JPEG was inspected after correcting the HUD
+anchor; rows are on the right with legible labels/icons and shrinking bars.
+`buff-hud05` also passed actual borrowed Flight/Wall collection, Flight cancellation,
+Wall expiry and hiding/restoring rows under the scoreboard. Core states were set
+through the same live soul fields in this focused fixture; it does not prove a
+full natural Core combat cycle. Held-shield release and other chassis/resolutions
+remain player checks. Instant heals/permanent ownership have no fake countdown.
+
+The named screenshots remain in `.fd-preparation/test-results/fd-buffs-menu-2026-10-14`.
+Raw logs/status files remain in the shared-upgrade result directory under those
+labels. Early `pilot-buffs-compile01/02`, `pilot-menu-fix01` through `10`, and
+`buff-hud01/02` are retained failures: native VM casts/method availability, a
+file-private fixture reference, UI entity signals/identity, and the raw child-mod
+readiness gate were repaired before the final checks. `buff-hud03` passed behavior
+but its first image exposed the incorrect HUD anchor; `04/05` use the corrected
+anchor. Startup alone was not accepted as gameplay proof. All copies created for
+these checks were removed; only their own verified processes were stopped.
+
+Source hashes/allowlist and dependency overrides were refreshed. Documentation
+links, runner parsing and whitespace checks passed. No live save files were
+modified by the tests. Native physical input, natural edits between runs/restart,
+combat, held shields, other resolutions/chassis and full matches remain player
+checks; see [manual checks](MANUAL_TEST.md).
+
+## Slipstream and Pilot cache investigation: 2026-10-13
+
+Movement probes `before08` and `after04` measured roughly 400 units/second despite
+an active Slipstream global flag. Global flags never applied the standing pose
+mask. Native pose storage has four entries; larger sets crashed startup at
+`server.dll+0x5549e0`. Three additive pose bits now cover the five paid sprint
+ranks without exceeding that limit. The generator checks capacity and repeatability.
+
+`slipstream-fixed50-04` measured about 393 -> 600 with native dash refresh and
+expiry. The pose-only approach then failed paid stacking: `slipstream-bits50-02`
+measured paid ranks near 440/480/520/560/600, but combined rank five reached 800,
+because native pose math multiplies before adding. The installed approach uses
+an independent native speed effect while sprinting. Native Titan movement doubles
+severity, so 0.25 supplies 50%; `slipstream-status50-01` exposed the earlier 0.5
+value giving about 800 from 400. `slipstream-status50-02` measured about 397 -> 595,
+but a later paid-rank sample failed. The next fixture suppresses reward popups and
+NPC collision only in its temporary copy, allows acceleration time and keeps
+high-speed samples in a full-height clear corridor. `slipstream-status50-03` measured about 395 -> 595 and paid rank five about
+599 -> 894, with walking unchanged. Its cleanup assertion used an exact decimal
+rather than the quantized existing effect; it remains a failed check. The final
+fixture compares the actual existing effect before and after cleanup. Final
+completion results: `slipstream-final50-01` passed. Measured Brute4 sprint was
+about 396 -> 598, refreshed about 595 without stacking, and rank-five sprint
+about 599 -> 890. Walking was 270. Real dash callbacks, natural expiry, all five
+paid ranks, sprint stop/resume and preservation of an unrelated native speed
+handle passed. Native status severity is quantized; these speeds match the 50%
+configuration within the probe tolerance. No script/compile errors occurred.
+Both final test copies were removed and only their own processes were stopped.
+Source hashes/allowlist, documentation links, runner parsing, generator capacity/
+repeatability and whitespace checks passed. Physical inputs, natural embark,
+other chassis/effects, combat and full matches still need player testing.
+
+Seeded traces, including `slipstream-fixed50-03`, show frontend MyLadout/SMR/heavy,
+then an early connected cache refresh reads empty native persistence. Later the
+UI player has MyLadout/SMR but its cache remains default R-201/grapple; an explicit
+late UI refresh restores MyLadout/SMR/heavy. `FDRL_RestorePilotMenuCache` declines
+restoration while connected; import refresh targets CLIENT rather than the separate
+UI cache, and menu-open does not refresh it. `loadout-lifecycle01` completed the independent two-run diagnostic. Both runs
+reproduced the default cache beside correct native MyLadout/SMR persistence;
+frontend refreshes remained correct, and a late UI refresh repaired each run.
+This is a reproduced bug, not a fixed-menu acceptance pass. The probe never
+invoked Save/Leave or copied run saves. No Pilot menu/profile fix was coded.
+That combined probe also suffered a later native client access violation; its
+movement/lifecycle check did not complete and remains a failure. Cleanup initially
+hit a log lock; after its process exited, the verified temporary path was removed.
+Earlier syntax, corridor, dash-input and startup failures remain retained failures.
+Logs/results stay under `.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`.
+
+## Pilot number keys and Dash Reserve crash: 2026-10-13
+
+The Colony log (`nslog2026-10-13 18-33-27.txt`, 18:45:30) failed in
+`FDRL_ApplyEntityStats` on Brute4 embark, with Turbo Engine and Dash Reserve.
+`dash-repro03` reproduced the same native settings error on a fresh player.
+Changing Reserve's dash cost from an absolute assignment to a multiplier removed
+the conflict. `dash-fix01` passed the exact Brute4/kit combination;
+`dash-all-nine01` passed all nine settings with/without the native mobility kit.
+Scorch/Legion's kit changes recharge rather than capacity; Reserve still adds one.
+
+`pilot-controls01` and the final `pilot-dash-final02` passed native Pilot 1–3,
+Shift+1–3, F1–F3, both wheel directions/MGL, exact carrier guns/spent ammo, and
+Pilot 4/5 dispatch. Titan 1–9 and both Shift keys kept their ability slots and
+released the original slot after Shift release. The final run also checked null
+soul-death damage without resetting Last Stand/Core/Encore state, plus all 18
+Titan/kit cases: one extra capacity, retained charged amount, no health/shield
+refill, stable refresh and correct removal. No native script/compile errors or
+unknown weapon-selection commands occurred. Source/manifests, documentation links,
+runner parsing and whitespace checks passed.
+
+Results remain in `.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`
+under those labels; the crash extract/summary is in
+`.fd-preparation/test-results/fd-controls-crash-2026-10-13`. `dash-repro01` failed
+because sandbox access blocked launch/process inspection; `dash-repro02` had an
+unapplied kit in its fixture; `pilot-dash-final01` had a fixture type annotation
+error. These remain failures. All eight copies were removed and only test-owned
+processes were stopped. A combined Save/Leave test was rejected by automatic
+approval review; the completed controls/crash checks do not exercise that action.
+Physical key events, natural embark/disembark/replacement, combat and full matches
+remain player checks. This is not a new saving/resume acceptance pass.
+
+## Immediate coins and Pilot menu: 2026-10-13
+
+The fresh native `coins-menu11` check passed the complete write stage, including
+first-boot SMR edits, the spawned SMR and connected menu, immediate Pilot/weapon/
+native and custom Titan credits, capped XP, Aegis/faction exclusions and repeated
+match-end calls without another payment. It verified the permanent coin record,
+MGL classification/controls, carrier ammunition, profile deltas, failed run writes,
+combat rollback and Save/Leave returning to MainMenu in 2.74 seconds.
+Frontend checks then passed saved SMR refreshes, standalone side-weapon swaps,
+the real Pilot slot callback and ordinary R-201/SMR edits. Pending edits survived
+native refreshes while the asynchronous profile read yielded.
+
+Evidence and early failed attempts are grouped under
+`.fd-preparation/test-results/fd-coins-menu-2026-10-13`. Earlier attempts remain
+failed overall, including compile/API/default-data problems and a fixture that
+checked before the verified lobby write finished. These checks use copied test
+profiles and do not modify player saves.
+
+Fresh-process `coins-resume01` and `coins-abandon01` passed with the combined
+live source. Both restored the saved SMR, selected slot and exact coin balance
+without another XP payment; lobby edits kept that balance. Combat resume kept
+the checkpoint and permanent XP, then a living Pilot saved and returned to
+MainMenu in 1.76 seconds without the former shutdown network-variable error.
+Intermission resume preserved retries and once-only rewards; Abandon returned
+in 0.66 seconds, kept permanent progress and made the old run non-resumable.
+Replacement confirmation/cancellation safeguards also passed. These times are
+fixture results, not guaranteed gameplay timings. Physical menu inputs, natural
+XP earning, retries and full matches still need player testing.
+
+## Friendly Titan crash and save batching: 2026-10-13
+
+The gameplay log `nslog2026-10-13 01-27-57.txt` showed the wave-2 Relic exit:
+a friendly Northstar called `GetAISettingsName()` on a Laser Tripwire Base
+(`prop_script`). The server logic error preceded the return to the main menu.
+The later disconnected-player and damage-info errors came during shutdown.
+The same session logged 44 failed firing/approach searches and seven permanent
+profile saves from 01:37:15 to 01:37:47. Damage-stat changes triggered the old
+five-second profile scans. The logs contain no frame timings, so they identify
+work to reduce but do not establish its share of the FPS stutter.
+
+Fresh native AI checks `crash-path04` (Relic) and `crash-canal01` (Black Water
+Canal) passed with zero failures. Evidence is under
+`.fd-preparation/test-results/fd-ai-2026-10-13`. Checks cover a live hostile prop,
+NPC/player class guards, the shared search allowance yielding across frames,
+20/40/60-second deferral backoff, movement invalidation, native controller
+cleanup and generic navigation offsets. Relic has one reachable generic offset
+at the first tested hunter spawn; this is limited route evidence. Earlier
+attempts retained clear failure records for startup failure, an invalid fixture
+API and the original two-offset assumption on this newly tested map.
+
+`profile-batch07` passed the complete native batching and combat Save/Leave
+fixture. Continuous damage-stat changes stayed unsaved before the 30-second
+interval and verified at 34.6 seconds including collection and transport.
+The 4,317-field paced capture yielded, unchanged profiles skipped another
+generation, duplicate boundary requests shared one worker, and a boundary during
+transfer recaptured newer statistics. An injected profile-head write failure
+preserved the last verified payload, released the write lock and allowed a full
+verified retry. Existing delta validation, Pilot controls, combat rollback,
+failed run-head writes and backup checks also passed. The verified exit returned
+to MainMenu in 1.20 seconds in this fixture. Evidence is under
+`.fd-preparation/test-results/fd-resume-2026-10-12`.
+
+Earlier profile attempts are retained as failed overall runs: startup failure,
+fixture declaration errors, a compile error from concurrent menu work (corrected
+in that chat), and an expired older fixture deadline after adding the timed
+batching checks. The final runner resets that deadline after the batching checks.
+The menu's later first-boot empty-default guard does not change the batching path;
+restart checks use the combined live source. Full failed-attempt notes are in
+`.fd-preparation/test-results/fd-stutter-2026-10-13`.
+
+`profile-resume02` passed fresh-process combat Resume with those batched records:
+fresh Pilot, zero starting Titan meter, retained permanent XP, run cash/bank,
+retries, upgrades/rewards, purchased equipment, sentry resources and three
+friendly Titan slots. It saved the next intermission and returned a living Pilot
+to MainMenu in 2.42 seconds. The earlier `profile-resume01` restored the state
+but failed during living-Pilot shutdown. The exit chat added resource-thread
+cleanup before disconnect; the repeated run passed with that combined source.
+`profile-abandon01` then passed intermission Resume, once-only rewards, retry
+counts, finished-run safeguards, Abandon and replacement/Cancel checks. Abandon
+returned to MainMenu in 0.66 seconds. All three successful stages used separate
+processes; their temporary profiles were removed. The final verified test records
+are kept under `.fd-preparation/test-results/fd-stutter-2026-10-13`.
+
+Natural Relic wave-2 combat, roof enemies, repeated retries, full matches and
+FPS improvement remain player checks. Dialogue logging is unchanged.
+
 ## MGL and exit actions: 2026-10-13
 
 Fresh native checks passed: `exit-mgl07`, `exit-resume01` and `exit-abandon01` under
@@ -21,6 +223,11 @@ replacement-confirmation and Cancel checks passed. Both successful exits stayed
 on MainMenu, without the Titan shutdown network-variable error. These timings are
 fixture observations. Physical input, ground pickups and real combat exits remain
 player checks.
+
+`mgl-titan-controls01` also passed the existing native shared-upgrade suite with
+new direct-slot checks: all three Titan guns, both wheel directions and rapid
+steps, plus Core and borrowed-carrier locks for wheel and F1-F3. Native reward/shop
+controls, shared-state models and nine-chassis assets passed in the same run.
 
 Established native/model evidence includes:
 

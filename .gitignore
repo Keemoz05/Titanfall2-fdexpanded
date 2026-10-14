@@ -35,7 +35,9 @@
 !/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/
 !/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/
 !/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/_menus.nut
+!/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/menu_edit_pilot_loadouts.nut
 !/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/menu_ingame.nut
+!/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/menu_lobby.nut
 !/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/menu_main.nut
 !/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/panel_mainmenu.nut
 
@@ -83,12 +85,14 @@
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/gamemodes/_gamemode_fd.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/item_inventory/sv_item_inventory.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_base_gametype.gnut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_changemap.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_codecallbacks.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_score.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/rodeo/_rodeo_titan.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/superbar/smokescreen.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/titan/_replacement_titans.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/titan/_titan_health.gnut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/weapon_xp.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/weapons/_vortex.nut
 
 # Modified source only: peepee.Titanframework
@@ -117,9 +121,11 @@
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/resource/ui/menus/titanloadouts.menu
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/_items.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/_persistentdata.gnut
+!/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/_xp.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/mp/_titan_transfer.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_loadouts.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_loadouts_common.gnut
+!/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_progression.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_titan_xp.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_weapon_xp.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titan_xp.gnut

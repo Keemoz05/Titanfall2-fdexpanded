@@ -3,7 +3,9 @@ param(
  [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
  [Parameter(Mandatory=$true)][ValidateSet('write','read-combat','read-intermission')][string]$Stage,
  [Parameter(Mandatory=$true)][string]$Records,
- [ValidateRange(37017,37029)][int]$Port=37018
+ [ValidateRange(37017,37029)][int]$Port=37018,
+ [switch]$ProfileBatching,
+ [switch]$ProgressionMenus
 )
 $ErrorActionPreference='Stop'
 $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
@@ -27,7 +29,15 @@ if($Stage -ne 'write'){
 }
 $fdMod=Join-Path $fdProfile 'mods\Local.FDRoguelike'
 $fdFixture=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_resume_verify.nut') -Raw
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_resume_verify.nut') -Destination (Join-Path $fdMod 'mod\scripts\vscripts\fd_resume_verify.nut')
+if($ProgressionMenus){
+ $fdFixture=$fdFixture.Replace('    float leaveStarted=Time()',"    waitthread FDProgression_ConnectedMenu()`n    float leaveStarted=Time()")
+ $fdFixture=$fdFixture.Replace('    FDSolo_Open(null)',"    waitthread FDProgression_BeforeStart()`n    FDSolo_Open(null)").Replace('    print("[FD-RESUME] PASS UI save/leave returned to frontend")',"    waitthread FDProgression_AfterExit()`n"+'    print("[FD-RESUME] PASS UI save/leave returned to frontend")').Replace('        if(stage=="write")',"        if(stage==`"write`") { waitthread FDProgression_Server(player); deadline=Time()+100.0 }`n        else FDProgression_Resume(player)`n        if(stage==`"write`")").Replace('"mp_weapon_shotgun"','"mp_weapon_smr"')
+ $fdProfileScript=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_profile.nut'
+ [IO.File]::WriteAllText($fdProfileScript,(Get-Content -LiteralPath $fdProfileScript -Raw)+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_progression_menu_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
+ $fdPilotMenu=Join-Path $fdProfile 'mods\Northstar.Client\mod\scripts\vscripts\ui\menu_edit_pilot_loadouts.nut'
+ [IO.File]::WriteAllText($fdPilotMenu,(Get-Content -LiteralPath $fdPilotMenu -Raw).Replace('global function InitEditPilotLoadoutsMenu',"global function FDProgression_SelectPilot`nglobal function InitEditPilotLoadoutsMenu")+"`nvoid function FDProgression_SelectPilot(int index) { OnLoadoutButton_Activate(file.activateButtons[index]) }`n",[Text.UTF8Encoding]::new($false))
+}
+[IO.File]::WriteAllText((Join-Path $fdMod 'mod\scripts\vscripts\fd_resume_verify.nut'),$fdFixture,[Text.UTF8Encoding]::new($false))
 $fdCheckpoint=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_checkpoints.nut'
 [IO.File]::WriteAllText($fdCheckpoint,(Get-Content -LiteralPath $fdCheckpoint -Raw)+"`n"+$fdFixture.Replace('untyped','').Replace('globalize_all_functions',''),[Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText($fdCheckpoint,(Get-Content -LiteralPath $fdCheckpoint -Raw).Replace('    FDRL_Message( player, "Resumed wave', '    player.s.fdResumeInitialMeter <- PlayerEarnMeter_GetOwnedFrac(player)'+"`n"+'    FDRL_Message( player, "Resumed wave'),[Text.UTF8Encoding]::new($false))
@@ -36,12 +46,20 @@ $fdServer=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_server.nut'
 $fdStorage=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_storage.nut'
 $fdText=(Get-Content -LiteralPath $fdStorage -Raw).Replace('    try { NSSaveJSONFile( path, data ) }','    if (GetConVarBool("fd_resume_fail_write") && path=="fd_run_v1.head.json") { print("[FD-RESUME] INJECTED commit write failure"); return false }'+"`n"+'    try { NSSaveJSONFile( path, data ) }')
 [IO.File]::WriteAllText($fdStorage,$fdText,[Text.UTF8Encoding]::new($false))
+if($ProfileBatching){
+ if($Stage -ne 'write'){throw 'Profile batching fixture requires write stage'}
+ $fdProfileScript=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_profile.nut'
+ [IO.File]::WriteAllText($fdProfileScript,(Get-Content -LiteralPath $fdProfileScript -Raw)+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_profile_batch_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
+ [IO.File]::WriteAllText($fdCheckpoint,(Get-Content -LiteralPath $fdCheckpoint -Raw).Replace('        if(stage=="write")','        if(stage=="write") { waitthread FDProfileBatch_Verify(player); deadline=Time()+160.0 }'+"`n"+'        if(stage=="write")'),[Text.UTF8Encoding]::new($false))
+ [IO.File]::WriteAllText($fdStorage,(Get-Content -LiteralPath $fdStorage -Raw).Replace('    try { NSSaveJSONFile( path, data ) }','    if(GetConVarBool("fd_profile_fail_write") && path=="fd_profile_v1.head.json") { print("[FD-PROFILE-BATCH] INJECTED profile commit failure"); return false }'+"`n"+'    try { NSSaveJSONFile( path, data ) }'),[Text.UTF8Encoding]::new($false))
+}
 $fdMeta=Get-Content -LiteralPath (Join-Path $fdMod 'mod.json') -Raw|ConvertFrom-Json
 $fdMeta.Scripts+=@{Path='fd_resume_verify.nut';RunOn='UI || CLIENT';UICallback=@{After='FDResume_UIInit'};ClientCallback=@{After='FDResume_ClientInit'}}
 ($fdMeta.Scripts|Where-Object Path -eq 'fd_rl_checkpoints.nut')|ForEach-Object {$_|Add-Member -NotePropertyName ServerCallback -NotePropertyValue @{After='FDResume_ServerInit'}}
 $fdMeta.ConVars+=@{Name='fd_resume_stage';DefaultValue=$Stage},@{Name='fd_resume_port';DefaultValue=[string]$Port},@{Name='fd_resume_done';DefaultValue='0'},@{Name='fd_resume_fail_write';DefaultValue='0'}
 $fdMeta.ConVars+=@{Name='fd_resume_abandon';DefaultValue='0'},@{Name='fd_resume_no_launch';DefaultValue='0'},@{Name='fd_resume_new_start';DefaultValue='0'}
 $fdMeta.ConVars+=@{Name='fd_resume_weapons';DefaultValue='0'}
+if($ProfileBatching){$fdMeta.ConVars+=@{Name='fd_profile_fail_write';DefaultValue='0'}}
 $fdSolo=Join-Path $fdProfile 'mods\Local.FDSolo\mod\scripts\vscripts\fd_solo.nut'
 [IO.File]::WriteAllText($fdSolo,(Get-Content -LiteralPath $fdSolo -Raw).Replace('    thread FDSolo_Launch( mapName, playlist, port, attempt )','    if(GetConVarBool("fd_resume_no_launch")) { SetConVarInt("fd_resume_new_start",1); return }'+"`n"+'    thread FDSolo_Launch( mapName, playlist, port, attempt )'),[Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText((Join-Path $fdMod 'mod.json'),($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
@@ -50,7 +68,7 @@ try {
  $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w','1280','-h','900','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port")
  $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle Hidden -PassThru
  Write-Output "Started test-owned PID $($fdProcess.Id)"
- $fdDeadline=(Get-Date).AddSeconds(260)
+ $fdDeadline=(Get-Date).AddSeconds($(if($ProfileBatching){360}else{260}))
  do {
   Start-Sleep -Seconds 1
   $fdProcess.Refresh()
@@ -61,6 +79,8 @@ try {
   }
  }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
  $fdPass=$fdText -match '\[FD-RESUME\] PASS UI save/leave' -and $fdText -notmatch '\[FD-RESUME\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError'
+ if($ProfileBatching){$fdPass=$fdPass -and $fdText -match '\[FD-PROFILE-BATCH\] PASS failed-write baseline' -and $fdText -notmatch '\[FD-PROFILE-BATCH\] FAIL'}
+ if($ProgressionMenus){$fdPass=$fdPass -and $fdText -match '\[FD-PROGRESSION\] PASS exit SMR menu' -and $fdText -notmatch '\[FD-PROGRESSION\] FAIL'; if($Stage -eq 'write'){$fdPass=$fdPass -and $fdText -match '\[FD-PROGRESSION\] PASS immediate XP credits'}}
  if($Stage -eq 'read-intermission'){$fdPass=$fdPass -and $fdText -match '\[FD-RESUME\] PASS abandonment, replacement'}
 } finally {
  if($fdProcess){
@@ -82,5 +102,5 @@ try {
  Remove-Item -LiteralPath $fdResolved -Recurse -Force
  @{label=$Label;stage=$Stage;pass=$fdPass;profileRemoved=$true;pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
 }
-$fdText -split "`n"|Where-Object {$_ -match '\[FD-RESUME\]|\[FDRL-CHECKPOINT\]|COMPILE ERROR|SCRIPT ERROR' -and $_ -notmatch 'flush'}|Select-Object -Last 25
+$fdText -split "`n"|Where-Object {$_ -match '\[FD-RESUME\]|\[FD-PROFILE-BATCH\]|\[FDRL-CHECKPOINT\]|COMPILE ERROR|SCRIPT ERROR' -and $_ -notmatch 'flush'}|Select-Object -Last 25
 if(-not $fdPass){throw 'Native save/resume check failed; see retained logs'}

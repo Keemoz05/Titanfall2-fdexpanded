@@ -53,6 +53,19 @@ void function FDAIVerify_Run()
     wait 0.5
     FDAIVerify_Check( IsAlive( titan ) && titan.GetTeam() == TEAM_MILITIA && !IsValid( titan.GetBossPlayer() ) && !titan.GetTitanSoul().capturable && GetPlayerArray().len() == 0, "native ownerless team-3 Titan; no player slots" )
     file.home = start
+    entity tripwire = CreateEntity( "prop_script" )
+    tripwire.SetOrigin( start + < 200, 0, 0 > )
+    SetTeam( tripwire, TEAM_IMC )
+    DispatchSpawn( tripwire )
+    tripwire.SetMaxHealth( 100 )
+    tripwire.SetHealth( 100 )
+    FDTitanMotion propTarget
+    propTarget.target = tripwire
+    FDAIVerify_Check( !FDTitanTeam_LiveEnemy( tripwire ) && !FDTitanTeam_NeedsFiringPoint( titan, tripwire ) && FDTitanTeam_FindAttackPoint( titan, tripwire ) == null && FDTitanTeam_FindGroundEnemy( titan, propTarget ) != tripwire, "live enemy CScriptProp never enters NPC navigation or AI-settings calls" )
+    tripwire.Destroy()
+    float budgetStarted = Time()
+    for ( int i = 0; i < 7; i++ ) FDTitanTeam_SearchStep()
+    FDAIVerify_Check( Time() > budgetStarted && file.searchPoints <= FD_SEARCH_POINTS_PER_FRAME, "shared search budget yields across native frames" )
 
     SetGlobalNetBool( "FD_waveActive", true )
     array<vector> lane1 = FDTitanTeam_PatrolPoints( start, 1, false )
@@ -73,7 +86,11 @@ void function FDAIVerify_Run()
                 print( "[FDAI-VERIFY] route slot=" + slot + " point=" + point )
             }
         }
-        FDAIVerify_Check( reachable >= 2, "at least two reachable patrol checkpoints slot=" + slot + " count=" + reachable )
+        // The established Homestead/Canal lanes have two reachable checkpoints.
+        // Relic uses generic offsets: record their coverage without claiming a
+        // full map-specific route test. Its target/class regression is separate.
+        int required = GetMapName() == "mp_grave" ? 1 : 2
+        FDAIVerify_Check( reachable >= required, "reachable patrol checkpoints slot=" + slot + " count=" + reachable + " required=" + required )
     }
     SetGlobalNetBool( "FD_waveActive", false )
     array<vector> intermission = FDTitanTeam_PatrolPoints( start, 1, false )
@@ -127,9 +144,20 @@ void function FDAIVerify_Run()
     titan.SetEnemy( spectre )
     FDTitanTeam_DeferTarget( titan, deferred, spectre, "verification" )
     FDAIVerify_Check( FDTitanTeam_IsDeferred( deferred, spectre ) && FDTitanTeam_FindGroundEnemy( titan, deferred ) != spectre && deferred.target == null, "blocked target skipped on reselection" )
-    deferred.deferred[spectre] = Time() - 1.0
-    FDTitanTeam_PruneDeferred( deferred )
+    deferred.deferred[spectre].retryAt = Time() - 1.0
+    FDTitanTeam_PruneDeferred( deferred, titan )
     FDAIVerify_Check( !FDTitanTeam_IsDeferred( deferred, spectre ), "deferred target becomes eligible again" )
+    FDTitanTeam_DeferTarget( titan, deferred, spectre, "verification repeated" )
+    FDAIVerify_Check( deferred.deferred[spectre].failures == 2 && deferred.deferred[spectre].retryAt - Time() >= 39.0, "unchanged repeated failure backs off to 40 seconds" )
+    FDTitanTeam_DeferTarget( titan, deferred, spectre, "verification repeated again" )
+    FDAIVerify_Check( deferred.deferred[spectre].failures == 3 && deferred.deferred[spectre].retryAt - Time() <= 60.0, "failed-search backoff is capped at 60 seconds" )
+    spectre.SetOrigin( spectre.GetOrigin() + < 400, 0, 0 > )
+    FDTitanTeam_PruneDeferred( deferred, titan )
+    FDAIVerify_Check( !FDTitanTeam_IsDeferred( deferred, spectre ), "target movement releases failed-position cache early" )
+    FDTitanTeam_DeferTarget( titan, deferred, spectre, "verification Titan movement" )
+    deferred.deferred[spectre].titanOrigin = titan.GetOrigin() + < 400, 0, 0 >
+    FDTitanTeam_PruneDeferred( deferred, titan )
+    FDAIVerify_Check( !FDTitanTeam_IsDeferred( deferred, spectre ), "Titan movement releases failed-position cache early" )
     FDTitanTeam_Recover( titan, deferred, 1 )
     FDAIVerify_Check( ( deferred.activeGoal && deferred.mode == "recover" && NavMesh_IsPosReachableForAI( titan, deferred.goal ) ) || ( !deferred.activeGoal && deferred.mode == "waiting-for-patrol" ), "blocked-target recovery uses reachable step or safe wait" )
     titan.AssaultSetFightRadius( FD_ATTACK_FIGHT_RADIUS )

@@ -74,6 +74,7 @@ void function FDRL_ThrustersDoomed( entity titan, var damageInfo )
     entity soul = titan.GetTitanSoul()
     if ( data == null || !IsValid( soul ) || !FDRL_ThrustersTrigger( soul.s, expect bool( data.build.augments.contains( "emergency_thrusters" ) ) ) ) return
     StatusEffect_AddTimed( soul, eStatusEffect.speed_boost, 0.5, 3.0, 0.0 )
+    soul.s.fdrlThrustersUntil <- Time()+3.0
     thread FDRL_ThrustersReset( titan, soul )
 }
 

@@ -55,7 +55,7 @@ void function FDRL_LastStandRefill( entity enteredTitan, entity soul )
 void function FDRL_LifelinesDeath( entity soul, var damageInfo )
 {
     if ( !( "fdrlLifetimeRun" in soul.s ) ) return
-    if ( FDRL_IsCleanup() || GetGameState() != eGameState.Playing || DamageInfo_GetDamageSourceIdentifier( damageInfo ) == eDamageSourceId.round_end ) return
+    if ( FDRL_IsCleanup() || GetGameState() != eGameState.Playing || damageInfo == null || DamageInfo_GetDamageSourceIdentifier( damageInfo ) == eDamageSourceId.round_end ) return
     local run = soul.s.fdrlLifetimeRun
     local build = run.builds[soul.s.fdrlLifetimeType]
     build.lastStandUsed = false

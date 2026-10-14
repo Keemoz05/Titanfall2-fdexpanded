@@ -3,11 +3,40 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
+Slipstream now applies a **50% Titan sprint boost for three seconds after a dash**.
+Paid sprint upgrades use the native standing movement mask. Focused movement
+checks cover refresh, expiry, walking and paid-rank stacking; player combat tests
+remain. Pilot menus now protect saved loadouts during connection and refresh both
+caches after native profile replication. Two-run/all-slot/native-edit checks pass.
+Temporary buffs now show native icons, activation pulses and countdown bars on
+the right, including Slipstream's sprint/waiting state. Natural edits and HUD
+clarity during combat/other resolutions still need player testing.
+
+Pilot controls restored 2026-10-13: **1/2/3** select weapons again. Titan number
+keys still use added powers. The Colony Brute4 crash was reproduced with Turbo
+Engine and Dash Reserve; Reserve now combines with the native dash cost without
+conflicting settings. Native controls and dash checks pass; physical inputs,
+embarking, replacement drops and full combat still need player testing.
+
+Crash/stutter fixes installed 2026-10-13: friendly hunters keep hostile props out
+of NPC path logic and spread expensive searches across frames. Repeated blocked
+targets use 20/40/60-second backoff, released by movement or a clear native shot.
+Routine permanent-profile saves now batch changes every 30 seconds; wave results
+and explicit exits request prompt verified saves. A crash can lose roughly the
+last 30 seconds of unsaved permanent progress, plus collection/write time.
+Real combat, friendly routes and FPS improvement still need player testing.
+
 Gameplay fixes installed 2026-10-13: Pilot wheel/F1-F3 now select every carried
 gun, with native Anti-Titan classification kept in the weapon overrides. Save and
 Abandon show waiting/failure dialogs and return to the main menu after verified
 writes. Repeated progress writes transfer changed fields to reduce exit delays.
 Real ground pickups, physical inputs and combat exits still need player testing.
+
+Permanent credits now award immediately at one per actual Pilot, weapon or Titan
+XP gained; Aegis/faction XP are excluded and local FD skips the old end payout.
+Pilot menu refreshes retain the saved loadout instead of showing the old R-201
+beside a spawned SMR. Slot selection, weapon swaps and first-run edits are saved.
+Native coin/menu/save/restart checks pass; natural gameplay still needs player testing.
 
 **Development alpha: 2026-10-12.** There are 39 coded augments and one
 upgrade/augment collection per player across all nine Titan types. The
@@ -41,7 +70,8 @@ a living Titan keeps its kit.
 
 - Added Titan powers: **1–9**, then **Shift+1–9**.
 - Added Pilot powers: **4/5**, alongside the normal tactical.
-- Weapons: mouse wheel or **F1/F2/F3**. F1 replaces the loadout shortcut.
+- Pilot weapons: **1/2/3**, mouse wheel or **F1/F2/F3**.
+- Titan weapons: mouse wheel or **F1/F2/F3**. F1 replaces the loadout shortcut.
 - Owned augments: **Tab**, with **Up/Down** scrolling.
 
 Native checks passed for menu startup, friendly drops, borrowed powers and Barrage

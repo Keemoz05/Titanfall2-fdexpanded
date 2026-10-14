@@ -1796,6 +1796,18 @@ void function SetCachedPilotLoadoutValue( entity player, int loadoutIndex, strin
 		CodeWarning( "Tried to set pilot " + loadoutProperty + " to invalid value: " + value )
 		return
 	}
+	#if UI
+		if (!IsFullyConnected() && GetConVarBool("fd_rl_local_progression"))
+		{
+			// The frontend has no live player/client script for native validation.
+			// Menu choices are validated again when the profile reaches the server.
+			foreach (string child in GetChildLoadoutProperties("pilot",loadoutProperty))
+				SetPilotLoadoutValue(shGlobal.cachedPilotLoadouts[loadoutIndex],child,GetLoadoutChildPropertyDefault("pilot",child,value))
+			SetPilotLoadoutValue(shGlobal.cachedPilotLoadouts[loadoutIndex],loadoutProperty,value)
+			UpdateDerivedPilotLoadoutData(shGlobal.cachedPilotLoadouts[loadoutIndex])
+			return
+		}
+	#endif
 
 	// Reset child properties when parent changes
 	ResolveInvalidLoadoutChildValues( player, "pilot", loadoutIndex, loadoutProperty, value )
@@ -1893,7 +1905,7 @@ void function SetCachedLoadoutValue( entity player, string loadoutType, int load
     #endif
 	// Keep CLIENT matching UI
 	#if UI
-		RunClientScript( "SetCachedLoadoutValue", player, loadoutType, loadoutIndex, loadoutProperty, value )
+		if (IsFullyConnected()) RunClientScript( "SetCachedLoadoutValue", player, loadoutType, loadoutIndex, loadoutProperty, value )
 	#endif // UI
 
 	//printt( "=======================================================================================" )
@@ -2078,7 +2090,7 @@ void function UpdateCachedLoadouts()
 		while ( player.GetPersistentVarAsInt( "initializedVersion" ) < PERSISTENCE_INIT_VERSION )
 			WaitFrame()
 
-		uiGlobal.pilotSpawnLoadoutIndex = GetPersistentSpawnLoadoutIndex( player, "pilot" )
+		uiGlobal.pilotSpawnLoadoutIndex = FDRL_PilotMenuIndex(player)
 		uiGlobal.titanSpawnLoadoutIndex = GetPersistentSpawnLoadoutIndex( player, "titan" )
 	}
 #endif // UI
@@ -3266,6 +3278,7 @@ void function SetPersistentSpawnLoadoutIndex( entity player, string loadoutType,
 
 	void function UpdateCachedPilotLoadout( int loadoutIndex )
 	{
+		if (FDRL_RestorePilotMenuCache(loadoutIndex)) return
 		entity player
 		#if UI
 			player = GetUIPlayer()
@@ -4337,7 +4350,7 @@ void function SwapSecondaryAndWeapon3LoadoutData( entity player, int loadoutInde
 {
 	// Keep CLIENT matching UI
 	#if UI
-		RunClientScript( "SwapSecondaryAndWeapon3LoadoutData", player, loadoutIndex )
+		if (IsFullyConnected()) RunClientScript( "SwapSecondaryAndWeapon3LoadoutData", player, loadoutIndex )
 	#endif // UI
 
 	string loadoutType = "pilot"
@@ -4372,6 +4385,7 @@ void function SwapSecondaryAndWeapon3LoadoutData( entity player, int loadoutInde
 	SetPilotLoadoutValue( shGlobal.cachedPilotLoadouts[ loadoutIndex ], "weapon3CamoIndex", string( loadout.secondaryCamoIndex ) )
 
 	#if UI
+		FDRL_ProfileLoadoutEdited("pilot",loadoutIndex,"","")
 		ClientCommand( "SwapSecondaryAndWeapon3PersistentLoadoutData " + loadoutIndex )
 	#endif // UI
 }

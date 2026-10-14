@@ -489,6 +489,8 @@ void function FDSolo_EndLocalMatch()
 
 void function FDSolo_VerifiedShutdown()
 {
+    // End living Pilot resource threads while their network vars still exist.
+    foreach (entity player in GetPlayerArray()) player.Signal("OnDeath")
     // Stop native Titan resource threads before disconnect unregisters netvars.
     // The checkpoint and permanent record have already been verified.
     foreach ( entity soul in GetEntArrayByClass_Expensive("titan_soul") )

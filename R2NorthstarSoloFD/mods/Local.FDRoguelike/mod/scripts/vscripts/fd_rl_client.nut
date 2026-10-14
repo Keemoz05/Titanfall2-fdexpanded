@@ -2,6 +2,8 @@ global function FDRL_ClientInit
 global function FDRL_ClientCoreMinimum
 global function FDRL_Wheel
 global function FDRL_DirectWeapon
+global function FDRL_NumberPressed
+global function FDRL_NumberReleased
 
 struct
 {
@@ -23,6 +25,7 @@ void function FDRL_ClientInit()
     FDRL_ProfileClientInit()
     AddServerToClientStringCommandCallback( "fd_rl_select_gun", FDRL_SelectGunCommand )
     FDRL_TabInit()
+    FDRL_BuffClientInit()
     AddServerToClientStringCommandCallback( "fd_rl_animation", FDRL_AnimationCommand )
     AddServerToClientStringCommandCallback( "fd_rl_animation_stop", FDRL_AnimationStopCommand )
     RegisterSignal( "FDRL_StopBorrowedAnimation" )
@@ -46,18 +49,33 @@ void function FDRL_ClientInit()
         int slot = i + 1
         RegisterButtonPressedCallback( keys[i], void function( entity player ) : ( slot )
         {
-            if ( !IsValid( player ) ) return
-            int assigned = player.IsTitan() && ( file.leftShift || file.rightShift ) ? slot + 9 : slot
-            file.heldKeys[slot] <- assigned
-            player.ClientCommand( "fd_ability " + assigned )
+            FDRL_NumberPressed( player, slot )
         } )
         RegisterButtonReleasedCallback( keys[i], void function( entity player ) : ( slot )
         {
-            if ( !IsValid( player ) || !( slot in file.heldKeys ) ) return
-            player.ClientCommand( "fd_ability " + file.heldKeys[slot] + " up" )
-            delete file.heldKeys[slot]
+            FDRL_NumberReleased( player, slot )
         } )
     }
+}
+
+void function FDRL_NumberPressed( entity player, int slot )
+{
+    if ( !IsValid( player ) || !IsAlive( player ) || slot < 1 || slot > 9 ) return
+    if ( !player.IsTitan() && slot <= 3 )
+    {
+        FDRL_DirectWeapon( player, slot - 1 )
+        return
+    }
+    int assigned = player.IsTitan() && ( file.leftShift || file.rightShift ) ? slot + 9 : slot
+    file.heldKeys[slot] <- assigned
+    player.ClientCommand( "fd_ability " + assigned )
+}
+
+void function FDRL_NumberReleased( entity player, int slot )
+{
+    if ( !( slot in file.heldKeys ) ) return
+    if ( IsValid( player ) ) player.ClientCommand( "fd_ability " + file.heldKeys[slot] + " up" )
+    delete file.heldKeys[slot]
 }
 
 #if CLIENT
@@ -72,7 +90,7 @@ void function FDRL_SelectGunCommand( array<string> args )
         {
             // Select through native input as well as the authoritative server.
             // Prediction would otherwise restore the client's previous gun.
-            player.ClientCommand( guns[i].GetWeaponType()==WT_ANTITITAN ? "weaponSelectAntiTitan" : "weaponSelectPrimary" + i )
+            player.ClientCommand( "weaponSelectPrimary" + i )
             return
         }
 }

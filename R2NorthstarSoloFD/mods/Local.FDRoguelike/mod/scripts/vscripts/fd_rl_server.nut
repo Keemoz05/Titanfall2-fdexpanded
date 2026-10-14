@@ -104,6 +104,7 @@ void function FDRL_Init()
     AddCallback_OnPlayerRespawned( FDRL_Respawned )
     AddCallback_GameStateEnter( eGameState.Playing, FDRL_Playing )
     thread FDRL_Manager()
+    thread FDRL_BuffManager()
     print( "[FDRL] v0.7.0 ready. Verified saving=" + FDRL_RunStorageAvailable() + ". Shared points=" + FDRL_UpgradePrice() + "; cmd fd_shop; cmd fd_rl_status. Test prices=" + GetConVarInt( "fd_rl_test_prices" ) )
 }
 
@@ -1295,7 +1296,19 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
     foreach ( string mod in settingsMods ) if ( mod.find( "fdrl_" ) != 0 ) cleanSettings.append( mod )
     entity entitySoul = ent.GetTitanSoul()
     bool slipstream = titan && IsValid( entitySoul ) && "fdrlSlipstreamUntil" in entitySoul.s && entitySoul.s.fdrlSlipstreamUntil > Time() && FDRL_Owns( build, "slipstream" )
-    string signature = settings + "|" + EncodeJSON( ranks ) + "|" + ( build == null ? "" : EncodeJSON( { items = build.augments } ) ) + "|" + curse + "|" + defense + "|" + mobility + "|" + arsenal + "|" + monarch + "|" + titanless + "|" + slipstream + "|" + EncodeJSON( { items = cleanSettings } )
+    array<string> standMods
+    array<string> cleanStand
+    if ( player )
+    {
+        standMods = UntypedArrayToStringArray( ent.GetPlayerModsForPos( PLAYERPOSE_STANDING ) )
+        foreach ( string mod in standMods )
+            if ( mod.find( "fdrl_pose_sprint_" ) != 0 && mod != "fdrl_slipstream" ) cleanStand.append( mod )
+    }
+    string signature = settings + "|" + EncodeJSON( ranks ) + "|" + ( build == null ? "" : EncodeJSON( { items = build.augments } ) ) + "|" + curse + "|" + defense + "|" + mobility + "|" + arsenal + "|" + monarch + "|" + titanless + "|" + slipstream + "|" + EncodeJSON( { items = cleanSettings } ) + "|" + EncodeJSON( { items = cleanStand } )
+    if ( player )
+        foreach ( int bit in [1, 2, 4] )
+            if ( ( expect int( ranks.sprint ) & bit ) != 0 ) cleanStand.append( "fdrl_pose_sprint_" + bit )
+    bool standChanged = player && EncodeJSON( { items = standMods } ) != EncodeJSON( { items = cleanStand } )
     bool superior = cleanSettings.contains( "core_health_upgrade" ) || ( IsValid( entitySoul ) && "fdrlSuperiorNPC" in entitySoul.s )
     if ( titan && IsValid( entitySoul ) && !( entitySoul in file.soulBaselines ) )
         file.soulBaselines[entitySoul] <- { health = ent.GetMaxHealth(), shield = entitySoul.GetShieldHealthMax(), superior = superior }
@@ -1318,7 +1331,7 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
     // Sword/Shift cores own their recharge overrides while active.
     if ( player && titan && !TitanCoreInUse( ent ) )
         ent.SetPowerRegenRateScale( ( mobility >= 4 ? 2.0 : mobility >= 2 ? 1.0 / 0.75 : 1.0 ) * ( "dashRatio" in baseline ? FDRL_Number( baseline.dashRatio ) : 1.0 ) )
-    if ( baseline.signature != signature && !ent.ContextAction_IsActive() )
+    if ( ( baseline.signature != signature || standChanged ) && !ent.ContextAction_IsActive() )
     {
         // SetPlayerSettingsWithMods can refill an entity. Snapshot first, including
         // native Monarch/Aegis health already granted before this custom update.
@@ -1343,6 +1356,10 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var curse, var build
         }
         if ( player && monarch > 0 ) cleanSettings.append( "fdrl_monarch_" + monarch )
         if ( player && EncodeJSON( { items = settingsMods } ) != EncodeJSON( { items = cleanSettings } ) ) ent.SetPlayerSettingsWithMods( settings, cleanSettings )
+        // Standing PoseMods have their own native mask. Global settings
+        // markers alone do not change sprint speed. Preserve native pose mods.
+        if ( player && EncodeJSON( { items = UntypedArrayToStringArray( ent.GetPlayerModsForPos( PLAYERPOSE_STANDING ) ) } ) != EncodeJSON( { items = cleanStand } ) )
+            ent.SetPlayerSettingPosMods( PLAYERPOSE_STANDING, cleanStand )
         foreach ( saved in ammo )
         {
             entity weapon = expect entity( saved.weapon )
