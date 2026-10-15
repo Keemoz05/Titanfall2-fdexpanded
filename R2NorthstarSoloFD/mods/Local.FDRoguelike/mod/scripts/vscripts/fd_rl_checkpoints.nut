@@ -147,6 +147,7 @@ bool function FDRL_CheckpointValid( var data )
             if ( snapshot.run.nextWave != data.wave || snapshot.run.completed != data.wave || !snapshot.run.unfinished ) return false
         }
         if(typeof data.friendlies!="table" || !FDRL_TYPES.contains(expect string(data.friendlies.defenderType)) || !FDRL_VectorValid(data.friendlies.home) || typeof data.friendlies.slots!="array" || data.friendlies.slots.len()!=3) return false
+        if("names" in data.friendlies && !FDTitanTeam_NamesValid(UntypedArrayToStringArray(expect array(data.friendlies.names)))) return false
         foreach(slot in data.friendlies.slots)
             if(typeof slot!="table" || !FDRL_BodyDataValid(slot.body) || !FDRL_SnapshotNumber(slot.remaining,0.0,60.0) || typeof slot.drops!="int" || slot.drops<0) return false
         if(!FDRL_EquipmentDataValid(data.equipment,expect table(data.players)) || typeof data.harvester!="table") return false

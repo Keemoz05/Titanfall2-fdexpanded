@@ -43,12 +43,28 @@ def inherited(path):
 if __name__ == '__main__':
     failures = []
     for path in (FOLDER / 'weapons').glob('*.txt'):
-        mods = find(parse(path.read_text(encoding='utf-8-sig')), 'Mods') or []
+        tree = parse(path.read_text(encoding='utf-8-sig'))
+        mods = find(tree, 'Mods') or []
         if len(mods) > 32 or entries(mods) >= 200:
             failures.append(f'{path.name}: {len(mods)} mods, {entries(mods)} entries')
+        if path.stem in {'mp_weapon_grenade_emp', 'mp_weapon_frag_grenade',
+                         'mp_weapon_thermite_grenade', 'mp_weapon_satchel',
+                         'mp_weapon_grenade_gravity', 'mp_weapon_grenade_electric_smoke'}:
+            base = find(tree, 'MP_BASE') or []
+            capacity = int(find(base, 'ammo_clip_size'))
+            cost = max(1, int(find(base, 'ammo_per_shot')))
+            throws = max(1, capacity // cost)
+            for rank in range(6):
+                target = throws if throws >= 3 else (throws * 10 + (3 - throws) * rank * 2 + 5) // 10
+                extra = max(0, target * cost - capacity)
+                for bit in range(extra.bit_length()):
+                    if extra & (1 << bit):
+                        definition = find(mods, f'fdrl_clip_{bit}') or []
+                        if find(definition, 'ammo_clip_size') != f'{1 << bit}++':
+                            failures.append(f'{path.name}: rank {rank} needs fdrl_clip_{bit} = {1 << bit}++')
     for path in (FOLDER / 'players/mp').glob('*.set'):
         names = inherited(path)
         # The installed engine crashed with 31 inherited names and accepted 29.
         if len(names) > 29: failures.append(f'{path.name}: {len(names)} inherited ClassMods; tested limit is 29')
-    if failures: raise SystemExit('FAIL native asset limits\n' + '\n'.join(failures))
-    print('PASS native weapon mods/entries and inherited ClassMods limits')
+    if failures: raise SystemExit('FAIL native asset checks\n' + '\n'.join(failures))
+    print('PASS native weapon mods/entries, Pilot ordnance ranks 0-5 and inherited ClassMods limits')

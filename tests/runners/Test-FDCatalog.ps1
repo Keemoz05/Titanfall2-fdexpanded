@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37019,
     [ValidateRange(1024,2560)][int]$Width=1280,
-    [ValidateRange(768,1440)][int]$Height=900,
+    [ValidateRange(720,1440)][int]$Height=900,
     [switch]$DirectLaunch,
     [switch]$ModelOnly,
     [switch]$MenuOnly
@@ -29,7 +29,16 @@ try {
         Copy-Item -LiteralPath (Join-Path $fdRoot ('R2NorthstarSoloFD\mods\'+$fdName)) -Destination (Join-Path $fdProfile 'mods') -Recurse
     }
     $fdMod=Join-Path $fdProfile 'mods\Local.FDRoguelike'
-    $fdFixture=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_catalog_verify.nut') -Raw
+    $fdProfileScript=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_profile.nut'
+    [IO.File]::AppendAllText($fdProfileScript,"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_aegis_profile_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
+    $fdGameScript=Join-Path $fdProfile 'mods\Northstar.Custom\mod\scripts\vscripts\gamemodes\_gamemode_fd.nut'
+    $fdGameSource=(Get-Content -LiteralPath $fdGameScript -Raw).Replace('untyped',"untyped`nglobal function FDRate_Verify")
+    [IO.File]::WriteAllText($fdGameScript,$fdGameSource+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_aegis_rate_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
+    $fdFixture=(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_catalog_verify.nut') -Raw).Replace('FDRL_UIState(', 'FDCatalog_RenderUIState(')
+    $fdMenuScript=Join-Path $fdMod 'mod\scripts\vscripts\ui\fd_rl_menu.nut'
+    $fdMenuSource=(Get-Content -LiteralPath $fdMenuScript -Raw).Replace('global function FDRL_UIState',"global function FDRL_UIState`nglobal function FDCatalog_RenderUIState").Replace('void function FDRL_UIState(', 'void function FDCatalog_RenderUIState(')
+    $fdMenuSource+="`nvoid function FDRL_UIState(string json) { if(!GetConVarBool(`"fd_catalog_render_fixture`")) FDCatalog_RenderUIState(json) }`n"
+    [IO.File]::WriteAllText($fdMenuScript,$fdMenuSource,[Text.UTF8Encoding]::new($false))
     foreach($fdScript in @('fd_rl_server.nut','ui\fd_rl_catalog.nut')){
         $fdScriptPath=Join-Path $fdMod ('mod\scripts\vscripts\'+$fdScript)
         $fdScriptText=Get-Content -LiteralPath $fdScriptPath -Raw
@@ -40,12 +49,15 @@ try {
     ($fdMeta.Scripts|Where-Object Path -eq 'ui/fd_rl_catalog.nut')|ForEach-Object {$_|Add-Member -NotePropertyName UICallback -NotePropertyValue @{After='FDCatalog_UIInit'}}
     ($fdMeta.Scripts|Where-Object Path -eq 'fd_rl_server.nut').ServerCallback.After='FDCatalog_ServerInit'
     $fdMeta.ConVars+=@{Name='fd_catalog_port';DefaultValue=[string]$Port},@{Name='fd_catalog_done';DefaultValue='0'},@{Name='fd_catalog_label';DefaultValue=$Label}
+    $fdMeta.ConVars+=@{Name='fd_catalog_presentation_done';DefaultValue='0'}
+    $fdMeta.ConVars+=@{Name='fd_catalog_native_ready';DefaultValue='0'}
+    $fdMeta.ConVars+=@{Name='fd_catalog_render_fixture';DefaultValue='0'}
     $fdMeta.ConVars+=@{Name='fd_catalog_direct';DefaultValue=$(if($DirectLaunch){'1'}else{'0'})}
     $fdMeta.ConVars+=@{Name='fd_catalog_model_only';DefaultValue=$(if($ModelOnly){'1'}else{'0'})},@{Name='fd_catalog_menu_only';DefaultValue=$(if($MenuOnly){'1'}else{'0'})}
-    if($DirectLaunch){($fdMeta.ConVars|Where-Object Name -eq 'fd_rl_local_progression').DefaultValue='0'}
+    if($DirectLaunch -and -not $MenuOnly){($fdMeta.ConVars|Where-Object Name -eq 'fd_rl_local_progression').DefaultValue='0'}
     [IO.File]::WriteAllText((Join-Path $fdMod 'mod.json'),($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
     $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w',"$Width",'-h',"$Height",'-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+sp_not_focus_pause','0','+host_sleep','0')
-    if($DirectLaunch){$fdArgs+=@('+fd_solo_active','1','+setplaylist','fd_easy','+mp_gamemode','fd_easy','+map','mp_homestead')}
+    if($DirectLaunch){$fdArgs+=@('+fd_solo_active','1','+setplaylist','fd_easy','+mp_gamemode','fd','+map','mp_homestead')}
     if($ModelOnly){$fdArgs=@('-dedicated','-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+sv_hibernate_when_empty','0','+ns_report_server_to_masterserver','0','+setplaylist','fd_easy','+mp_gamemode','fd','+map','mp_homestead')}
     $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle Hidden -PassThru
     Write-Output "Started test-owned PID $($fdProcess.Id)"
@@ -56,8 +68,9 @@ try {
         if(Test-Path -LiteralPath (Join-Path $fdProfile 'logs')){
             $fdCandidate=Get-ChildItem -LiteralPath (Join-Path $fdProfile 'logs') -Filter 'nslog*.txt'|Where-Object {$_.CreationTime -ge $fdStarted.AddSeconds(-1)}|Sort-Object CreationTime|Select-Object -First 1
             if($fdCandidate){$fdLog=$fdCandidate.FullName;$fdText=Get-Content -LiteralPath $fdLog -Raw}
-            if($fdText -match '\[FD-CATALOG\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){break}
-            if(($ModelOnly -and $fdText -match '\[FD-CATALOG\] PASS MODEL') -or ($MenuOnly -and $fdText -match '\[FD-CATALOG\] PASS UI') -or ($fdText -match '\[FD-CATALOG\] PASS SERVER' -and $fdText -match '\[FD-CATALOG\] PASS UI')){ $fdPass=$true;break }
+            if($fdText -match '\[FD-CATALOG\] FAIL|\[FD-AEGIS-RATE\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){break}
+            $fdRatePassed=(-not($MenuOnly -and $DirectLaunch)) -or $fdText -match '\[FD-AEGIS-RATE\] PASS'
+            if($fdRatePassed -and (($ModelOnly -and $fdText -match '\[FD-CATALOG\] PASS MODEL') -or ($MenuOnly -and $fdText -match '\[FD-CATALOG\] PASS UI') -or ($fdText -match '\[FD-CATALOG\] PASS SERVER' -and $fdText -match '\[FD-CATALOG\] PASS UI'))){ $fdPass=$true;break }
         }
     }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
 } finally {
@@ -74,6 +87,10 @@ try {
         }
     }
     if($fdLog){Copy-Item -LiteralPath $fdLog -Destination (Join-Path $fdReport ($Label+'-native.log'))}
+    foreach($fdImage in Get-ChildItem -LiteralPath (Join-Path $fdRoot 'r2\screenshots') -Filter ('fd_presentation_'+$Label+'-*.jpg') -File -ErrorAction SilentlyContinue){
+        Copy-Item -LiteralPath $fdImage.FullName -Destination (Join-Path $fdReport $fdImage.Name)
+        Remove-Item -LiteralPath $fdImage.FullName
+    }
     if(Test-Path -LiteralPath $fdProfile){
         $fdResolved=(Resolve-Path -LiteralPath $fdProfile).Path
         if(-not $fdResolved.StartsWith($fdTestRoot+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Refusing cleanup outside testing directory'}
@@ -84,5 +101,5 @@ try {
     }
     @{label=$Label;pass=$fdPass;width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
 }
-$fdText -split "`n"|Where-Object {$_ -match '\[FD-CATALOG\]|COMPILE ERROR|SCRIPT ERROR|FAIL' -and $_ -notmatch 'flush'}|Select-Object -Last 40
+$fdText -split "`n"|Where-Object {$_ -match '\[FD-CATALOG\]|\[FD-AEGIS-RATE\]|COMPILE ERROR|SCRIPT ERROR|FAIL' -and $_ -notmatch 'flush'}|Select-Object -Last 40
 if(-not $fdPass){throw 'Native catalog checks failed; see retained log'}

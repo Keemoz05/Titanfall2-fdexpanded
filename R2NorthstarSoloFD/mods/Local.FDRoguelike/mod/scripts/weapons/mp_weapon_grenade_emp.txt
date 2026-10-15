@@ -292,6 +292,12 @@ fdrl_clip_7
 "ammo_clip_size" "128++"
 }
 
+// Arc Grenades spend 200 ammo per throw; three throws need 400 extra ammo.
+fdrl_clip_8
+{
+"ammo_clip_size" "256++"
+}
+
 
 
 

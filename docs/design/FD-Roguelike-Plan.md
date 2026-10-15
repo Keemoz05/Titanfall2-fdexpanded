@@ -1,8 +1,52 @@
 # Current run plan
 
-Updated 2026-10-14. [README](../../README.md) describes installed behavior;
+Updated 2026-10-15. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
 Older implementation history is [preserved separately](../history/design/FD-Roguelike-Plan.md).
+
+## Arc Grenade crash: 2026-10-15
+
+Keep the existing Pilot charge calculation and native weapon functions. Arc
+Grenades use 200 ammo per throw. Pilot ranks 4 and 5 allow three throws, requiring
+400 extra ammo over the native 200. Their weapon definition now includes the
+missing `fdrl_clip_8` additive 256 modifier, combined with the existing 16 and 128.
+Keep current ammo and native recharge/kit settings; do not grant free charges.
+Check every Pilot ordnance type and rank in the asset validator and native fixture.
+
+## Menu readability, Aegis and friendly names: 2026-10-15
+
+Implementation was approved after the planning review. Keep the Category Sidebar
+and three-card reward layout, using existing game labels, fonts, buttons and RUI.
+
+- Use the native `north-west` alignment. Draw each category name once. Hide the
+  native button paint on card hit targets while keeping mouse/controller focus
+  and the existing border feedback. Keep text, paging and errors within the menu.
+- Reward cards use the same one-sentence description and extra details as the
+  shop, in separate text areas. Keep category progress separate at the bottom.
+  The reward header retains category counts and removes the wave/Titan line.
+- Use native Aegis unlock checks, locked images and button functions. Locked
+  upgrades remain inspectable. Separate title, description and plain unlock text;
+  do not expose inline RUI colour tokens through ordinary labels.
+- Archon/Brute4 UI thresholds match their combat packages at ranks
+  **2/5/8/11/14/17/20**. Their menu locks read their own earned XP. Brute4's real
+  descriptions have no Placeholder prefix. Its existing icons use Titanframework's
+  custom-image renderer; native locked art remains visible before each unlock.
+- Select three different names with the existing random function: **Aimbot**,
+  **Archimedes!**, **ChuckleNutes**, **NumNutz**, **TinyBabyMan**. Display the name
+  through native `SetTitle`, without role prefixes. Each slot keeps its name on
+  replacement/retry. New checkpoint records include the names; old records without
+  them remain readable and receive names once. Keep the one guard, two hunters,
+  60-second replacement delay and immediate initial/retry drops.
+- Keep Aegis rates unchanged. The native rank table and match-summary formula
+  remain in use: 1 XP at half-wave, 1 on completion, then the unpaid summary
+  balance. Damage contribution splits the award between chassis; fractions stay
+  in the permanent profile even when the integer display has not advanced.
+  Failed-attempt XP remains earned and repeated summaries cannot pay twice.
+
+Focused native verification covers all 39 descriptions, 882 nine-chassis
+rank/lock/detail checks, 60 real summary-function cases and friendly names/restore.
+Rendered screenshots are local evidence. Natural progression, physical controls,
+combat, retries and full matches remain player checks. See the TODO and verification.
 
 ## Planned shop, availability and equipment changes: 2026-10-14
 

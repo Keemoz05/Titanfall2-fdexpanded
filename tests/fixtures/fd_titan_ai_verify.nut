@@ -38,6 +38,19 @@ void function FDAIVerify_Run()
 {
     wait 1.0
     print( "[FDAI-VERIFY] BEGIN map=" + GetMapName() )
+    FDTitanTeam_EnsureNames()
+    array<string> names=clone file.names
+    FDAIVerify_Check(FDTitanTeam_NamesValid(names),"Three distinct friendly names come from the player's list")
+    FDTitanTeam_EnsureNames()
+    FDAIVerify_Check(names[0]==file.names[0] && names[1]==file.names[1] && names[2]==file.names[2],"Retry/replacement setup retains friendly slot names")
+    FDAIVerify_Check(!FDTitanTeam_NamesValid(["Aimbot","Aimbot","NumNutz"]) && !FDTitanTeam_NamesValid(["Aimbot","Attacker 1","NumNutz"]),"Checkpoint rejects duplicate or unknown friendly names")
+    table snapshot=DecodeJSON(EncodeJSON(FDTitanTeam_Capture()),true)
+    file.names.clear()
+    waitthread FDTitanTeam_Restore(snapshot)
+    FDAIVerify_Check(names[0]==file.names[0] && names[1]==file.names[1] && names[2]==file.names[2],"JSON/checkpoint restoration retains friendly names")
+    delete snapshot.names
+    waitthread FDTitanTeam_Restore(snapshot)
+    FDAIVerify_Check(FDTitanTeam_NamesValid(file.names),"Legacy checkpoints without names remain supported")
     array<entity> spawns = GetEntArrayByClass_Expensive( "info_spawnpoint_titan" )
     if ( spawns.len() == 0 )
         spawns = GetEntArrayByClass_Expensive( "info_spawnpoint_titan_start" )
@@ -192,6 +205,9 @@ void function FDAIVerify_Run()
     FDAIVerify_Check( !( titan in file.movement ), "death retires movement state" )
 
     entity guard = FDAIVerify_Titan( start )
+    entity named=FDTitanTeam_CreateNPC("titan_atlas_stickybomb",start+<500,0,0>,<0,0,0>,file.names[0],false)
+    FDAIVerify_Check(named.GetTitle()==file.names[0],"Native title shows the chosen name without role prefixes")
+    named.Destroy()
     file.defender = guard
     thread FDTitanGuard_Guard( guard, start )
     wait 2.0

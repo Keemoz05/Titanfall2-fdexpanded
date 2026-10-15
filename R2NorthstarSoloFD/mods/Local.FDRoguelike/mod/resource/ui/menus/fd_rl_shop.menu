@@ -31,14 +31,14 @@ Title
 {
 ControlName Label
 xpos c-550
-ypos 55
+ypos 15
 wide 1100
 tall 65
 visible 1
 enabled 1
 font DefaultBold_53
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -49,14 +49,14 @@ Summary
 {
 ControlName Label
 xpos c-550
-ypos 128
+ypos 88
 wide 1100
-tall 48
+tall 24
 visible 1
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "107 210 255 255"
 zpos 5
@@ -67,7 +67,7 @@ Tab0
 {
 ControlName RuiButton
 xpos c-550
-ypos 195
+ypos 145
 wide 345
 tall 48
 visible 1
@@ -81,7 +81,7 @@ TabAccent0
 {
 ControlName RuiPanel
 xpos c-550
-ypos 195
+ypos 145
 wide 345
 tall 48
 visible 1
@@ -95,7 +95,7 @@ Tab1
 {
 ControlName RuiButton
 xpos c-190
-ypos 195
+ypos 145
 wide 345
 tall 48
 visible 1
@@ -109,7 +109,7 @@ TabAccent1
 {
 ControlName RuiPanel
 xpos c-190
-ypos 195
+ypos 145
 wide 345
 tall 48
 visible 1
@@ -123,7 +123,7 @@ Tab2
 {
 ControlName RuiButton
 xpos c+170
-ypos 195
+ypos 145
 wide 345
 tall 48
 visible 1
@@ -137,7 +137,7 @@ TabAccent2
 {
 ControlName RuiPanel
 xpos c+170
-ypos 195
+ypos 145
 wide 345
 tall 48
 visible 1
@@ -151,7 +151,7 @@ Item0
 {
 ControlName RuiButton
 xpos c-550
-ypos 275
+ypos 205
 wide 490
 tall 46
 visible 1
@@ -165,7 +165,7 @@ ItemAccent0
 {
 ControlName RuiPanel
 xpos c-550
-ypos 275
+ypos 205
 wide 490
 tall 46
 visible 1
@@ -179,7 +179,7 @@ Item1
 {
 ControlName RuiButton
 xpos c-550
-ypos 327
+ypos 257
 wide 490
 tall 46
 visible 1
@@ -193,7 +193,7 @@ ItemAccent1
 {
 ControlName RuiPanel
 xpos c-550
-ypos 327
+ypos 257
 wide 490
 tall 46
 visible 1
@@ -207,7 +207,7 @@ Item2
 {
 ControlName RuiButton
 xpos c-550
-ypos 379
+ypos 309
 wide 490
 tall 46
 visible 1
@@ -221,7 +221,7 @@ ItemAccent2
 {
 ControlName RuiPanel
 xpos c-550
-ypos 379
+ypos 309
 wide 490
 tall 46
 visible 1
@@ -235,7 +235,7 @@ Item3
 {
 ControlName RuiButton
 xpos c-550
-ypos 431
+ypos 361
 wide 490
 tall 46
 visible 1
@@ -249,7 +249,7 @@ ItemAccent3
 {
 ControlName RuiPanel
 xpos c-550
-ypos 431
+ypos 361
 wide 490
 tall 46
 visible 1
@@ -263,7 +263,7 @@ Item4
 {
 ControlName RuiButton
 xpos c-550
-ypos 483
+ypos 413
 wide 490
 tall 46
 visible 1
@@ -277,7 +277,7 @@ ItemAccent4
 {
 ControlName RuiPanel
 xpos c-550
-ypos 483
+ypos 413
 wide 490
 tall 46
 visible 1
@@ -291,7 +291,7 @@ Item5
 {
 ControlName RuiButton
 xpos c-550
-ypos 535
+ypos 465
 wide 490
 tall 46
 visible 1
@@ -305,7 +305,7 @@ ItemAccent5
 {
 ControlName RuiPanel
 xpos c-550
-ypos 535
+ypos 465
 wide 490
 tall 46
 visible 1
@@ -319,7 +319,7 @@ Item6
 {
 ControlName RuiButton
 xpos c-550
-ypos 587
+ypos 517
 wide 490
 tall 46
 visible 1
@@ -333,7 +333,7 @@ ItemAccent6
 {
 ControlName RuiPanel
 xpos c-550
-ypos 587
+ypos 517
 wide 490
 tall 46
 visible 1
@@ -347,7 +347,7 @@ Item7
 {
 ControlName RuiButton
 xpos c-550
-ypos 639
+ypos 569
 wide 490
 tall 46
 visible 1
@@ -361,7 +361,7 @@ ItemAccent7
 {
 ControlName RuiPanel
 xpos c-550
-ypos 639
+ypos 569
 wide 490
 tall 46
 visible 1
@@ -375,14 +375,14 @@ Detail
 {
 ControlName Label
 xpos c-20
-ypos 275
+ypos 205
 wide 550
 tall 410
 visible 1
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -393,7 +393,7 @@ CategoryFill0
 {
 ControlName RuiPanel
 xpos c-550
-ypos 275
+ypos 205
 wide 330
 tall 84
 visible 0
@@ -407,7 +407,7 @@ Category0
 {
 ControlName RuiButton
 xpos c-550
-ypos 275
+ypos 205
 wide 330
 tall 84
 visible 0
@@ -424,14 +424,14 @@ CategoryName0
 {
 ControlName Label
 xpos c-536
-ypos 281
+ypos 211
 wide 302
 tall 25
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -442,14 +442,14 @@ CategoryCount0
 {
 ControlName Label
 xpos c-536
-ypos 306
+ypos 236
 wide 302
 tall 21
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -460,14 +460,14 @@ CategoryBonus0
 {
 ControlName Label
 xpos c-536
-ypos 326
+ypos 256
 wide 302
 tall 33
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -478,7 +478,7 @@ CategoryFill1
 {
 ControlName RuiPanel
 xpos c-550
-ypos 365
+ypos 295
 wide 330
 tall 84
 visible 0
@@ -492,7 +492,7 @@ Category1
 {
 ControlName RuiButton
 xpos c-550
-ypos 365
+ypos 295
 wide 330
 tall 84
 visible 0
@@ -509,14 +509,14 @@ CategoryName1
 {
 ControlName Label
 xpos c-536
-ypos 371
+ypos 301
 wide 302
 tall 25
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -527,14 +527,14 @@ CategoryCount1
 {
 ControlName Label
 xpos c-536
-ypos 396
+ypos 326
 wide 302
 tall 21
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -545,14 +545,14 @@ CategoryBonus1
 {
 ControlName Label
 xpos c-536
-ypos 416
+ypos 346
 wide 302
 tall 33
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -563,7 +563,7 @@ CategoryFill2
 {
 ControlName RuiPanel
 xpos c-550
-ypos 455
+ypos 385
 wide 330
 tall 84
 visible 0
@@ -577,7 +577,7 @@ Category2
 {
 ControlName RuiButton
 xpos c-550
-ypos 455
+ypos 385
 wide 330
 tall 84
 visible 0
@@ -594,14 +594,14 @@ CategoryName2
 {
 ControlName Label
 xpos c-536
-ypos 461
+ypos 391
 wide 302
 tall 25
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -612,14 +612,14 @@ CategoryCount2
 {
 ControlName Label
 xpos c-536
-ypos 486
+ypos 416
 wide 302
 tall 21
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -630,14 +630,14 @@ CategoryBonus2
 {
 ControlName Label
 xpos c-536
-ypos 506
+ypos 436
 wide 302
 tall 33
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -648,7 +648,7 @@ CategoryFill3
 {
 ControlName RuiPanel
 xpos c-550
-ypos 545
+ypos 475
 wide 330
 tall 84
 visible 0
@@ -662,7 +662,7 @@ Category3
 {
 ControlName RuiButton
 xpos c-550
-ypos 545
+ypos 475
 wide 330
 tall 84
 visible 0
@@ -679,14 +679,14 @@ CategoryName3
 {
 ControlName Label
 xpos c-536
-ypos 551
+ypos 481
 wide 302
 tall 25
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -697,14 +697,14 @@ CategoryCount3
 {
 ControlName Label
 xpos c-536
-ypos 576
+ypos 506
 wide 302
 tall 21
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -715,14 +715,14 @@ CategoryBonus3
 {
 ControlName Label
 xpos c-536
-ypos 596
+ypos 526
 wide 302
 tall 33
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -733,7 +733,7 @@ CategoryFill4
 {
 ControlName RuiPanel
 xpos c-550
-ypos 635
+ypos 565
 wide 330
 tall 84
 visible 0
@@ -747,7 +747,7 @@ Category4
 {
 ControlName RuiButton
 xpos c-550
-ypos 635
+ypos 565
 wide 330
 tall 84
 visible 0
@@ -764,14 +764,14 @@ CategoryName4
 {
 ControlName Label
 xpos c-536
-ypos 641
+ypos 571
 wide 302
 tall 25
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -782,14 +782,14 @@ CategoryCount4
 {
 ControlName Label
 xpos c-536
-ypos 666
+ypos 596
 wide 302
 tall 21
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -800,14 +800,14 @@ CategoryBonus4
 {
 ControlName Label
 xpos c-536
-ypos 686
+ypos 616
 wide 302
 tall 33
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -818,7 +818,7 @@ CatalogBorder0
 {
 ControlName RuiPanel
 xpos c-195
-ypos 275
+ypos 205
 wide 360
 tall 213
 visible 0
@@ -832,7 +832,7 @@ CatalogFill0
 {
 ControlName RuiPanel
 xpos c-193
-ypos 277
+ypos 207
 wide 356
 tall 209
 visible 0
@@ -846,7 +846,7 @@ CatalogIcon0
 {
 ControlName RuiPanel
 xpos c-183
-ypos 288
+ypos 218
 wide 28
 tall 28
 visible 0
@@ -860,14 +860,14 @@ CatalogTitle0
 {
 ControlName Label
 xpos c-146
-ypos 286
+ypos 216
 wide 297
 tall 47
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -878,14 +878,14 @@ CatalogDescription0
 {
 ControlName Label
 xpos c-182
-ypos 336
+ypos 266
 wide 334
 tall 70
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -896,14 +896,14 @@ CatalogDetails0
 {
 ControlName Label
 xpos c-182
-ypos 408
+ypos 338
 wide 334
 tall 43
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "135 194 210 255"
 zpos 5
@@ -914,14 +914,14 @@ CatalogState0
 {
 ControlName Label
 xpos c-182
-ypos 453
+ypos 383
 wide 334
 tall 33
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -932,7 +932,7 @@ Catalog0
 {
 ControlName RuiButton
 xpos c-195
-ypos 275
+ypos 205
 wide 360
 tall 213
 visible 0
@@ -948,7 +948,7 @@ CatalogBorder1
 {
 ControlName RuiPanel
 xpos c+180
-ypos 275
+ypos 205
 wide 360
 tall 213
 visible 0
@@ -962,7 +962,7 @@ CatalogFill1
 {
 ControlName RuiPanel
 xpos c+182
-ypos 277
+ypos 207
 wide 356
 tall 209
 visible 0
@@ -976,7 +976,7 @@ CatalogIcon1
 {
 ControlName RuiPanel
 xpos c+192
-ypos 288
+ypos 218
 wide 28
 tall 28
 visible 0
@@ -990,14 +990,14 @@ CatalogTitle1
 {
 ControlName Label
 xpos c+229
-ypos 286
+ypos 216
 wide 297
 tall 47
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -1008,14 +1008,14 @@ CatalogDescription1
 {
 ControlName Label
 xpos c+193
-ypos 336
+ypos 266
 wide 334
 tall 70
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -1026,14 +1026,14 @@ CatalogDetails1
 {
 ControlName Label
 xpos c+193
-ypos 408
+ypos 338
 wide 334
 tall 43
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "135 194 210 255"
 zpos 5
@@ -1044,14 +1044,14 @@ CatalogState1
 {
 ControlName Label
 xpos c+193
-ypos 453
+ypos 383
 wide 334
 tall 33
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -1062,7 +1062,7 @@ Catalog1
 {
 ControlName RuiButton
 xpos c+180
-ypos 275
+ypos 205
 wide 360
 tall 213
 visible 0
@@ -1078,7 +1078,7 @@ CatalogBorder2
 {
 ControlName RuiPanel
 xpos c-195
-ypos 500
+ypos 430
 wide 360
 tall 213
 visible 0
@@ -1092,7 +1092,7 @@ CatalogFill2
 {
 ControlName RuiPanel
 xpos c-193
-ypos 502
+ypos 432
 wide 356
 tall 209
 visible 0
@@ -1106,7 +1106,7 @@ CatalogIcon2
 {
 ControlName RuiPanel
 xpos c-183
-ypos 513
+ypos 443
 wide 28
 tall 28
 visible 0
@@ -1120,14 +1120,14 @@ CatalogTitle2
 {
 ControlName Label
 xpos c-146
-ypos 511
+ypos 441
 wide 297
 tall 47
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -1138,14 +1138,14 @@ CatalogDescription2
 {
 ControlName Label
 xpos c-182
-ypos 561
+ypos 491
 wide 334
 tall 70
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -1156,14 +1156,14 @@ CatalogDetails2
 {
 ControlName Label
 xpos c-182
-ypos 633
+ypos 563
 wide 334
 tall 43
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "135 194 210 255"
 zpos 5
@@ -1174,14 +1174,14 @@ CatalogState2
 {
 ControlName Label
 xpos c-182
-ypos 678
+ypos 608
 wide 334
 tall 33
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -1192,7 +1192,7 @@ Catalog2
 {
 ControlName RuiButton
 xpos c-195
-ypos 500
+ypos 430
 wide 360
 tall 213
 visible 0
@@ -1208,7 +1208,7 @@ CatalogBorder3
 {
 ControlName RuiPanel
 xpos c+180
-ypos 500
+ypos 430
 wide 360
 tall 213
 visible 0
@@ -1222,7 +1222,7 @@ CatalogFill3
 {
 ControlName RuiPanel
 xpos c+182
-ypos 502
+ypos 432
 wide 356
 tall 209
 visible 0
@@ -1236,7 +1236,7 @@ CatalogIcon3
 {
 ControlName RuiPanel
 xpos c+192
-ypos 513
+ypos 443
 wide 28
 tall 28
 visible 0
@@ -1250,14 +1250,14 @@ CatalogTitle3
 {
 ControlName Label
 xpos c+229
-ypos 511
+ypos 441
 wide 297
 tall 47
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -1268,14 +1268,14 @@ CatalogDescription3
 {
 ControlName Label
 xpos c+193
-ypos 561
+ypos 491
 wide 334
 tall 70
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -1286,14 +1286,14 @@ CatalogDetails3
 {
 ControlName Label
 xpos c+193
-ypos 633
+ypos 563
 wide 334
 tall 43
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "135 194 210 255"
 zpos 5
@@ -1304,14 +1304,14 @@ CatalogState3
 {
 ControlName Label
 xpos c+193
-ypos 678
+ypos 608
 wide 334
 tall 33
 visible 0
 enabled 1
 font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -1322,7 +1322,7 @@ Catalog3
 {
 ControlName RuiButton
 xpos c+180
-ypos 500
+ypos 430
 wide 360
 tall 213
 visible 0
@@ -1338,7 +1338,7 @@ CatalogUp
 {
 ControlName RuiButton
 xpos c+365
-ypos 727
+ypos 657
 wide 60
 tall 34
 visible 0
@@ -1356,7 +1356,7 @@ CatalogDown
 {
 ControlName RuiButton
 xpos c+440
-ypos 727
+ypos 657
 wide 60
 tall 34
 visible 0
@@ -1370,18 +1370,52 @@ navLeft CatalogUp
 navRight Category4
 }
 
+CatalogDownLabel
+{
+ControlName Label
+xpos c+440
+ypos 657
+wide 60
+tall 34
+visible 0
+enabled 1
+font Default_16
+labelText "Down"
+textAlignment center
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CatalogUpLabel
+{
+ControlName Label
+xpos c+365
+ypos 657
+wide 60
+tall 34
+visible 0
+enabled 1
+font Default_16
+labelText "Up"
+textAlignment center
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
 CatalogRange
 {
 ControlName Label
 xpos c-180
-ypos 731
+ypos 661
 wide 400
 tall 28
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -1392,14 +1426,14 @@ ShopMessage
 {
 ControlName Label
 xpos c-550
-ypos 780
+ypos 116
 wide 1100
-tall 38
+tall 24
 visible 0
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "255 210 150 255"
 zpos 5

@@ -33,7 +33,7 @@ def dependency_overrides():
     groups = read_json(ROOT / 'manifests/dependency-overrides.json')
     seen = set()
     for group in groups:
-        if group['mod'] not in {'Northstar.Client', 'Northstar.Custom', 'Northstar.CustomServers', 'peepee.Titanframework'}:
+        if group['mod'] not in {'Northstar.Client', 'Northstar.Custom', 'Northstar.CustomServers', 'peepee.Titanframework', 'Dinorush.Brute4'}:
             raise RuntimeError('Unknown dependency override mod: ' + group['mod'])
         for item in group['files']:
             relative = PurePosixPath(item['path'])

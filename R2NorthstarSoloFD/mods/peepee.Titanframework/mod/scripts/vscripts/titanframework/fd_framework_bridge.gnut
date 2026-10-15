@@ -117,11 +117,9 @@ void function FDFW_ShowAegisDetail( var panel, string type, ItemDisplayData item
     var menu = Hud_GetParent( Hud_GetParent( panel ) )
     if ( !Hud_HasChild( menu, "FDFWAegisDetail" ) ) return
     var detail = Hud_GetChild( menu, "FDFWAegisDetail" )
-    string text = GetModdedTitanClasses().contains( type ) ? FDFW_AegisDescription( type, item ) : Localize( item.desc )
-    if ( IsSubItemLocked( GetUIPlayer(), item.ref, item.parentRef ) )
-        text += "\n" + GetItemUnlockReqText( item.ref, item.parentRef )
     Hud_SetText( Hud_GetChild( detail, "Title" ), Localize( item.name ) )
-    Hud_SetText( Hud_GetChild( detail, "Description" ), text )
+    Hud_SetText( Hud_GetChild( detail, "Description" ), FDFW_AegisDescription( type, item ) )
+    Hud_SetText( Hud_GetChild( detail, "Unlock" ), GetItemUnlockReqText( item.ref, item.parentRef ) )
     Hud_Show( detail )
 }
 
@@ -269,14 +267,16 @@ void function FDFW_OpenDirectList( var menu )
 
 var function FDFW_AegisButton( var container, ItemDisplayData item, string type, int index )
 {
-    if ( type == "#DEFAULT_TITAN_6" )
-        return setupPassiveButtonIconForImageAndIsModded( container, FD_GetUpgradesForTitanClass( "northstar" )[index].image, false )
-    return setupPassiveButtonIconForPassive( container, item, type, "FDUpgrade" )
+    bool locked = IsSubItemLocked( GetUIPlayer(), item.ref, item.parentRef )
+    // FullButton supplies the native padlock overlay; custom images use their own renderer once earned.
+    var button = locked ? setupPassiveButtonIconForImageAndIsModded(container,expect asset(item.i.lockedImage),false) :
+        setupPassiveButtonIconForPassive( container, item, type, "FDUpgrade" )
+    Hud_SetLocked( button, locked )
+    return button
 }
 
 string function FDFW_AegisDescription( string type, ItemDisplayData item )
 {
-    if ( type == "#DEFAULT_TITAN_6" ) return "Placeholder: " + Localize( item.desc )
     string desc = Localize( item.desc )
     return desc == "" || desc == item.desc ? "Aegis upgrade description pending." : desc
 }

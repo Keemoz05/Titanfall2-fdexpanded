@@ -3,6 +3,25 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
+**Arc Grenade crash fix installed 2026-10-15.** Pilot upgrade ranks 4 and 5
+needed a missing native capacity modifier. The Angel City script error was
+reproduced and fixed. All six Pilot ordnance types pass 96 native rank/kit checks,
+including refresh, rank removal and spent-ammo preservation. Natural loadout edits
+and grenade use still need player testing; see [verification](docs/VERIFICATION.md).
+
+**Menu and friendly-name fixes installed 2026-10-15.** Shop category text no longer
+draws twice. Reward cards use the shop's description style, with separate controls
+and restrictions; their header shows category counts only. Aegis details have
+separate unlock text and earned-rank locks. Brute4 uses its real upgrade descriptions
+and custom icons. Three different names from the player's list stay with the
+friendly slots through replacements, retries and supported checkpoint restore.
+
+Aegis XP rates are unchanged. Sixty native summary cases match the installed FD
+calculation, including five difficulties, wins/failures, retries and XP boosts.
+Contribution splitting and hidden fractional XP can make one Titan's displayed
+progress slower. Natural progression, controls and full matches still need player
+testing; see [verification](docs/VERIFICATION.md).
+
 **Shop and equipment rework installed 2026-10-14.** The Augments tab now has all
 39 cards in the approved Category Sidebar. Purchases update the open shop. Owned
 augments cannot be bought again or appear in free rewards. Augments cost 1 coin

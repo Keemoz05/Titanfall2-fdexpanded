@@ -1,9 +1,39 @@
 # Remaining work
 
-Updated 2026-10-14. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
+Updated 2026-10-15. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 contains exact values, file targets and acceptance checks. Shop prices are
 currently 1 coin for testing, as requested on 2026-10-12; normal point price is 400. The
 [older checklist](../history/design/FD-Roguelike-TODO.md) is historical.
+
+## Arc Grenade crash: 2026-10-15
+
+- [x] Reproduce the Angel City capacity-modifier script error in a fresh copy.
+- [x] Add the missing Arc Grenade capacity modifier without changing charge limits.
+- [x] Validate all six Pilot ordnance definitions at ranks 0-5. Pass 96 native
+  rank/Ordnance Expert cases, refresh/rank removal and spent-ammo preservation.
+- [ ] Player-test Arc Grenades after Pilot ranks 4/5 and after changing loadouts.
+  Check throwing, recharge, respawn and retries during a real match.
+
+## Menu readability, Aegis and friendly names: 2026-10-15
+
+- [x] Correct native label alignment, remove duplicate category text and hide
+  hit-target RUI paint without removing input/focus. Keep paging and errors visible.
+- [x] Use shop descriptions and separate controls/restrictions on reward cards.
+  Remove the reward wave/Titan header line and retain category counts.
+- [x] Use earned Aegis locks and native locked art on all nine chassis. Match custom
+  rank thresholds to combat; separate and fix unlock text. Remove Brute4's
+  Placeholder prefix and use its existing custom icons with the correct renderer.
+- [x] Keep Aegis rates unchanged after 60 actual native summary comparisons across
+  all difficulties, wins/failures, halfway progress, retries and XP boosts. Check
+  duplicate summaries, fractional contributions and permanent failed-attempt XP.
+- [x] Assign distinct friendly names from the player's five-name list. Retain slot
+  names through replacement/retry and checkpoint restore; accept old nameless saves.
+- [x] Native 39-card, 882 Aegis threshold/lock/detail and friendly-name/AI checks.
+  Keep failed checks and screenshots as local evidence; remove temporary profiles.
+- [ ] Player-test readability at the player's resolution, all focus states and
+  mouse/controller paging/selection. Check long Pilot/Titanless descriptions.
+- [ ] Player-test natural Aegis progression and earned icons, friendly names after
+  deaths/retries, full matches and LAN. Component checks do not prove gameplay.
 
 ## Augment shop rework and equipment fixes: 2026-10-14
 

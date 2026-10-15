@@ -5,6 +5,7 @@ global function FDTitanGuard_Preset
 global function FDTitanTeam_RespawnDeadline
 global function FDTitanTeam_Capture
 global function FDTitanTeam_Restore
+global function FDTitanTeam_NamesValid
 
 const float FD_GUARD_FIGHT_RADIUS = 600.0
 const float FD_GUARD_RETURN_RADIUS = 900.0
@@ -14,6 +15,7 @@ const float FD_MOVE_STALL_TIME = 6.0
 const float FD_TARGET_RETRY_TIME = 20.0
 const float FD_FRIENDLY_RESPAWN_DELAY = 60.0
 const int FD_SEARCH_POINTS_PER_FRAME = 2
+const array<string> FD_FRIENDLY_NAMES = [ "Aimbot", "Archimedes!", "ChuckleNutes", "NumNutz", "TinyBabyMan" ]
 
 struct FDTitanDeferred {
     float retryAt = 0.0
@@ -49,6 +51,7 @@ struct {
     float searchFrame = -1.0
     int searchPoints = 0
     int drops = 0
+    array<string> names
     vector home = < 0, 0, 0 >
     array<entity> attackers = [ null, null ]
     array<int> attackerDrops = [ 0, 0 ]
@@ -78,6 +81,7 @@ void function FDTitanGuard_OnPlaying()
 
 void function FDTitanGuard_Manager()
 {
+    FDTitanTeam_EnsureNames()
     svGlobal.levelEnt.EndSignal( "CleanUpEntitiesForRoundEnd" )
     OnThreadEnd( function() {
         file.managerRunning = false
@@ -133,7 +137,7 @@ void function FDTitanGuard_Manager()
             expect vector( spawnPos )
             locationWarningPrinted = false
             file.home = spawnPos
-            file.defender = FDTitanTeam_CreateNPC( FDTitanGuard_Preset( file.defenderType ), spawnPos, harvester.GetAngles(), "Harvester Defender" )
+            file.defender = FDTitanTeam_CreateNPC( FDTitanGuard_Preset( file.defenderType ), spawnPos, harvester.GetAngles(), file.names[0] )
             file.drops++
             file.defenderRespawnAt = -1.0
             thread FDTitanGuard_Guard( file.defender, file.home )
@@ -156,7 +160,7 @@ void function FDTitanGuard_Manager()
             attackerLocationWarnings[i] = false
             string preset = file.attackerPresets[RandomIntRange( 0, file.attackerPresets.len() )]
             file.attackerSpawnPoints[i] = spawnPos
-            file.attackers[i] = FDTitanTeam_CreateNPC( preset, spawnPos, harvester.GetAngles(), "Attacker " + ( i + 1 ) )
+            file.attackers[i] = FDTitanTeam_CreateNPC( preset, spawnPos, harvester.GetAngles(), file.names[i+1] )
             file.attackerDrops[i]++
             file.attackerRespawnAt[i] = -1.0
             thread FDTitanTeam_Attack( file.attackers[i], i + 1 )
@@ -234,7 +238,33 @@ string function FDTitanGuard_Preset( string type )
 
 entity function FDTitanGuard_CreateIon( vector origin, vector angles )
 {
-    return FDTitanTeam_CreateNPC( "titan_atlas_stickybomb", origin, angles, "Harvester Defender" )
+    FDTitanTeam_EnsureNames()
+    return FDTitanTeam_CreateNPC( "titan_atlas_stickybomb", origin, angles, file.names[0] )
+}
+
+void function FDTitanTeam_EnsureNames()
+{
+    if ( file.names.len()==3 ) return
+    array<string> available = clone FD_FRIENDLY_NAMES
+    file.names.clear()
+    for ( int i=0; i<3; i++ )
+    {
+        int pick = RandomIntRange(0,available.len())
+        file.names.append(available[pick])
+        available.remove(pick)
+    }
+}
+
+bool function FDTitanTeam_NamesValid( array<string> names )
+{
+    if ( names.len()!=3 ) return false
+    array<string> seen
+    foreach ( string name in names )
+    {
+        if ( !FD_FRIENDLY_NAMES.contains(name) || seen.contains(name) ) return false
+        seen.append(name)
+    }
+    return true
 }
 
 entity function FDTitanTeam_CreateNPC( string preset, vector origin, vector angles, string role, bool drop = true, table saved = {} )
@@ -263,7 +293,7 @@ entity function FDTitanTeam_CreateNPC( string preset, vector origin, vector angl
         soul.ClearBossPlayer()
         soul.capturable = false
     }
-    titan.SetTitle( role + " - " + GetTitanCharacterName( titan ) )
+    titan.SetTitle( role )
     titan.SetHudInfoVisibilityTestAlwaysPasses( true )
     ShowName( titan )
     titan.DisableNPCFlag( NPC_ALLOW_INVESTIGATE | NPC_ALLOW_PATROL )
@@ -274,7 +304,8 @@ entity function FDTitanTeam_CreateNPC( string preset, vector origin, vector angl
 table function FDTitanTeam_Capture()
 {
     array slots
-    table result = { defenderType = file.defenderType, home = FDRL_VectorData(file.home), slots = slots }
+    FDTitanTeam_EnsureNames()
+    table result = { defenderType = file.defenderType, home = FDRL_VectorData(file.home), slots = slots, names = clone file.names }
     slots.append({ body=FDRL_BodyData(file.defender), remaining=max(0.0,file.defenderRespawnAt-Time()), drops=file.drops })
     for ( int i=0; i<file.attackers.len(); i++ )
         slots.append({ body=FDRL_BodyData(file.attackers[i]), remaining=max(0.0,file.attackerRespawnAt[i]-Time()), drops=file.attackerDrops[i] })
@@ -285,6 +316,9 @@ void function FDTitanTeam_Restore( table data )
 {
     file.restoring=true
     OnThreadEnd(void function() { file.restoring=false })
+    // Old checkpoints have no names. Assign them once without changing old files.
+    if ( "names" in data ) file.names = UntypedArrayToStringArray(expect array(data.names))
+    FDTitanTeam_EnsureNames()
     file.defenderType = expect string(data.defenderType)
     file.home = FDRL_DataVector(data.home)
     array slots = expect array(data.slots)
@@ -303,7 +337,7 @@ void function FDTitanTeam_Restore( table data )
         if ( expect bool(body.alive) )
         {
             table loadout = expect table(body.loadout)
-            titan = FDTitanTeam_CreateNPC(expect string(loadout.setFile),FDRL_DataVector(body.origin),FDRL_DataVector(body.angles),i==0 ? "Harvester Defender" : "Attacker "+i,false,body)
+            titan = FDTitanTeam_CreateNPC(expect string(loadout.setFile),FDRL_DataVector(body.origin),FDRL_DataVector(body.angles),file.names[i],false,body)
             FDRL_RestoreStatBaseline(titan,expect table(body.statBaseline))
             FDRL_RestoreBodyValues(titan,body)
             if ( i==0 ) thread FDTitanGuard_Guard(titan,file.home)

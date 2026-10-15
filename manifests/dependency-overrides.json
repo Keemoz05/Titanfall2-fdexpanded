@@ -195,7 +195,7 @@
       {
         "path": "mod/resource/ui/menus/panels/fd_aegis_detail.res",
         "before_sha256_lf": null,
-        "after_sha256_lf": "443c41474d9cdada2aceeb8f36ae14ba63c97b32679ba7f19a0eb612b4f85323"
+        "after_sha256_lf": "10dfaffef426a44c9e1049a3d344025c0614c630732c2a9e5956396fefc8f5ca"
       },
       {
         "path": "mod/resource/ui/menus/team_titan_select.menu",
@@ -220,7 +220,7 @@
       {
         "path": "mod/scripts/vscripts/titanframework/fd_framework_bridge.gnut",
         "before_sha256_lf": null,
-        "after_sha256_lf": "2c8571eb770b75286599cdaad12679e699b289431283b90df5ccca28fdace5d6"
+        "after_sha256_lf": "0f09b247a67c2500529b4b9e75614ca7148d86e2de57977e6a525a614ccb93fb"
       },
       {
         "path": "mod/scripts/vscripts/titanframework/io_persistence/client/io_persistence_util.gnut",
@@ -280,7 +280,7 @@
       {
         "path": "mod/scripts/vscripts/_items.nut",
         "before_sha256_lf": "0d2e2127349be21953835b6bc135d99f78d90a3bb67e6118007f3f9095c9b2c5",
-        "after_sha256_lf": "f27eb98a6989bb38ad4868320d377935a34d02527fcbba669a41c3ea73d15bf9"
+        "after_sha256_lf": "4ef93bd27f581fcfe406679dfa240809ecc04a6d3ae367d4948374a8bde48fdb"
       },
       {
         "path": "mod/scripts/vscripts/sh_titan_xp.gnut",
@@ -311,6 +311,21 @@
         "path": "mod/scripts/vscripts/sh_progression.nut",
         "before_sha256_lf": "cba73c63ae946b1d9c988ca600219c2873a6cf57f73c136844884028ce0c5a8f",
         "after_sha256_lf": "d05d2897aa20b8dde6145cf4e49be95e35b13a96d051d0b53e47c5a4792a6aad"
+      },
+      {
+        "path": "mod/scripts/vscripts/titanframework/titanframework_util.gnut",
+        "before_sha256_lf": "1ae3d6d51f9faf542640fad8fb1cd82c5f7d1d08eb57096cc9503694c50824cf",
+        "after_sha256_lf": "452fff532fb4fd3d4a5a5b05fce5e27fcd9cab1528a605091dbbe2b2f8f9081d"
+      }
+    ]
+  },
+  {
+    "mod": "Dinorush.Brute4",
+    "files": [
+      {
+        "path": "mod/scripts/vscripts/TitanFrameworkInitBrute4.nut",
+        "before_sha256_lf": "a61ac1f734f297bc4d7d6c646ca1dccc2b611d41c9c29205f3435de2dcf85b42",
+        "after_sha256_lf": "be2b56562dd44d728e5d5f7f34961bd23420a27690ef3d623cea5c9f4871faf0"
       }
     ]
   }

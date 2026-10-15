@@ -1,5 +1,24 @@
 # Tests
 
+`Test-FDCatalog.ps1 -MenuOnly -DirectLaunch` waits for a real native player to
+finish the intro, then checks all 39 reward descriptions against shop text and
+882 Aegis lock/rank/detail states across nine Titans. It captures shop, reward and
+locked/earned Brute4 screenshots under the catalog results folder. Only the test
+copy isolates synthetic UI packets from ordinary server repaint packets.
+The same run calls the actual FD summary function for 60 combinations of difficulty,
+win/failure, halfway progress, remaining retries and XP boost. It also checks
+duplicate payouts, fractional contribution credit and retained failed-attempt XP.
+Both UI and XP completion markers are required. The runner removes its own profile
+and moves only its named screenshots into the results folder.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDCatalog.ps1 -GameRoot 'D:\Games\Titanfall2' -Label presentation-check -MenuOnly -DirectLaunch -Port 37024 -Width 1280 -Height 720
+```
+
+The Titan AI fixture checks three different names from the player's list,
+stable slot names, JSON restoration, old nameless records, invalid names and native
+`SetTitle`. Real replacements, natural retries and full matches remain player checks.
+
 The normal `Test-FDResume.ps1` stages now check the native Resume row's visibility,
 its position between Start and Back, and menu bounds. Write invokes the row's
 production click handler with no save; read stages invoke it with copied records,
@@ -267,7 +286,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDCatalog
 ```
 
 Model checks call the live purchase/reward guards, real failure hook and native
-weapons/storage. They cover refunds, spent earnings, bank/cash caps, old reward
+weapons/storage. Pilot ordnance checks cover all six types at ranks 0-5 with
+Ordnance Expert on/off, repeated refresh, rank removal, spent ammo, native cost
+and recharge (96 cases). The asset validator also checks each required capacity
+modifier; Arc Grenades need bit 8 at Pilot ranks 4/5.
+Model checks also cover refunds, spent earnings, bank/cash caps, old reward
 tokens, ownership, prerequisites, nine chassis, normal/test prices, checkpoint
 records, semantic backup recovery and legacy cleanup. Menu-only checks run
 during native UI initialization and cover all 39 card controls, bounds, scroll,

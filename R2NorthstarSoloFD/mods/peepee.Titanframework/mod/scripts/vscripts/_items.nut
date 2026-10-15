@@ -4706,7 +4706,7 @@ string function GetPurchasableEntitlementMenu( string ref, string parentRef )
 
 string function GetItemUnlockReqText( string ref, string parentRef = "", bool alwaysShow = false )
 {
-	if( !IsBaseTitan(parentRef) )
+	if( !IsBaseTitan(parentRef) && !GetModdedTitanClasses().contains(parentRef) )
 		return " "
 	entity player = GetUIPlayer()
 	if ( !IsValid( player ) )
@@ -4803,6 +4803,9 @@ string function GetItemUnlockReqText( string ref, string parentRef = "", bool al
 			break
 
 		case eUnlockType.FD_UNLOCK_POINTS:
+			// Plain labels do not interpret the inline RUI colour tokens in #UNLOCK_FD_LEVEL.
+			if ( GetConVarBool("fd_rl_local_progression") )
+				return (isUnlocked ? "Unlocked at Aegis Rank " : "Unlocks at Aegis Rank ") + unlockLevel + "."
 			if ( parentRef == "" )
 			{
 				Assert( ref in file.unlocks )
@@ -6167,6 +6170,8 @@ bool function IsUnlockValid( string ref, string parentRef = "" )
 
 bool function IsSubItemLocked( entity player, string ref, string parentRef )
 {
+    if ( GetConVarBool("fd_rl_local_progression") && GetSubitemType(parentRef,ref)==eItemTypes.TITAN_FD_UPGRADE )
+        return IsItemLockedForFrontierDefense(player,ref,parentRef)
     if ( FDRL_KeepCosmeticUnlocked(ref) ) return false
 	if ( DevEverythingUnlocked( player ) || GetModdedTitanClasses().contains(parentRef) )
 		return false

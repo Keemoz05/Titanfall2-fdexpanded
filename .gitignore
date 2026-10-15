@@ -135,6 +135,7 @@
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/fd_framework_bridge.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/io_persistence/client/io_persistence_util.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/io_persistence/server/io_persistence_server.gnut
+!/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/titanframework_util.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/ui/framework_custom_loadouts_menu.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/ui/t_loadout_menu/framework_edit_custom_titan_loadout_menu.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/ui/menu_edit_loadout_titan.nut
@@ -142,6 +143,14 @@
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/ui/menu_team_titan_select.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/ui/menu_titan_loadouts.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/ui/menu_titan_loadouts_shared.nut
+
+# Modified source only: Dinorush.Brute4
+!/R2NorthstarSoloFD/mods/Dinorush.Brute4/
+/R2NorthstarSoloFD/mods/Dinorush.Brute4/**
+!/R2NorthstarSoloFD/mods/Dinorush.Brute4/mod/
+!/R2NorthstarSoloFD/mods/Dinorush.Brute4/mod/scripts/
+!/R2NorthstarSoloFD/mods/Dinorush.Brute4/mod/scripts/vscripts/
+!/R2NorthstarSoloFD/mods/Dinorush.Brute4/mod/scripts/vscripts/TitanFrameworkInitBrute4.nut
 
 # Runtime, generated output and credentials stay local.
 __pycache__/

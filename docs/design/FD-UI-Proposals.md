@@ -143,11 +143,13 @@ bridge uses the first numbered custom kit. Keep user kits and seven native slots
 No extra custom menu or rename/delete controls. Hover previews; clicks select the
 next drop without changing a living Titan.
 
-Reuse Archon's seven Aegis names/descriptions/icons. Brute4 has seven descriptions
-and native Northstar icons marked **Placeholder**. Initial custom buttons use
+Reuse Archon's and Brute4's seven real Aegis names/descriptions/icons. Brute4's
+Placeholder prefix and unlocked Northstar icon substitutions were removed on
+2026-10-15. Its icons now use the existing custom-image renderer. Locked upgrades
+use native locked art, with earned thresholds at 2/5/8/11/14/17/20. Initial custom buttons use
 Ion/Northstar placeholder images. Keep native rank/lock behavior; unavailable lookup
-shows **Rank unavailable**, never fake rank. New art/independent custom Aegis
-progression are later work.
+shows **Rank unavailable**, never fake rank. Local earned Aegis progression is
+independent for all nine Titans. New selection art remains later work.
 
 | Type | Aegis labels |
 | --- | --- |

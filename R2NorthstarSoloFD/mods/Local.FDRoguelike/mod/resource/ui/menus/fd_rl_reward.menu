@@ -32,14 +32,14 @@ Title
 {
 ControlName Label
 xpos c-510
-ypos 65
+ypos 32
 wide 1100
 tall 65
 visible 1
 enabled 1
 font DefaultBold_53
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -50,14 +50,14 @@ Summary
 {
 ControlName Label
 xpos c-510
-ypos 140
+ypos 105
 wide 1100
-tall 72
+tall 42
 visible 1
 enabled 1
 font Default_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -68,7 +68,7 @@ CardBorder0
 {
 ControlName RuiPanel
 xpos c-510
-ypos 235
+ypos 160
 wide 320
 tall 465
 visible 1
@@ -82,7 +82,7 @@ Select0
 {
 ControlName RuiButton
 xpos c-510
-ypos 235
+ypos 160
 wide 320
 tall 465
 visible 1
@@ -100,7 +100,7 @@ CardFill0
 {
 ControlName RuiPanel
 xpos c-506
-ypos 239
+ypos 164
 wide 312
 tall 457
 visible 1
@@ -114,7 +114,7 @@ CardAccent0
 {
 ControlName RuiPanel
 xpos c-506
-ypos 239
+ypos 164
 wide 312
 tall 7
 visible 1
@@ -128,7 +128,7 @@ CardIcon0
 {
 ControlName RuiPanel
 xpos c-408
-ypos 265
+ypos 190
 wide 116
 tall 116
 visible 1
@@ -142,14 +142,14 @@ CardCategory0
 {
 ControlName Label
 xpos c-488
-ypos 400
+ypos 323
 wide 276
-tall 35
+tall 30
 visible 1
 enabled 1
 font DefaultBold_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -160,14 +160,14 @@ CardTitle0
 {
 ControlName Label
 xpos c-488
-ypos 444
+ypos 357
 wide 276
-tall 65
+tall 56
 visible 1
 enabled 1
 font DefaultBold_24
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -178,14 +178,50 @@ CardDetail0
 {
 ControlName Label
 xpos c-488
-ypos 525
+ypos 419
 wide 276
-tall 150
+tall 88
 visible 1
 enabled 1
-font Default_20
+font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardExtra0
+{
+ControlName Label
+xpos c-488
+ypos 515
+wide 276
+tall 64
+visible 1
+enabled 1
+font Default_16
+labelText ""
+textAlignment north-west
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardProgress0
+{
+ControlName Label
+xpos c-488
+ypos 583
+wide 276
+tall 30
+visible 1
+enabled 1
+font Default_16
+labelText ""
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -196,7 +232,7 @@ CardBorder1
 {
 ControlName RuiPanel
 xpos c-160
-ypos 235
+ypos 160
 wide 320
 tall 465
 visible 1
@@ -210,7 +246,7 @@ Select1
 {
 ControlName RuiButton
 xpos c-160
-ypos 235
+ypos 160
 wide 320
 tall 465
 visible 1
@@ -228,7 +264,7 @@ CardFill1
 {
 ControlName RuiPanel
 xpos c-156
-ypos 239
+ypos 164
 wide 312
 tall 457
 visible 1
@@ -242,7 +278,7 @@ CardAccent1
 {
 ControlName RuiPanel
 xpos c-156
-ypos 239
+ypos 164
 wide 312
 tall 7
 visible 1
@@ -256,7 +292,7 @@ CardIcon1
 {
 ControlName RuiPanel
 xpos c-58
-ypos 265
+ypos 190
 wide 116
 tall 116
 visible 1
@@ -270,14 +306,14 @@ CardCategory1
 {
 ControlName Label
 xpos c-138
-ypos 400
+ypos 323
 wide 276
-tall 35
+tall 30
 visible 1
 enabled 1
 font DefaultBold_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -288,14 +324,14 @@ CardTitle1
 {
 ControlName Label
 xpos c-138
-ypos 444
+ypos 357
 wide 276
-tall 65
+tall 56
 visible 1
 enabled 1
 font DefaultBold_24
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -306,14 +342,50 @@ CardDetail1
 {
 ControlName Label
 xpos c-138
-ypos 525
+ypos 419
 wide 276
-tall 150
+tall 88
 visible 1
 enabled 1
-font Default_20
+font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardExtra1
+{
+ControlName Label
+xpos c-138
+ypos 515
+wide 276
+tall 64
+visible 1
+enabled 1
+font Default_16
+labelText ""
+textAlignment north-west
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardProgress1
+{
+ControlName Label
+xpos c-138
+ypos 583
+wide 276
+tall 30
+visible 1
+enabled 1
+font Default_16
+labelText ""
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -324,7 +396,7 @@ CardBorder2
 {
 ControlName RuiPanel
 xpos c+190
-ypos 235
+ypos 160
 wide 320
 tall 465
 visible 1
@@ -338,7 +410,7 @@ Select2
 {
 ControlName RuiButton
 xpos c+190
-ypos 235
+ypos 160
 wide 320
 tall 465
 visible 1
@@ -356,7 +428,7 @@ CardFill2
 {
 ControlName RuiPanel
 xpos c+194
-ypos 239
+ypos 164
 wide 312
 tall 457
 visible 1
@@ -370,7 +442,7 @@ CardAccent2
 {
 ControlName RuiPanel
 xpos c+194
-ypos 239
+ypos 164
 wide 312
 tall 7
 visible 1
@@ -384,7 +456,7 @@ CardIcon2
 {
 ControlName RuiPanel
 xpos c+292
-ypos 265
+ypos 190
 wide 116
 tall 116
 visible 1
@@ -398,14 +470,14 @@ CardCategory2
 {
 ControlName Label
 xpos c+212
-ypos 400
+ypos 323
 wide 276
-tall 35
+tall 30
 visible 1
 enabled 1
 font DefaultBold_20
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -416,14 +488,14 @@ CardTitle2
 {
 ControlName Label
 xpos c+212
-ypos 444
+ypos 357
 wide 276
-tall 65
+tall 56
 visible 1
 enabled 1
 font DefaultBold_24
 labelText ""
-textAlignment northwest
+textAlignment north-west
 wrap 1
 fgcolor "245 216 144 255"
 zpos 5
@@ -434,14 +506,50 @@ CardDetail2
 {
 ControlName Label
 xpos c+212
-ypos 525
+ypos 419
 wide 276
-tall 150
+tall 88
 visible 1
 enabled 1
-font Default_20
+font Default_16
 labelText ""
-textAlignment northwest
+textAlignment north-west
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardExtra2
+{
+ControlName Label
+xpos c+212
+ypos 515
+wide 276
+tall 64
+visible 1
+enabled 1
+font Default_16
+labelText ""
+textAlignment north-west
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+
+CardProgress2
+{
+ControlName Label
+xpos c+212
+ypos 583
+wide 276
+tall 30
+visible 1
+enabled 1
+font Default_16
+labelText ""
+textAlignment north-west
 wrap 1
 fgcolor "225 236 240 255"
 zpos 5
@@ -452,7 +560,7 @@ Reroll0
 {
 ControlName RuiButton
 xpos c-374
-ypos 710
+ypos 635
 wide 48
 tall 48
 visible 1
@@ -469,7 +577,7 @@ RerollIcon0
 {
 ControlName RuiPanel
 xpos c-374
-ypos 710
+ypos 635
 wide 48
 tall 48
 visible 1
@@ -483,7 +591,7 @@ Reroll1
 {
 ControlName RuiButton
 xpos c-24
-ypos 710
+ypos 635
 wide 48
 tall 48
 visible 1
@@ -500,7 +608,7 @@ RerollIcon1
 {
 ControlName RuiPanel
 xpos c-24
-ypos 710
+ypos 635
 wide 48
 tall 48
 visible 1
@@ -514,7 +622,7 @@ Reroll2
 {
 ControlName RuiButton
 xpos c+326
-ypos 710
+ypos 635
 wide 48
 tall 48
 visible 1
@@ -531,7 +639,7 @@ RerollIcon2
 {
 ControlName RuiPanel
 xpos c+326
-ypos 710
+ypos 635
 wide 48
 tall 48
 visible 1

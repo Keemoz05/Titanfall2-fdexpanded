@@ -69,14 +69,16 @@ void function FDRL_InitReward()
     {
         int index = i
         Hud_SetAlpha( Hud_GetChild( file.reward, "Reroll" + i ), 0 )
+        RuiSetBool( Hud_GetRui( Hud_GetChild( file.reward, "Reroll" + i ) ), "isVisible", false )
         AddButtonEventHandler( Hud_GetChild( file.reward, "Reroll" + i ), UIE_CLICK, void function( var button ) : ( index ) { FDRL_CardReroll( index ) } )
         AddButtonEventHandler( Hud_GetChild( file.reward, "Reroll" + i ), UIE_GET_FOCUS, void function( var button ) : ( index )
         { FDRL_Tint( file.reward, "RerollIcon" + index, <1.0,0.82,0.37>, 1.0 ) } )
         AddButtonEventHandler( Hud_GetChild( file.reward, "Reroll" + i ), UIE_LOSE_FOCUS, void function( var button ) : ( index )
         { FDRL_DrawReroll( index ) } )
         // The hit target stays above the card art, with its native paint hidden.
-        // Changing alpha preserves mouse/controller input and the approved visuals.
+        // Hide native RUI paint too: panel alpha alone does not hide its focus fill.
         Hud_SetAlpha( Hud_GetChild( file.reward, "Select" + i ), 0 )
+        RuiSetBool( Hud_GetRui( Hud_GetChild( file.reward, "Select" + i ) ), "isVisible", false )
         AddButtonEventHandler( Hud_GetChild( file.reward, "Select" + i ), UIE_CLICK, void function( var button ) : ( index )
         { FDRL_Choose( index ) } )
         AddButtonEventHandler( Hud_GetChild( file.reward, "Select" + i ), UIE_GET_FOCUS, void function( var button ) : ( index )
@@ -253,18 +255,19 @@ void function FDRL_DrawReward()
     var menu = file.reward
     FDRL_Tint( menu, "Backdrop", <0.01, 0.025, 0.04>, 0.62 )
     Hud_SetText( Hud_GetChild( menu, "Title" ), "CHOOSE AN AUGMENT" )
-    Hud_SetText( Hud_GetChild( menu, "Summary" ), "Before wave " + ( file.state.wave + 1 ) + " / " + file.state.total + " | " + ( file.state.type == "vanguard" ? "Monarch" : expect string( file.state.type ) ) + "\n" + FDRL_Counts() )
+    Hud_SetText( Hud_GetChild( menu, "Summary" ), FDRL_Counts() )
     for ( int i = 0; i < 3; i++ )
     {
         string id = i < file.state.offers.len() ? expect string( file.state.offers[i] ) : "cash"
         string category = FDRL_Category( id )
         vector color = FDRL_CategoryColor( category )
-        string detail = FDRL_Description( id ) + "\n\n" + FDRL_AugmentDetails(id)
-        if ( category == "Pilot" ) detail += "\n\nPilot augment. You keep it when you change Titans."
+        string detail = FDRL_AugmentDetails(id)
+        string progress = ""
+        if ( category == "Pilot" ) progress = "Pilot augment. Kept when changing Titans."
         else if ( id != "cash" )
         {
             int count = expect int( file.state.counts[category] )
-            detail += "\n\n" + ( category == "Firepower" ? "Firepower" : category ) + ": " + count + " -> " + ( count + 1 )
+            progress = category + ": " + count + " -> " + ( count + 1 )
         }
         FDRL_Tint( menu, "CardBorder" + i, file.focused == i ? color : <0.80, 0.64, 0.33>, 1.0 )
         FDRL_Tint( menu, "CardFill" + i, <0.025, 0.11, 0.13>, 0.96 )
@@ -276,7 +279,9 @@ void function FDRL_DrawReward()
         Hud_SetText( Hud_GetChild( menu, "CardCategory" + i ), category == "Firepower" ? "FIREPOWER" : category.toupper() )
         Hud_SetColor( Hud_GetChild( menu, "CardCategory" + i ), int( color.x * 255 ), int( color.y * 255 ), int( color.z * 255 ), 255 )
         Hud_SetText( Hud_GetChild( menu, "CardTitle" + i ), FDRL_Name( id ) )
-        Hud_SetText( Hud_GetChild( menu, "CardDetail" + i ), detail )
+        Hud_SetText( Hud_GetChild( menu, "CardDetail" + i ), FDRL_Description( id ) )
+        Hud_SetText( Hud_GetChild( menu, "CardExtra" + i ), detail )
+        Hud_SetText( Hud_GetChild( menu, "CardProgress" + i ), progress )
         FDRL_ButtonText( menu, "Select" + i, "" )
         var button = Hud_GetChild( menu, "Select" + i )
         bool enabled = !file.choosing && !file.state.claimed && expect bool( file.state.rewardActive )

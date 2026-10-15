@@ -38,6 +38,11 @@ void function FDRL_CatalogInit( var menu )
     {
         int category = i
         Hud_SetAlpha(Hud_GetChild(menu,"Category"+i),0)
+        RuiSetBool(Hud_GetRui(Hud_GetChild(menu,"Category"+i)),"isVisible",false)
+        AddButtonEventHandler(Hud_GetChild(menu,"Category"+i),UIE_GET_FOCUS,void function(var button) : (category)
+        { if(catalogUI.active) FDRL_Tint(catalogUI.menu,"CategoryFill"+category,FDRL_CategoryColor(FDRL_CatalogCategories()[category]),0.45) })
+        AddButtonEventHandler(Hud_GetChild(menu,"Category"+i),UIE_LOSE_FOCUS,void function(var button) : (category)
+        { if(catalogUI.active) FDRL_Tint(catalogUI.menu,"CategoryFill"+category,FDRL_CategoryColor(FDRL_CatalogCategories()[category]),catalogUI.category==category ? 0.28 : 0.08) })
         AddButtonEventHandler(Hud_GetChild(menu,"Category"+i),UIE_CLICK,void function(var button) : (category)
         {
             catalogUI.offsets[catalogUI.category] <- catalogUI.offset
@@ -50,11 +55,21 @@ void function FDRL_CatalogInit( var menu )
     {
         int slot = i
         Hud_SetAlpha(Hud_GetChild(menu,"Catalog"+i),0)
+        RuiSetBool(Hud_GetRui(Hud_GetChild(menu,"Catalog"+i)),"isVisible",false)
         AddButtonEventHandler(Hud_GetChild(menu,"Catalog"+i),UIE_GET_FOCUS,void function(var button) : (slot) { FDRL_CatalogFocus(slot,true) })
         AddButtonEventHandler(Hud_GetChild(menu,"Catalog"+i),UIE_LOSE_FOCUS,void function(var button) : (slot) { FDRL_CatalogFocus(slot,false) })
     }
     AddButtonEventHandler(Hud_GetChild(menu,"CatalogUp"),UIE_CLICK,void function(var button) { FDRL_CatalogScroll(-2) })
     AddButtonEventHandler(Hud_GetChild(menu,"CatalogDown"),UIE_CLICK,void function(var button) { FDRL_CatalogScroll(2) })
+    foreach(string name in ["CatalogUp","CatalogDown"])
+    {
+        RuiSetBool(Hud_GetRui(Hud_GetChild(menu,name)),"isVisible",false)
+        string label=name+"Label"
+        AddButtonEventHandler(Hud_GetChild(menu,name),UIE_GET_FOCUS,void function(var button) : (label)
+        { Hud_SetColor(Hud_GetChild(catalogUI.menu,label),255,216,144,255) })
+        AddButtonEventHandler(Hud_GetChild(menu,name),UIE_LOSE_FOCUS,void function(var button) : (label)
+        { Hud_SetColor(Hud_GetChild(catalogUI.menu,label),225,236,240,Hud_IsEnabled(button) ? 255 : 90) })
+    }
     RegisterButtonPressedCallback(MOUSE_WHEEL_UP,void function(var unused) { FDRL_CatalogScroll(-2) })
     RegisterButtonPressedCallback(MOUSE_WHEEL_DOWN,void function(var unused) { FDRL_CatalogScroll(2) })
 }
@@ -133,7 +148,7 @@ void function FDRL_DrawCatalog( var menu, table state, bool active )
         foreach ( string prefix in ["Category","CategoryFill","CategoryName","CategoryCount","CategoryBonus"] ) Hud_SetVisible(Hud_GetChild(menu,prefix+i),active)
     for ( int i=0; i<4; i++ )
         foreach ( string prefix in ["Catalog","CatalogBorder","CatalogFill","CatalogIcon","CatalogTitle","CatalogDescription","CatalogDetails","CatalogState"] ) Hud_SetVisible(Hud_GetChild(menu,prefix+i),active)
-    foreach ( string name in ["CatalogUp","CatalogDown","CatalogRange"] ) Hud_SetVisible(Hud_GetChild(menu,name),active)
+    foreach ( string name in ["CatalogUp","CatalogDown","CatalogUpLabel","CatalogDownLabel","CatalogRange"] ) Hud_SetVisible(Hud_GetChild(menu,name),active)
     Hud_SetText(Hud_GetChild(menu,"ShopMessage"),"message" in state ? expect string(state.message) : "")
     Hud_SetVisible(Hud_GetChild(menu,"ShopMessage"),true)
     if ( !active ) return
@@ -143,7 +158,7 @@ void function FDRL_DrawCatalog( var menu, table state, bool active )
         string category = categories[i]
         int count = category=="Pilot" ? 0 : expect int(state.counts[category])
         if ( category=="Pilot" ) foreach ( id in state.pilotAugments ) if (FDRL_IsPilotCombo(id)) count=1
-        FDRL_ButtonText(menu,"Category"+i,category)
+        FDRL_ButtonText(menu,"Category"+i,"")
         Hud_SetText(Hud_GetChild(menu,"CategoryName"+i),category)
         FDRL_Tint(menu,"CategoryFill"+i,FDRL_CategoryColor(category),catalogUI.category==i ? 0.28 : 0.08)
         Hud_SetText(Hud_GetChild(menu,"CategoryCount"+i),category=="Pilot" ? "" : count + " owned   " + (count>=2 ? "[X]" : "[ ]") + " 2   " + (count>=4 ? "[X]" : "[ ]") + " 4")
@@ -181,9 +196,9 @@ void function FDRL_DrawCatalog( var menu, table state, bool active )
     var categoryButton=Hud_GetChild(menu,"Category"+catalogUI.category)
     SetNavLeftRight([categoryButton,Hud_GetChild(menu,"Catalog2"),Hud_GetChild(menu,"Catalog3")],true)
     SetNavLeftRight([categoryButton,Hud_GetChild(menu,"Catalog0"),Hud_GetChild(menu,"Catalog1")],true)
-    FDRL_ButtonText(menu,"CatalogUp","^")
-    FDRL_ButtonText(menu,"CatalogDown","v")
     Hud_SetEnabled(Hud_GetChild(menu,"CatalogUp"),catalogUI.offset>0)
     Hud_SetEnabled(Hud_GetChild(menu,"CatalogDown"),catalogUI.offset+4<ids.len())
+    Hud_SetColor(Hud_GetChild(menu,"CatalogUpLabel"),225,236,240,catalogUI.offset>0 ? 255 : 90)
+    Hud_SetColor(Hud_GetChild(menu,"CatalogDownLabel"),225,236,240,catalogUI.offset+4<ids.len() ? 255 : 90)
     Hud_SetText(Hud_GetChild(menu,"CatalogRange"),(catalogUI.offset+1)+" - "+minint(catalogUI.offset+4,ids.len())+" / "+ids.len())
 }

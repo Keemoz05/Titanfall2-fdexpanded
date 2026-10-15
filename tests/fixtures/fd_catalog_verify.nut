@@ -2,7 +2,8 @@
 void function FDCatalog_ServerInit()
 {
     FDRL_Init()
-    AddCallback_EntitiesDidLoad(void function() { if (GetConVarBool("fd_catalog_model_only")) thread FDCatalog_Model(); else thread FDCatalog_Server() })
+    AddCallback_EntitiesDidLoad(void function() { if (GetConVarBool("fd_catalog_model_only")) thread FDCatalog_Model(); else if(!GetConVarBool("fd_catalog_menu_only")) thread FDCatalog_Server() })
+    if(GetConVarBool("fd_catalog_menu_only") && GetConVarBool("fd_catalog_direct")) AddCallback_EntitiesDidLoad(void function() { thread FDRate_Wait() })
 }
 
 void function FDCatalog_Model()
@@ -11,6 +12,7 @@ void function FDCatalog_Model()
     try
     {
         FDRL_TestModel()
+        FDCatalog_PilotOrdnance()
         FDRL_TestAssets()
         FDCatalog_NativeStrafe()
         waitthread FDCatalog_CheckpointRecords()
@@ -85,6 +87,41 @@ void function FDCatalog_Model()
     catch(ex) { print("[FD-CATALOG] FAIL MODEL "+ex) }
     wait 1.0
     ServerCommand("quit")
+}
+
+void function FDCatalog_PilotOrdnance()
+{
+    array<entity> points=GetEntArrayByClass_Expensive("info_spawnpoint_titan")
+    entity fixture=FDTitanTeam_CreateNPC("titan_atlas_tracker",points[0].GetOrigin(),points[0].GetAngles(),"Pilot ordnance fixture")
+    int cases=0
+    foreach(string name in ["mp_weapon_grenade_emp","mp_weapon_frag_grenade","mp_weapon_thermite_grenade","mp_weapon_satchel","mp_weapon_grenade_gravity","mp_weapon_grenade_electric_smoke"])
+        foreach(bool kit in [false,true])
+        {
+            fixture.TakeOffhandWeapon(OFFHAND_SPECIAL)
+            array<string> nativeMods
+            if(kit) nativeMods.append("pas_ordnance_pack")
+            fixture.GiveOffhandWeapon(name,OFFHAND_SPECIAL,nativeMods)
+            entity grenade=fixture.GetOffhandWeapon(OFFHAND_SPECIAL)
+            int baseline=grenade.GetWeaponSettingInt(eWeaponVar.ammo_clip_size)
+            int cost=grenade.GetWeaponSettingInt(eWeaponVar.ammo_per_shot)
+            float rate=grenade.GetWeaponSettingFloat(eWeaponVar.regen_ammo_refill_rate)
+            // Rank five first reproduces the live Arc Grenade failure directly.
+            foreach(int rank in [5,0,1,2,3,4,5,0])
+            {
+                grenade.SetWeaponPrimaryClipCount(cost)
+                int reserve=grenade.GetWeaponPrimaryAmmoCount()
+                FDRL_ApplyCapacity(grenade,clone nativeMods,rank,false,true)
+                int target=FDRL_PilotCharges(baseline/cost,rank)*cost
+                FDRL_Check(grenade.GetWeaponSettingInt(eWeaponVar.ammo_clip_size)==target,"Pilot capacity "+name+" rank="+rank+" kit="+kit)
+                FDRL_Check(grenade.GetWeaponPrimaryClipCount()==cost && grenade.GetWeaponPrimaryAmmoCount()==reserve,"Pilot capacity preserves spent ammo "+name)
+                FDRL_ApplyCapacity(grenade,clone nativeMods,rank,false,true)
+                FDRL_Check(grenade.GetWeaponPrimaryClipCount()==cost && grenade.GetWeaponSettingInt(eWeaponVar.ammo_clip_size)==target,"Pilot capacity refresh does not stack/refill "+name)
+                FDRL_Check(grenade.GetWeaponSettingInt(eWeaponVar.ammo_per_shot)==cost && fabs(grenade.GetWeaponSettingFloat(eWeaponVar.regen_ammo_refill_rate)-rate)<0.001 && (!kit || grenade.HasMod("pas_ordnance_pack")),"Pilot native cost and ordnance kit retained "+name)
+                cases++
+            }
+        }
+    fixture.Destroy()
+    print("[FD-CATALOG] PASS Pilot ordnance "+cases+" native rank/kit cases; refresh, rollback, ammo preservation and native cost/regen")
 }
 
 void function FDCatalog_NativeStrafe()
@@ -321,9 +358,22 @@ void function FDCatalog_RetryEquipment( entity player )
 bool fdCatalogStarted=false
 void function FDCatalog_UIInit()
 {
-    if (GetConVarBool("fd_catalog_menu_only")) { FDCatalog_MenuModel(); return }
+    if (GetConVarBool("fd_catalog_menu_only")) { thread FDCatalog_MenuOnly(); return }
     AddMenuEventHandler(GetMenu("MainMenu"),eUIEvent.MENU_OPEN,FDCatalog_Open)
     thread FDCatalog_DirectOpen()
+}
+void function FDCatalog_MenuOnly()
+{
+    if(GetConVarBool("fd_catalog_direct"))
+    {
+        float deadline=Time()+150.0
+        while(!IsFullyConnected() && Time()<deadline) wait 0.1
+        if(!IsFullyConnected()) { print("[FD-CATALOG] FAIL direct presentation connection timed out"); return }
+        while(GetConVarInt("fd_catalog_native_ready")!=1 && Time()<deadline) wait 0.1
+        if(GetConVarInt("fd_catalog_native_ready")!=1) { print("[FD-CATALOG] FAIL native Playing/intro timed out"); return }
+    }
+    wait 2.0
+    FDCatalog_MenuModel()
 }
 void function FDCatalog_DirectOpen() { wait 2.0; FDCatalog_Open() }
 void function FDCatalog_Open()
@@ -366,6 +416,7 @@ void function FDCatalog_MenuModel()
 {
     try
     {
+        SetConVarInt("fd_catalog_render_fixture",1)
         FDSolo_Draw()
         var solo=GetMenu("FDSoloMenu")
         if(Hud_IsVisible(Hud_GetChild(solo,"Resume")) || Hud_IsVisible(Hud_GetChild(solo,"ResumeFill"))) throw "Unchecked/empty save shows Resume"
@@ -423,14 +474,112 @@ void function FDCatalog_MenuModel()
         state.counts.Defense=4
         FDRL_DrawCatalog(menu,state,true)
         if(Hud_GetUTF8Text(Hud_GetChild(menu,"CategoryBonus0"))!="Take 30% less damage.") throw "Four-augment category bonus text"
-        if ( !GetConVarBool("fd_catalog_menu_only") )
-        {
-            ClientCommand("screenshot ../.fd-preparation/test-results/fd-catalog-2026-10-14/"+GetConVarString("fd_catalog_label"))
-            wait 1.0
-        }
+        waitthread FDCatalog_Presentation(state)
         print("[FD-CATALOG] PASS UI all 39 native cards, bounds, categories, owned input, retained scroll and current bonus")
+        SetConVarInt("fd_catalog_presentation_done",1)
         for(int i=0;i<40;i++) print("[FD-CATALOG] UI flush "+i)
     }
     catch(ex) { print("[FD-CATALOG] FAIL UI "+ex) }
+}
+
+void function FDCatalog_Presentation( table state )
+{
+    var shop=GetMenu("FDRLShopMenu")
+    Hud_SetFocused(Hud_GetChild(shop,"Catalog0"))
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-shop")
+    wait 0.5
+    var reward=GetMenu("FDRLRewardMenu")
+    state.action="update"
+    state.claimed=false
+    state.offers <- ["backup_xo16","heat_shield","core_aftershock"]
+    state.opening <- 1
+    state.rewardActive <- true
+    state.cardReroll <- [1,1,1]
+    state.revisions <- [0,0,0]
+    FDRL_UIState(EncodeJSON(state))
+    CloseActiveMenu()
+    AdvanceMenu(reward)
+    int checked=0
+    foreach(string id in FDRL_POOL)
+    {
+        state.offers[0]=id
+        FDRL_UIState(EncodeJSON(state))
+        if(Hud_GetUTF8Text(Hud_GetChild(reward,"CardDetail0"))!=FDRL_Description(id) || Hud_GetUTF8Text(Hud_GetChild(reward,"CardExtra0"))!=FDRL_AugmentDetails(id)) throw "Reward text disagrees with shop: "+id
+        foreach(string name in ["CardTitle0","CardDetail0","CardExtra0","CardProgress0"])
+        {
+            var label=Hud_GetChild(reward,name)
+            var pos=Hud_GetAbsPos(label)
+            var card=Hud_GetChild(reward,"Select0")
+            var origin=Hud_GetAbsPos(card)
+            if(pos[1]<origin[1] || pos[1]+Hud_GetHeight(label)>origin[1]+Hud_GetHeight(card)) throw "Reward text outside card: "+name
+        }
+        checked++
+    }
+    if(Hud_GetUTF8Text(Hud_GetChild(reward,"Summary"))!="Defense 4 | Mobility 0 | Firepower 0 | Core 0") throw "Reward header contains wave or Titan text"
+    state.offers=["backup_xo16","heat_shield","core_aftershock"]
+    FDRL_UIState(EncodeJSON(state))
+    Hud_SetFocused(Hud_GetChild(reward,"Select2"))
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-reward")
+    wait 0.5
+    print("[FD-CATALOG] PASS reward description/details match all "+checked+" shop entries; text bounds and short header")
+    CloseActiveMenu()
+    if(!IsFullyConnected()) return // Aegis assets/persistence require a connected native client.
+    var menu=GetMenu("EditTitanLoadoutsMenu")
+    var panel=Hud_GetChild(Hud_GetChild(menu,"TitanLoadoutDisplay"),"TitanLoadoutFD")
+    table xp
+    foreach(string type in ["ion","scorch","northstar","ronin","tone","legion","vanguard","archon","brute4"]) xp[type] <- 0
+    int locks=0
+    foreach(string type in ["ion","scorch","northstar","ronin","tone","legion","vanguard","#DEFAULT_TITAN_1","#DEFAULT_TITAN_6"])
+    {
+        array<ItemDisplayData> upgrades=FD_GetUpgradesForTitanClass(type)
+        if(upgrades.len()!=7) throw "Aegis upgrade count: "+type
+        foreach(int rank in [1,2,4,5,7,8,10,11,13,14,16,17,19,20])
+        {
+            xp[FDFW_Type(type)] = FD_TitanGetXPForLevel("ion",rank)
+            FDRL_SetLocalAegis(FDRL_HexEncode(EncodeJSON(xp)))
+            foreach(int index,ItemDisplayData item in upgrades)
+            {
+                int threshold=GetUnlockLevelReqWithParent(item.ref,item.parentRef)
+                if(threshold!=2+index*3) throw "Aegis threshold disagrees with combat: "+type+" / "+index+" = "+threshold
+                bool locked=IsSubItemLocked(GetUIPlayer(),item.ref,item.parentRef)
+                if(locked!=(rank<threshold)) throw "Aegis lock disagrees with earned rank: "+type+" / "+rank
+                var button=FDFW_AegisButton(Hud_GetChild(panel,"BtnSub"+index),item,type,index)
+                if(Hud_IsLocked(button)!=locked) throw "Aegis button lock state"
+                FDFW_ShowAegisDetail(panel,type,item)
+                var detail=Hud_GetChild(menu,"FDFWAegisDetail")
+                string text=Hud_GetUTF8Text(Hud_GetChild(detail,"Unlock"))
+                if(locked && text!="Unlocks at Aegis Rank "+threshold+".") throw "Malformed Aegis unlock text: "+text
+                if(!locked && text!="") throw "Unlocked Aegis shows locked requirement"
+                if(FDFW_AegisDescription(type,item).find("Placeholder")!=null) throw "Brute4 placeholder remains"
+                locks++
+            }
+        }
+    }
+    FDRL_SetLocalAegis(FDRL_HexEncode("{}"))
+    FDFW_ClearAegisDetail(panel)
+    CloseAllInGameMenus()
+    AdvanceMenu(menu)
+    FDFW_EnsureDefaultLoadouts()
+    string ref=FDFW_DirectRef("#DEFAULT_TITAN_6")
+    if(ref=="") throw "Brute4 default kit missing"
+    FDFW_PreviewDirect(menu,ref)
+    ItemDisplayData brute=FD_GetUpgradesForTitanClass("#DEFAULT_TITAN_6")[0]
+    FDFW_ShowAegisDetail(panel,"#DEFAULT_TITAN_6",brute)
+    Hud_SetFocused(FDFW_AegisButton(Hud_GetChild(panel,"BtnSub0"),brute,"#DEFAULT_TITAN_6",0))
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-aegis-locked")
+    wait 0.5
+    FDRL_SetLocalAegis(FDRL_HexEncode(EncodeJSON({brute4=FD_TitanGetXPForLevel("ion",20)})))
+    FDFW_PreviewDirect(menu,ref)
+    FDFW_ShowAegisDetail(panel,"#DEFAULT_TITAN_6",brute)
+    Hud_SetFocused(FDFW_AegisButton(Hud_GetChild(panel,"BtnSub0"),brute,"#DEFAULT_TITAN_6",0))
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-aegis-earned")
+    wait 0.5
+    FDRL_SetLocalAegis(FDRL_HexEncode("{}"))
+    CloseActiveMenu()
+    print("[FD-CATALOG] PASS "+locks+" native Aegis button/threshold/tooltip checks across nine Titans; real Brute4 descriptions")
 }
 #endif

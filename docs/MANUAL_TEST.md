@@ -1,5 +1,33 @@
 # Manual player checks
 
+## Arc Grenade crash: 2026-10-15
+
+Restart the game to load the corrected weapon definition. In a new Solo FD run,
+raise the Pilot upgrade to ranks 4 and 5 with Arc Grenades equipped. Also switch
+from another grenade to Arc Grenades at those ranks, close the loadout menus,
+and repeat with Ordnance Expert. Confirm the match continues, capacity reaches
+three throws, and the upgrade does not refill spent charges. Throw, recharge,
+respawn and retry; check that capacity and the chosen loadout remain correct.
+
+## Menu, Aegis and friendly names: 2026-10-15
+
+- Check the Augments shop with mouse and controller, including focus, Up/Down,
+  wheel scrolling, prices/errors and all five category rows. No duplicated names,
+  clipped descriptions or bright focus fill should cover the text.
+- Open the free reward menu. Its header should show category counts only. Check
+  long names, Pilot/Titanless descriptions, controls and restrictions; all should
+  fit inside their cards and use the same wording as the shop.
+- Inspect locked and earned Aegis upgrades in selection and editing for all nine
+  Titans. Check native padlocks, rank requirements, readable descriptions and no
+  raw formatting tokens. Brute4 should show its real icons after unlocking, with
+  no Placeholder label. Check focus on both native and custom icons.
+- Complete and fail waves while using one Titan, then several. Compare permanent
+  Aegis XP after the match summary and restart. Contributions split XP; fractions
+  accumulate even before an integer pip changes. Retry keeps earned XP.
+- Check three different friendly names from the five-name list. Their roles stay
+  one guard and two hunters. Check names after death, 60-second replacement,
+  retry and a supported checkpoint restore. Check full matches and LAN separately.
+
 Shop/equipment rework (2026-10-14): restart Northstar and use Solo Frontier Defense.
 
 1. Open Augments. Check all five categories, all 39 cards, the current Titan,

@@ -3,6 +3,73 @@
 [Historical reports](history/README.md) retain implementation evidence;
 raw logs/backups/profiles stay local. Use [README](../README.md) for current status.
 
+## Arc Grenade capacity crash: 2026-10-15
+
+The player's Angel City log (`nslog2026-10-15 11-44-13.txt`, 11:53:23) reports
+`FDRL_ApplyCapacity` failing to apply `fdrl_clip_4`, `fdrl_clip_7` and
+`fdrl_clip_8` to `mp_weapon_grenade_emp`. The definition lacked bit 8, needed
+for three Arc Grenades at Pilot ranks 4/5. This is a server script match abort.
+
+Fresh `Test-FDCatalog.ps1 -ModelOnly` runs retained under
+`.fd-preparation/test-results/fd-catalog-2026-10-14`:
+
+- `arc-grenade-repro-01`: fails with the same weapon and modifier list before the fix.
+- `arc-grenade-fixed-01`: passes 96 native cases across all six Pilot ordnance
+  types, ranks 0-5, Ordnance Expert on/off, refresh and rank removal. Capacity,
+  spent ammo, reserves, ammo cost, recharge rate and kit retention are checked.
+  The existing model/assets, nine-chassis Strafe and checkpoint checks also pass.
+
+The static asset validator failed at Arc ranks 4/5 before the fix and now passes,
+including native modifier-count limits. Earlier native asset coverage checked only
+Frag Grenades. The expanded reusable fixture covers all six types. Temporary
+profiles were removed; only test-owned processes were stopped. The player log
+and report remain in `.fd-preparation/test-results/fd-arc-grenade-crash-2026-10-15`.
+Natural loadout edits, grenade throws/recharge, respawn and retries still need
+player testing. No charge-limit, Aegis-rate or save behavior was changed.
+
+## Menu readability, Aegis and friendly names: 2026-10-15
+
+Fresh native presentation runs check all 39 shop/reward descriptions and 882
+Aegis rank/lock/detail states across all nine Titans. The test waits for the
+native intro to finish. Its synthetic UI snapshots are isolated only in the
+temporary copy, so a normal server response cannot replace the card being checked.
+Shop category names draw once. Card focus no longer covers descriptions. The
+reward header contains category counts only; description, extra details and
+progress have separate text areas. Paging labels fit without truncation.
+
+Brute4's existing upgrade icons require Titanframework's custom-image renderer.
+Its metadata now enables that renderer. Locked entries use the existing native
+button and padlock overlay; earned entries use Brute4's real images. Screenshots
+cover both states and focused icons. The tooltip has separate, wrapped title,
+description and plain unlock text, with no Placeholder prefix or raw colour tokens.
+
+The same test calls the real `RegisterPostSummaryScreenForMatch` function in 60
+cases covering all five difficulties, victory/failure, before/after half-wave,
+remaining retries and the player XP boost. The total matches the installed FD
+formula after subtracting XP already paid during waves. Repeated summaries cannot
+pay twice. Contribution fractions accumulate and failed-attempt XP remains earned.
+No Aegis rate or rank-table change was needed. These are controlled native calls,
+not completed natural matches or a comparison against online servers.
+
+`friendly-names-04` passes native name selection, distinct names, slot stability,
+JSON restoration, old nameless records, invalid-name rejection and actual
+`SetTitle`. The existing Homestead AI and respawn-rule checks finish with zero
+failures. Natural deaths/replacements/retries remain player checks.
+
+Local evidence is under `.fd-preparation/test-results/fd-catalog-2026-10-14`
+(`presentation-final-1080`, `presentation-final-720`, `presentation-model-02` and
+`presentation-source-overrides.json`) and `fd-ai-2026-10-13` (`friendly-names-04`).
+Earlier failed fixture runs and startup failures are retained as failures.
+Earlier blank/incorrect screenshots are diagnostic evidence, not visual passes.
+Temporary profiles are removed. Source hashes, the Git allowlist, documentation
+links and runner parsing pass. All 61 dependency source overrides reconstruct from
+their retained pinned originals with matching before/after hashes; this was not
+a fresh archive download or full package build.
+
+Player checks remain: the player's own resolution/scaling, physical mouse and
+controller navigation, all natural unlocks/progression, friendly replacements,
+combat, retries, full matches and LAN. See [manual checks](MANUAL_TEST.md).
+
 ## Visible Resume button: 2026-10-14
 
 `resume-button-write01` and `resume-button-read01` passed in fresh native profiles
