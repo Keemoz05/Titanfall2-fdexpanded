@@ -108,26 +108,60 @@ bool function FDRL_BodyDataValid( var value )
     catch(ex) { return false }
 }
 
-bool function FDRL_EquipmentDataValid(var data,table players)
+bool function FDRL_InventoryStateValid( var items )
 {
     try
     {
-        if(typeof data!="array" || data.len()>100) return false
-        foreach(record in data)
+        if ( typeof items != "array" || items.len()>100 ) return false
+        array ids
+        foreach ( record in items )
         {
-            if(typeof record!="table" || !["turret","drone"].contains(expect string(record.kind)) || typeof record.owner!="string" || !(record.owner in players) || !FDRL_BodyDataValid(record.body) || !record.body.alive || record.body.titan) return false
-            if ( record.kind == "turret" )
-            {
-                if(typeof record.settings!="string" || Dev_GetAISettingByKeyField_Global(expect string(record.settings),"BaseClass")!="npc_turret_sentry") return false
-                if(typeof record.reward!="string" || record.reward.len()>100 || typeof record.round!="int" || record.round<0 || record.round>20 || typeof record.kills!="int" || record.kills<0) return false
-                if(record.reward!="" && BurnReward_GetByRef(expect string(record.reward)).ref!=record.reward) return false
-            }
-            else if ( !FDRL_SnapshotNumber( record.remaining, 0.0, 30.0 ) ) return false
-            if(typeof record.context!="table" || typeof record.context.pilot!="bool" || !FDRL_TYPES.contains(expect string(record.context.type))) return false
+            if ( typeof record != "table" || typeof record.ref != "string" || BurnReward_GetByRef(expect string(record.ref)).ref != record.ref ||
+                typeof record.id != "string" || record.id.len()<1 || record.id.len()>100 || ids.contains(record.id) ||
+                typeof record.round != "int" || record.round < -1 || record.round > 20 || typeof record.kills != "int" || record.kills<0 ) return false
+            ids.append(record.id)
         }
         return true
     }
-    catch(ex) { return false }
+    catch ( ex ) { return false }
+}
+
+bool function FDRL_EquipmentDataValid( var data, table players )
+{
+    try
+    {
+        if ( typeof data != "array" || data.len() > 100 ) return false
+        array ids
+        foreach ( record in data )
+        {
+            if ( typeof record != "table" || !["turret","drone","arc"].contains(expect string(record.kind)) ||
+                typeof record.owner != "string" || !(record.owner in players) ) return false
+            if ( "id" in record )
+            {
+                if ( typeof record.id != "string" || record.id.len()<1 || record.id.len()>100 || ids.contains(record.id) ) return false
+                ids.append(record.id)
+            }
+            if ( record.kind == "arc" )
+            {
+                if ( !("id" in record) || !FDRL_VectorValid(record.origin) || !FDRL_VectorValid(record.angles) ||
+                    !FDRL_SnapshotNumber(record.remaining,0.0,14.0) || typeof record.reward != "string" || BurnReward_GetByRef(expect string(record.reward)).ref != record.reward ||
+                    typeof record.round != "int" || record.round<0 || record.round>20 ) return false
+                continue
+            }
+            if ( !FDRL_BodyDataValid(record.body) || !record.body.alive || record.body.titan ) return false
+            if ( record.kind == "turret" )
+            {
+                if ( typeof record.settings != "string" || Dev_GetAISettingByKeyField_Global(expect string(record.settings),"BaseClass") != "npc_turret_sentry" ||
+                    typeof record.reward != "string" || record.reward.len()>100 || typeof record.round != "int" || record.round<0 || record.round>20 ||
+                    typeof record.kills != "int" || record.kills<0 || ("disabled" in record && typeof record.disabled != "bool") ) return false
+                if ( record.reward != "" && BurnReward_GetByRef(expect string(record.reward)).ref != record.reward ) return false
+            }
+            else if ( !FDRL_SnapshotNumber(record.remaining,0.0,30.0) ) return false
+            if ( typeof record.context != "table" || typeof record.context.pilot != "bool" || !FDRL_TYPES.contains(expect string(record.context.type)) ) return false
+        }
+        return true
+    }
+    catch ( ex ) { return false }
 }
 
 bool function FDRL_PowersDataValid( var data )
@@ -160,10 +194,9 @@ bool function FDRL_ValidateRunSnapshot( var run )
         {
             var build=run.builds[type]
             foreach(key,value in model.builds[type]) if(!(key in build) || typeof value!=typeof build[key]) return false
-            if(build.rerolls<0 || (build.sale!="cash" && !FDRL_POOL.contains(expect string(build.sale)))) return false
         }
         if ( typeof run.completed!="int" || typeof run.nextWave!="int" || typeof run.cash!="int" || typeof run.seed!="int" || run.completed < 0 || run.completed > 20 || run.nextWave < 0 || run.nextWave > 20 || run.cash < 0 || run.seed <= 0 ) return false
-        if ( !FDRL_TYPES.contains(expect string(run.equipped)) || !FDRL_ValidCurse(run.curse) || !FDRL_ValidCurse(run.activeCurse) ) return false
+        if ( !FDRL_TYPES.contains(expect string(run.equipped)) ) return false
         foreach ( string key in FDRL_STATS ) if ( typeof run.shared.ranks[key] != "int" || run.shared.ranks[key] < 0 || run.shared.ranks[key] > 5 ) return false
         array<string> owned
         foreach ( id in run.shared.augments )
@@ -187,17 +220,25 @@ bool function FDRL_ValidateRunSnapshot( var run )
         if(!FDRL_SnapshotTimersValid(run.shared.powerReady) || !FDRL_SnapshotTimersValid(run.shared.timers)) return false
         if("pilotReady" in run && !FDRL_SnapshotTimersValid(run.pilotReady)) return false
         if("pilotActive" in run && !FDRL_SnapshotTimersValid(run.pilotActive)) return false
-        return typeof run.monarch == "table"
+        if ( "retry" in run && !FDRL_RetryDataValid(run.retry) ) return false
+        return FDRL_MonarchSnapshotValid( run.monarch )
     }
     catch ( ex ) { return false }
 }
 
 void function FDRL_RestoreWeapon( entity weapon, table data )
 {
-    weapon.SetMods(UntypedArrayToStringArray(expect array(data.mods)))
+    weapon.SetMods(FDRL_CleanRestoredMods(expect array(data.mods)))
     if ( weapon.GetWeaponSettingInt(eWeaponVar.ammo_clip_size) > 0 ) weapon.SetWeaponPrimaryClipCount(expect int(data.clip))
-    weapon.SetWeaponPrimaryAmmoCount(expect int(data.reserve))
+    if ( data.reserve>=0 ) weapon.SetWeaponPrimaryAmmoCount(expect int(data.reserve))
     if ( weapon.IsChargeWeapon() && data.charge >= 0.0 ) weapon.SetWeaponChargeFractionForced(FDRL_Number(data.charge))
+}
+
+array<string> function FDRL_CleanRestoredMods( array data )
+{
+    array<string> clean
+    foreach ( mod in data ) if ( (expect string(mod)).find("fdrl_curse_")!=0 ) clean.append(expect string(mod))
+    return clean
 }
 
 void function FDRL_RestoreBodyValues( entity body, table data )
@@ -206,7 +247,7 @@ void function FDRL_RestoreBodyValues( entity body, table data )
     body.SetAngles(FDRL_DataVector(data.angles))
     body.SetVelocity(FDRL_DataVector(data.velocity))
     foreach ( entity weapon in body.GetMainWeapons() ) body.TakeWeaponNow(weapon.GetWeaponClassName())
-    foreach ( gun in data.main ) body.GiveWeapon(expect string(gun.name),UntypedArrayToStringArray(expect array(gun.mods)))
+    foreach ( gun in data.main ) body.GiveWeapon(expect string(gun.name),FDRL_CleanRestoredMods(expect array(gun.mods)))
     foreach ( entity weapon in body.GetMainWeapons() )
         foreach ( gun in data.main ) if ( weapon.GetWeaponClassName() == gun.name ) FDRL_RestoreWeapon(weapon,expect table(gun))
     foreach(int slot in [OFFHAND_LEFT,OFFHAND_SPECIAL,OFFHAND_ORDNANCE,OFFHAND_ANTIRODEO,OFFHAND_EQUIPMENT,OFFHAND_TITAN_CENTER,OFFHAND_INVENTORY,OFFHAND_MELEE])
@@ -218,7 +259,7 @@ void function FDRL_RestoreBodyValues( entity body, table data )
         if ( !IsValid(weapon) || weapon.GetWeaponClassName() != gun.name )
         {
             if ( IsValid(weapon) ) body.TakeOffhandWeapon(index)
-            body.GiveOffhandWeapon(expect string(gun.name),index,UntypedArrayToStringArray(expect array(gun.mods)))
+            body.GiveOffhandWeapon(expect string(gun.name),index,FDRL_CleanRestoredMods(expect array(gun.mods)))
             weapon = body.GetOffhandWeapon(index)
         }
         FDRL_RestoreWeapon(weapon,expect table(gun))
@@ -300,7 +341,7 @@ array function FDRL_CaptureEquipment()
         {
             var context=FDRL_DamageContext(turret)
             if(context==null) context=FDRL_DamageContext(turret.GetBossPlayer())
-            result.append({ kind="turret", owner=FDRL_PlayerIdentity(turret.GetBossPlayer()), settings=turret.GetAISettingsName(), body=FDRL_BodyData(turret), reward=turret.e.burnReward, round=turret.e.fd_roundDeployed, kills=int(turret.kv.killCount), context={type=context.type,pilot=context.pilot} })
+            result.append({ kind="turret", owner=FDRL_PlayerIdentity(turret.GetBossPlayer()), settings=turret.GetAISettingsName(), body=FDRL_BodyData(turret), reward=turret.e.burnReward, round=turret.e.fd_roundDeployed, kills=int(turret.kv.killCount), context={type=context.type,pilot=context.pilot}, id=FDRL_EquipmentID(turret), disabled=turret.GetHealth()==1 })
         }
     foreach ( entity drone in GetNPCArrayByClass( "npc_drone" ) )
     {
@@ -311,25 +352,59 @@ array function FDRL_CaptureEquipment()
         if ( !IsValidPlayer( owner ) ) continue
         float remaining = max( 0.0, expect float( drone.s.fdrlSalvageExpires ) - Time() )
         if ( remaining <= 0.0 ) continue
-        result.append( { kind = "drone", owner = FDRL_PlayerIdentity( owner ), body = FDRL_BodyData( drone ), remaining = remaining,
+        result.append( { kind = "drone", owner = FDRL_PlayerIdentity( owner ), body = FDRL_BodyData( drone ), id = FDRL_EquipmentID(drone), remaining = remaining,
             context = { type = context.type, pilot = context.pilot } } )
+    }
+    foreach ( entity trap in GetProjectileArray() )
+    {
+        if ( !IsValid(trap) || !("fdrlArcTrap" in trap.s) || !IsValidPlayer(trap.GetOwner()) || trap.GetTeam()!=TEAM_MILITIA ) continue
+        result.append({kind="arc",id=FDRL_EquipmentID(trap),owner=FDRL_PlayerIdentity(trap.GetOwner()),origin=FDRL_VectorData(trap.GetOrigin()),
+            angles=FDRL_VectorData(trap.GetAngles()),reward=trap.e.burnReward,round=trap.e.fd_roundDeployed,
+            remaining="fdrlArcReady" in trap.s ? max(0.0,FDRL_Number(trap.s.fdrlArcReady)-Time()) : 0.0})
     }
     return result
 }
 
+string function FDRL_EquipmentID( entity ent )
+{
+    if ( !("fdrlEquipmentID" in ent.s) ) ent.s.fdrlEquipmentID <- "equipment_" + RandomIntRange(1,1000000000) + "_" + RandomIntRange(1,1000000000)
+    return expect string(ent.s.fdrlEquipmentID)
+}
+
+void function FDRL_SetEquipmentID( entity ent, string id ) { ent.s.fdrlEquipmentID <- id }
+void function FDRL_CopyEquipmentIdentity( entity destination, entity source ) { FDRL_SetEquipmentID(destination,FDRL_EquipmentID(source)) }
+
+void function FDRL_ClearOwnedEquipment()
+{
+    foreach ( entity turret in GetNPCArrayByClass("npc_turret_sentry") )
+        if ( IsValid(turret) && IsValidPlayer(turret.GetBossPlayer()) && turret.GetTeam()==TEAM_MILITIA ) turret.Destroy()
+    foreach ( entity trap in GetProjectileArray() )
+        if ( IsValid(trap) && "fdrlArcTrap" in trap.s && trap.GetTeam()==TEAM_MILITIA )
+        { trap.s.fdrlSilentRemoval <- true; trap.Destroy() }
+    foreach ( entity drone in GetNPCArrayByClass("npc_drone") )
+        if ( IsValid(drone) && "fdrlSalvageExpires" in drone.s && drone.GetTeam()==TEAM_MILITIA ) drone.Destroy()
+}
+
 void function FDRL_RestoreEquipment( array data )
 {
-    foreach(record in data)
+    foreach(int index, record in data)
     {
-        if(!["turret","drone"].contains(expect string(record.kind))) throw "Unknown deployed-equipment snapshot"
+        if(!["turret","drone","arc"].contains(expect string(record.kind))) throw "Unknown deployed-equipment snapshot"
         entity owner=null
         foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA))
             if(FDRL_PlayerIdentity(player)==record.owner) owner=player
         if(!IsValidPlayer(owner)) throw "Deployed-equipment owner has not joined the resumed team"
+        string id = "id" in record ? expect string(record.id) : "legacy_" + record.owner + "_" + record.kind + "_" + index
+        bool exists = false
+        foreach ( existing in FDRL_CaptureEquipment() )
+            if ( "id" in existing && existing.id == id ) exists = true
+        if ( exists ) continue
+        if ( record.kind == "arc" ) { FDRL_CreateArcTrap(owner,expect table(record)); continue }
         if ( record.kind == "drone" )
         {
             if ( record.remaining <= 0.0 ) continue
             entity drone = CreateRocketDrone( TEAM_MILITIA, FDRL_DataVector( record.body.origin ), FDRL_DataVector( record.body.angles ) )
+            drone.s.fdrlEquipmentID <- id
             drone.s.fdrlDamageContext <- { run = FDRL_Run( owner ), type = record.context.type, pilot = record.context.pilot }
             drone.s.fdrlSalvageExpires <- Time() + FDRL_Number( record.remaining )
             DispatchSpawn( drone )
@@ -340,14 +415,18 @@ void function FDRL_RestoreEquipment( array data )
         entity turret=CreateNPCFromAISettings(expect string(record.settings),TEAM_MILITIA,FDRL_DataVector(record.body.origin),FDRL_DataVector(record.body.angles))
         turret.SetOwner(owner)
         turret.SetBossPlayer(owner)
+        turret.s.fdrlEquipmentID <- id
         turret.s.fdrlRestoredEquipment <- true
         turret.s.fdrlDamageContext <- {run=FDRL_Run(owner),type=record.context.type,pilot=record.context.pilot}
         turret.e.burnReward=expect string(record.reward)
         turret.e.fd_roundDeployed=expect int(record.round)
         turret.kv.killCount=expect int(record.kills)
+        turret.StartDeployed()
         DispatchSpawn(turret)
         FDRL_RestoreBodyValues(turret,expect table(record.body))
         turret.kv.killCount=expect int(record.kills)
+        FDRL_TrackRestoredTurret(owner,turret)
+        if ( ("disabled" in record && record.disabled) || record.body.health==1 ) FDRL_RestoreDisabledTurret(turret)
         // The normal FD spawn callback starts its refund controller once.
     }
 }

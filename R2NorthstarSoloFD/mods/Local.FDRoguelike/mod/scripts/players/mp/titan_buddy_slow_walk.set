@@ -38,11 +38,6 @@ fdrl_sprint_5
 
 
 
-fdrl_curse_dash
-{
-dodgeSpeed "*0.8"
-dodgeStopSpeed "*0.8"
-}
 
 
 
@@ -64,8 +59,8 @@ dodgeStopSpeed "*0.8"
 // FD added movement BEGIN
 fdrl_vector
 {
-dodgeSpeed "*1.2"
-dodgeStopSpeed "*1.2"
+dodgeSpeed "*1.4"
+dodgeStopSpeed "*1.4"
 }
 fdrl_slipstream
 {

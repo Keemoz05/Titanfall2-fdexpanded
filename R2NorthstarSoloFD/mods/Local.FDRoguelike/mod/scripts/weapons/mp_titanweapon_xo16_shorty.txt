@@ -65,39 +65,6 @@ fdrl_clip_8
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
-
-
-
-
 fdrl_monarch_reload_1
 {
 "reload_time" "*0.909090909"

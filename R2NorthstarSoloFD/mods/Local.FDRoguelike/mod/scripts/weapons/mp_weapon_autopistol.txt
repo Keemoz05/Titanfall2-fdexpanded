@@ -574,16 +574,6 @@ fdrl_reload_5
 			"damage_far_value"								"*0.25"
  	 		"damage_very_far_value"							"*0.25"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 fdrl_titanless_reload

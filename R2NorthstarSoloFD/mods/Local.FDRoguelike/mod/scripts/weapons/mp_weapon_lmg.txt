@@ -656,16 +656,6 @@ fdrl_reload_5
 			"damage_flags"									"DF_BULLET | DF_INSTANT | DF_DISMEMBERMENT | DF_GIB"
 			"impulse_force"									"500"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 fdrl_titanless_reload

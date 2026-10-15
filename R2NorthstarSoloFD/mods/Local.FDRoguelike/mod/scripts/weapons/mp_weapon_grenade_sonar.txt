@@ -442,16 +442,6 @@ fdrl_addon
 			"ammo_min_to_fire"								"100"
 			"ammo_per_shot"									"100"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 fdrl_titanless_reload

@@ -279,16 +279,6 @@ fdrl_addon
 		{
 			"regen_ammo_refill_rate"						"25"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 

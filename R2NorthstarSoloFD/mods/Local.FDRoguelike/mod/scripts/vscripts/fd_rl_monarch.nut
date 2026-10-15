@@ -4,6 +4,7 @@ global function FDRL_MonarchCore
 global function FDRL_MonarchRestore
 global function FDRL_MonarchAdvance
 global function FDRL_MonarchValid
+global function FDRL_MonarchSnapshotValid
 global function FDRL_MonarchSoulDied
 global function FDRL_MonarchReset
 global function FDRL_MonarchTest
@@ -18,6 +19,19 @@ bool function FDRL_MonarchValid( var m )
         seen.append( id )
     }
     return true
+}
+
+bool function FDRL_MonarchSnapshotValid( var m )
+{
+    try
+    {
+        if ( FDRL_MonarchValid( m ) ) return true
+        // Older fresh-Pilot checkpoints wrote zero as a float. No other malformed
+        // life state is accepted; resume resets this supported legacy value.
+        return typeof m == "table" && typeof m.count == "int" && m.count == 0 &&
+            typeof m.owned == "array" && m.owned.len() == 0 && typeof m.scaling == "float" && m.scaling == 0.0
+    }
+    catch ( ex ) { return false }
 }
 
 int function FDRL_MonarchAdvance( var run, int nativeID )
@@ -46,7 +60,7 @@ void function FDRL_MonarchReset( var run, bool cleanup )
 void function FDRL_MonarchSoulDied( entity soul, var damageInfo )
 {
     if ( !( "fdrlRun" in soul.s ) || !( "fdrlMonarch" in soul.s ) ) return
-    bool cleanup = FDRL_IsCleanup() || GetGameState() != eGameState.Playing || DamageInfo_GetDamageSourceIdentifier( damageInfo ) == eDamageSourceId.round_end
+    bool cleanup = FDRL_IsCleanup() || GetGameState() != eGameState.Playing || damageInfo == null || DamageInfo_GetDamageSourceIdentifier( damageInfo ) == eDamageSourceId.round_end
     FDRL_MonarchReset( soul.s.fdrlRun, cleanup )
 }
 

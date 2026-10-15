@@ -15,7 +15,7 @@ void function FDRL_ExpansionInit()
 {
     AddClientCommandCallback( "fd_rl_cycle", FDRL_CycleWeapon )
     RegisterSignal( "FDRL_ReleaseShield" )
-    foreach ( string name in [ "mp_titanweapon_fdrl_stun_laser", "mp_titanweapon_fdrl_laser_lite", "mp_titanweapon_fdrl_arc_wave", "mp_titanweapon_fdrl_dumbfire_rockets", "mp_weapon_fdrl_grenade_sonar" ] ) PrecacheWeapon( name )
+    foreach ( string name in [ "mp_titanweapon_fdrl_stun_laser", "mp_titanweapon_fdrl_laser_lite", "mp_titanweapon_fdrl_arc_wave", "mp_titanweapon_fdrl_dumbfire_rockets", "mp_weapon_fdrl_grenade_sonar", "mp_weapon_fdrl_spectre_mortar" ] ) PrecacheWeapon( name )
     foreach ( string name in [ "mp_titanweapon_stun_laser", "mp_titanweapon_heat_shield", "mp_titanweapon_vortex_shield", "mp_titanweapon_fdrl_heat_shield", "mp_titanweapon_fdrl_vortex_shield", "mp_titanweapon_fdrl_flame_wall", "mp_titanability_tether_trap", "mp_titanweapon_arc_wave", "mp_titanweapon_flame_wall", "mp_titanweapon_laser_lite", "mp_titanweapon_dumbfire_rockets", "mp_titanability_laser_trip", "mp_titanweapon_xo16_vanguard", "mp_titanweapon_leadwall", "mp_weapon_grenade_sonar" ] ) PrecacheWeapon( name )
     thread FDRL_ExpansionHUD()
 }
@@ -330,8 +330,11 @@ void function FDRL_PilotApply( entity player, var run )
     if ( owned && !( "fdrlPhaseEmbark" in player.s ) )
     {
         player.s.fdrlPhaseEmbark <- !PlayerHasPassive( player, ePassives.PAS_FAST_EMBARK )
-        GivePassive( player, ePassives.PAS_FAST_EMBARK )
     }
+    // Native loadout replacement removes passives while this ownership marker
+    // survives. Reapply the augment whenever its actual passive is missing.
+    if ( owned && !PlayerHasPassive( player, ePassives.PAS_FAST_EMBARK ) )
+        GivePassive( player, ePassives.PAS_FAST_EMBARK )
     if ( !owned && "fdrlPhaseEmbark" in player.s )
     {
         if ( player.s.fdrlPhaseEmbark ) TakePassive( player, ePassives.PAS_FAST_EMBARK )

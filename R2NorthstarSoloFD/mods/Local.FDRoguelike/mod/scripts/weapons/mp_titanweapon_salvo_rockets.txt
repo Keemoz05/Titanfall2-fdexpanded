@@ -360,16 +360,6 @@ fdrl_cd_titan_5
 			"damage_near_value"   						"*0.8"
 			"damage_far_value"							"*0.8"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 

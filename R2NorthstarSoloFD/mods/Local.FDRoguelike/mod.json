@@ -15,7 +15,7 @@
     },
     {
       "Name": "fd_rl_augment_price",
-      "DefaultValue": "1"
+      "DefaultValue": "1000"
     },
     {
       "DefaultValue": "0",
@@ -82,6 +82,10 @@
       "RunOn": "UI"
     },
     {
+      "Path": "ui/fd_rl_catalog.nut",
+      "RunOn": "UI"
+    },
+    {
       "Path": "fd_rl_tab.nut",
       "RunOn": "CLIENT && MP"
     },
@@ -106,6 +110,10 @@
     },
     {
       "Path": "fd_rl_restore.nut",
+      "RunOn": "SERVER && MP"
+    },
+    {
+      "Path": "fd_rl_retry.nut",
       "RunOn": "SERVER && MP"
     },
     {

@@ -3,6 +3,35 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
+**Shop and equipment rework installed 2026-10-14.** The Augments tab now has all
+39 cards in the approved Category Sidebar. Purchases update the open shop. Owned
+augments cannot be bought again or appear in free rewards. Augments cost 1 coin
+while testing is on; the normal price is 1,000. Curses are removed. Combat Strafe
+reduces movement penalties by 50%; Vector Thrusters adds 40% dash distance.
+
+Normal retries refund paid purchases from the failed wave's shop break and combat,
+remove failed-attempt earnings, and restore earlier equipment/items to combat-start
+condition. Free wave rewards remain claimed. Arc Traps now have checkpoint records
+and a restore path. Native menu, weapon, money and storage component checks pass;
+real equipment restoration, controls, combat, full matches and LAN need player tests.
+
+**Resume Previous Run** appears between **Start New Run** and **Back** only when
+a supported unfinished run is available. It is hidden while checking or when no
+run exists. Read failures have their own message; saved files are preserved.
+
+Review fixes installed 2026-10-14: Monarch Resume uses integer life state and
+handles null death data. Profile field types are checked before backup selection.
+Pulse/Holo restores Fast Embark after native loadout resets. Failed frontend
+edits stay pending through verified retries, including edits made during a write.
+Mortar squad offsets now wrap safely beyond four members. Focused verification
+and remaining player checks are in [verification](docs/VERIFICATION.md).
+
+Mortar Spectre crash fix installed 2026-10-14: NPC mortars now use a primary-slot
+Archer variant, while the Pilot Archer keeps its Anti-Titan type. The Angel City
+inventory error was reproduced; repeated swaps, original-gun restoration and
+native missile firing pass in a fresh copy. Natural mortar combat still needs
+player testing.
+
 Slipstream now applies a **50% Titan sprint boost for three seconds after a dash**.
 Paid sprint upgrades use the native standing movement mask. Focused movement
 checks cover refresh, expiry, walking and paid-rank stacking; player combat tests
@@ -43,8 +72,9 @@ upgrade/augment collection per player across all nine Titan types. The
 [shared-upgrade rework](docs/design/FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 is installed; focused checks and player testing are tracked in the TODO. Twenty waves are planned; Homestead and Black
 Water Canal have five. Use **Save and leave game**, then **Resume previous run**
-to keep the solo wave checkpoint. Same-session retries keep earlier cash and purchases, but
-remove money earned during the failed attempt. Monarch Encore restores half the
+to keep the solo wave checkpoint. Same-session retries keep earlier-wave cash and
+purchases, refund the failed wave's paid purchases, and remove failed-attempt earnings.
+Monarch Encore restores half the
 maximum shield amount without health healing or upgrade progression.
 
 The [agreed next plan](docs/design/FD-Roguelike-Plan.md#next-development-plan-local-progression-resume-and-controls)

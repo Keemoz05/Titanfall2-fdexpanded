@@ -1,0 +1,88 @@
+param(
+    [Parameter(Mandatory=$true)][string]$GameRoot,
+    [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
+    [ValidateRange(37017,37029)][int]$Port=37019,
+    [ValidateRange(1024,2560)][int]$Width=1280,
+    [ValidateRange(768,1440)][int]$Height=900,
+    [switch]$DirectLaunch,
+    [switch]$ModelOnly,
+    [switch]$MenuOnly
+)
+$ErrorActionPreference='Stop'
+$fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
+$fdTestRoot=[IO.Path]::GetFullPath((Join-Path $fdRoot '.fd-preparation\testing'))
+$fdProfileName='.fd-preparation\testing\fd-catalog\'+$Label
+$fdProfile=[IO.Path]::GetFullPath((Join-Path $fdRoot $fdProfileName))
+if(-not $fdProfile.StartsWith($fdTestRoot+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Test profile escaped testing directory'}
+if(Test-Path -LiteralPath $fdProfile){throw 'Choose a fresh label'}
+if(Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue){throw 'Test port occupied'}
+$fdReport=Join-Path $fdRoot '.fd-preparation\test-results\fd-catalog-2026-10-14'
+$fdProcess=$null
+$fdLog=$null
+$fdText=''
+$fdPass=$false
+$fdStarted=Get-Date
+try {
+    New-Item -ItemType Directory -Path (Join-Path $fdProfile 'mods'),$fdReport -Force|Out-Null
+    Copy-Item -LiteralPath (Join-Path $fdRoot 'R2NorthstarSoloFD\Northstar.dll') -Destination $fdProfile
+    foreach($fdName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDRoguelike','Local.FDSolo','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4')){
+        Copy-Item -LiteralPath (Join-Path $fdRoot ('R2NorthstarSoloFD\mods\'+$fdName)) -Destination (Join-Path $fdProfile 'mods') -Recurse
+    }
+    $fdMod=Join-Path $fdProfile 'mods\Local.FDRoguelike'
+    $fdFixture=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_catalog_verify.nut') -Raw
+    foreach($fdScript in @('fd_rl_server.nut','ui\fd_rl_catalog.nut')){
+        $fdScriptPath=Join-Path $fdMod ('mod\scripts\vscripts\'+$fdScript)
+        $fdScriptText=Get-Content -LiteralPath $fdScriptPath -Raw
+        if($fdScript -eq 'fd_rl_server.nut'){$fdScriptText=$fdScriptText.Replace('untyped',"untyped`nglobal function FDCatalog_ServerInit")}
+        [IO.File]::WriteAllText($fdScriptPath,$fdScriptText+"`n"+$fdFixture,[Text.UTF8Encoding]::new($false))
+    }
+    $fdMeta=Get-Content -LiteralPath (Join-Path $fdMod 'mod.json') -Raw|ConvertFrom-Json
+    ($fdMeta.Scripts|Where-Object Path -eq 'ui/fd_rl_catalog.nut')|ForEach-Object {$_|Add-Member -NotePropertyName UICallback -NotePropertyValue @{After='FDCatalog_UIInit'}}
+    ($fdMeta.Scripts|Where-Object Path -eq 'fd_rl_server.nut').ServerCallback.After='FDCatalog_ServerInit'
+    $fdMeta.ConVars+=@{Name='fd_catalog_port';DefaultValue=[string]$Port},@{Name='fd_catalog_done';DefaultValue='0'},@{Name='fd_catalog_label';DefaultValue=$Label}
+    $fdMeta.ConVars+=@{Name='fd_catalog_direct';DefaultValue=$(if($DirectLaunch){'1'}else{'0'})}
+    $fdMeta.ConVars+=@{Name='fd_catalog_model_only';DefaultValue=$(if($ModelOnly){'1'}else{'0'})},@{Name='fd_catalog_menu_only';DefaultValue=$(if($MenuOnly){'1'}else{'0'})}
+    if($DirectLaunch){($fdMeta.ConVars|Where-Object Name -eq 'fd_rl_local_progression').DefaultValue='0'}
+    [IO.File]::WriteAllText((Join-Path $fdMod 'mod.json'),($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
+    $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w',"$Width",'-h',"$Height",'-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+sp_not_focus_pause','0','+host_sleep','0')
+    if($DirectLaunch){$fdArgs+=@('+fd_solo_active','1','+setplaylist','fd_easy','+mp_gamemode','fd_easy','+map','mp_homestead')}
+    if($ModelOnly){$fdArgs=@('-dedicated','-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+sv_hibernate_when_empty','0','+ns_report_server_to_masterserver','0','+setplaylist','fd_easy','+mp_gamemode','fd','+map','mp_homestead')}
+    $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle Hidden -PassThru
+    Write-Output "Started test-owned PID $($fdProcess.Id)"
+    $fdDeadline=(Get-Date).AddSeconds(240)
+    do {
+        Start-Sleep -Seconds 1
+        $fdProcess.Refresh()
+        if(Test-Path -LiteralPath (Join-Path $fdProfile 'logs')){
+            $fdCandidate=Get-ChildItem -LiteralPath (Join-Path $fdProfile 'logs') -Filter 'nslog*.txt'|Where-Object {$_.CreationTime -ge $fdStarted.AddSeconds(-1)}|Sort-Object CreationTime|Select-Object -First 1
+            if($fdCandidate){$fdLog=$fdCandidate.FullName;$fdText=Get-Content -LiteralPath $fdLog -Raw}
+            if($fdText -match '\[FD-CATALOG\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){break}
+            if(($ModelOnly -and $fdText -match '\[FD-CATALOG\] PASS MODEL') -or ($MenuOnly -and $fdText -match '\[FD-CATALOG\] PASS UI') -or ($fdText -match '\[FD-CATALOG\] PASS SERVER' -and $fdText -match '\[FD-CATALOG\] PASS UI')){ $fdPass=$true;break }
+        }
+    }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
+} finally {
+    if($fdProcess){
+        $fdProcess.Refresh()
+        if(-not $fdProcess.HasExited){
+            $fdIdentity=Get-CimInstance Win32_Process -Filter "ProcessId = $($fdProcess.Id)"
+            if($null -eq $fdIdentity){$fdProcess.Refresh();if(-not $fdProcess.HasExited){throw 'Test process identity unavailable'}}
+            else {
+                if($fdIdentity.ExecutablePath -ne (Join-Path $fdRoot 'NorthstarLauncher.exe') -or -not $fdIdentity.CommandLine.Contains('-profile='+$fdProfileName)){throw 'Refusing to stop a process with changed identity'}
+                Stop-Process -Id $fdProcess.Id
+            }
+            $fdProcess.WaitForExit(5000)|Out-Null
+        }
+    }
+    if($fdLog){Copy-Item -LiteralPath $fdLog -Destination (Join-Path $fdReport ($Label+'-native.log'))}
+    if(Test-Path -LiteralPath $fdProfile){
+        $fdResolved=(Resolve-Path -LiteralPath $fdProfile).Path
+        if(-not $fdResolved.StartsWith($fdTestRoot+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Refusing cleanup outside testing directory'}
+        for($fdCleanupAttempt=0;$fdCleanupAttempt -lt 5;$fdCleanupAttempt++){
+            try { Remove-Item -LiteralPath $fdResolved -Recurse -Force; break }
+            catch { if($fdCleanupAttempt -eq 4){throw}; Start-Sleep -Milliseconds 400 }
+        }
+    }
+    @{label=$Label;pass=$fdPass;width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
+}
+$fdText -split "`n"|Where-Object {$_ -match '\[FD-CATALOG\]|COMPILE ERROR|SCRIPT ERROR|FAIL' -and $_ -notmatch 'flush'}|Select-Object -Last 40
+if(-not $fdPass){throw 'Native catalog checks failed; see retained log'}

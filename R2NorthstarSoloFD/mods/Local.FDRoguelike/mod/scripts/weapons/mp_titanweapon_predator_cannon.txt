@@ -763,16 +763,6 @@ fd_powershot_common
 		{
 
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 
@@ -791,15 +781,15 @@ fdrl_curse_reload
 // FD strafe BEGIN
 fdrl_strafe_50
 {
-ads_move_speed_scale "0.625000000"
+ads_move_speed_scale "0.750000000"
 }
 fdrl_strafe_55
 {
-ads_move_speed_scale "0.662500000"
+ads_move_speed_scale "0.775000000"
 }
 fdrl_strafe_75
 {
-ads_move_speed_scale "0.812500000"
+ads_move_speed_scale "0.875000000"
 }
 // FD strafe END
 }

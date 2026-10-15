@@ -19,6 +19,7 @@ struct
     string address = ""
     string message = ""
     bool checkingSave = false
+    bool resumeFound = false
     string replacing = ""
     string resuming = ""
     bool leaving = false
@@ -69,15 +70,16 @@ void function FDSolo_InitMenu()
     AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Map" ), UIE_CLICK, void function( var b ) { if ( !soloUI.starting ) AdvanceMenu( soloUI.maps ) } )
     AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Difficulty" ), UIE_CLICK, void function( var b ) { if ( !soloUI.starting ) AdvanceMenu( soloUI.difficulty ) } )
     AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Start" ), UIE_CLICK, void function( var b ) { FDSolo_Start() } )
+    AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Resume" ), UIE_CLICK, FDSolo_ResumeMenu )
     AddButtonEventHandler( Hud_GetChild( soloUI.menu, "Back" ), UIE_CLICK, void function( var b ) { FDSolo_Back() } )
     AddMenuEventHandler( soloUI.menu, eUIEvent.MENU_OPEN, void function()
     {
+        thread FDSolo_CheckResume()
         FDSolo_Draw()
         Hud_SetFocused( Hud_GetChild( soloUI.menu, "Start" ) )
     } )
     AddMenuEventHandler( soloUI.menu, eUIEvent.MENU_NAVIGATE_BACK, FDSolo_Back )
     AddMenuFooterOption( soloUI.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
-    AddMenuFooterOption( soloUI.menu, BUTTON_Y, "Resume previous run", "Resume previous run", FDSolo_ResumeMenu, FDSolo_ResumeAvailable )
 }
 
 void function FDSolo_InitMaps()
@@ -97,7 +99,7 @@ void function FDSolo_InitMaps()
         AddButtonEventHandler( b, UIE_LOSE_FOCUS, void function( var button ) : ( card )
         { Hud_SetColor( Hud_GetChild( soloUI.maps, "MapName" + card ), 255, 255, 255, 255 ) } )
         AddButtonEventHandler( b, UIE_CLICK, void function( var button ) : ( selected )
-        { SetConVarString( "fd_solo_map", selected ); CloseActiveMenu() } )
+        { SetConVarString( "fd_solo_map", selected ); CloseActiveMenu(); thread FDSolo_CheckResume() } )
     }
     AddMenuEventHandler( soloUI.maps, eUIEvent.MENU_OPEN, void function()
     {
@@ -115,7 +117,7 @@ void function FDSolo_InitDifficulty()
         string selected = playlist
         FDSolo_Text( soloUI.difficulty, "Difficulty" + index, FDSOLO_DIFFICULTIES[index] )
         AddButtonEventHandler( Hud_GetChild( soloUI.difficulty, "Difficulty" + index ), UIE_CLICK, void function( var button ) : ( selected )
-        { SetConVarString( "fd_solo_playlist", selected ); CloseActiveMenu() } )
+        { SetConVarString( "fd_solo_playlist", selected ); CloseActiveMenu(); thread FDSolo_CheckResume() } )
     }
     AddMenuFooterOption( soloUI.difficulty, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
 }
@@ -129,12 +131,20 @@ void function FDSolo_Draw()
     FDSolo_Text( soloUI.menu, "Map", Localize( GetMapDisplayName( mapName ) ) + "  >" )
     FDSolo_Text( soloUI.menu, "Difficulty", FDSOLO_DIFFICULTIES[FDSOLO_PLAYLISTS.find( playlist )] + "  >" )
     FDSolo_Text( soloUI.menu, "Start", soloUI.starting ? "Starting match..." : "Start New Run" )
+    FDSolo_Text( soloUI.menu, "Resume", "Resume Previous Run" )
     FDSolo_Text( soloUI.menu, "Back", soloUI.starting ? "Cancel Start" : "Back" )
-    foreach ( string name in [ "MapFill", "DifficultyFill", "BackFill" ] ) FDSolo_Tint( name, <0.07, 0.10, 0.13>, 0.90 )
+    foreach ( string name in [ "MapFill", "DifficultyFill", "ResumeFill", "BackFill" ] ) FDSolo_Tint( name, <0.07, 0.10, 0.13>, 0.90 )
     FDSolo_Tint( "StartFill", <0.10, 0.28, 0.38>, soloUI.starting ? 0.45 : 0.92 )
     RuiSetImage( Hud_GetRui( Hud_GetChild( soloUI.menu, "MapImage" ) ), "basicImage", GetMapImageForMapName( mapName ) )
     Hud_SetText( Hud_GetChild( soloUI.menu, "Message" ), soloUI.message )
     foreach ( string name in [ "Map", "Difficulty", "Start" ] ) Hud_SetEnabled( Hud_GetChild( soloUI.menu, name ), !soloUI.starting )
+    Hud_SetEnabled( Hud_GetChild( soloUI.menu, "Resume" ), FDSolo_ResumeAvailable() )
+    bool showResume = FDSolo_ResumeAvailable()
+    Hud_SetVisible(Hud_GetChild(soloUI.menu,"Resume"),showResume)
+    Hud_SetVisible(Hud_GetChild(soloUI.menu,"ResumeFill"),showResume)
+    Hud_SetNavDown(Hud_GetChild(soloUI.menu,"Start"),Hud_GetChild(soloUI.menu,showResume ? "Resume" : "Back"))
+    Hud_SetNavUp(Hud_GetChild(soloUI.menu,"Back"),Hud_GetChild(soloUI.menu,showResume ? "Resume" : "Start"))
+    if ( !showResume && GetFocus()==Hud_GetChild(soloUI.menu,"Resume") ) Hud_SetFocused(Hud_GetChild(soloUI.menu,"Start"))
     SetBlurEnabled( false )
 }
 
@@ -166,13 +176,31 @@ void function FDSolo_Start()
     FDSolo_StartFresh()
 }
 
-bool function FDSolo_ResumeAvailable() { return FDRL_RunStorageAvailable() && !soloUI.starting && !soloUI.checkingSave }
+bool function FDSolo_ResumeAvailable() { return FDRL_RunStorageAvailable() && soloUI.resumeFound && !soloUI.starting && !soloUI.checkingSave }
+
+void function FDSolo_CheckResume()
+{
+    if ( soloUI.checkingSave || soloUI.starting ) return
+    soloUI.resumeFound = false
+    if ( !FDRL_RunStorageAvailable() ) { FDSolo_Draw(); return }
+    soloUI.checkingSave = true
+    FDSolo_Draw()
+    table saved = FDRL_StoreLoad("run",true)
+    soloUI.checkingSave = false
+    if ( !saved.ok ) soloUI.message = "Could not read your saved run. Your saved files were kept."
+    else if ( !saved.absent )
+    {
+        if ( !FDRL_RunMetadataValid(saved.payload) ) soloUI.message = "This saved run uses an unsupported format. Your saved files were kept."
+        else soloUI.resumeFound = expect bool(saved.payload.unfinished)
+    }
+    FDSolo_Draw()
+}
 
 void function FDSolo_ReviewNewRun()
 {
     if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() ) return
     soloUI.checkingSave = true
-    table previous = FDRL_StoreLoad("run")
+    table previous = FDRL_StoreLoad("run",true)
     soloUI.checkingSave = false
     if ( !previous.ok ) { soloUI.message="Saved run could not be read. Existing files were preserved."; FDSolo_Draw(); return }
     if ( previous.absent ) { FDSolo_StartFresh(); return }
@@ -204,10 +232,13 @@ void function FDSolo_LoadResume()
 {
     if ( !FDSolo_ResumeAvailable() || IsFullyConnected() ) return
     soloUI.checkingSave=true
-    table previous=FDRL_StoreLoad("run")
+    FDSolo_Draw()
+    table previous=FDRL_StoreLoad("run",true)
     soloUI.checkingSave=false
-    if ( !previous.ok || previous.absent || !("unfinished" in previous.payload) || !previous.payload.unfinished || !FDRL_RunMetadataValid(previous.payload) )
-    { soloUI.message="No valid unfinished run is available. Existing files were preserved."; FDSolo_Draw(); return }
+    FDSolo_Draw()
+    soloUI.resumeFound = expect bool(previous.ok) && !expect bool(previous.absent) && FDRL_RunMetadataValid(previous.payload) && expect bool(previous.payload.unfinished)
+    if ( !soloUI.resumeFound )
+    { soloUI.message=!previous.ok ? "Could not read your saved run. Your saved files were kept." : "There is no saved run you can resume. Your saved files were kept."; FDSolo_Draw(); return }
     soloUI.resuming = expect string(previous.identity)
     SetConVarString("fd_solo_map",expect string(previous.payload.map))
     SetConVarString("fd_solo_playlist",expect string(previous.payload.playlist))
@@ -226,7 +257,7 @@ void function FDSolo_VerifyResumeSelection()
 {
     if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() ) return
     soloUI.checkingSave=true
-    table current=FDRL_StoreLoad("run")
+    table current=FDRL_StoreLoad("run",true)
     soloUI.checkingSave=false
     if ( !current.ok || current.absent || current.identity!=soloUI.resuming || !FDRL_RunMetadataValid(current.payload) || !current.payload.unfinished )
     { soloUI.message="Saved run changed or could not be validated. Select Resume again."; FDSolo_Draw(); return }
@@ -314,6 +345,7 @@ void function FDSolo_OpenAfterReturn()
 
 void function FDSolo_Connection( string address, bool host )
 {
+    SetConVarBool("fd_solo_active",true)
     soloUI.connected = true
     soloUI.host = host
     soloUI.address = address

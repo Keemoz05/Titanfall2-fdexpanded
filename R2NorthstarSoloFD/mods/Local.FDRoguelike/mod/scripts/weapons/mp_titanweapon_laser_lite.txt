@@ -425,16 +425,6 @@ fdrl_addon
 		{
 			"critical_hit_damage_scale"						"2.0"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 

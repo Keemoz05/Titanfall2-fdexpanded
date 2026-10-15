@@ -2504,6 +2504,7 @@ bool function HasSuperRodeoGrenade( entity player )
 
 void function DeductSuperRodeoGrenade( entity player, int amount )
 {
+    if ( GAMETYPE == "fd" ) for ( int i=0; i<amount; i++ ) FDRL_RetryChargeUsed(player,false)
 	int num = player.GetPlayerNetInt( "numSuperRodeoGrenades" )
 	player.SetPlayerNetInt( "numSuperRodeoGrenades", num-amount )
 }

@@ -1,5 +1,57 @@
 # Manual player checks
 
+Shop/equipment rework (2026-10-14): restart Northstar and use Solo Frontier Defense.
+
+1. Open Augments. Check all five categories, all 39 cards, the current Titan,
+   category counts and scrolling with mouse, keyboard and controller. Buy several
+   cards; the shop stays open and keeps your place. Repeated clicks must take no
+   extra money. Requirements and the one-Pilot-combo limit must block payment.
+   Change Titans and confirm inactive ownership still blocks another purchase.
+2. Buy an augment shown in a ready free reward. That card must change; an old
+   click must not claim it. Exhaust eligible choices and check the 100-coin Cash
+   Reserve. A free reward stays claimed through retries and Resume.
+3. Check the 1-coin testing price. Turn testing off and check 1,000 for augments
+   and 400 for upgrade points. Check Combat Strafe and Vector Thrusters on all
+   nine Titans, kits, Aegis ranks and Cores. Keep normal abilities and added keys.
+4. Place both sentries and Arc Traps in an earlier wave. Keep unused items and
+   Shield Boost charges. In the next shop break, buy augments, points and more
+   equipment. Damage, pick up, use or destroy earlier items during combat, then
+   fail. Paid break/combat purchases must be removed and refunded once at their
+   actual prices. Earlier items return to combat-start condition and charges.
+   Free rewards, earlier cash, earned XP/credits and normal Titan retry rules stay.
+5. Repeat failures with spending, deposits and withdrawals. Confirm no extra
+   coins, duplicate items or repeated trap pulse. Check sentry owner/count/limits,
+   disabled/repair behavior, pickup kills, shields and survival into later waves.
+6. Save during combat, restart and Resume. Break purchases stay; combat changes
+   rewind. Save between waves and check save-time choices/items. Check deployed
+   traps, sentries and drones, a fresh Pilot, zero Titan meter and no used retry.
+   Check full matches and LAN separately. Natural unexplained equipment loss has
+   not yet been reproduced.
+
+Resume menu check (2026-10-14): restart Northstar and open Solo Frontier Defense.
+Check that **Resume Previous Run** appears between **Start New Run** and **Back**
+only for a supported unfinished run. Its row and background must be hidden while
+checking, with no save, or after finishing/abandoning. Navigation must skip it.
+Check read-error messages and valid backup recovery without changing saved files.
+Select it with the mouse and controller; check the saved map/difficulty/wave in
+the confirmation, cancel once, then resume. Check the message and Back stay
+readable at your usual resolution.
+
+Code review fixes (2026-10-14): save/leave, restart and Resume, then drop/embark
+Monarch. Check normal stats, Upgrade Core progression and reset after actual
+death; repeat through a natural retry. With Pulse/Holo, change Pilot loadouts and
+respawn, then confirm Fast Embark remains available. Edit several frontend slots,
+restart and check they persist. If a real save fails, pending edits must remain in
+the menu and retry on reopening/editing, with a visible failure after three
+attempts. Keep the full Angel City mortar combat checks below.
+
+Mortar Spectre crash checks (2026-10-14): restart Northstar and play Angel City
+Regular. Let mortar squads begin firing, approach them so they switch to their
+normal guns, then move away so they resume mortars. Confirm normal Harvester
+damage, visible missiles and no inventory error through repeated switching,
+hacking/death and a full match. Check that the Pilot Archer still uses its normal
+Anti-Titan slot and weapon controls.
+
 Slipstream checks (2026-10-13):
 
 1. Restart Northstar. Sprint in a Titan before and after a dash with Slipstream;

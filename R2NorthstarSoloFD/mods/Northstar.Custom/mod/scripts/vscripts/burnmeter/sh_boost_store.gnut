@@ -244,6 +244,7 @@ bool function CanPurchaseBoost( entity player, BoostStoreData data, bool checkMo
 #if SERVER
 bool function ClientCommand_PurchaseBoost( entity player, array<string> args )
 {
+    if ( GAMETYPE=="fd" && (FDRL_Run(player)==null || FDRL_CheckpointBusy()) ) return true
 	// bob note: readded this check, why the fuck is it not a check in vanilla
 	if ( !BoostStoreOpen() )
 		return true
@@ -265,6 +266,8 @@ bool function ClientCommand_PurchaseBoost( entity player, array<string> args )
 
 			if ( CanPurchaseBoost( player, data ) )
 			{
+                if ( GAMETYPE == "fd" )
+                    FDRL_RecordPaid(player,"armory",data.itemRef,GetPlaylistBoostCost(data.itemRef,data.cost))
 				if ( file.boostPurchaseCallback != null )
 					file.boostPurchaseCallback( player, data )
 
@@ -507,6 +510,7 @@ void function BurnRewardRefundThink( entity useEnt, entity ent )
 			return
 
 		BurnMeter_GiveRewardDirect( player, ent.e.burnReward )
+        if ( GAMETYPE == "fd" ) FDRL_TagInventoryTop(player,ent)
 		entity weapon = player.GetOffhandWeapon( OFFHAND_INVENTORY )
 
 		// Defensive: meaning the boost didn't make it to the inventory for some reason

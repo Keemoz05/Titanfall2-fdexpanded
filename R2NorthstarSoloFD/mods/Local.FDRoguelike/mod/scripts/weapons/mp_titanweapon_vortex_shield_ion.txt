@@ -111,47 +111,5 @@ fdrl_cd_titan_5
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
-
-
-
-
-
-
-
-
 }
 }

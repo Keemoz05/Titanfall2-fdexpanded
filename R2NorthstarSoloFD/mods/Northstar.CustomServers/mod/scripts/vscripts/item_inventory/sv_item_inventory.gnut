@@ -1,5 +1,8 @@
 global function FDRL_CapturePurchasedInventory
 global function FDRL_RestorePurchasedInventory
+global function FDRL_CaptureInventoryState
+global function FDRL_RestoreInventoryState
+global function FDRL_TagInventoryTop
 global function Sv_ItemInventory_Init
 global function SvPlayerInventory_ItemCount
 global function PlayerInventory_CountTurrets
@@ -117,11 +120,15 @@ void function PlayerInventory_GiveInventoryItem( entity player, InventoryItem in
 	if ( inventoryItem.itemType == eInventoryItemType.burnmeter ) {
 		entity weapon = player.GetOffhandWeapon(OFFHAND_INVENTORY)
 		weapon.e.burnReward = inventoryItem.burnReward.ref
+        FDRL_SetEquipmentID(weapon,inventoryItem.fdrlID)
+        weapon.e.fd_roundDeployed = inventoryItem.fdrlRound
+        weapon.w.savedKillCount = inventoryItem.fdrlKills
 	}
 }
 
 void function PlayerInventory_PushInventoryItem( entity player, InventoryItem inventoryItem )
 {
+    if ( inventoryItem.fdrlID == "" ) inventoryItem.fdrlID = "item_" + RandomIntRange(1,1000000000) + "_" + RandomIntRange(1,1000000000)
 	file.playerInventoryStacks[ player ].append(inventoryItem)
 	player.SetPlayerNetInt( "itemInventoryCount", file.playerInventoryStacks[ player ].len() )
 
@@ -201,4 +208,47 @@ void function FDRL_RestorePurchasedInventory( entity player, array<string> items
         PlayerInventory_PushInventoryItemByBurnRef(player,ref)
         WaitFrame()
     }
+}
+
+array function FDRL_CaptureInventoryState( entity player )
+{
+    array result
+    foreach ( item in file.playerInventoryStacks[player] )
+        result.append({ ref=item.burnReward.ref, id=item.fdrlID, round=item.fdrlRound, kills=item.fdrlKills })
+    return result
+}
+
+void function FDRL_TagInventoryTop( entity player, entity source )
+{
+    if ( !file.playerInventoryStacks[player].len() ) return
+    InventoryItem item = file.playerInventoryStacks[player].top()
+    item.fdrlID = FDRL_EquipmentID(source)
+    item.fdrlRound = source.e.fd_roundDeployed
+    if ( IsTurret(source) ) item.fdrlKills = int(source.kv.killCount)
+    entity weapon = player.GetOffhandWeapon(OFFHAND_INVENTORY)
+    if ( IsValid(weapon) )
+    {
+        FDRL_SetEquipmentID(weapon,item.fdrlID)
+        weapon.e.fd_roundDeployed = item.fdrlRound
+        weapon.w.savedKillCount = item.fdrlKills
+    }
+}
+
+void function FDRL_RestoreInventoryState( entity player, array items )
+{
+    waitthread PlayerInventory_TakeAllInventoryItems(player)
+    foreach ( value in items )
+    {
+        table record = expect table(value)
+        InventoryItem item
+        item.itemType = eInventoryItemType.burnmeter
+        item.burnReward = BurnReward_GetByRef(expect string(record.ref))
+        item.weaponRef = item.burnReward.weaponName
+        item.fdrlID = expect string(record.id)
+        item.fdrlRound = expect int(record.round)
+        item.fdrlKills = expect int(record.kills)
+        file.playerInventoryStacks[player].append(item)
+    }
+    player.SetPlayerNetInt("itemInventoryCount",file.playerInventoryStacks[player].len())
+    if ( items.len() ) waitthread PlayerInventory_GiveInventoryItem(player,file.playerInventoryStacks[player].top())
 }

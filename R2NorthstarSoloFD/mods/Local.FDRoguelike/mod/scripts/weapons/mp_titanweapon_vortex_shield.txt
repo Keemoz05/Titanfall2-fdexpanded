@@ -392,16 +392,6 @@ fdrl_addon
 			"spread_stand_hip"  							"30"
 			"spread_stand_ads"   							"30"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 

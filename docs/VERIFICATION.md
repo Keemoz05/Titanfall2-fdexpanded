@@ -3,6 +3,97 @@
 [Historical reports](history/README.md) retain implementation evidence;
 raw logs/backups/profiles stay local. Use [README](../README.md) for current status.
 
+## Visible Resume button: 2026-10-14
+
+`resume-button-write01` and `resume-button-read01` passed in fresh native profiles
+at 1280x900. Resume is visible and enabled between Start and Back; the controls
+and message fit the screen without overlapping. The production row handler
+reported an absent save, then opened confirmation from copied test records in a
+fresh process. Confirming restored the match, fresh Pilot, zero initial meter,
+permanent XP and combat state. Verified save/leave returned to the frontend.
+Neither stage reported compile/script errors. Physical mouse/controller input
+and the player's display still need the [manual check](MANUAL_TEST.md).
+
+Pinned dependency rebuild and source/whitespace checks pass. Logs, status files,
+test records and build evidence are preserved locally under
+`.fd-preparation/test-results/fd-resume-button-2026-10-14`. Temporary profiles and
+records were removed; only the test-owned processes were stopped. Live saves
+were not edited.
+
+## First code review fixes: 2026-10-14
+
+The six approved fixes are installed. `review-write04` passed all native
+persistence field types against the generated schema, wrong-type full/first-boot
+profile rejection, integer Monarch checkpoint capture and supported legacy-zero
+validation. Real `GivePilotLoadout` removed Pulse/Holo's Fast Embark, and the
+augment restored it. Frontend checks injected three failed profile-head writes:
+dirty slots/cached edits survived, reopening retried successfully, and an edit
+made during a write reached its own verified snapshot. The native failure dialog
+uses the current menu system; no layout was changed.
+
+`review-combat01` restarted from copied records changed to the old Monarch
+float-zero format. Resume normalized the live life state, applied it to a real
+Monarch Auto-Titan, tolerated a null death record without resetting progression,
+and reset progression on an actual damage death. Combat rollback, fresh Pilot,
+zero initial meter, newer permanent XP and world/equipment checks also passed.
+Both stages deliberately corrupted only the newest test profile's XP field type
+after verified exit; storage recovered the valid previous head and verified a
+repair before the next restart. Live saves were not converted or changed.
+
+`review-intermission01` completed the third fresh-process stage: intermission
+choices, once-only rewards, retry count, terminal saving, actual Abandon,
+replacement confirmation/Cancel and another wrong-type profile backup recovery
+all passed. All three final stages completed without compile/script errors.
+
+`review-mortar01` passed five-member squads through both production offset loops,
+alongside the existing occupied-slot swap/restoration/native missile checks.
+Current ordinary spawning still creates four-member squads.
+
+Earlier `review-write01` failed the generated script's global-declaration order;
+`review-write02/03` failed test-only table/array casts. They remain failed evidence,
+even where their frontend subchecks had passed. Final native logs/status files
+remain in the resume/AI result directories under these labels, with a collected
+summary under `.fd-preparation/test-results/fd-review-2026-10-14`.
+Source manifests, pinned archive rebuild, generator repeatability and whitespace
+checks pass. Temporary test/build profiles and shared test records were removed
+after preserving their evidence. Only their own processes were stopped. Natural player Monarch
+embark/death/retries, Pilot loadout changes/respawns, frontend edits between runs,
+full matches and LAN still need player testing.
+
+## Mortar Spectre inventory crash: 2026-10-14
+
+The live Angel City Regular log `nslog2026-10-14 09-39-51.txt` reports the fatal
+09:42:53 `MortarSpectreHarvesterSiege` Archer inventory error. `mortar-before06`
+reproduced that same error with occupied spare slots. The ordinary Anti-Titan
+Archer could move into another slot, leaving the controller to swap the wrong
+first gun until no inventory room remained.
+
+`mortar-final01` passed five production-controller swaps with occupied spare
+slots, unchanged spare gun entities, the primary-slot mortar variant and exact
+Mastiff/mod restoration on `OnLeeched` interruption. It also passed native Archer
+missile creation and the mortar callback/controller, plus ordinary Archer
+Anti-Titan classification. No compile/script errors occurred. `mortar-fixed02`
+passed the swaps before the firing check was added. These tests do not prove
+natural nearby-enemy switching, Harvester damage, hacking/death or full matches.
+
+Evidence remains under `.fd-preparation/test-results/fd-ai-2026-10-13` with the
+labels above; these mortar runs were performed on October 14. Retain all earlier
+failures: `mortar-before01/02` had test registration/invalid mod errors;
+`before03/04/05` exposed proxy timing and slot differences; `mortar-fixed01`
+confirmed the engine rejects `weaponType` in a modifier; `mortar-fire01` had a
+test-only typed field access error. `mortar-fire02` passed behavior but its runner
+hit a natural-exit identity race during cleanup. The runner now waits briefly for
+native quit and retries transient DLL locks. All copies created for these checks
+were removed, and only their own processes were stopped. Live saves were untouched.
+
+The upstream siege override is listed in the dependency manifest. Source/package
+checks pass and are recorded with the final local evidence. The first package
+build exposed two existing Pilot-menu baseline hashes that did not match the
+pinned combined dependencies. Those metadata hashes were corrected from the
+verified archives; the second build reproduced all installed source successfully.
+Both temporary build profiles were removed. Player-test Angel City Regular
+mortar combat, nearby-enemy switching, damage and a full match after restarting.
+
 ## Pilot cache fix and temporary buff HUD: 2026-10-14
 
 `pilot-menu-fix11` passed the seeded two-run check without a manual late refresh
@@ -442,4 +533,36 @@ profiles/caches were removed. No commits or uploads were made.
 
 The build used the original downloaded archives and their recorded SHA-256 hashes.
 Live network downloads and a second-PC installation were not exercised. Native
-gameplay runners were relocated and parsed, but not launched for this task.
+gameplay runners were relocated and parsed, but not launched for that earlier task.
+
+## Shop and equipment rework: 2026-10-14
+
+Live coding is complete. Focused evidence is under
+`.fd-preparation/test-results/fd-catalog-2026-10-14`.
+
+- `catalog-model08`: native server compile, shared ownership/cards/assets,
+  real failure-hook refunds, actual prices, bank/cash caps and repeated calls.
+  Actual weapon settings pass Combat Strafe on nine chassis, base/max Aegis and
+  mobility kits, with unchanged fire rate and ammunition.
+- Native combat/intermission records pass complete validation and verified
+  writes/read-back with paid-break records, Arc Trap recharge, item IDs and free
+  reward claims. A readable wrong-type current record recovers its valid backup.
+  A later save preserves that backup. Legacy curse fields/modifiers are removed
+  from restored state, and finish markers block Resume.
+- `catalog-menu06` (1280x900) and `catalog-menu07` (1920x1080): native card
+  controls, all 39 IDs, bounds, current bonus text, owned purchase guards and
+  retained scroll. Both check hidden unchecked Resume and frontend Titan/
+  support-item availability. These are native UI/component checks, not screenshots
+  or physical-input tests.
+- `catalog-live01` through `catalog-live07` retain compile failures and hidden
+  frontend timeouts. None is a gameplay pass. `catalog-compile05` passed the old
+  shared native regression; earlier compile failures remain recorded.
+
+Player testing remains for actual purchases, mouse/keyboard/controller focus,
+dash distance/Core movement, sentry/trap/drone reconstruction, owner/count/repair/
+pickup behavior, natural retries, fresh-process Resume, full matches and LAN.
+Unexpected combat equipment loss is not reproduced. Do not count source inspection,
+record round trips or menu bounds as proof that these gameplay paths work.
+
+The pinned rebuild also passes with all five local mods and the locked archives.
+Source manifests, override hashes, runner parsing and Git whitespace checks pass.

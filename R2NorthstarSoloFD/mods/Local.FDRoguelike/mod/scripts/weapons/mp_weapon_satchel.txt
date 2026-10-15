@@ -374,16 +374,6 @@ fdrl_clip_7
 			"grenade_arc_indicator_bounce_count"			"1"
 			"grenade_arc_indicator_effect"					"P_grenade_arc_proto"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 fdrl_titanless_reload

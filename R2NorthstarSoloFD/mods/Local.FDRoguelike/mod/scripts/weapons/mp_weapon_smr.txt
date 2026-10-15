@@ -588,16 +588,6 @@ fdrl_reload_5
 			"npc_lead_time_min_dist"						"1500"
 			"npc_lead_time_scale"							"0.0004"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 fdrl_titanless_reload

@@ -68,6 +68,7 @@
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/cfg/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/earn_meter/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/gamemodes/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/item_inventory/
@@ -81,6 +82,8 @@
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_loadouts_mp.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_on_spawned.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/_ai_mortar_spectres.gnut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/_ai_turret.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/earn_meter/sv_earn_meter.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/gamemodes/_gamemode_fd.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/item_inventory/sv_item_inventory.gnut

@@ -32,7 +32,7 @@ void function FDRL_VerifyNextAugments( entity player )
     float nativeStrafe = gun.GetWeaponSettingFloat( eWeaponVar.ads_move_speed_scale )
     r.shared.augments = [ "combat_strafe" ]
     FDRL_Apply( player )
-    FDRL_Check( fabs( gun.GetWeaponSettingFloat( eWeaponVar.ads_move_speed_scale ) - ( 1.0 - ( 1.0 - nativeStrafe ) * 0.75 ) ) < 0.001 && gun.GetWeaponPrimaryClipCount() == 2, "Native strafe penalty reduced once without ammo refill" )
+    FDRL_Check( fabs( gun.GetWeaponSettingFloat( eWeaponVar.ads_move_speed_scale ) - ( 1.0 - ( 1.0 - nativeStrafe ) * 0.5 ) ) < 0.001 && gun.GetWeaponPrimaryClipCount() == 2, "Native strafe penalty reduced by half without ammo refill" )
     r.shared.augments = [ "backup_xo16", "backup_leadwall" ]
     FDRL_Apply( player )
     array<entity> guns = player.GetMainWeapons()

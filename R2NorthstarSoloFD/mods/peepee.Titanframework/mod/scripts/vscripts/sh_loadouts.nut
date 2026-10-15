@@ -4332,6 +4332,7 @@ bool function HasPrimeToMatchExecutionType( entity player, int itemType )
 
 bool function IsTitanLoadoutAvailable( entity player, string titanClass )
 {
+    if ( FDRL_SoloItemUnlocked(titanClass) ) return true
 	if(GetModdedTitanClasses().contains(titanClass))
 		return true
 	int titanClassLockState = player.GetPersistentVarAsInt( "titanClassLockState[" + titanClass + "]" )
@@ -4340,6 +4341,7 @@ bool function IsTitanLoadoutAvailable( entity player, string titanClass )
 
 int function GetTitanLoadAvailableState(  entity player, string titanClass )
 {
+    if ( FDRL_SoloItemUnlocked(titanClass) ) return TITAN_CLASS_LOCK_STATE_AVAILABLE
 	if(GetModdedTitanClasses().contains(titanClass))
 		titanClass = GetModdedTitanClassForMods(titanClass)
 	return player.GetPersistentVarAsInt( "titanClassLockState[" + titanClass + "]" )

@@ -5,7 +5,190 @@ contains exact values, file targets and acceptance checks. Shop prices are
 currently 1 coin for testing, as requested on 2026-10-12; normal point price is 400. The
 [older checklist](../history/design/FD-Roguelike-TODO.md) is historical.
 
+## Augment shop rework and equipment fixes: 2026-10-14
+
+Coding was requested on 2026-10-14. The code is installed; live gameplay and
+some integration checks remain. See the [plan](FD-Roguelike-Plan.md), [text review](FD-Text-Review.md)
+and [chosen layout](FD-UI-Proposals.md).
+
+### Agreed decisions
+
+- [x] Choose Category Sidebar: category progress on the left, cards on the right.
+- [x] Buy with one card click, with no popup.
+- [x] Keep one sentence per augment description and current category bonus.
+  Remove the Titan/Pilot footer and all “1 more” or next-bonus hints.
+- [x] Name added powers after their original Titan; keep Backup Gun names.
+- [x] Set Combat Strafe to 50% and Vector Thrusters to 40%. These values are installed.
+- [x] Share Titan augments across all nine Titans. Keep Pilot augments separate.
+- [x] Block buying any augment already owned, including after changing Titans.
+  Allow buying it again only after a retry has removed and refunded it.
+- [x] Keep owned augments out of free wave cards and their rerolls.
+- [x] Agree retry refunds and equipment restore, including the preceding shop break.
+  The player confirmed the examples; all asked retention questions are answered.
+- [x] Clarify that the equipment request covers deployed Armory Arc Traps.
+- [x] Inspect current cleanup, save restore and Resume visibility; check the preview.
+
+### Shop and descriptions
+
+- [x] Replace the random paid offer and paid reroll with all 39 augments in
+  Defense, Mobility, Firepower, Core and Pilot categories.
+- [x] Build the chosen sidebar with game fonts/icons, scrolling cards and
+  mouse, keyboard and controller navigation. Keep Armory and Upgrades;
+  rename Augments & curses to Augments.
+- [x] Show name, one-sentence description, price and owned or blocked state.
+  Put needed requirements, keys and Titan restrictions in separate fields.
+- [x] Buy immediately on click. Keep the shop open and preserve focus/scroll.
+  Update coins, cards and counts there; show errors without a popup.
+- [x] Keep owned cards visible but prevent another purchase or payment.
+  Check ownership in the game logic as well as the menu, including repeated clicks.
+  Allow buying different augments without a per-wave purchase limit.
+- [x] Set normal augment price to 1,000 and testing price to 1. Turning testing
+  off restores 1,000. Keep upgrade-point and Armory prices unchanged.
+- [x] Keep one Titan collection across all nine Titans; allow buying for later
+  use on another Titan. Apply and count effects only where usable.
+  Keep one Pilot combo, separate Battery Raider, Titanless restrictions and
+  required augments.
+- [x] Apply the reviewed descriptions to shop, rewards, owned list and HUD.
+  Use “Use [Titan]'s [ability] as an additional ability.” for added powers.
+  Keep Backup Gun names and only their first proposed sentence.
+- [x] Review remaining menu/error wording before adding the information board.
+- [x] Show real category counts/progress with one current-bonus sentence.
+  Remove the footer, next-bonus hints and highest-bonus sentence.
+  Count usable Titan augments only; exclude Pilot augments and upgrade points.
+  At four, replace the two-augment bonus. Use the values in the plan.
+- [x] Keep free three-card wave rewards and their rerolls. Exclude all owned
+  Titan/Pilot augments, including inactive Titan augments. Replace ready cards
+  after a purchase and reject old card clicks for an owned augment.
+- [x] Keep each free reward once-only through retry/Resume. Use the 100-coin
+  Cash Reserve when no eligible augment remains. Removed, refunded augments
+  can become eligible again.
+
+### Buffs and curse removal
+
+- [x] Apply Combat Strafe's 50% reduction to aiming/firing movement penalties.
+  Update live effects and their generator; keep normal movement and fire rate.
+- [x] Apply Vector Thrusters' 40% dash distance increase in both places.
+  Keep dash cost and recharge rules. Actual dash/Core checks remain below.
+- [x] Keep normal abilities, added Titan keys 1–9/Shift+1–9, Pilot keys 4/5
+  and separate cooldowns.
+- [x] Remove all curse rules, rolls/rerolls, commands, prices, messages, stored
+  state and weapon/player penalties. Preserve saves and prevent old curse data
+  from bringing effects back. Report broken save files clearly.
+
+### Unlocks and Resume button
+
+- [x] Make all nine Titans available from the start in Solo FD selection,
+  editing and game checks, before the first match and on fresh/existing profiles.
+  Keep earned kits/Aegis, saved loadouts and other modes.
+- [x] Make both sentries and Harvester Shield Boost available from the start.
+  Keep prices, equipment limits and other purchase rules.
+- [x] Show Resume Previous Run only for a readable, supported, unfinished run.
+  Hide button/background while checking or for absent/finished/abandoned runs.
+  Skip it in navigation. Check on menu open/return and before Resume launch.
+- [x] Keep save errors separate from “no run”; preserve files and backup recovery.
+  Do not enable saving or automatic Resume without a request.
+
+### Retry refunds and equipment
+
+- [x] Record paid purchases from before the preceding shop break, separately
+  from equipment condition recorded at combat start. Keep free rewards separate.
+- [x] On a normal retry, remove and refund every paid purchase from that break
+  and failed combat: augments, upgrade points, equipment and unused items.
+  Refund the actual coins paid once, including testing prices.
+- [x] Remove failed-attempt earnings and bank transfers while keeping earlier
+  money. Check refunds, bank totals and cash limits together; create no extra coins.
+- [x] Restore earlier-wave equipment to combat-start positions, health, shields
+  and remaining resources, even if destroyed during the failed attempt.
+  Restore earlier unused items and Shield Boost charges. Exclude refunded items.
+- [x] Change cleanup that clears all carried items/boosts. Prevent duplicate
+  refunds, equipment or damage when retry/cleanup runs more than once.
+- [x] Keep combat-save Resume separate: restore combat-start state, including
+  preceding-break purchases; undo combat purchases/earnings. Between-wave saves
+  keep save-time choices/items. Resume uses no retry, a fresh Pilot, current
+  loadout and zero Titan meter.
+- [x] Keep claimed free rewards and permanent XP/credits/unlocks. Successful
+  waves keep their earnings/purchases for later retries. Keep fresh New Starts,
+  three retries, normal Titan/Monarch rules and first retry Titan's one-time refill.
+  Keep three friendly Titans and their existing roles and return timing.
+- [x] Add deployed Arc Trap save/restore: location, direction, owner, remaining
+  resources and deployment wave. Restore once without replaying damage.
+- [ ] Check sentries beyond their first restored spawn: health, shields, owner,
+  deployment wave, kills, disabled/repair state, pickup/refund and counts.
+- [ ] Reproduce and fix unexpected losses during combat, Resume, retries and
+  later waves. Check placement, owners and limits. Combat loss is not yet reproduced.
+- [x] Coding request received on 2026-10-14. Ask before adding a new important behavior choice.
+
+### Testing and completion
+
+- [x] Native server/model checks: ownership, prerequisites, nine-Titan compatibility,
+  ready/old reward cards, exhaustion, prices, real failure-hook refunds, spent
+  earnings, bank transfers, cash caps and repeated calls.
+- [x] Actual native Combat Strafe weapon checks on nine chassis, base/max Aegis
+  and mobility kits, with unchanged fire rate and ammo.
+- [x] Native card/menu bounds at 1280x900 and 1920x1080, all 39 IDs, owned guards,
+  retained scroll, bonus text, hidden unchecked Resume and frontend availability.
+- [x] Native checkpoint schema and combat/intermission writes/read-back with retry
+  ledger, Arc Trap recharge, item IDs and reward claim; semantic backup recovery,
+  legacy penalty cleanup and finish marker. This is not entity reconstruction.
+
+The live fixture did not advance past the hidden frontend in this environment.
+Its failures/timeouts are retained. The full integration/player checks below
+remain open; component results do not count as gameplay passes.
+
+- [x] Use fresh copies under `.fd-preparation/testing`. Keep reusable checks and
+  clear results under `.fd-preparation/test-results`; remove temporary copies.
+- [ ] Check all 39 cards, repeated/old clicks, prices, required augments, Pilot
+  combo/Titanless limits, all Titans and every category bonus.
+- [ ] Buy augments, change Titans and finish later waves. Check reward cards and
+  rerolls, ready cards, nearly empty choices, retry/Resume and the cash fallback.
+- [ ] Check no-run, finished, broken and valid saves; Resume navigation; all nine
+  Titans with no earned unlocks; and the three unlocked support items.
+- [ ] Check new games, combat/between-wave saves, fresh-process Resume, earlier
+  destroyed equipment, restored charges, repair, pickup/refund and later waves.
+- [ ] Check break/combat refunds, earlier items, free rewards, actual paid prices,
+  cash limits, bank transfers and repeated retries. Never refund or reward twice.
+- [ ] Player-test controls, combat, both buffs, equipment survival, natural retries,
+  full matches and LAN. Preview/startup checks do not prove gameplay works.
+- [x] After coding, update installed docs, manual checks, local-source manifest
+  and changed upstream files in `manifests/dependency-overrides.json`.
+  Keep five local mods and pinned dependencies. No commits or uploads.
+
+## Visible Resume button: 2026-10-14
+
+- [x] Add Resume previous run between Start New Run and Back, using the existing
+  native button style, confirmation and save checks.
+- [x] Fresh native menu bounds, absent-save message, confirmation, restored
+  combat match and verified save/leave; pinned dependency rebuild/source checks.
+- [ ] Player-test mouse/controller selection and Resume after restarting the game.
+
+## First code review fixes: 2026-10-14
+
+- [x] Store integer Monarch checkpoint scaling and normalize the supported old
+  zero-float life state during Resume; reject other malformed life state.
+- [x] Protect Monarch's soul-death callback from null damage records.
+- [x] Validate profile field types before selecting a head, including first-boot
+  edits; generate/copy the types from the pinned native persistence definition.
+- [x] Restore Pulse/Holo Fast Embark after native loadout resets.
+- [x] Retain frontend dirty slots through failed writes, bounded retries and edits
+  made during an in-flight write; keep pending menu caches protected.
+- [x] Correct both Mortar Spectre index loops for squads larger than four.
+- [x] Fresh native write/combat/intermission restart checks, including old Monarch
+  float zero, null/real deaths, actual passive reset, failed/concurrent frontend
+  edits and current-record type corruption with valid backup recovery; five-NPC
+  mortar loops, pinned rebuild, field-schema repeatability and source checks.
+- [ ] Player-test Monarch drops after Resume, normal deaths/retries, Pulse/Holo
+  loadout changes/respawns, frontend edit persistence and full mortar combat.
+
 ## Reported gameplay issues: 2026-10-13
+
+- [x] Diagnose the 2026-10-14 Angel City Mortar Spectre inventory crash; reproduce
+  occupied-slot exhaustion in the native siege controller.
+- [x] Give NPC mortars a primary-slot Archer variant; preserve the Pilot Archer's
+  Anti-Titan type, native mortar settings and original-gun cleanup.
+- [x] Fresh native repeated swaps, spare-gun retention, exact Mastiff/mod cleanup,
+  native missile firing/mortar controller and ordinary Archer classification.
+- [ ] Player-test Angel City Regular mortar combat, nearby-enemy weapon switching,
+  Harvester damage, hacking/death and a full match.
 
 - [x] Apply Slipstream as a sprint-only 50% native speed effect; restore paid sprint
   through the standing pose mask and respect the four-entry native stance limit.
@@ -102,8 +285,9 @@ save path are enabled. Native integrated combat/intermission save, fresh-process
 resume, failed-write, abandon/finish and replacement checks pass.
 Resume gives a fresh living Pilot with the current selected loadout, intro skipped
 and Titan meter zero. Player bodies, Pilot ammo, Titans/Auto-Titans and active
-player effects are deliberately excluded. Traps/decoys/other active controllers
-and LAN ownership/join/reconnect work are deferred by the user.
+player effects are deliberately excluded. Armory Arc Trap reconstruction is now
+part of the rework checklist above. Other traps, decoys/active controllers and
+LAN ownership/join/reconnect work remain deferred.
 
 - [x] Fix Titan wheel cycling through all regular guns in both directions; keep
   F1-F3, native inventory, borrowed carriers and Core locks intact. Pilot wheel
@@ -121,7 +305,7 @@ and LAN ownership/join/reconnect work are deferred by the user.
 - [x] Verify sentry shields, salvage drone resources/lifetimes, walls/Field Repair,
   flight phase and remaining Stim/cloak/Phase Shift; retain Pilot cooldown slots
   across JSON restoration. This does not complete wave reconstruction.
-- [ ] Deferred: reconstruct deployed Tether/Tripwire/Arc traps, decoys and remaining
+- [ ] Deferred: reconstruct deployed Tether/Tripwire traps, decoys and remaining
   native or borrowed active controllers. This does not block the revised resume.
 - [x] Replace dead-player/Pilot combat-inventory reconstruction with the approved
   fresh-Pilot spawn rule. Purchased equipment remains part of the run checkpoint.

@@ -134,7 +134,7 @@ tall 74
 visible 1
 enabled 1
 navUp Difficulty
-navDown Back
+navDown Resume
 navLeft Start
 navRight Start
 zpos 4
@@ -152,7 +152,7 @@ rui "ui/basic_image.rpak"
 zpos 0
 mouseInputEnabled 0
 }
-Back
+Resume
 {
 ControlName RuiButton
 InheritProperties RuiSmallButton
@@ -163,12 +163,12 @@ tall 54
 visible 1
 enabled 1
 navUp Start
-navDown Map
-navLeft Back
-navRight Back
+navDown Back
+navLeft Resume
+navRight Resume
 zpos 4
 }
-BackFill
+ResumeFill
 {
 ControlName RuiPanel
 xpos c+40
@@ -181,11 +181,40 @@ rui "ui/basic_image.rpak"
 zpos 0
 mouseInputEnabled 0
 }
+Back
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+xpos c+40
+ypos 612
+wide 510
+tall 54
+visible 1
+enabled 1
+navUp Resume
+navDown Map
+navLeft Back
+navRight Back
+zpos 4
+}
+BackFill
+{
+ControlName RuiPanel
+xpos c+40
+ypos 612
+wide 510
+tall 54
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 0
+mouseInputEnabled 0
+}
 Message
 {
 ControlName Label
 xpos c+40
-ypos 610
+ypos 686
 wide 510
 tall 130
 visible 1

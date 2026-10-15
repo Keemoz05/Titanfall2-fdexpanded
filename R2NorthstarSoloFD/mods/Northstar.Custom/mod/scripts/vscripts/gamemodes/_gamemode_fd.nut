@@ -1645,6 +1645,7 @@ bool function ClientCommandCallbackUseShieldBoost( entity player, array<string> 
 		}
 		
 		int boostcount = player.GetPlayerNetInt( "numHarvesterShieldBoost" )
+        FDRL_RetryChargeUsed(player,true)
 		boostcount--
 		
 		fd_harvester.lastDamage = Time() - GENERATOR_SHIELD_REGEN_DELAY
@@ -1676,7 +1677,7 @@ void function TrackDeployedArcTrapThisRound( entity player )
 	while( IsValidPlayer( player ) )
 	{
 		entity ArcTrap = expect entity( player.WaitSignal( "DeployArcTrap" ).projectile )
-		UpdatePlayerStat( player, "fd_stats", "arcMinesPlaced" )
+        if ( !("fdrlRestoredEquipment" in ArcTrap.s) ) UpdatePlayerStat( player, "fd_stats", "arcMinesPlaced" )
 		if ( player.GetTeam() == TEAM_IMC ) //Remove the ability of IMC players deploying Arc Traps for the defending players
 			ArcTrap.Destroy()
 		
@@ -1752,6 +1753,12 @@ void function EnableTitanSelection()
 
 void function EnableTitanSelectionForPlayer( entity player )
 {
+    if ( IsValidPlayer(player) && GetConVarBool("fd_solo_active") )
+    {
+        foreach ( string type in ["ion","scorch","northstar","ronin","tone","legion","vanguard"] )
+            player.SetPersistentVar("titanClassLockState[" + type + "]",TITAN_CLASS_LOCK_STATE_AVAILABLE)
+        return
+    }
 	int enumCount = PersistenceGetEnumCount( "titanClasses" )
 
 	if ( !IsValidPlayer( player ) )
@@ -1835,9 +1842,6 @@ void function WaveRestart_ResetPlayersInventory()
 	foreach ( entity player in GetPlayerArray() )
 	{
 		// Failed-attempt earnings were removed by FDRL_FailWave; keep earlier cash.
-		player.SetPlayerNetInt( "numHarvesterShieldBoost", 0 )
-		player.SetPlayerNetInt( "numSuperRodeoGrenades", 0 )
-		PlayerInventory_TakeAllInventoryItems( player )
 		PlayerEarnMeter_Reset( player )
 	}
 }
@@ -4181,7 +4185,7 @@ void function FD_WaveCleanup()
 	if ( IsValid( fd_harvester.harvester ) )
 		fd_harvester.harvester.Destroy() //Destroy harvester after match over
 	
-	thread FD_AttemptToRepairTurrets() //Repair turrets during black screen that remained from previous waves
+    // Retry restores the exact combat-start sentry condition during PreWave.
 }
 
 int function getHintForTypeId( int typeId )

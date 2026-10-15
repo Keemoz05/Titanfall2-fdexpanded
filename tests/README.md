@@ -1,5 +1,34 @@
 # Tests
 
+The normal `Test-FDResume.ps1` stages now check the native Resume row's visibility,
+its position between Start and Back, and menu bounds. Write invokes the row's
+production click handler with no save; read stages invoke it with copied records,
+require the confirmation dialog, then resume and verify the restored match.
+Physical mouse/controller input remains a player check.
+
+`Test-FDResume.ps1 -ReviewFixes` adds the six-finding review regression to all
+three normal fresh-process stages. Write checks native profile field types,
+integer Monarch snapshots/legacy acceptance, real Pilot passive replacement,
+failed frontend writes/cache protection/retry and edits made during a write.
+Every stage corrupts only its current test profile's XP field type and requires
+backup recovery and verified repair. Read-combat rewrites only copied run records
+to legacy float zero, then checks a real Monarch Auto-Titan, null death data and
+normal death reset. Use fresh labels and the same new testing-only Records path.
+The mortar runner now also exercises both production offset loops with five
+actual squad members. Full player combat remains manual.
+
+`tools/generate_profile_schema.py` regenerates native field-type patterns without
+changing the saved field order. Check repeatability and run the native full-field
+comparison after changing the persistence definition or profile path list.
+
+`Test-FDTitanAI.ps1 -Map mp_angel_city -MortarWeapons` exercises the production
+Mortar Spectre siege controller with occupied spare slots. Five swaps must keep
+the primary-slot mortar, spare guns and original Mastiff/mods on interruption.
+It also fires through the native Archer callback/mortar missile controller and
+checks that the ordinary Archer remains Anti-Titan. Natural mortar combat and
+damage remain player checks. The controller is exposed only in the fresh test
+copy; the runner allows native quit to finish and retries brief DLL cleanup locks.
+
 `Test-FDResume.ps1 -ProgressionMenus` adds native checks for immediate permanent
 credits and the SMR Pilot menu correction. Use the normal write, read-combat and
 read-intermission stages with a fresh shared `-Records` directory. It checks
@@ -225,3 +254,29 @@ Use its records for both restart stages. The AI runner also accepts `mp_grave`
 for the hostile CScriptProp regression and search-budget/backoff checks. Relic
 generic-offset coverage is recorded separately from established Canal/Homestead
 route thresholds; neither establishes full combat routes or FPS improvement.
+## Catalog and retry components
+
+`Test-FDCatalog.ps1` creates fresh copies under
+`.fd-preparation/testing/fd-catalog`, retains logs/status under
+`.fd-preparation/test-results/fd-catalog-2026-10-14`, and stops only its own
+verified process. No live saves are imported.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDCatalog.ps1 -GameRoot 'D:\Games\Titanfall2' -Label catalog-model-check -ModelOnly -Port 37021
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDCatalog.ps1 -GameRoot 'D:\Games\Titanfall2' -Label catalog-menu-check -MenuOnly -Port 37022 -Width 1920 -Height 1080
+```
+
+Model checks call the live purchase/reward guards, real failure hook and native
+weapons/storage. They cover refunds, spent earnings, bank/cash caps, old reward
+tokens, ownership, prerequisites, nine chassis, normal/test prices, checkpoint
+records, semantic backup recovery and legacy cleanup. Menu-only checks run
+during native UI initialization and cover all 39 card controls, bounds, scroll,
+bonus text and frontend availability. Neither proves physical input or a match.
+
+Without either switch, the retained live fixture starts through Solo FD and
+checks purchases, earlier destroyed equipment, charges, sentry counts, Arc Trap
+reconstruction and repeated restore. It did not advance beyond the hidden
+frontend here. Its timeouts and compile failures are not passes.
+`-DirectLaunch` is an isolated listen diagnostic, also incomplete here.
+Real purchases/reconstruction, natural retry/Resume, Core movement and LAN
+remain player checks.

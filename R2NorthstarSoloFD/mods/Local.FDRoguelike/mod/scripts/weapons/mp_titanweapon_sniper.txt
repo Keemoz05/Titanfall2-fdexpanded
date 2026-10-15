@@ -579,16 +579,6 @@ fdrl_clip_8
 		{
 			"critical_hit_damage_scale"						"2.0"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 
@@ -607,7 +597,7 @@ fdrl_curse_reload
 // FD strafe BEGIN
 fdrl_strafe_50
 {
-ads_move_speed_scale "0.625000000"
+ads_move_speed_scale "0.750000000"
 }
 // FD strafe END
 }

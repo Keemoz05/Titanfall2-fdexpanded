@@ -94,6 +94,8 @@ table function FDRL_StoreLoad( string kind, bool validateCheckpoint = false )
             if ( kind == "profile" && ( !FDRL_ProfileValid( read.data.payload ) || read.data.payload.identity != read.data.identity ) ) continue
             #if SERVER
                 if ( kind == "run" && validateCheckpoint && ( !FDRL_CheckpointValid(read.data.payload) || read.data.payload.identity != read.data.identity ) ) continue
+            #else
+                if ( kind == "run" && validateCheckpoint && ( !FDRL_RunMetadataValid(read.data.payload) || read.data.payload.identity != read.data.identity ) ) continue
             #endif
             // A corrupt finish marker blocks recovery rather than reviving a run.
             if ( kind == "run" && NSDoesFileExist( base + ".finished.json" ) )
@@ -138,7 +140,8 @@ bool function FDRL_StoreSave( string kind, string identity, table payload )
 
 bool function FDRL_StoreSaveLocked( string kind, string identity, table payload )
 {
-    table old = FDRL_StoreLoad( kind )
+    // Real checkpoint writes recover a valid older head before choosing a slot.
+    table old = FDRL_StoreLoad( kind, kind=="run" && FDRL_RunMetadataValid(payload) )
     if ( !old.ok ) return false
     string base = "fd_" + kind + "_v1"
     string slot = old.slot == "a" ? "b" : "a"

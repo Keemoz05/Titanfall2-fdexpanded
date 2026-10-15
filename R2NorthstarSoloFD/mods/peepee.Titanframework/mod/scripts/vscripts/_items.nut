@@ -6293,6 +6293,7 @@ bool function IsSubItemLocked( entity player, string ref, string parentRef )
 
 bool function IsItemLocked( entity player, string ref )
 {
+    if ( FDRL_SoloItemUnlocked(ref) ) return false
     if ( FDRL_KeepCosmeticUnlocked(ref) ) return false
 	if ( DevEverythingUnlocked( player ) )
 		return false

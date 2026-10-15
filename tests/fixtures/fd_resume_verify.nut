@@ -16,13 +16,39 @@ void function FDResume_UI()
 {
     wait 2.0
     FDSolo_Open(null)
+    var menu=GetMenu("FDSoloMenu")
+    var resume=Hud_GetChild(menu,"Resume")
+    bool shouldShow=GetConVarString("fd_resume_stage")!="write"
+    float checkDeadline=Time()+15.0
+    while(shouldShow && !FDSolo_ResumeAvailable() && Time()<checkDeadline) wait 0.1
+    FDResume_Check(Hud_IsVisible(resume)==shouldShow && Hud_IsEnabled(resume)==shouldShow,"Resume visibility follows a supported unfinished run")
+    FDResume_Check(Hud_IsVisible(Hud_GetChild(menu,"ResumeFill"))==shouldShow,"Resume background follows the button")
+    var start=Hud_GetChild(menu,"Start")
+    var back=Hud_GetChild(menu,"Back")
+    FDResume_Check(Hud_GetY(resume)>Hud_GetY(start)+Hud_GetHeight(start) && Hud_GetY(back)>Hud_GetY(resume)+Hud_GetHeight(resume),"Resume sits between Start and Back without overlap")
+    foreach(string name in ["Start","Resume","Back","Message"])
+    {
+        var control=Hud_GetChild(menu,name)
+        var pos=Hud_GetAbsPos(control)
+        FDResume_Check(pos[0]>=0 && pos[1]>=0 && pos[0]+Hud_GetWidth(control)<=Hud_GetWidth(menu) && pos[1]+Hud_GetHeight(control)<=Hud_GetHeight(menu),"menu bounds "+name)
+    }
+    print("[FD-RESUME] PASS conditional Resume row and background; native menu bounds")
     SetConVarInt("fd_solo_port",GetConVarInt("fd_resume_port"))
     SetConVarString("fd_solo_map","mp_homestead")
     SetConVarString("fd_solo_playlist","fd_easy")
-    if(GetConVarString("fd_resume_stage")=="write") FDSolo_Start()
+    if(GetConVarString("fd_resume_stage")=="write")
+    {
+        FDResume_Check(!Hud_IsVisible(resume) && !FDSolo_ResumeAvailable(),"Absent save has no Resume action")
+        print("[FD-RESUME] PASS absent save hides Resume")
+        FDSolo_Start()
+    }
     else
     {
-        waitthread FDSolo_LoadResume()
+        FDSolo_ResumeMenu(resume)
+        float resumeDeadline=Time()+10.0
+        while(GetActiveMenu()==menu && Time()<resumeDeadline) wait 0.1
+        FDResume_Check(GetActiveMenu()!=menu,"Resume row handler opens saved-run confirmation")
+        print("[FD-RESUME] PASS Resume row handler opens saved-run confirmation")
         FDSolo_ConfirmResume()
     }
     while(!IsFullyConnected()) wait 0.1

@@ -39,6 +39,7 @@ entity function ThrowDeployable( entity weapon, WeaponPrimaryAttackParams attack
 		{
 			deployable.proj.savedAngles = Vector( 0, angles.y, 0 )
 			Grenade_Init( deployable, weapon )
+            if ( "fdrlEquipmentID" in weapon.s ) deployable.s.fdrlEquipmentID <- weapon.s.fdrlEquipmentID
 			thread OnProjectilePlanted( deployable, deployFunc )
 		}
 	#endif

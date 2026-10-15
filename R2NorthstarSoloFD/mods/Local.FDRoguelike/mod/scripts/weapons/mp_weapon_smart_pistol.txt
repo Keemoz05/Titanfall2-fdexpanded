@@ -634,16 +634,6 @@ fdrl_reload_5
 			"pass_through_depth"							"500"		// Not sure how long a dropship is, probably the biggest entity
 			"pass_through_damage_preserved_scale"			"1.0"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 fdrl_titanless_reload

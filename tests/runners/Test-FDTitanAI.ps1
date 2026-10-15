@@ -1,6 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$GameRoot, 
     [ValidatePattern('^[a-z0-9-]+$')][string]$Label = 'first',
-    [ValidateSet('mp_homestead','mp_black_water_canal','mp_grave')][string]$Map = 'mp_black_water_canal'
+    [ValidateSet('mp_homestead','mp_black_water_canal','mp_grave','mp_angel_city')][string]$Map = 'mp_black_water_canal',
+    [switch]$MortarWeapons
 )
 $ErrorActionPreference = 'Stop'
 $aiRoot = (Resolve-Path -LiteralPath $GameRoot).Path
@@ -23,7 +24,16 @@ $aiSourcePath = Join-Path $aiMod 'mod\scripts\vscripts\fd_native_titans.nut'
 $aiSource = Get-Content -LiteralPath $aiSourcePath -Raw
 $aiSource = "global function FDAIVerify_Init`n" + $aiSource
 $aiSource = $aiSource.Replace('void function FDTitanGuard_Init()', "struct { int failures = 0 } aiVerify`n`nvoid function FDTitanGuard_Init()")
-$aiFixtures = Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_titan_ai_verify.nut') -Raw
+$aiFixtureName = if ($MortarWeapons) { 'fd_mortar_weapons_verify.nut' } else { 'fd_titan_ai_verify.nut' }
+$aiFixtures = Get-Content -LiteralPath (Join-Path $PSScriptRoot ('../fixtures/' + $aiFixtureName)) -Raw
+if ($MortarWeapons) {
+    # Expose the production siege controller only in this disposable copy.
+    $aiMortarPath = Join-Path $aiProfile 'mods\Northstar.CustomServers\mod\scripts\vscripts\ai\_ai_mortar_spectres.gnut'
+    $aiMortarSource = Get-Content -LiteralPath $aiMortarPath -Raw
+    $aiMortarSource = $aiMortarSource.Replace('untyped', "untyped`nglobal function MortarSpectreHarvesterSiege")
+    $aiMortarSource = $aiMortarSource.Replace('thread MortarSpectreHarvesterSiege( spectre )', "spectre.s.fdReviewSiegeStarted <- true`n`t`t`tthread MortarSpectreHarvesterSiege( spectre )")
+    [IO.File]::WriteAllText($aiMortarPath,$aiMortarSource,[Text.UTF8Encoding]::new($false))
+}
 # Fixtures share this script's private helpers only in the isolated profile.
 [IO.File]::WriteAllText($aiSourcePath,($aiSource + "`n" + $aiFixtures),[Text.UTF8Encoding]::new($false))
 $aiMeta = Get-Content -LiteralPath (Join-Path $aiMod 'mod.json') -Raw | ConvertFrom-Json
@@ -56,6 +66,8 @@ try {
     }
 } finally {
     if ($aiProcess) {
+        # Let a completed fixture's native quit finish before checking identity.
+        $aiProcess.WaitForExit(1000) | Out-Null
         $aiProcess.Refresh()
         if (-not $aiProcess.HasExited) {
             $aiIdentity = Get-CimInstance Win32_Process -Filter ("ProcessId = " + $aiProcess.Id)
@@ -63,12 +75,21 @@ try {
                 Stop-Process -Id $aiProcess.Id
                 $aiProcess.WaitForExit(5000) | Out-Null
                 Write-Output "Stopped exact task-owned AI check PID $($aiProcess.Id)"
-            } else { throw 'Refusing to stop changed process identity' }
+            } else {
+                $aiProcess.Refresh()
+                if (-not $aiProcess.HasExited) { throw 'Refusing to stop changed process identity' }
+            }
         }
     }
-    @{label=$Label;map=$Map;port=$aiPort;pid=if($aiProcess){$aiProcess.Id}else{$null};stopped=$true;finished=($aiText -match '\[FDAI-VERIFY\] FINISHED');failed=($aiText -notmatch '\[FDAI-VERIFY\] FINISHED' -or $aiText -match 'COMPILE ERROR|SCRIPT ERROR|\[FDAI-VERIFY\] FAIL');profile=$aiProfileName;log=$aiLog;scope='Native server/decision/navigation fixtures only; user gameplay remains required'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $aiReport "$Label-status.json") -Encoding utf8
+    @{label=$Label;map=$Map;port=$aiPort;pid=if($aiProcess){$aiProcess.Id}else{$null};stopped=$true;finished=($aiText -match '\[FDAI-VERIFY\] FINISHED');failed=($aiText -notmatch '\[FDAI-VERIFY\] FINISHED' -or $aiText -match 'COMPILE ERROR|SCRIPT ERROR|\[FDAI-VERIFY\] FAIL');profile=$aiProfileName;log=$aiLog;mortarWeapons=[bool]$MortarWeapons;scope='Native server/decision/navigation/weapon fixtures only; user gameplay remains required'} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $aiReport "$Label-status.json") -Encoding utf8
     $aiResolved = (Resolve-Path -LiteralPath $aiProfile).Path
     if (-not $aiResolved.StartsWith($aiTestRoot+'\',[StringComparison]::OrdinalIgnoreCase)) { throw 'AI cleanup escaped testing directory' }
-    Remove-Item -LiteralPath $aiResolved -Recurse -Force
+    for ($aiCleanupAttempt = 0; $aiCleanupAttempt -lt 4; $aiCleanupAttempt++) {
+        try { Remove-Item -LiteralPath $aiResolved -Recurse -Force; break }
+        catch {
+            if ($aiCleanupAttempt -eq 3) { throw }
+            Start-Sleep -Milliseconds 500
+        }
+    }
 }
 if ($aiText -notmatch '\[FDAI-VERIFY\] FINISHED' -or $aiText -match 'COMPILE ERROR|SCRIPT ERROR|\[FDAI-VERIFY\] FAIL') { throw 'AI check failed; inspect the saved log' }

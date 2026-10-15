@@ -686,16 +686,6 @@ fdrl_reload_5
 			"projectile_trail_effect_0" 					"P_doubletake_proj_burn"
 			"impact_effect_table" 							"doubletake_bullet_elec"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 fdrl_titanless_reload

@@ -3,6 +3,7 @@ untyped
 global function FDRL_Titanless
 global function FDRL_TitanlessApply
 global function FDRL_TitanlessWeapon
+global function FDRL_UndoTitanless
 global function FDRL_TitanOwner
 global function FDRL_BeforeTitanDamage
 global function FDRL_AfterTitanShield
@@ -151,6 +152,8 @@ void function FDRL_TitanlessApply( entity player )
 
 void function FDRL_TitanlessWeapon( entity weapon, bool infiniteReserves )
 {
+    if ( !("fdrlTitanlessWeapon" in weapon.s) )
+        weapon.s.fdrlTitanlessWeapon <- { mods = weapon.GetMods(), flags = weapon.GetScriptFlags0() }
         array<string> mods = weapon.GetMods()
         bool changed = false
         foreach ( string mod in GetWeaponBurnMods( weapon.GetWeaponClassName() ) )
@@ -167,6 +170,24 @@ void function FDRL_TitanlessWeapon( entity weapon, bool infiniteReserves )
             int reserve = weapon.GetWeaponSettingInt( eWeaponVar.ammo_stockpile_max )
             if ( reserve > 0 && weapon.GetWeaponPrimaryAmmoCount() < reserve ) weapon.SetWeaponPrimaryAmmoCount( reserve )
         }
+}
+
+void function FDRL_UndoTitanless( entity player )
+{
+    if ( player.IsTitan() ) return
+    PlayerEarnMeter_SetMode(player,IsValid(player.GetPetTitan()) ? eEarnMeterMode.PET : eEarnMeterMode.DEFAULT)
+    foreach ( entity weapon in player.GetMainWeapons() )
+    {
+        if ( !("fdrlTitanlessWeapon" in weapon.s) ) continue
+        var original = weapon.s.fdrlTitanlessWeapon
+        array<string> mods = weapon.GetMods()
+        foreach ( string mod in GetWeaponBurnMods(weapon.GetWeaponClassName()) )
+            if ( !original.mods.contains(mod) ) mods.fastremovebyvalue(mod)
+        if ( original.mods.contains("silencer") && !mods.contains("silencer") ) mods.append("silencer")
+        weapon.SetMods(mods)
+        if ( !(original.flags & WEAPONFLAG_AMPED) ) weapon.SetScriptFlags0(weapon.GetScriptFlags0() & ~WEAPONFLAG_AMPED)
+        delete weapon.s.fdrlTitanlessWeapon
+    }
 }
 
 function FDRL_DamageBuild( entity titan )

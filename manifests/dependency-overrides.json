@@ -24,12 +24,12 @@
       },
       {
         "path": "mod/scripts/vscripts/ui/menu_edit_pilot_loadouts.nut",
-        "before_sha256_lf": "4f9b1d8aec00f4f6be86a86b3feecf90fe4f9b0e0b33535f2d3f91f90c3d5708",
+        "before_sha256_lf": "4434e722e90d4251c09fe3aaa214104f0c10347e3dca4c243001c32f2fb4a89b",
         "after_sha256_lf": "c72f2cd237d33af83f7be83f36c8cb513cbcc4bffc738942cf19afa0b716f3ac"
       },
       {
         "path": "mod/scripts/vscripts/ui/menu_lobby.nut",
-        "before_sha256_lf": "167d14d9726f57fa8d2873f6a8c55c4965d0385d8d294baffb78fea902d62fd3",
+        "before_sha256_lf": "0e130e11e068b32b7029250bbbe6b1efe13263d2d39cff8d69d07b388856b2eb",
         "after_sha256_lf": "03b3f838d7aaef0bde11ac7fd368431df63e73a3488b0ac3f509c6470c59a843"
       }
     ]
@@ -40,12 +40,12 @@
       {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
         "before_sha256_lf": "885ae07b86b9bb0b8329f11a5df83135f563dae1f164cbc5105102855b8de5b4",
-        "after_sha256_lf": "3daf6923c560c144e91fb7cc1b200f9d4a2673790325561e6e1983c49d6bdf7a"
+        "after_sha256_lf": "630b78303c1c86b9105646a692084ee1154fd4351030f07e843be425d0adc079"
       },
       {
         "path": "mod/scripts/vscripts/rodeo/_rodeo_titan.gnut",
         "before_sha256_lf": "c1fb39f6b8faf9244e3b714fc552f9d0e96d7b8213fd61ed2720180dccaaab91",
-        "after_sha256_lf": "a1a3f079441cc0ff69e9c44f84fdb6bdcf1a4688251a82175a30d443b1e9885a"
+        "after_sha256_lf": "72e52cca30090a3ef0ce522e28947dfe47f4eed56612193629bee133d525870e"
       },
       {
         "path": "mod/scripts/vscripts/melee/_melee_synced_titan.gnut",
@@ -65,7 +65,7 @@
       {
         "path": "mod/scripts/vscripts/burnmeter/sh_boost_store.gnut",
         "before_sha256_lf": "3761b5d55e974b3ac8d645f4968195a1573e1bce4801c7a7d0496a1610835ec4",
-        "after_sha256_lf": "166a7f384fdf2e03bf7a38f5da2f0732156b5f63f73f4615c1792d281fd747b8"
+        "after_sha256_lf": "66e2021cc3efa3e8667e66591f470470c02778de738440ecb792109a77f040fb"
       },
       {
         "path": "mod/scripts/vscripts/weapons/sh_stim.gnut",
@@ -155,7 +155,7 @@
       {
         "path": "mod/scripts/vscripts/item_inventory/sv_item_inventory.gnut",
         "before_sha256_lf": "e6b08f201261793fc05678b10ad7b1af3a1a893bf65e8492d6d376a20d81d2fe",
-        "after_sha256_lf": "c6f68cb3a642092d9a441d1064fb73d5ff3d378501a15096b5b0bc8a8641c3f8"
+        "after_sha256_lf": "9dcb8c6f9ac8a3bffebe1d2bad58e2765970c116c5ac1e3ee438b5fd5386ba09"
       },
       {
         "path": "mod/scripts/vscripts/weapon_xp.gnut",
@@ -166,6 +166,16 @@
         "path": "mod/scripts/vscripts/mp/_changemap.nut",
         "before_sha256_lf": "83d5f12a16c3eebb2f1c77b0b5f7564474a42498df303eb1f15cfceec8570ec9",
         "after_sha256_lf": "9252024665adb4b4c3467d10e5b5360ae586681e887e520b0d28ceba146f285c"
+      },
+      {
+        "path": "mod/scripts/vscripts/ai/_ai_mortar_spectres.gnut",
+        "before_sha256_lf": "5507f23671d73d5db49c46e84700cdde9e915cd2cb528448b635cb09cfc75179",
+        "after_sha256_lf": "e311622b7efbac44036c80f1cc007399a35eacf25702890af00f13df7f872c43"
+      },
+      {
+        "path": "mod/scripts/vscripts/ai/_ai_turret.gnut",
+        "before_sha256_lf": "0b876ce0c93b36b41072370358a83353bb56ca6fcd7c6a362b065e5268abfd01",
+        "after_sha256_lf": "40391374dc076b153e6935ddcae01a48eed92f9ad3fae865542475e7fe996521"
       }
     ]
   },
@@ -200,7 +210,7 @@
       {
         "path": "mod/scripts/vscripts/sh_loadouts.nut",
         "before_sha256_lf": "68e5eeeaa873329612b01a3d8c69eda46b851a43f9148d196535b5b0cb696500",
-        "after_sha256_lf": "8a0c380d4e823e3c33c06d74d0648746c7d711c68c8f78e57b88c56b8be72fd9"
+        "after_sha256_lf": "5f4eba4cfbf6cac282af027a7d792e7a23a745cbf29f24b67d2e4f7e8ff19909"
       },
       {
         "path": "mod/scripts/vscripts/sh_loadouts_common.gnut",
@@ -270,7 +280,7 @@
       {
         "path": "mod/scripts/vscripts/_items.nut",
         "before_sha256_lf": "0d2e2127349be21953835b6bc135d99f78d90a3bb67e6118007f3f9095c9b2c5",
-        "after_sha256_lf": "26fa4a5a5d5ac5e4e5f23150b2d144ae544d1ca358c0ee21e49009f2bec87c05"
+        "after_sha256_lf": "f27eb98a6989bb38ad4868320d377935a34d02527fcbba669a41c3ea73d15bf9"
       },
       {
         "path": "mod/scripts/vscripts/sh_titan_xp.gnut",

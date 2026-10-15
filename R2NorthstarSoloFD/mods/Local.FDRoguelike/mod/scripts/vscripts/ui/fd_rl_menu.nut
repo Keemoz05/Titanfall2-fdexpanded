@@ -3,6 +3,9 @@ untyped
 global function FDRL_AddMenus
 global function FDRL_UIState
 global function FDRL_ClearSessionUI
+global function FDRL_ButtonText
+global function FDRL_Tint
+global function FDRL_SetShopSection
 
 struct
 {
@@ -153,6 +156,7 @@ bool function FDRL_CanOpenReward()
 void function FDRL_InitShop()
 {
     file.shop = GetMenu( "FDRLShopMenu" )
+    FDRL_CatalogInit(file.shop)
     for ( int i = 0; i < 3; i++ )
     {
         int section = i
@@ -166,6 +170,12 @@ void function FDRL_InitShop()
     }
     AddMenuEventHandler( file.shop, eUIEvent.MENU_OPEN, void function() { SetBlurEnabled( false ); FDRL_DrawShop() } )
     AddMenuFooterOption( file.shop, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+}
+
+void function FDRL_SetShopSection( int section )
+{
+    file.section = maxint(0,minint(2,section))
+    FDRL_DrawShop()
 }
 
 void function FDRL_UIState( string json )
@@ -182,10 +192,9 @@ void function FDRL_UIState( string json )
         file.state.clear()
         return
     }
-    if ( action == "chosen" || action == "acquired" )
+    if ( action == "chosen" )
     {
         if ( GetTopNonDialogMenu() == file.reward ) CloseActiveMenu()
-        if ( action == "acquired" && GetTopNonDialogMenu() == file.shop ) CloseActiveMenu()
         file.choosing = false
         return
     }
@@ -193,7 +202,7 @@ void function FDRL_UIState( string json )
     if ( action == "reward" || action == "shop" || file.dismissedWave != file.state.wave || file.dismissedType != file.state.type )
         file.rewardDismissed = false
     if ( mustChoose && file.choosing && action != "reward" ) return
-    if ( ( action == "reward" && !file.state.claimed ) || mustChoose )
+    if ( ( action == "reward" && !file.state.claimed ) || (mustChoose && action!="shop" && GetTopNonDialogMenu()!=file.shop) )
     {
         if ( !FDRL_CanOpenReward() || file.rewardDismissed ) return
         file.choosing = false
@@ -250,8 +259,8 @@ void function FDRL_DrawReward()
         string id = i < file.state.offers.len() ? expect string( file.state.offers[i] ) : "cash"
         string category = FDRL_Category( id )
         vector color = FDRL_CategoryColor( category )
-        string detail = FDRL_Description( id )
-        if ( category == "Pilot" ) detail += "\n\nPassive pilot augment. Retained across Titan changes."
+        string detail = FDRL_Description( id ) + "\n\n" + FDRL_AugmentDetails(id)
+        if ( category == "Pilot" ) detail += "\n\nPilot augment. You keep it when you change Titans."
         else if ( id != "cash" )
         {
             int count = expect int( file.state.counts[category] )
@@ -327,9 +336,9 @@ void function FDRL_DrawShop()
     if ( !file.state.len() ) return
     var menu = file.shop
     FDRL_Tint( menu, "Backdrop", <0.025, 0.04, 0.065>, 0.92 )
-    Hud_SetText( Hud_GetChild( menu, "Title" ), "FD SHOP" )
+    Hud_SetText( Hud_GetChild( menu, "Title" ), "Frontier Defense Shop" )
     Hud_SetText( Hud_GetChild( menu, "Summary" ), "Wave " + ( file.state.wave + 1 ) + " / " + file.state.total + " | Coins: " + file.state.cash + " | Titan: " + file.state.type )
-    array<string> labels = [ "Armory", "Upgrades", "Augments & curses" ]
+    array<string> labels = [ "Armory", "Upgrades", "Augments" ]
     array<vector> colors = [ <0.30,0.78,1.0>, <0.30,0.95,0.65>, <0.78,0.53,1.0> ]
     for ( int i = 0; i < 3; i++ )
     {
@@ -340,21 +349,19 @@ void function FDRL_DrawShop()
     string detail
     if ( file.section == 0 )
     {
-        items = [ "OPEN ARMORY" ]
+        items = [ "Open Armory" ]
         detail = ""
     }
     else if ( file.section == 1 )
     {
         local t = file.state.ranks
-        items = [ "TITAN MAGAZINE: " + t.magazine + "/5", "PILOT / TITAN SPRINT: " + t.sprint + "/5", "TITAN ABILITY TIME: " + t.ability + "/5", "CORE / TITAN METER GAIN: " + t.meter + "/5", "PILOT PACKAGE: " + t.pilot + "/5" ]
+        items = [ "Titan magazine size: " + t.magazine + "/5", "Pilot and Titan sprint speed: " + t.sprint + "/5", "Titan ability recharge: " + t.ability + "/5", "Core charge and Titan meter gain: " + t.meter + "/5", "Pilot upgrades: " + t.pilot + "/5" ]
         detail = file.state.upgradePrice + ( file.state.upgradePrice == 1 ? " coin" : " coins" ) + " per point. Cap: 5. Shared across all Titans.\n\nMagazine +20% per point (Scorch: +1 at 2/4).\nSprint +10%; ability time -8%; meter gain +20%.\nPilot: up to 3 throws, reload/tactical time -8%.\n\n" + file.state.magazineText
     }
     else
     {
-        items = [ "REROLL CURSE: " + file.state.cursePrice, "BUY AUGMENT: " + file.state.augmentPrice, "REROLL OFFER: 1" ]
-        detail = FDRL_Name( file.state.sale ) + "\n" + FDRL_Description( file.state.sale ) + ( file.state.saleBought ? "\nSold. Reroll for a new offer." : "" ) + "\n\nCurse: " + FDRL_CurseText( file.state.activeCurse )
-        if ( file.state.curse != file.state.activeCurse ) detail += "\nNext wave: " + FDRL_CurseText( file.state.curse )
-        detail += "\nCurse reroll: between waves, Medium+."
+        items = []
+        detail = ""
     }
     for ( int i = 0; i < 8; i++ )
     {
@@ -372,27 +379,13 @@ void function FDRL_DrawShop()
             enabled = enabled && ranks[stats[i]] < 5 && file.state.cash >= file.state.upgradePrice
             if ( file.state.titanless && i != 1 && i != 4 ) enabled = false
         }
-        if ( file.section == 2 )
-        {
-            if ( i == 0 ) enabled = enabled && expect bool( file.state.canCurse ) && file.state.cash >= file.state.cursePrice
-            if ( i == 1 ) enabled = enabled && !file.state.saleBought && file.state.cash >= file.state.augmentPrice
-            if ( i == 2 ) enabled = enabled && file.state.cash >= 1 && ( "canReroll" in file.state ? expect bool( file.state.canReroll ) : !( "titanless" in file.state && file.state.titanless ) )
-        }
         Hud_SetEnabled( button, enabled )
     }
+    Hud_SetVisible(Hud_GetChild(menu,"Detail"),file.section!=2)
     Hud_SetText( Hud_GetChild( menu, "Detail" ), detail )
+    FDRL_DrawCatalog(menu,file.state,file.section==2)
 }
 
-string function FDRL_CurseText( var id )
-{
-    switch ( id )
-    {
-        case "slow_reload": return "Heavy Magazines: reload speed -20%"
-        case "slow_dash": return "Heavy Chassis: Titan dash speed -20%"
-        case "weak_shield": return "Fragile Shields: max Titan shield -20%"
-    }
-    return "None"
-}
 
 void function FDRL_ShopClick( int index )
 {
@@ -405,11 +398,5 @@ void function FDRL_ShopClick( int index )
     {
         array<string> stats = [ "magazine", "sprint", "ability", "meter", "pilot" ]
         if ( index < stats.len() ) ClientCommand( "fd_rl upgrade shared " + stats[index] + " " + file.state.type )
-    }
-    else
-    {
-        if ( index == 0 ) ClientCommand( "fd_rl curse" )
-        if ( index == 1 ) ClientCommand( "fd_rl buy " + file.state.wave + " " + file.state.type )
-        if ( index == 2 ) ClientCommand( "fd_rl reroll " + file.state.wave + " " + file.state.type )
     }
 }

@@ -1,7 +1,37 @@
 # FD interface layouts
 
-Updated 2026-10-12. Reuse native fonts, icons, menus and input. Further shop styling
-is deferred. Layout approval does not authorize implementation.
+Updated 2026-10-14. Reuse native fonts, icons, menus and input. Category Sidebar is
+selected for the shop rework. Layout approval does not authorize implementation.
+
+## New augment catalog proposals, 2026-10-14
+
+The player selected **Category Sidebar** and requested implementation on
+2026-10-14. It is installed with the existing three shop tabs, game fonts and
+game icons. Native card/bounds checks pass; visual clarity and physical input
+still need player testing.
+
+1. **Card Grid:** all augments in a scrolling grid, with collection bonuses below.
+2. **Category Sidebar:** categories and their bonuses on the left, with the selected
+   category's cards on the right.
+3. **Category Rows:** one section per category, with its current/next bonus above
+   the cards. Scroll through the full catalog.
+
+The chosen sidebar shows category names, counts/progress markers and one sentence
+for each current bonus. Remove "Bonuses apply to Ion. Pilot augments are separate."
+and all next-milestone prompts such as "1 more" and "2 more". No extra highest-bonus
+sentence is shown. The other two designs remain earlier alternatives.
+
+Each card displays its name, one-sentence description, price and ownership or
+requirement. Clicking the card purchases it immediately, without a detail or
+confirmation popup. The shop remains open; coin balance, owned state and collection
+progress update in place. Errors remain inline. Owned or blocked cards cannot
+take payment. Preview purchases are simulated and do not affect the game.
+
+The interactive drafts use all 39 proposed descriptions, Titan-named added powers,
+1-coin test prices and the planned Combat Strafe 50%/Vector Thrusters 40% values.
+Native font/icon assets will replace preview approximations in an approved menu.
+Local preview checks cover purchases, prerequisites, no popup and responsive
+widths; these are browser mockup checks, not native game or player verification.
 
 ## Installed card/shop rework, 2026-10-12
 
@@ -9,7 +39,8 @@ The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-
 defines values and server checks. Keep the three tabs and point purchase flow.
 Replace only upgrade sections with five shared rows, five points each,
 **1 coin per point for testing** (normal price: 400). The Pilot row bundles ordnance, reload and tactical.
-Keep Armory, paid augments/rerolls and curses. Remove Core Reserve.
+Keep Armory. The new sidebar above replaces paid offers/rerolls and removes
+curses. Core Reserve remains removed.
 
 All types share purchases, augments and ability keys/cooldowns. Show compatible
 active-chassis effects/counts; Pilot Firepower uses the selected next type.
@@ -51,21 +82,23 @@ Cards wait for native setup/dialogs to close. Back dismisses without granting;
 Armory reopens the same offers. The next wave waits for a choice. Whole-card clicks
 claim once and close; the server rejects stale/repeated claims. Retry/reopening
 preserves offers. Hover and unchanged updates do not repaint content. Successful
-acquisitions show the native FD overlay; paid success closes the shop. Failures do
+acquisitions show the native FD overlay; paid success updates the open shop. Failures do
 not animate. [Click fix](../history/reports/fd-augment-click-2026-10-10/README.md).
 
 ## Shop
 
-Installed tabs: **Armory** (blue), **Upgrades** (green), **Augments & curses**
-(purple). Armory contains only **Open Armory**. Other tabs use short effects/costs.
+Installed tabs: **Armory**, **Upgrades** and **Augments**. Armory contains only
+**Open Armory**. Augments uses the selected Category Sidebar and four visible
+cards, with native navigation buttons and mouse-wheel scrolling. Owned cards
+remain readable and focusable; input guards prevent another purchase.
 Restrictions remain server-side.
 
 Installed shared rows: Titan magazine, Pilot/Titan sprint, Titan cooldown, both
 meters, and Pilot ordnance/reload/tactical. Each has five points at 1 coin for testing (normal price: 400).
 Show actual current/next magazine capacity, including Scorch plateaus. Native
-Sword/Shift Core overrides remain. Paid augments/offer rerolls retain the 1-coin
-testing price; curse rerolls also cost 1 for testing between waves on Regular+
-(normal price: 200).
+Sword/Shift Core overrides remain. Augments cost 1 coin with testing on and
+1,000 normally. Paid offers/rerolls and curse controls are removed. Free reward
+cards keep their separate rerolls.
 
 ## Owned augments and scoreboard: selected Tab overlay
 

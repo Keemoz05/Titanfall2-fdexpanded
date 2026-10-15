@@ -35,11 +35,12 @@ bool function FDRL_ProfileValid( var data )
         if ( typeof data != "table" || data.schema != 1 || typeof data.identity != "string" || data.identity.len() < 1 || data.identity.len() > 80 || typeof data.initialized != "bool" || typeof data.values != "array" || typeof data.custom != "table" || typeof data.aegis != "table" ) return false
         if ( data.values.len() != ( data.initialized ? FDRL_ProfilePaths().len() : 0 ) ) return false
         // Wrap values: this VM incorrectly serializes bare booleans in arrays.
-        foreach ( item in data.values )
+        array<string> paths = FDRL_ProfilePaths()
+        foreach ( int index, item in data.values )
         {
             if ( typeof item != "table" || item.len() != 1 || !( "v" in item ) ) return false
             var value = item.v
-            if ( ![ "int", "bool", "string", "float" ].contains( typeof value ) || ( typeof value == "string" && value.len() > 256 ) ) return false
+            if ( !FDRL_ProfileFieldValid( paths[index], value ) ) return false
         }
         foreach ( string type in FDRL_PROFILE_TYPES )
             if ( !( type in data.aegis ) || !["int","float"].contains( typeof data.aegis[type] ) || data.aegis[type] < 0 || data.aegis[type] > 10000000 ) return false
@@ -52,11 +53,17 @@ bool function FDRL_ProfileValid( var data )
             if (typeof data.lobbyEdits != "table") return false
             foreach (path, value in data.lobbyEdits)
                 if (typeof path != "string" || !FDRL_LobbyLoadoutPath(expect string(path)) ||
-                    !["int","bool","string"].contains(typeof value) || (typeof value == "string" && value.len() > 256)) return false
+                    !FDRL_ProfileFieldValid(expect string(path),value)) return false
         }
         return true
     }
     catch ( ex ) { return false }
+}
+
+bool function FDRL_ProfileFieldValid(string path, var value)
+{
+    string expected = FDRL_ProfileFieldType(path)
+    return expected != "" && typeof value == expected && (expected != "string" || value.len() <= 256)
 }
 
 bool function FDRL_LobbyLoadoutPath(string path)
@@ -627,6 +634,8 @@ struct
     bool committing = false
     bool applying = false
     array<string> slots
+    table revisions
+    int serial = 0
 } fdrlLobbyProfile
 
 void function FDRL_ProfileUIInit() { thread FDRL_LoadProfileAegisUI(); thread FDRL_PilotConnectionWatch() }
@@ -664,21 +673,27 @@ void function FDRL_ProfileLoadoutEdited( string type, int index, string property
     if ( !GetConVarBool( "fd_rl_local_progression" ) || IsFullyConnected() || fdrlLobbyProfile.applying ) return
     if ( ![ "pilot", "titan" ].contains(type) || index < 0 || index >= 10 ) return
     string slot = type + "Loadouts[" + index + "]."
-    if ( !fdrlLobbyProfile.slots.contains(slot) ) fdrlLobbyProfile.slots.append(slot)
-    if ( !fdrlLobbyProfile.committing ) thread FDRL_CommitLobbyEdits()
+    FDRL_QueueLobbySlot(slot)
 }
 
 void function FDRL_ProfileLibraryEdited()
 {
     if ( !GetConVarBool("fd_rl_local_progression") || IsFullyConnected() || fdrlLobbyProfile.applying ) return
-    if ( !fdrlLobbyProfile.slots.contains("library") ) fdrlLobbyProfile.slots.append("library")
-    if ( !fdrlLobbyProfile.committing ) thread FDRL_CommitLobbyEdits()
+    FDRL_QueueLobbySlot("library")
+}
+
+void function FDRL_QueueLobbySlot(string slot)
+{
+    if (!fdrlLobbyProfile.slots.contains(slot)) fdrlLobbyProfile.slots.append(slot)
+    fdrlLobbyProfile.revisions[slot] <- ++fdrlLobbyProfile.serial
+    if (!fdrlLobbyProfile.committing) thread FDRL_CommitLobbyEdits()
 }
 
 void function FDRL_CommitLobbyEdits()
 {
     fdrlLobbyProfile.committing = true
     OnThreadEnd(void function() { fdrlLobbyProfile.committing = false })
+    int failures = 0
     while ( fdrlLobbyProfile.slots.len() && !IsFullyConnected() )
     {
         // Read after native validation and child-property resets have finished.
@@ -687,7 +702,7 @@ void function FDRL_CommitLobbyEdits()
         if (!loaded.ok) return
         // Keep dirty slots protected while the asynchronous read yields.
         array<string> slots = clone fdrlLobbyProfile.slots
-        fdrlLobbyProfile.slots.clear()
+        table revisions = clone fdrlLobbyProfile.revisions
         local profile = loaded.absent ? FDRL_EmptyProfile("local_" + RandomIntRange(1,1000000000) + "_" + RandomIntRange(1,1000000000)) : loaded.payload
         if (!profile.initialized && !("lobbyEdits" in profile)) profile.lobbyEdits <- {}
         array<string> paths = FDRL_ProfilePaths()
@@ -727,9 +742,23 @@ void function FDRL_CommitLobbyEdits()
         else profile.customXP = {}
         if ( !FDRL_ProfileValid( profile ) || !FDRL_StoreSave( "profile", expect string( profile.identity ), expect table( profile ) ) )
         {
-            print( "[FDRL-PROFILE] LOBBY EDIT SAVE FAILED; existing backup preserved" )
+            print( "[FDRL-PROFILE] LOBBY EDIT SAVE FAILED; edits remain pending; existing backup preserved" )
+            if (++failures < 3) { wait 1.0; continue }
+            DialogData dialog
+            dialog.header = "LOADOUT SAVE FAILED"
+            dialog.message = "Your edits are still pending. Reopen a Pilot loadout menu or edit again to retry. Existing saved files were kept."
+            AddDialogButton(dialog,"#OK")
+            OpenDialog(dialog)
             return
         }
+        failures = 0
+        // A newer edit made during the disk write still needs another snapshot.
+        foreach ( string slot in slots )
+            if ( slot in fdrlLobbyProfile.revisions && slot in revisions && fdrlLobbyProfile.revisions[slot] == revisions[slot] )
+            {
+                fdrlLobbyProfile.slots.fastremovebyvalue(slot)
+                delete fdrlLobbyProfile.revisions[slot]
+            }
         FDRL_SetProfileView(FDRL_HexEncode(EncodeJSON(profile)))
     }
 }
@@ -853,7 +882,11 @@ bool function FDRL_RestorePilotMenuCache(int index)
     string slot = "pilotLoadouts[" + index + "]."
     #if UI
         // A native refresh must not erase a menu edit waiting for its save.
-        if (fdrlLobbyProfile.slots.contains(slot)) return true
+        if (fdrlLobbyProfile.slots.contains(slot))
+        {
+            if (!IsFullyConnected() && !fdrlLobbyProfile.committing) thread FDRL_CommitLobbyEdits()
+            return true
+        }
     #endif
     if (!(slot + "primary" in fdrlProfileView)) return false
     foreach (string path, var value in fdrlProfileView)

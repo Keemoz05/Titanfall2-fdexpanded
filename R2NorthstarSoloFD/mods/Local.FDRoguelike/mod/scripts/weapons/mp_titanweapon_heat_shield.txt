@@ -299,16 +299,6 @@ fdrl_addon
 			"damage_near_value_titanarmor"					"*1.2"
 			"damage_far_value_titanarmor" 					"*1.2"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 

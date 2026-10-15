@@ -21,11 +21,12 @@ def insert(text, spans, payload):
 
 for path in [*(ROOT / 'players/mp').glob('titan*.set'), ROOT / 'players/mp/pilot_mp.set']:
     text = path.read_text()
+    text = re.sub(r'\nfdrl_curse_dash\s*\{[^{}]*\}', '', text)
     # Remove only this generator's definitions, allowing repeatable refreshes.
     text = re.sub(r'\n// FD added movement BEGIN.*?// FD added movement END\n', '', text, flags=re.S)
     text = re.sub(r'\n// FD sprint pose BEGIN.*?// FD sprint pose END\n', '', text, flags=re.S)
     definitions = []
-    definitions.append('fdrl_vector\n{\ndodgeSpeed "*1.2"\ndodgeStopSpeed "*1.2"\n}')
+    definitions.append('fdrl_vector\n{\ndodgeSpeed "*1.4"\ndodgeStopSpeed "*1.4"\n}')
     global_ranges = list(blocks(text, '"global"')) or list(blocks(text, 'global'))
     global_mods = []
     if global_ranges:
@@ -74,7 +75,12 @@ for path in (ROOT / 'weapons').glob('mp_titanweapon*.txt'):
     mods = list(blocks(text, 'Mods'))
     if not mods: continue
     scales = {50} | {round(float(value) * 100) for value in re.findall(r'"?ads_move_speed_scale"?\s+"([0-9.]+)"', text)}
-    definitions = [f'fdrl_strafe_{percent}\n{{\nads_move_speed_scale "{.25 + .75 * percent / 100:.9f}"\n}}' for percent in sorted(scales)]
+    definitions = [f'fdrl_strafe_{percent}\n{{\nads_move_speed_scale "{.5 + .5 * percent / 100:.9f}"\n}}' for percent in sorted(scales)]
     text = insert(text, mods[:1], '\n// FD strafe BEGIN\n' + '\n'.join(definitions) + '\n// FD strafe END\n')
     path.write_text(text, newline='\n')
 print('Refreshed native dash, sprint and weapon strafe modifiers')
+
+for path in (ROOT / 'weapons').glob('*.txt'):
+    text = path.read_text()
+    text = re.sub(r'\n\s*fdrl_curse_reload\s*\{[^{}]*\}', '', text)
+    path.write_text(text, newline='\n')

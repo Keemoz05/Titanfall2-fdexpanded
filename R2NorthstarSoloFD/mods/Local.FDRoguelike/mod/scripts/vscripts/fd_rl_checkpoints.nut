@@ -97,7 +97,7 @@ table function FDRL_PlayerCheckpoint( entity player )
     run.shared.timers = {}
     if ( "pilotReady" in run ) run.pilotReady = FDRL_DurationTable( run.pilotReady, false )
     if ( "pilotActive" in run ) run.pilotActive = {}
-    run.monarch = { count = 0, owned = [], scaling = 0.0 }
+    run.monarch = { count = 0, owned = [], scaling = 0 }
     foreach ( type, build in run.builds )
     {
         build.lastStandUsed = false
@@ -111,7 +111,7 @@ table function FDRL_PlayerCheckpoint( entity player )
     run.moneyAttached = true
     run.reward.active = false
     return { run = run, aegis = FDRL_AegisPlayerState( player ), inventory = FDRL_CapturePurchasedInventory(player),
-        shields = player.GetPlayerNetInt("numHarvesterShieldBoost"), rodeo = player.GetPlayerNetInt("numSuperRodeoGrenades") }
+        shields = player.GetPlayerNetInt("numHarvesterShieldBoost"), rodeo = player.GetPlayerNetInt("numSuperRodeoGrenades"), inventoryState = FDRL_CaptureInventoryState(player) }
 }
 
 table function FDRL_CaptureCheckpoint()
@@ -139,7 +139,9 @@ bool function FDRL_CheckpointValid( var data )
         if ( typeof data.wave != "int" || data.wave < 0 || data.wave >= 20 || typeof data.retries != "int" || data.retries < 0 || data.retries > 3 || typeof data.reserve != "int" || data.reserve < 0 || typeof data.players != "table" || data.players.len() < 1 || data.players.len() > 4 ) return false
         foreach ( identity, snapshot in data.players )
         {
-            if ( typeof identity != "string" || identity.len()<1 || identity.len()>80 || typeof snapshot != "table" || snapshot.len()!=5 || !FDRL_ValidateRunSnapshot( snapshot.run ) || !FDRL_AegisStateValid(snapshot.aegis) ) return false
+            if ( typeof identity != "string" || identity.len()<1 || identity.len()>80 || typeof snapshot != "table" || snapshot.len()<5 || snapshot.len()>6 || !FDRL_ValidateRunSnapshot( snapshot.run ) || !FDRL_AegisStateValid(snapshot.aegis) ) return false
+            if ( "inventoryState" in snapshot && !FDRL_InventoryStateValid(snapshot.inventoryState) ) return false
+            if ( "retry" in snapshot.run && !FDRL_RetryDataValid(snapshot.run.retry,expect table(data.players)) ) return false
             if ( typeof snapshot.inventory!="array" || snapshot.inventory.len()>100 || typeof snapshot.shields!="int" || snapshot.shields<0 || snapshot.shields>100 || typeof snapshot.rodeo!="int" || snapshot.rodeo<0 || snapshot.rodeo>100 ) return false
             foreach ( ref in snapshot.inventory ) if ( typeof ref!="string" || ref.len()>100 || BurnReward_GetByRef(expect string(ref)).ref!=ref ) return false
             if ( snapshot.run.nextWave != data.wave || snapshot.run.completed != data.wave || !snapshot.run.unfinished ) return false
@@ -188,11 +190,15 @@ void function FDRL_ResumePlayerState( entity player )
     if ( !( identity in fdrlCheckpoint.resume.players ) ) return
     local snapshot = fdrlCheckpoint.resume.players[identity]
     table run = DecodeJSON( EncodeJSON( snapshot.run ), true )
+    // Ignore obsolete penalties without rewriting the original record.
+    FDRL_ClearRetiredRunState(run)
     for ( int i = 0; i < run.reward.used.len(); i++ ) run.reward.used[i] = run.reward.used[i] == 1
     run.shared.powerReady = FDRL_DurationTable( run.shared.powerReady, true )
     run.shared.timers = FDRL_DurationTable( run.shared.timers, true )
     if ( "pilotReady" in run ) run.pilotReady = FDRL_DurationTable( run.pilotReady, true )
     if ( "pilotActive" in run ) run.pilotActive = {}
+    // A resumed run starts a new Titan life, including old saves with float zero.
+    FDRL_MonarchReset( run, false )
     FDRL_ReplaceRun( player, run, false )
     FDRL_RestoreAegisState(player,expect table(snapshot.aegis))
     SetMoneyForPlayer( player, expect int( run.cash ) )
@@ -204,7 +210,8 @@ void function FDRL_ResumePlayerState( entity player )
     FDRL_Apply( player )
     player.SetPlayerNetInt("numHarvesterShieldBoost",expect int(snapshot.shields))
     player.SetPlayerNetInt("numSuperRodeoGrenades",expect int(snapshot.rodeo))
-    waitthread FDRL_RestorePurchasedInventory(player,UntypedArrayToStringArray(expect array(snapshot.inventory)))
+    if ( "inventoryState" in snapshot ) waitthread FDRL_RestoreInventoryState(player,expect array(snapshot.inventoryState))
+    else waitthread FDRL_RestorePurchasedInventory(player,UntypedArrayToStringArray(expect array(snapshot.inventory)))
     FDRL_Message( player, "Resumed wave " + (run.nextWave+1) + ". Fresh Pilot; Titan meter starts at zero." )
 }
 

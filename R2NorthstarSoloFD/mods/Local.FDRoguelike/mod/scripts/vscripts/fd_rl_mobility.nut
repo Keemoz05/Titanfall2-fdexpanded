@@ -55,7 +55,7 @@ float function FDRL_Number( var value )
 
 // Native kit capacity is measured before our modifier. Reduce normalized stored
 // power with the cost, retaining the same number of already charged dashes.
-table function FDRL_DashSettings( entity player, var baseline, var build, string curse )
+table function FDRL_DashSettings( entity player, var baseline, var build, string legacy = "" )
 {
     string type = FDRL_TitanType( player )
     int normal = ["ronin","northstar","brute4"].contains( type ) ? 2 : 1

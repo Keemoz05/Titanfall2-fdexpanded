@@ -256,16 +256,6 @@ fdrl_cd_titan_5
 			"explosionradius" 								"400" //"150"
 			"impact_effect_table" 							"exp_rocket_shoulder_large"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.25"
-"reloadempty_time" "*1.25"
-}
 
 
 

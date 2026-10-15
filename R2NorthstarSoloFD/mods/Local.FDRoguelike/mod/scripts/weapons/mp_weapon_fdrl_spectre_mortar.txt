@@ -1,0 +1,6 @@
+#base "mp_weapon_rocket_launcher.txt"
+WeaponData
+{
+    // NPC mortar swaps use the primary slot; the Pilot Archer stays Anti-Titan.
+    "weaponType" "default"
+}

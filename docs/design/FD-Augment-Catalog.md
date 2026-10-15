@@ -1,9 +1,10 @@
 # Frontier Defense augments
 
-Updated 2026-10-12. Local.FDRoguelike/Local.FDPowers 0.7.0 contain **39 coded
+Updated 2026-10-14. Local.FDRoguelike/Local.FDPowers 0.7.0 contain **39 coded
 augments**, schema 9. **All effects need player testing**; native fixture results
-are noted below. Saving/resume are paused. Retries/reconnect retain live ownership;
-New Starts clear it. Emergency Reserve and Long Stride are removed. Cash fills
+are noted below. Explicit solo saving remains enabled; automatic Resume is not
+used. Normal retries refund paid break/combat purchases and retain earlier-wave
+ownership plus free rewards. New Starts clear ownership. Emergency Reserve and Long Stride are removed. Cash fills
 missing eligible cards.
 
 The [shared rework](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
@@ -30,9 +31,10 @@ separate Pilot IDs. Their values and acceptance rules stay in the next plan.
   exclude native duplicates. Field Repair needs Wall; Afterburner needs Flight.
 - No Titan ownership cap. One active Pilot combo, separate from passive Battery
   Raider. One held shield; retain native attack restrictions and release handling.
-- Keep random offers; no guaranteed sets. Three cards, existing shop and native Tab
-  layout remain. Each card gets one free reroll per UI opening, including reopening;
-  paid rerolls stay separate. See [UI rules](FD-UI-Proposals.md).
+- The paid shop lists all 39 augments, with no duplicate purchases. Augments cost
+  1 coin while testing is on and 1,000 normally. Free rewards keep three random
+  unowned cards, with one free reroll per card per UI opening. The native Tab
+  layout remains. See [UI rules](FD-UI-Proposals.md).
 - Control is removed; Support becomes separate Side Objectives. Favor native effects;
   new visual layouts require approval.
 
@@ -55,11 +57,11 @@ usable throws. Each point currently costs 1 coin for testing (normal price: 400)
 | Last Stand | Native doomed entry refills shields once per actual Titan life; no health rescue/resurrection. See lifecycle rules below. |
 | Shield Gate | Shield break gives 80% damage reduction for 3s; full shields rearm. Separate native FD HUD animation. Native break-hit/expiry checks passed; rendering pending. |
 | Execution Cover | Successful execution leaves native Electric Smoke at the finish spot. |
-| Borrowed Energy Siphon | Native Monarch attack and shield recovery; independent 12s cooldown. |
-| Borrowed Heat Shield | Native Scorch shield; hold up to 4s, cooldown 12s from activation. Release/cancel supported; blocks primary fire. |
-| Borrowed Vortex Shield | Native Ion shield; hold up to 4s, 12s cooldown, catch/refire on release. |
-| Borrowed Particle Wall | Native Tone wall, 6s duration, 10s cooldown from deployment. Retains native defensive slots, including Legion Gun Shield. All nine creation/slot checks passed; Tone's native copy stays separate. |
-| Borrowed Tether Trap | Native Northstar placement; independent 12s cooldown. |
+| Monarch's Energy Siphon | Native Monarch attack and shield recovery; independent 12s cooldown. |
+| Scorch's Heat Shield | Native Scorch shield; hold up to 4s, cooldown 12s from activation. Release/cancel supported; blocks primary fire. |
+| Ion's Vortex Shield | Native Ion shield; hold up to 4s, 12s cooldown, catch/refire on release. |
+| Tone's Particle Wall | Native Tone wall, 6s duration, 10s cooldown from deployment. Retains native defensive slots, including Legion Gun Shield. All nine creation/slot checks passed; Tone's native copy stays separate. |
+| Northstar's Tether Trap | Native Northstar placement; independent 12s cooldown. |
 
 ### Near-death lifeline: Last Stand
 
@@ -75,26 +77,26 @@ passed; player lifecycle timing remains pending.
 
 | Augment | Installed effect |
 | --- | --- |
-| Borrowed Flight / Northstar VTOL Hover | One ID; 6s flight, 18s cooldown after ending. Native/custom Titans except Northstar. |
+| Northstar's Flight | One ID; 6s flight, 18s cooldown after ending. Native/custom Titans except Northstar. |
 | Afterburner | Native dash bursts during owned Flight, spending normal dash charges. Requires Flight; excludes Northstar. |
-| Borrowed Phase Dash | Native Ronin phase, 1s duration, independent 12s cooldown. |
+| Ronin's Phase Dash | Native Ronin phase, 1s duration, independent 12s cooldown. |
 | Emergency Thrusters | +50% movement speed for 3s on native doomed entry, once per transition. |
 | Dash Reserve | +1 dash capacity; preserve charged amount on acquisition and refresh. Native kit capacity remains. |
-| Combat Strafe | Reduce aiming/firing movement penalties by 25%; keep ammo and fire rate. |
+| Combat Strafe | Reduce aiming/firing movement penalties by 50%; keep ammo and fire rate. |
 | Slipstream | +50% sprint speed for 3s after a dash; refresh without stacking. Updated at the player's request on 2026-10-13. |
-| Vector Thrusters | +20% dash distance; normal charge cost and recharge rules. |
+| Vector Thrusters | +40% dash distance; normal charge cost and recharge rules. |
 
 ## Firepower
 
 | Augment | Installed effect |
 | --- | --- |
-| Backup Gun: Monarch XO-16 | Native alternate primary; excludes Monarch. Normal ammo/reload/switching, retains original gun. Both backups can coexist. |
-| Backup Gun: Ronin Leadwall | Native alternate shotgun; excludes Ronin. Same switching/ammo rules. |
-| Borrowed Arc Wave | Native Ronin attack; independent 10s cooldown. |
-| Borrowed Fire Wall | Native Scorch attack; independent 10s cooldown. |
-| Borrowed Laser Shot | Native Ion attack; independent 10s cooldown. |
-| Borrowed Cluster Missile | Native Northstar attack; independent 12s cooldown. |
-| Borrowed Tripwire | Native Ion placement; independent 12s cooldown. |
+| Backup Gun: XO-16 | Native alternate primary; excludes Monarch. Normal ammo/reload/switching, retains original gun. Both backups can coexist. |
+| Backup Gun: Leadwall | Native alternate shotgun; excludes Ronin. Same switching/ammo rules. |
+| Ronin's Arc Wave | Native Ronin attack; independent 10s cooldown. |
+| Scorch's Fire Wall | Native Scorch attack; independent 10s cooldown. |
+| Ion's Laser Shot | Native Ion attack; independent 10s cooldown. |
+| Northstar's Cluster Missile | Native Northstar attack; independent 12s cooldown. |
+| Ion's Tripwire | Native Ion placement; independent 12s cooldown. |
 | Salvage Drones | Actual Titan death spawns two friendly rocket drones for 30s; never retry/round-end cleanup. |
 | Battery Thief | Successful execution applies one native battery benefit directly; no collectible. Deduplicate Monarch's native benefit. |
 | Titanless pilot | No Titan: 2× Pilot health/tactical recharge, native Amped Weapons, +50% reload rate. Hard+ unlimited reserves with normal reloads. Eject/self-destruct; block calls/earning and Titan purchases/offers. Retain run ownership through retry; stored builds inactive. |

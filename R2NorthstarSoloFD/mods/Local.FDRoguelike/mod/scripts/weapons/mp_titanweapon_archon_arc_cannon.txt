@@ -359,16 +359,6 @@ fdrl_clip_8
 
 			"charge_time" 									"0.01"//"3.7"
 		}
-	
-
-
-
-
-fdrl_curse_reload
-{
-"reload_time" "*1.250000000"
-"reloadempty_time" "*1.250000000"
-}
 
 
 
@@ -387,7 +377,7 @@ fdrl_curse_reload
 // FD strafe BEGIN
 fdrl_strafe_50
 {
-ads_move_speed_scale "0.625000000"
+ads_move_speed_scale "0.750000000"
 }
 // FD strafe END
 }
