@@ -95,8 +95,8 @@ void function FDLoadout_UIRun()
         }
         entity player=GetUIPlayer()
         bool injectingFailure=GetConVarBool("fd_loadout_inject_failure")
-        // Open the actual native lists through the Solo Customize routing.
-        FDSolo_OpenLoadouts("pilot")
+        // Open the actual native lists in the connected FD test.
+        AdvanceMenu(GetMenu("EditPilotLoadoutsMenu"))
         wait 0.5
         FDLoadout_Check(GetTopNonDialogMenu()==GetMenu("EditPilotLoadoutsMenu"),"native Pilot list target")
         var pilotMenu=GetMenu("EditPilotLoadoutsMenu")
@@ -104,7 +104,7 @@ void function FDLoadout_UIRun()
         ClientCommand("jpeg fd_native_loadouts_"+GetConVarString("fd_loadout_label")+"-pilot")
         wait 0.5
         CloseAllMenus()
-        FDSolo_OpenLoadouts("titan")
+        AdvanceMenu(GetMenu("EditTitanLoadoutsMenu"))
         wait 0.5
         FDLoadout_Check(GetTopNonDialogMenu()==GetMenu("EditTitanLoadoutsMenu"),"native Titan list target")
         var titanMenu=GetMenu("EditTitanLoadoutsMenu")
@@ -113,7 +113,7 @@ void function FDLoadout_UIRun()
         ClientCommand("jpeg fd_native_loadouts_"+GetConVarString("fd_loadout_label")+"-titan")
         wait 0.3
         CloseAllMenus()
-        print("[FD-LOADOUT] PASS actual native Pilot/Titan lists through Customize")
+        print("[FD-LOADOUT] PASS actual native Pilot/Titan lists in FD")
         // Use the real UI setters and their native server command handlers.
         for(int i=0;i<7;i++)
         { SetCachedLoadoutValue(player,"titan",i,"passive1","pas_mobility_dash_capacity"); wait 0.1 }

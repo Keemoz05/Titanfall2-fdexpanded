@@ -303,21 +303,16 @@ void function FDRL_ProfileAttach( entity player, table profile )
         frameworkPlayerLoadouts.playerLoadouts[player][expect string( key )] <- loadout
     }
     FDFW_RestoreServer( player, profile.selectedCustom == "" ? {} : profile.custom[profile.selectedCustom] )
-    if(!FDSolo_IsMenuContext())
-    {
-        SetActivePilotLoadoutIndex(player,GetPersistentSpawnLoadoutIndex(player,"pilot"))
-        SetActivePilotLoadout(player)
-        SetActiveTitanLoadoutIndex( player, GetPersistentSpawnLoadoutIndex( player, "titan" ) )
-        SetActiveTitanLoadout( player )
-    }
+    SetActivePilotLoadoutIndex(player,GetPersistentSpawnLoadoutIndex(player,"pilot"))
+    SetActivePilotLoadout(player)
+    SetActiveTitanLoadoutIndex( player, GetPersistentSpawnLoadoutIndex( player, "titan" ) )
+    SetActiveTitanLoadout( player )
     player.XPChanged()
     RecalculateHighestTitanFDLevel( player )
-    if(!FDSolo_IsMenuContext()) FDRL_ProfileLoaded( player, expect string( profile.identity ) )
+    FDRL_ProfileLoaded( player, expect string( profile.identity ) )
     fdrlProfiles.ready[player] <- true
     thread FDRL_ProfileFlush( player )
 }
-
-bool function FDRL_MenuProfileReady(entity player) { return player in fdrlProfiles.ready }
 
 void function FDRL_RefreshProfileMenus(entity player)
 {
@@ -476,7 +471,7 @@ void function FDRL_ProfileQueue( entity player, bool spread = false )
 // Loadout edits must not wait for the routine statistics batch.
 void function FDRL_ProfileLoadoutChanged(entity player)
 {
-    if ((GAMETYPE != "fd" && !FDSolo_IsMenuContext()) || !GetConVarBool("fd_rl_local_progression") || !(player in fdrlProfiles.ready)) return
+    if (GAMETYPE != "fd" || !GetConVarBool("fd_rl_local_progression") || !(player in fdrlProfiles.ready)) return
     FDRL_ProfileQueue(player)
 }
 
@@ -848,7 +843,6 @@ bool fdrlPilotUIReady = false
 entity fdrlTitanCacheReady = null
 bool fdrlTitanUIReady = false
 
-bool function FDRL_NativeLoadoutMenusReady() { return fdrlPilotUIReady && fdrlTitanUIReady }
 int fdrlPilotCacheSerial = 0
 string fdrlPilotCacheMismatch = ""
 

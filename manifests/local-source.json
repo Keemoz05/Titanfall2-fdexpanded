@@ -415,9 +415,9 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_profile.nut",
-    "sha256": "78f5b1caa822e210e5b28bb6c36a55e3bf42bf4c30ad3ae9b6deefa0b816a01e",
-    "bytes": 52016,
-    "sha256_lf": "78f5b1caa822e210e5b28bb6c36a55e3bf42bf4c30ad3ae9b6deefa0b816a01e"
+    "sha256": "af235b09af58da498d372a9a9a9ea8f23ecc0c92f352e3d11dd678594daececc",
+    "bytes": 52017,
+    "sha256_lf": "af235b09af58da498d372a9a9a9ea8f23ecc0c92f352e3d11dd678594daececc"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_progression.nut",
@@ -1393,9 +1393,9 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDSolo/mod/resource/ui/menus/fd_solo.menu",
-    "sha256": "65fccf467174c058e6b50bb29f91f8d9c3aae2707ebf42233569227180c863a5",
-    "bytes": 2796,
-    "sha256_lf": "e6cc42ba95f9c1eec59f6312e96803d1c597ceeda8fdf9e37982f75420c47063"
+    "sha256": "870c6839e74cf457976536be999697c552c5d2bba4bf92ae41c87fa7ed394f4a",
+    "bytes": 2911,
+    "sha256_lf": "a9b1575e98327e37adae7f1a2f38bfd5d9f37315bf0feccbb7d0dd1ef060c2f2"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDSolo/mod/resource/ui/menus/fd_solo_difficulty.menu",
@@ -1411,9 +1411,9 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDSolo/mod/scripts/vscripts/fd_solo.nut",
-    "sha256": "acb516beddd0191af9b61a13b2534de8b2b5152e1ca994ca3688319c21853d70",
-    "bytes": 28939,
-    "sha256_lf": "52b1d136a644466d5202271a599f3cd7b20a8d318d3d82293c81bae8119f0244"
+    "sha256": "e8e19316962ce9d2bd75a26beb40c1784940723f22145019ad07da57a29062a0",
+    "bytes": 28088,
+    "sha256_lf": "09056fc194e1a02babf09db725549f71a48aefc6a5bcc77949649bbdd7e595e0"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDSolo/mod.json",

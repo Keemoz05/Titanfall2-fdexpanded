@@ -46,52 +46,35 @@ isolated from the user's profile and cleaned up after each run.
 
 The Solo screen reuses the game's `combo_buttons.res`, expandable controls,
 native Start button, map image panel, fonts and footer. Match Setup opens the
-existing map/difficulty pickers; Customize targets the native Pilot/Titan lists;
-Settings opens Controls/Audio/Video. No team lists,
-chat controls or private-lobby connection handlers are registered for this screen.
-Start/Resume keep the existing launch/storage paths. Normal Back uses the footer;
-an explicit Cancel Start appears during launch. UI positions scale to the viewport.
+existing map/difficulty pickers; Settings opens Controls/Audio/Video. Start and
+conditional Resume use the existing direct launch/storage paths. The screen has
+no team panels or chat.
 
-`tests/runners/Test-FDSoloShell.ps1` uses a fresh copied profile, captures real
-click callbacks only in that copy. Its default shell scenario never starts a server. It checks expanded
-rows, bounds, 12 map/five difficulty selections and preview text, three settings
-menus, Resume visibility/focus, invalid-port messages, launch locks, prelaunch
-cancel and return context. The supported-save presentation uses
-temporary UI state; it does not create a run save or change saving settings.
-Results and rendered screenshots stay under
-`.fd-preparation/test-results/fd-solo-shell-2026-10-16`.
+On 2026-10-17 the player requested removing Customize. Its heading and buttons,
+local `mp_lobby` startup, scoped profile services and special exit/start handlers
+are removed. Settings is now row 1, directly after Match Setup, with navigation
+updated. Existing saved loadouts and in-match native editing/saving are kept.
+The rejected separate editor remains removed.
 
-The expanded three-row shell passes at actual 1280x720 (`offline-build12`) and
-1280x800 (`offline-finalshell01`), including initial Start focus, all map and
-difficulty actions, settings, Resume visibility and launch cancellation.
-Earlier `shell22` produced no startup log and
-remains a failed attempt. Screenshots and failure logs are retained.
+The withdrawn native-menu experiment opened the real Pilot/Titan menus and
+passed verified save/reload, custom-library/progression preservation and
+failed-save blocking checks. Starting FD from that scene repeatedly failed
+during native map teardown; retained logs include a client.dll access violation.
+The exact cause is not established. Results remain under
+`.fd-preparation/test-results/fd-solo-shell-2026-10-16`; these do not prove a safe
+scene-to-match transition.
 
-The player rejected the separate offline editor. Its menu, handlers and catalog
-are removed from the live mods. Customize now names the existing native
-`EditPilotLoadoutsMenu` / `EditTitanLoadoutsMenu`; the disconnected initialization
-path is still unresolved. No local session is started by Customize. The label
-uses `Pilot` instead of the invalid `#PILOT` token. The Titan framework now calls
-the existing native open handler before adding Archon/Brute4 rows.
+The shell runner is updated for two rows and the obsolete experimental
+`-NativeMenus` scenario is removed. The loadout-saving fixture now opens native
+menus directly in its connected FD test. Source/manifests, documentation links,
+PowerShell syntax and removed-route checks are checked without launching the
+game. These checks do not prove runtime stability. Restart, physical navigation,
+direct Start/Back, in-match loadouts, full matches and LAN need player testing.
 
-`native-menu-fix02` opens both actual native lists in an isolated connected test
-and passes verified save-on-change checks for ten Pilot slots, nine Titans,
-a weapon and selected slots. The earlier sandbox launch `native-menu-fix01`
-produced no startup log and failed. These tests do not prove first-launch
-frontend opening or natural menu editing. Logs stay under
-`.fd-preparation/test-results/fd-loadouts-2026-10-15`.
-
-`native-menu-reload01` passes fresh-process restoration, all saved slots and an
-actual restored Titan kit. `native-menu-shell01` passes the disconnected Solo
-screen at actual 1280x800 after removal, including maps, difficulty, settings,
-Resume presentation, Start locks and cancellation. Test copies are removed.
-Northstar's normal entry point in `panel_mainmenu.nut` loads `mp_lobby`; this is
-the native menu scene and does not start a match. Reusing that context must be
-resolved against the disconnected Solo frontend requirement.
-
-[Retired editor evidence](history/reports/fd-offline-editor-retired-2026-10-16.md)
-is kept separately. Physical controls, appearance, full matches and LAN still
-need player checks.
+Earlier three-row shell and connected loadout checks are historical evidence
+for those earlier versions. [Retired editor evidence](history/reports/fd-offline-editor-retired-2026-10-16.md)
+is kept separately. In-match `native-menu-fix02` and `native-menu-reload01`
+results stay under `.fd-preparation/test-results/fd-loadouts-2026-10-15`.
 
 ## Shop price rebalance: 2026-10-16
 

@@ -15,28 +15,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSoloShe
 Repeat at 1280x720 and 1280x800. Logs, screenshots and actual viewport sizes stay
 under `.fd-preparation/test-results/fd-solo-shell-2026-10-16`; the runner removes
 its disposable profile and stops only its own process. Physical input and
-Start/Resume in a real match remain player checks. The rejected separate offline
-editor and its scenarios were removed. `-NativeMenus` checks the actual native
-loadout screens through Solo FD in the local menu scene.
-
-`Test-FDSoloShell.ps1 -NativeMenus` starts at the disconnected frontend, calls
-the actual Solo Customize button, then opens the real Pilot/Titan list, detail
-and kit-picking menus. It checks automatic verified writes, Archon/Brute4 library
-edits and selection, progression/Aegis preservation and Back. `-Stage read` uses
-a fresh process and records from a previous write. `-FirstBoot` writes without a
-seed profile. `-FailExit` injects a head-write failure only in the copied CLIENT
-storage code, checks blocked exit and retries after recovery. `-LaunchMatch`
-checks Start into Homestead and an actual restored selected Titan kit. Test-only
-callback capture/helpers do not add or change any live loadout resource/layout.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSoloShell.ps1 -GameRoot 'D:\Games\Titanfall2' -Label native-menu-write -NativeMenus -Records .fd-preparation/testing/native-menu-records -FailExit -LaunchMatch
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSoloShell.ps1 -GameRoot 'D:\Games\Titanfall2' -Label native-menu-read -NativeMenus -Stage read -Records .fd-preparation/testing/native-menu-records
-```
-
-Use fresh labels/record paths. Keep logs/screenshots/status, then remove only the
-test records after reload checks. Full matches and physical input remain player
-checks. The runner stops only its own exact process and removes its copied mods.
+Start/Resume in a real match remain player checks. Customize and its experimental
+local menu-scene route were removed on 2026-10-17. The obsolete `-NativeMenus`
+scenario and fixture are removed. The shell now checks Match Setup and Settings
+only. Existing native loadout-saving checks open the native menus directly in
+their connected FD test, without Solo setup routing. Retained experiment logs
+are historical evidence, not a passing Start transition.
 
 `Test-FDLoadoutSaving.ps1` checks native loadout edits in a fresh copied profile.
 It reads only permanent-profile seed records from the live profile, never run

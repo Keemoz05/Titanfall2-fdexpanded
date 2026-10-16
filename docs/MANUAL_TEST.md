@@ -21,24 +21,17 @@
 ## Native Solo FD menu: 2026-10-16
 
 Restart, then select Solo Frontier Defense. Check the native Match Setup and
-Customize and Settings headings expand with mouse, arrows and controller input.
+Settings headings expand with mouse, arrows and controller input.
 There must be no team panels, chat or connection screen. Choose a map and each
 difficulty, return and confirm the map preview/name/difficulty update. Check
 long map names and the full screen at your normal resolution.
 
-Open Customize > Pilot, then Titan. The first click loads Northstar's local
-menu scene, then opens the actual native Loadouts screen with model previews.
-No FD match, server browser, team panels or chat should open. Check native
-weapons, mods, kits, names, skins, Prime appearance and selection, including
-Archon and Brute4. Keep item locks and earned progression. Back from an editor
-returns through its normal native menus to Solo setup, without overlapping UI.
-
-Restart and reopen to confirm edits. Start a run from Solo setup after editing;
-check the selected Pilot and next Titan actually use those choices. Back from
-Solo setup must finish saving and return to the main menu. If a save fails,
-remain in setup, retain edits and try again. Check natural keyboard, mouse and
-controller input, full matches, retries and LAN; automated callbacks cannot
-confirm those physical controls or gameplay.
+Customize must be absent, with Settings directly after Match Setup and no empty
+navigation row. Opening Solo setup must stay disconnected and must not load
+`mp_lobby`. Start a new FD match directly. In-match native Pilot/Titan editors
+and their existing saving must still work; check saved choices after restarting.
+The Customize scene-to-match route was removed on 2026-10-17 after repeated
+transition failures. No game process was launched for the removal checks.
 
 Open Controls,
 Audio and Video and return. Back must return to the main menu. With a supported

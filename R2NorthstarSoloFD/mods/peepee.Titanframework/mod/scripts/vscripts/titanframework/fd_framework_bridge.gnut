@@ -178,7 +178,6 @@ void function FDFW_EditDirect( string ref )
 
 bool function FDFW_IsFDContext()
 {
-    if ( FDSolo_IsMenuContext() ) return false
     return Lobby_IsFDMode() || ( IsFullyConnected() && ( GetCurrentPlaylistVarString( "mp_gamemode", "" ) == "fd" || GetCurrentPlaylistName().find( "fd_" ) == 0 ) )
 }
 

@@ -13,15 +13,12 @@ Titans have native overhead labels for their existing names. See
 **Native Solo FD menu installed 2026-10-16.** Selecting Solo Frontier Defense
 opens a menu using the private lobby's native expandable controls. Match Setup
 contains Map and Difficulty; Settings contains Controls, Audio and Video.
-Customize opens the existing native Pilot and Titan Loadouts menus and their
-normal editors, including Archon and Brute4. On first use, Northstar loads its
-local `mp_lobby` menu scene; no FD match starts. The Solo screen remains the
-return target, with no team panels or chat. Edits use verified automatic Solo
-profile saving. Start and Back verify the latest loadouts before leaving the
-menu scene. Start New Run and
-conditional Resume keep their existing actions. The screen has a map preview,
-with no team panels, chat
-or lobby connection. See [verification](docs/VERIFICATION.md) and
+Customize was removed on 2026-10-17 after repeated failures when leaving its
+local menu scene to start FD. The Solo screen no longer loads that scene.
+Start New Run and conditional Resume use the direct launch path. The screen
+keeps its map preview, with no team panels, chat or lobby connection.
+Saved loadouts and in-match native customization/saving are kept.
+See [verification](docs/VERIFICATION.md) and
 [player checks](docs/MANUAL_TEST.md).
 
 **Native Armory navigation and menu styling updated 2026-10-16.** Opening

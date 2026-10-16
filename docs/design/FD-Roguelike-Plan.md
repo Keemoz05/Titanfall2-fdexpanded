@@ -40,38 +40,24 @@ expandable heading/button rows, start buttons, game fonts, highlights and map
 preview without opening a server lobby or using private-match connection logic.
 
 Keep Start New Run and conditional Resume Previous Run above Match Setup
-(Map/Difficulty), Customize (Pilot/Titan) and Settings (Controls/Audio/Video).
-Use the existing Solo FD map/difficulty pickers and launch/save-check actions.
-Show the selected map and difficulty on the preview. Hide Resume while checking
-or when no supported unfinished run exists, and skip it during navigation.
-Move the setup rows to make room when Resume is visible. Keep Back/cancel.
+(Map/Difficulty) and Settings (Controls/Audio/Video). Use the existing Solo FD
+map/difficulty pickers and direct launch/save-check actions. Show the selected
+map and difficulty on the preview. Hide Resume while checking or when no
+supported unfinished run exists, and skip it during navigation. Keep Back/cancel.
 
-The player rejected the separate offline editor. Remove its layout and controls.
-Customize > Pilot/Titan must use the actual native Pilot Loadouts and Titan
-Loadouts screens shown in the player's references, including their edit menus.
-Do not substitute another menu. Preserve automatic verified saves, custom Titan
-libraries, selected slots, progression and Aegis. Keep existing save files and
-keep run saving paused. The broken #PILOT token is replaced with Pilot.
+On 2026-10-17 the player requested removing and undoing Customize for now.
+Remove its heading, Pilot/Titan buttons and local menu-scene integration,
+including special profile services, exit/save barriers and scene-to-match
+handlers. Settings moves directly below Match Setup. Solo setup stays
+disconnected until the normal direct FD launch. Keep saved loadouts, the native
+in-match editors and existing verified in-match loadout saving. Keep run saving
+paused. Do not restore the rejected separate editor or introduce another UI.
 
-Reuse Northstar's existing `EditPilotLoadoutsMenu`, `EditTitanLoadoutsMenu`
-and their normal detail/item editors. The first Customize click prepares the
-native local `mp_lobby` menu scene with the TDM menu context, without starting
-an FD match or opening a server browser, normal lobby menu, team panels or chat.
-Retain native models, icons, locks, equipment choices and the nine-Titan list.
-The Solo screen stays underneath in the menu stack and returns on Back.
-Hide Solo controls while a native submenu is active. No replacement loadout
-resource, layout, catalog or equipment handler is created.
-
-A scoped menu-context flag starts only the profile services in that scene.
-Import the complete local profile/library before enabling native editing.
-Skip active gameplay loadout application and run-document creation there.
-Accepted native/framework edits request the same verified save-on-change queue.
-Keep native validation and preserve progression, Aegis and the full library.
-Start/Back go through the CLIENT command queue after edits, then wait for a
-verified current profile. Failed writes retain the scene and old save, with a
-message and another attempt available. Request IDs reject stale exit replies.
-Launch FD only after this save barrier, clear the menu flag and use the existing
-selected map/difficulty/new-run/resume actions. Keep run saving paused.
+Native list editing and save/reload checks passed during the experiment, but
+leaving the local menu scene repeatedly failed during map shutdown/change.
+A captured client.dll access violation does not establish the exact cause.
+The experiment is withdrawn; any return to setup customization needs a new plan
+and approval. Preserve its failure logs under local test results.
 
 Native checks must cover disconnected opening, expanded rows, all 12 maps/five
 difficulties, settings and return, conditional Resume, launch locks/cancel and

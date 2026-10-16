@@ -62,7 +62,7 @@ resource/ui/menus/fd_solo.menu
             InheritProperties RuiSmallButton
             visible 1
             enabled 1
-            navUp ButtonRow2x0
+            navUp ButtonRow1x0
             navDown Start
         }
         MapImage

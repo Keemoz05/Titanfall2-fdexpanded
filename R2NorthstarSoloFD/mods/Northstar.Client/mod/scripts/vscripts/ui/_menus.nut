@@ -803,11 +803,6 @@ void function UpdateMenusOnConnect( string levelname )
 
 		if ( isLobby )
 		{
-			if ( FDSolo_IsMenuContext() )
-			{
-				thread FDSolo_MenuLevelReady()
-				return
-			}
 			if ( IsPrivateMatch() )
 			{
 				AdvanceMenu( GetMenu( "PrivateLobbyMenu" ) )

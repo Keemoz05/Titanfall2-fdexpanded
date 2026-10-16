@@ -34,20 +34,18 @@ on 2026-10-16. The
 - [ ] Player-test physical mouse/keyboard/controller navigation, all submenus,
   natural Start/Resume and a normal match after restart.
 
-## Native loadout menu correction: 2026-10-16
+## Solo Customize removed: 2026-10-17
 
-- [x] Remove the rejected separate offline editor, its resource and runtime catalog.
-- [x] Route Customize through Northstar's local menu scene to the actual native
-  Pilot/Titan lists and their existing editors, with the Solo screen as Back target.
-- [x] Preserve native Titan initialization and hide Solo controls behind submenus.
-- [x] Import the local profile/library in the menu scene without creating a run.
-- [x] Save accepted native/framework edits and verify current data before exit.
-- [x] Guard missing custom-chassis arm-badge items in the existing native editor.
-- [x] Check real native kit callbacks, Archon/Brute4 records, preserved progression
-  and failed-save exit blocking in isolated test copies.
-- [ ] Complete final Start transition, fresh-process reload and first-boot checks.
-- [ ] Player-test physical controls, weapons/mods, names, appearance, selected
-  slots, all nine Titans, full matches, retries and LAN.
+- [x] Remove the Customize heading and Pilot/Titan buttons as requested.
+- [x] Remove local menu-scene startup, scoped profile services and special
+  exit/start handlers; keep the normal direct Solo launch path.
+- [x] Move Settings directly below Match Setup and update navigation.
+- [x] Keep saved loadouts and existing in-match native editing/saving.
+- [ ] Player-test Solo setup, settings, direct Start, Back and in-match loadouts
+  after restarting. Static checks do not prove the game no longer crashes.
+
+Setup customization is paused. Do not recreate an editor or retry the withdrawn
+scene route without a new approved plan. Prior failure evidence stays local.
 
 ## Native Armory navigation and styling: 2026-10-16
 

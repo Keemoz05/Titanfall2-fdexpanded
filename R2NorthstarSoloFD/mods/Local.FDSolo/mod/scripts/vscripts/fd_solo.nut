@@ -24,31 +24,15 @@ struct
     string replacing = ""
     string resuming = ""
     bool leaving = false
-    bool preparingMenu = false
-    bool menuReady = false
-    bool menuExiting = false
-    int menuExitSerial = 0
-    string menuTarget = ""
 } soloUI
 #endif
 #if SERVER
 bool soloServerEnding = false
-table<entity,string> soloMenuStarts
 #endif
 
 bool function FDSolo_ValidPair( string mapName, string playlist )
 {
     return FDSOLO_MAPS.contains( mapName ) && FDSOLO_PLAYLISTS.contains( playlist )
-}
-
-bool function FDSolo_IsMenuContext()
-{
-    if ( !GetConVarBool("fd_solo_menu") ) return false
-    #if UI
-        return uiGlobal.loadedLevel == "mp_lobby"
-    #else
-        return GetMapName() == "mp_lobby"
-    #endif
 }
 
 #if UI
@@ -80,141 +64,6 @@ void function FDSolo_OpenSubmenu( string name )
     AdvanceMenu( GetMenu( name ) )
 }
 
-void function FDSolo_OpenLoadouts( string type )
-{
-    if ( soloUI.starting || soloUI.preparingMenu || soloUI.menuExiting ) return
-    if ( !IsFullyConnected() )
-    {
-        if(!GetConVarBool("fd_rl_local_progression")) { FDSolo_OfflineError("Enable local progression to customize saved Solo FD loadouts.");return }
-        if ( !FDSolo_LoadoutsReady() ) return
-        soloUI.preparingMenu = true
-        soloUI.menuReady = false
-        soloUI.menuTarget = type
-        soloUI.message = "Loading native loadout menus..."
-        FDSolo_Draw()
-        SetConVarBool("fd_solo_menu",true)
-        SetConVarBool("ns_auth_allow_insecure",true)
-        SetConVarBool("ns_report_server_to_masterserver",false)
-        SetConVarBool("ns_report_sp_server_to_masterserver",false)
-        SetConVarBool("ns_should_return_to_lobby",false)
-        ClientCommand("setplaylist tdm")
-        ClientCommand("mp_gamemode tdm")
-        ClientCommand("map mp_lobby")
-        thread FDSolo_MenuLoadTimeout()
-        return
-    }
-    if ( FDSolo_IsMenuContext() && !soloUI.menuReady ) return
-    AdvanceMenu( GetMenu( type == "pilot" ? "EditPilotLoadoutsMenu" : "EditTitanLoadoutsMenu" ) )
-}
-
-void function FDSolo_MenuLoadTimeout()
-{
-    float deadline = Time()+120.0
-    while ( soloUI.preparingMenu && Time()<deadline ) wait 0.2
-    if ( !soloUI.preparingMenu ) return
-    soloUI.preparingMenu=false
-    soloUI.message="Native loadout menus could not load. Your saved files were kept. Return and try again."
-    CloseAllDialogs()
-    AdvanceMenu(soloUI.menu)
-    FDSolo_Draw()
-}
-
-void function FDSolo_MenuProfileReady() { soloUI.menuReady=true }
-
-void function FDSolo_MenuLevelReady()
-{
-    float deadline=Time()+110.0
-    AdvanceMenu(soloUI.menu)
-    while(FDSolo_IsMenuContext() && Time()<deadline)
-    {
-        if(soloUI.menuReady && FDRL_NativeLoadoutMenusReady())
-        {
-            soloUI.preparingMenu=false
-            soloUI.message=""
-            FDSolo_Draw()
-            FDSolo_OpenLoadouts(soloUI.menuTarget)
-            return
-        }
-        wait 0.1
-    }
-}
-
-void function FDSolo_ExitMenuContext(string action)
-{
-    if(soloUI.menuExiting || !FDSolo_IsMenuContext()) return
-    soloUI.menuExiting=true
-    soloUI.message="Saving loadouts..."
-    FDSolo_Draw()
-    // Use the same CLIENT queue as framework edits and next-loadout selection.
-    int serial=++soloUI.menuExitSerial
-    RunClientScript("FDSolo_RequestMenuExit",action,serial)
-    thread FDSolo_MenuExitTimeout(serial)
-}
-
-void function FDSolo_MenuExitTimeout(int serial)
-{
-    float deadline=Time()+120.0
-    while(soloUI.menuExiting && serial==soloUI.menuExitSerial && Time()<deadline) wait 0.2
-    if(!soloUI.menuExiting || serial!=soloUI.menuExitSerial) return
-    soloUI.menuExiting=false
-    soloUI.message="Loadout save confirmation timed out. Stay here and try again."
-    FDSolo_Draw()
-}
-
-void function FDSolo_MenuExitResult(string action,bool ok,int serial)
-{
-    if(!FDSolo_IsMenuContext() || !soloUI.menuExiting || serial!=soloUI.menuExitSerial) return
-    soloUI.menuExiting=false
-    if(!ok)
-    {
-        soloUI.message="Loadouts could not be saved. Your earlier save was kept. Try again before leaving."
-        FDSolo_Draw()
-        return
-    }
-    if(action=="start") { thread FDSolo_StartAfterMenuSave(serial); return }
-    thread FDSolo_CloseMenuToMain()
-}
-
-void function FDSolo_CloseMenuToMain()
-{
-    soloUI.menuExiting=true
-    WaitFrame()
-    UI_SetPresentationType(ePresentationType.INACTIVE)
-    CloseAllMenus()
-    // Let the CLIENT clear its menu camera before its scene/entities go away.
-    wait 0.1
-    SetConVarBool("fd_solo_menu",false)
-    soloUI.menuReady=false
-    Disconnect()
-}
-
-void function FDSolo_StartAfterMenuSave(int serial)
-{
-    soloUI.starting=true
-    int attempt=++soloUI.attempt
-    string mapName=GetConVarString("fd_solo_map")
-    soloUI.returnPending=true
-    soloUI.message="Starting match..."
-    FDSolo_Draw()
-    WaitFrame()
-    UI_SetPresentationType(ePresentationType.INACTIVE)
-    CloseAllMenus()
-    // This CLIENT queue runs after the native camera cleanup, then acknowledges
-    // readiness to the lobby server's normal map-change handler.
-    RunClientScript("FDSolo_RequestMenuMapStart",serial)
-    float deadline=Time()+90.0
-    while(Time()<deadline && attempt==soloUI.attempt)
-    {
-        if(IsFullyConnected() && uiGlobal.loadedLevel==mapName)
-        { soloUI.starting=false;soloUI.menuReady=false;return }
-        wait 0.1
-    }
-    if(attempt!=soloUI.attempt) return
-    soloUI.starting=false
-    soloUI.message="Match did not start. Your loadouts were saved. Return and try Start again."
-    if(GetTopNonDialogMenu()==soloUI.menu) FDSolo_Draw()
-}
-
 void function FDSolo_InitMenu()
 {
     soloUI.menu = GetMenu( "FDSoloMenu" )
@@ -228,15 +77,10 @@ void function FDSolo_InitMenu()
     var difficultyButton = AddComboButton( soloUI.controls, 0, 1, "Difficulty" )
     Hud_AddEventHandler( mapButton, UIE_CLICK, void function( var b ) { FDSolo_OpenSubmenu( "FDSoloMapsMenu" ) } )
     Hud_AddEventHandler( difficultyButton, UIE_CLICK, void function( var b ) { FDSolo_OpenSubmenu( "FDSoloDifficultyMenu" ) } )
-    AddComboButtonHeader( soloUI.controls, 1, "CUSTOMIZE" )
-    var pilotButton = AddComboButton( soloUI.controls, 1, 0, "Pilot" )
-    var titanButton = AddComboButton( soloUI.controls, 1, 1, "#TITAN" )
-    Hud_AddEventHandler(pilotButton,UIE_CLICK,void function(var b){FDSolo_OpenLoadouts("pilot")})
-    Hud_AddEventHandler(titanButton,UIE_CLICK,void function(var b){FDSolo_OpenLoadouts("titan")})
-    AddComboButtonHeader( soloUI.controls, 2, "#MENU_HEADER_SETTINGS" )
-    var controlsButton = AddComboButton( soloUI.controls, 2, 0, "#CONTROLS" )
-    var audioButton = AddComboButton( soloUI.controls, 2, 1, "#AUDIO" )
-    var videoButton = AddComboButton( soloUI.controls, 2, 2, "#VIDEO" )
+    AddComboButtonHeader( soloUI.controls, 1, "#MENU_HEADER_SETTINGS" )
+    var controlsButton = AddComboButton( soloUI.controls, 1, 0, "#CONTROLS" )
+    var audioButton = AddComboButton( soloUI.controls, 1, 1, "#AUDIO" )
+    var videoButton = AddComboButton( soloUI.controls, 1, 2, "#VIDEO" )
     Hud_AddEventHandler( controlsButton, UIE_CLICK, void function( var b ) { FDSolo_OpenSubmenu( "ControlsMenu" ) } )
     Hud_AddEventHandler( audioButton, UIE_CLICK, void function( var b ) { FDSolo_OpenSubmenu( "AudioMenu" ) } )
     Hud_AddEventHandler( videoButton, UIE_CLICK, void function( var b ) { FDSolo_OpenSubmenu( "VideoMenu" ) } )
@@ -253,22 +97,8 @@ void function FDSolo_InitMenu()
     } )
     AddMenuEventHandler( soloUI.menu, eUIEvent.MENU_NAVIGATE_BACK, FDSolo_Back )
     AddMenuFooterOption( soloUI.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
-    thread FDSolo_MenuVisibility()
 }
 
-void function FDSolo_MenuVisibility()
-{
-    while(true)
-    {
-        var top=GetTopNonDialogMenu()
-        foreach(var menu in [soloUI.menu,soloUI.maps,soloUI.difficulty])
-            if(menu!=null) Hud_SetVisible(menu,menu==top)
-        WaitFrame()
-    }
-}
-
-bool function FDSolo_Starting() { return soloUI.starting }
-void function FDSolo_OfflineError(string message) { soloUI.message=message; FDSolo_Draw() }
 void function FDSolo_InitialFocus()
 {
     WaitFrame()
@@ -364,14 +194,14 @@ void function FDSolo_Draw()
     Hud_SetText( Hud_GetChild( soloUI.menu, "MapName" ), Localize( GetMapDisplayName( mapName ) ) )
     Hud_SetText( Hud_GetChild( soloUI.menu, "ModeName" ), "FRONTIER DEFENSE / " + FDSOLO_DIFFICULTIES[FDSOLO_PLAYLISTS.find( playlist )] )
     Hud_SetText( Hud_GetChild( soloUI.menu, "Message" ), soloUI.message )
-    foreach ( string name in [ "Start", "ButtonRow0x0", "ButtonRow0x1", "ButtonRow1x0", "ButtonRow1x1", "ButtonRow2x0", "ButtonRow2x1", "ButtonRow2x2" ] )
-        Hud_SetEnabled( Hud_GetChild( soloUI.menu, name ), !soloUI.starting && !soloUI.preparingMenu && !soloUI.menuExiting )
+    foreach ( string name in [ "Start", "ButtonRow0x0", "ButtonRow0x1", "ButtonRow1x0", "ButtonRow1x1", "ButtonRow1x2" ] )
+        Hud_SetEnabled( Hud_GetChild( soloUI.menu, name ), !soloUI.starting )
     Hud_SetEnabled( Hud_GetChild( soloUI.menu, "Resume" ), FDSolo_ResumeAvailable() )
     bool showResume = FDSolo_ResumeAvailable()
     Hud_SetVisible(Hud_GetChild(soloUI.menu,"Resume"),showResume)
     soloUI.controls.navUpButton = Hud_GetChild( soloUI.menu, showResume ? "Resume" : "Start" )
     Hud_SetNavDown(Hud_GetChild(soloUI.menu,"Start"),Hud_GetChild(soloUI.menu,showResume ? "Resume" : "ButtonRow0x0"))
-    Hud_SetNavUp(Hud_GetChild(soloUI.menu,"Start"),Hud_GetChild(soloUI.menu,"ButtonRow2x0"))
+    Hud_SetNavUp(Hud_GetChild(soloUI.menu,"Start"),Hud_GetChild(soloUI.menu,"ButtonRow1x0"))
     Hud_SetNavUp(Hud_GetChild(soloUI.menu,"Resume"),Hud_GetChild(soloUI.menu,"Start"))
     Hud_SetNavDown(Hud_GetChild(soloUI.menu,"Resume"),Hud_GetChild(soloUI.menu,"ButtonRow0x0"))
     Hud_SetNavDown(Hud_GetChild(soloUI.menu,"Back"),Hud_GetChild(soloUI.menu,"Start"))
@@ -388,25 +218,13 @@ void function FDSolo_Draw()
 
 void function FDSolo_Open( var button )
 {
-    if ( soloUI.starting || IsFullyConnected() && !FDSolo_IsMenuContext() ) return
+    if ( soloUI.starting || IsFullyConnected() ) return
     soloUI.message = ""
     AdvanceMenu( soloUI.menu )
 }
 
 void function FDSolo_Back()
 {
-    if(soloUI.menuExiting) return
-    if(FDSolo_IsMenuContext())
-    {
-        if(!soloUI.menuReady)
-        {
-            soloUI.preparingMenu=false
-            thread FDSolo_CloseMenuToMain()
-            return
-        }
-        FDSolo_ExitMenuContext("back")
-        return
-    }
     if ( soloUI.starting )
     {
         // Before engine map loading takes control, Back cancels this attempt.
@@ -449,7 +267,7 @@ void function FDSolo_CheckResume()
 
 void function FDSolo_ReviewNewRun()
 {
-    if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() && !FDSolo_IsMenuContext() ) return
+    if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() ) return
     soloUI.checkingSave = true
     table previous = FDRL_StoreLoad("run",true)
     soloUI.checkingSave = false
@@ -470,7 +288,7 @@ void function FDSolo_ReviewNewRun()
 void function FDSolo_ConfirmReplacement() { CloseAllDialogs(); thread FDSolo_ReplaceSavedRun() }
 void function FDSolo_ReplaceSavedRun()
 {
-    if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() && !FDSolo_IsMenuContext() ) return
+    if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() ) return
     if(!FDSolo_LoadoutsReady()) return
     soloUI.checkingSave=true
     bool ok = FDRL_StoreFinish(soloUI.replacing)
@@ -482,7 +300,7 @@ void function FDSolo_ReplaceSavedRun()
 void function FDSolo_ResumeMenu( var button ) { thread FDSolo_LoadResume() }
 void function FDSolo_LoadResume()
 {
-    if ( !FDSolo_ResumeAvailable() || IsFullyConnected() && !FDSolo_IsMenuContext() ) return
+    if ( !FDSolo_ResumeAvailable() || IsFullyConnected() ) return
     soloUI.checkingSave=true
     FDSolo_Draw()
     table previous=FDRL_StoreLoad("run",true)
@@ -507,7 +325,7 @@ void function FDSolo_LoadResume()
 void function FDSolo_ConfirmResume() { CloseAllDialogs(); thread FDSolo_VerifyResumeSelection() }
 void function FDSolo_VerifyResumeSelection()
 {
-    if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() && !FDSolo_IsMenuContext() ) return
+    if ( soloUI.checkingSave || soloUI.starting || IsFullyConnected() ) return
     soloUI.checkingSave=true
     table current=FDRL_StoreLoad("run",true)
     soloUI.checkingSave=false
@@ -518,7 +336,7 @@ void function FDSolo_VerifyResumeSelection()
 
 void function FDSolo_StartFresh( bool resume = false )
 {
-    if ( soloUI.starting || soloUI.preparingMenu || soloUI.menuExiting || IsFullyConnected() && !FDSolo_IsMenuContext() ) return
+    if ( soloUI.starting || IsFullyConnected() ) return
     if(!FDSolo_LoadoutsReady()) return
     string mapName = GetConVarString( "fd_solo_map" )
     string playlist = GetConVarString( "fd_solo_playlist" )
@@ -526,12 +344,6 @@ void function FDSolo_StartFresh( bool resume = false )
     int port = GetConVarInt( "fd_solo_port" )
     if ( port < 1024 || port > 65535 ) { soloUI.message = "Invalid local port. Set fd_solo_port to 1024-65535."; FDSolo_Draw(); return }
     if ( port != FDSolo_LaunchPort() ) { soloUI.message = "Port changes need a restart. Update your launch port before restarting Northstar."; FDSolo_Draw(); return }
-    if(FDSolo_IsMenuContext())
-    {
-        SetConVarBool("fd_rl_resume",resume)
-        FDSolo_ExitMenuContext("start")
-        return
-    }
     FDRL_ClearSessionUI()
     SetConVarBool("fd_rl_resume",resume)
     soloUI.starting = true
@@ -560,8 +372,6 @@ void function FDSolo_Launch( string mapName, string playlist, int port, int atte
     SetConVarBool( "ns_report_sp_server_to_masterserver", false )
     SetConVarBool( "ns_should_return_to_lobby", false )
     SetConVarBool( "fd_solo_active", true )
-    SetConVarBool( "fd_solo_menu", false )
-    soloUI.menuReady=false
     SetConVarBool( "fd_solo_return", true )
     soloUI.returnPending = true
     SetConVarInt( "fd_solo_session", GetConVarInt( "fd_solo_session" ) + 1 )
@@ -590,13 +400,6 @@ void function FDSolo_Launch( string mapName, string playlist, int port, int atte
 
 void function FDSolo_MainMenuOpen()
 {
-    if(!IsConnected())
-    {
-        SetConVarBool("fd_solo_menu",false)
-        soloUI.menuReady=false
-        soloUI.preparingMenu=false
-        soloUI.menuExiting=false
-    }
     soloUI.leaving = false
     soloUI.connected = false
     soloUI.host = false
@@ -738,15 +541,6 @@ void function FDSolo_ReturnToSelection()
 #if SERVER
 void function FDSolo_ServerInit()
 {
-    if(FDSolo_IsMenuContext())
-    {
-        print("[FDSOLO] Native menu profile service: "+GetMapName())
-        FDRL_ProfileServerInit()
-        AddClientCommandCallback("fd_solo_menu_exit",FDSolo_MenuExitCommand)
-        AddClientCommandCallback("fd_solo_menu_start",FDSolo_MenuStartCommand)
-        thread FDSolo_MenuFindPlayer()
-        return
-    }
     if ( GAMETYPE != "fd" || !GetConVarBool( "fd_solo_active" ) ) return
     SetConVarBool( "ns_should_return_to_lobby", false )
     AddClientCommandCallback( "fd_solo_info", FDSolo_InfoCommand )
@@ -754,75 +548,6 @@ void function FDSolo_ServerInit()
     AddCallback_OnClientConnected( void function( entity p ) { thread FDSolo_InfoDelayed( p ) } )
     AddCallback_GameStateEnter( eGameState.Postmatch, FDSolo_Postmatch )
     print( "[FDSOLO] New local run " + GetConVarInt( "fd_solo_session" ) + " " + GetMapName() + " / " + GetCurrentPlaylistName() )
-}
-
-void function FDSolo_MenuProfileRequest(entity player)
-{
-    player.EndSignal("OnDestroy")
-    wait 1.0
-    if(!NSIsPlayerLocalPlayer(player)) return
-    print("[FDSOLO] Loading native menu profile")
-    waitthread FDRL_ProfileRequest(player)
-    if(FDRL_MenuProfileReady(player)) ServerToClientStringCommand(player,"fd_solo_menu_ready")
-}
-
-void function FDSolo_MenuFindPlayer()
-{
-    float deadline=Time()+60.0
-    while(Time()<deadline)
-    {
-        foreach(entity player in GetPlayerArray())
-            if(IsValidPlayer(player) && NSIsPlayerLocalPlayer(player))
-            {
-                waitthread FDSolo_MenuProfileRequest(player)
-                return
-            }
-        wait 0.1
-    }
-    print("[FDSOLO] Native menu local player did not become ready")
-}
-
-bool function FDSolo_MenuExitCommand(entity player,array<string> args)
-{
-    if(!FDSolo_IsMenuContext() || !NSIsPlayerLocalPlayer(player) || args.len()!=2 || !["start","back"].contains(args[0])) return true
-    thread FDSolo_MenuVerifyExit(player,args[0],args[1])
-    return true
-}
-
-void function FDSolo_MenuVerifyExit(entity player,string action,string serial)
-{
-    player.EndSignal("OnDestroy")
-    bool ok=FDRL_MenuProfileReady(player) && FDRL_ProfileFlushCurrent(player)
-    if(ok && action=="start") soloMenuStarts[player] <- serial
-    else if(player in soloMenuStarts) delete soloMenuStarts[player]
-    ServerToClientStringCommand(player,"fd_solo_menu_exit "+action+" "+(ok?"1":"0")+" "+serial)
-}
-
-bool function FDSolo_MenuStartCommand(entity player,array<string> args)
-{
-    if(!FDSolo_IsMenuContext() || !NSIsPlayerLocalPlayer(player) || args.len()!=1 || !(player in soloMenuStarts) || args[0]!=soloMenuStarts[player]) return true
-    delete soloMenuStarts[player]
-    thread FDSolo_MenuChangeMap()
-    return true
-}
-
-void function FDSolo_MenuChangeMap()
-{
-    WaitFrame()
-    string mapName=GetConVarString("fd_solo_map")
-    string playlist=GetConVarString("fd_solo_playlist")
-    if(!FDSolo_ValidPair(mapName,playlist)) return
-    // Match the native private-lobby start path, after verified local saving.
-    SetCurrentPlaylist(playlist)
-    string mode=GetPlaylistGamemodeByIndex(playlist,0)
-    SetConVarBool("fd_solo_menu",false)
-    SetConVarBool("fd_solo_active",true)
-    SetConVarBool("fd_solo_return",true)
-    SetConVarBool("ns_should_return_to_lobby",false)
-    SetConVarInt("fd_solo_session",GetConVarInt("fd_solo_session")+1)
-    SetConVarInt("ns_fd_min_numplayers_to_start",1)
-    print("[FDSOLO] Native menu start: "+mapName+" / "+playlist+" / "+mode)
-    GameRules_ChangeMap(mapName,mode)
 }
 
 bool function FDSolo_StopCommand( entity p, array<string> args )
@@ -906,31 +631,12 @@ void function FDSolo_DisconnectHost()
 #if CLIENT
 void function FDSolo_ClientInit()
 {
-    if(FDSolo_IsMenuContext())
-    {
-        print("[FDSOLO] Native menu client service")
-        FDRL_ProfileClientInit()
-        AddServerToClientStringCommandCallback("fd_solo_menu_ready",void function(array<string> args) { RunUIScript("FDSolo_MenuProfileReady") })
-        AddServerToClientStringCommandCallback("fd_solo_menu_exit",void function(array<string> args)
-        { if(args.len()==3) RunUIScript("FDSolo_MenuExitResult",args[0],args[1]=="1",args[2].tointeger()) })
-        return
-    }
     if ( GAMETYPE != "fd" ) return
     AddServerToClientStringCommandCallback( "FDSoloInfo", FDSolo_InfoReceived )
     AddServerToClientStringCommandCallback( "FDSoloReturn", void function( array<string> args ) { RunUIScript( "FDSolo_ReturnToMainMenu" ) } )
     AddServerToClientStringCommandCallback( "FDSoloLeaveFailed", void function( array<string> args )
     { if ( args.len()==1 ) RunUIScript("FDSolo_LeaveFailed",FDRL_HexDecode(args[0])) } )
     // The server also sends after connect; no unsupported command sent to other FD servers.
-}
-
-void function FDSolo_RequestMenuExit(string action,int serial)
-{
-    if(FDSolo_IsMenuContext()) GetLocalClientPlayer().ClientCommand("fd_solo_menu_exit "+action+" "+serial)
-}
-
-void function FDSolo_RequestMenuMapStart(int serial)
-{
-    if(FDSolo_IsMenuContext()) GetLocalClientPlayer().ClientCommand("fd_solo_menu_start "+serial)
 }
 
 void function FDSolo_InfoReceived( array<string> args )

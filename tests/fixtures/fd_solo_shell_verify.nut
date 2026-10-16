@@ -54,7 +54,7 @@ void function FDShell_Run()
         FDShell_Check( Lobby_IsFDMode() == oldFDMode, "UI-only menu changes lobby context" )
         foreach ( string name in [ "Title", "Start", "Back", "MapImage", "MapName", "ModeName", "Message" ] ) FDShell_Bounds( menu, name )
         waitthread FDShell_Screenshot( "start" )
-        foreach ( int row, int columns in [ 2, 2, 3 ] )
+        foreach ( int row, int columns in [ 2, 3 ] )
         {
             for ( int col = 0; col < columns; col++ )
             {
@@ -95,7 +95,7 @@ void function FDShell_Run()
         }
         print( "[FD-SHELL] PASS real map/difficulty clicks and preview updates: 12 maps, five difficulties" )
 
-        foreach ( string button, string target in { ButtonRow2x0 = "ControlsMenu", ButtonRow2x1 = "AudioMenu", ButtonRow2x2 = "VideoMenu" } )
+        foreach ( string button, string target in { ButtonRow1x0 = "ControlsMenu", ButtonRow1x1 = "AudioMenu", ButtonRow1x2 = "VideoMenu" } )
         {
             FDShell_Click( menu, button )
             wait 0.4

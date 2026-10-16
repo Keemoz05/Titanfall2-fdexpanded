@@ -245,7 +245,7 @@
       {
         "path": "mod/scripts/vscripts/ui/menu_edit_loadout_titan.nut",
         "before_sha256_lf": "e7450e9ee11ae335b5ee108d99b78215128245092147a276d9307fc4a7ff17da",
-        "after_sha256_lf": "030db1ea85eb162b9d2f298e8962d5e63081b9c4b9842f054d48de454eefbf9e"
+        "after_sha256_lf": "f86ab43bf5e7901b4f297aef5e747606b3298926c4bec2aa5f6ae777590ee398"
       },
       {
         "path": "mod/scripts/vscripts/ui/menu_edit_titan_loadouts.nut",
