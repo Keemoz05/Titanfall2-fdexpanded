@@ -3,6 +3,63 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
+**Combat fixes, 2026-10-16.** Movement Demon's added Grapple now tracks its real
+hook and preserves the native tactical. The new **Melee Repair** Defense augment
+heals 5% maximum HP per successful Titan melee hit on an enemy, including swords, Sword Core, Auto-Titans
+and doomed Titans. Healing keeps doom active. There are now 40 augments. Friendly
+Titans have native overhead labels for their existing names. See
+[verification](docs/VERIFICATION.md) and [player checks](docs/MANUAL_TEST.md).
+
+**Native Solo FD menu installed 2026-10-16.** Selecting Solo Frontier Defense
+opens a menu using the private lobby's native expandable controls. Match Setup
+contains Map and Difficulty; Settings contains Controls, Audio and Video.
+Customize opens the existing native Pilot and Titan Loadouts menus and their
+normal editors, including Archon and Brute4. On first use, Northstar loads its
+local `mp_lobby` menu scene; no FD match starts. The Solo screen remains the
+return target, with no team panels or chat. Edits use verified automatic Solo
+profile saving. Start and Back verify the latest loadouts before leaving the
+menu scene. Start New Run and
+conditional Resume keep their existing actions. The screen has a map preview,
+with no team panels, chat
+or lobby connection. See [verification](docs/VERIFICATION.md) and
+[player checks](docs/MANUAL_TEST.md).
+
+**Native Armory navigation and menu styling updated 2026-10-16.** Opening
+Armory displays the native equipment store directly. Upgrades and Augments sit
+beside its heading; Armory returns to the real store. Equipment artwork, prices,
+purchases and Team Reserve keep their native implementation. Custom upgrade and
+augment screens use native fonts, neutral panels and white/gold emphasis. Ability
+names are bold, buffs are gold, and drawbacks stay neutral. Useful keys and
+cooldowns stay; the generic added-key wording is removed. Normal 750/300 prices
+also apply in testing mode. Native verification is recorded in
+[verification](docs/VERIFICATION.md); physical navigation and real purchases
+remain [player checks](docs/MANUAL_TEST.md).
+
+**Larger shop and augment text installed 2026-10-16.** The shop now uses 88% of
+the screen width and most of its height. Shop/reward descriptions and supporting
+text are larger. Augment cards scroll inside a pane with a draggable scrollbar,
+replacing Up/Down buttons. The existing tabs, category sidebar and three reward
+cards remain. See [verification](docs/VERIFICATION.md) and
+[player checks](docs/MANUAL_TEST.md) for test coverage and remaining input checks.
+
+**Loadout saving fix installed 2026-10-15.** Accepted Pilot and Titan loadout
+changes now request a verified save during the match, including kits and selected
+slots. They no longer wait for the routine 30-second statistics save. Titan menus
+retain saved kits during early native refreshes instead of reading empty data.
+Native nine-Titan/ten-Pilot edit and interrupted-process restart checks pass,
+including early menus and an actual restored Titan. Natural edits, crashes and
+full matches still need player checks; see [verification](docs/VERIFICATION.md).
+
+**Queued Titan selection fix installed 2026-10-15.** Selecting a Titan while
+embarked now queues it for the next Titanfall, including shop/grace-period
+refreshes. The current Titan keeps its body, soul, weapons and finisher. This fixes
+the Ronin-to-Monarch mismatch that caused the Kodai sword-execution script error.
+Native Kodai checks pass for all nine occupied Titans: 162 queued selections,
+nine finishers, nine real replacement drops and normal embark. Current builds,
+ammo/charge, health/shields and Core charge stay intact. Full matches still need
+player tests.
+See [verification](docs/VERIFICATION.md) and [player checks](docs/MANUAL_TEST.md).
+
 **Arc Grenade crash fix installed 2026-10-15.** Pilot upgrade ranks 4 and 5
 needed a missing native capacity modifier. The Angel City script error was
 reproduced and fixed. All six Pilot ordnance types pass 96 native rank/kit checks,
@@ -24,8 +81,8 @@ testing; see [verification](docs/VERIFICATION.md).
 
 **Shop and equipment rework installed 2026-10-14.** The Augments tab now has all
 39 cards in the approved Category Sidebar. Purchases update the open shop. Owned
-augments cannot be bought again or appear in free rewards. Augments cost 1 coin
-while testing is on; the normal price is 1,000. Curses are removed. Combat Strafe
+augments cannot be bought again or appear in free rewards. Augments cost 750 coins and upgrades cost 300 coins per point, including
+testing mode (updated 2026-10-16). Curses are removed. Combat Strafe
 reduces movement penalties by 50%; Vector Thrusters adds 40% dash distance.
 
 Normal retries refund paid purchases from the failed wave's shop break and combat,
@@ -34,7 +91,7 @@ condition. Free wave rewards remain claimed. Arc Traps now have checkpoint recor
 and a restore path. Native menu, weapon, money and storage component checks pass;
 real equipment restoration, controls, combat, full matches and LAN need player tests.
 
-**Resume Previous Run** appears between **Start New Run** and **Back** only when
+**Resume Previous Run** appears below **Start New Run** only when
 a supported unfinished run is available. It is hidden while checking or when no
 run exists. Read failures have their own message; saved files are preserved.
 
@@ -125,7 +182,7 @@ a living Titan keeps its kit.
 
 Native checks passed for menu startup, friendly drops, borrowed powers and Barrage
 recovery. Controls, visible animations, combat, retries, full matches and LAN still
-need player testing. See [controls](docs/CONTROLS.md), the
+need player testing. See [controls](#play), the
 [augment catalog](docs/design/FD-Augment-Catalog.md) and [manual checks](docs/MANUAL_TEST.md).
 
 ## Install and develop

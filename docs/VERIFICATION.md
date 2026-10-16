@@ -3,6 +3,243 @@
 [Historical reports](history/README.md) retain implementation evidence;
 raw logs/backups/profiles stay local. Use [README](../README.md) for current status.
 
+## Native Armory, normal prices and text styling: 2026-10-16
+
+The native BoostStoreMenu now opens directly. Upgrades and Augments are additional
+heading controls, pinned to the real MenuTitle; Armory returns to that store.
+`tests/verify_native_armory.py` compares the live menu with the installed VPK.
+Every original native property/control is identical; only the four navigation
+button/label controls are added. Equipment grid/art, details, cash and Team Reserve
+remain native. Native purchase/transfer logic is retained.
+
+Custom sections and reward cards keep the approved size, sidebar, two-column pane
+and three reward choices. Native Default_24/DefaultBold_24 labels provide inline
+ability/buff emphasis, with neutral drawbacks. Panels and icons use white/gray
+rather than category rainbow tints. Useful Titan/Pilot bindings, cooldowns, hold
+instructions and restrictions remain; generic added-key wording is removed.
+Small shared pools per card and a text/bounds cache avoid the initial oversized
+pool's native HUD limit. Heading pins avoid stale pre-frame absolute positions.
+
+`native-armory-model-01 -ModelOnly` passes native shared-state, normal prices with
+the legacy test switch both off/on, actual-paid refund records and ownership.
+`native-armory-component-02` (1920x1080) and `-03` (1280x720) pass all 39 descriptions
+and details, native glyph widths, emphasis rules, relative text/card bounds,
+scroll clamps, retained state, hidden scrolling and stale-purchase guards. These
+are synchronous native component checks, not rendered-frame or physical-input
+passes. The 1280x800 `-04` check found a long-reward text-pool limit; the pool was
+expanded, and `native-armory-component-05` passes at 1280x800. The final `-06`
+run also checks every painted text run for overlap and clipping, with details
+flowing below a wrapped description. `native-armory-component-07` checks the
+final scripts at 1920x1080, including tab focus feedback and the final shared
+text pool. Logs/status remain under
+`.fd-preparation/test-results/fd-catalog-2026-10-14`.
+
+Rendered runs stalled at the first UI frame, including the original-label
+comparison with the styled panels removed. The cause is not established. Earlier
+compile failures and the oversized-pool failure are retained; they were fixed.
+No new rendered screenshot pass is claimed. Actual Armory opening, physical
+section navigation, wheel/drag, readable highlights, purchases/Team Reserve,
+retries, combat and LAN still need player checks. Test copies/processes are
+isolated from the user's profile and cleaned up after each run.
+
+## Native Solo FD menu: 2026-10-16
+
+The Solo screen reuses the game's `combo_buttons.res`, expandable controls,
+native Start button, map image panel, fonts and footer. Match Setup opens the
+existing map/difficulty pickers; Customize targets the native Pilot/Titan lists;
+Settings opens Controls/Audio/Video. No team lists,
+chat controls or private-lobby connection handlers are registered for this screen.
+Start/Resume keep the existing launch/storage paths. Normal Back uses the footer;
+an explicit Cancel Start appears during launch. UI positions scale to the viewport.
+
+`tests/runners/Test-FDSoloShell.ps1` uses a fresh copied profile, captures real
+click callbacks only in that copy. Its default shell scenario never starts a server. It checks expanded
+rows, bounds, 12 map/five difficulty selections and preview text, three settings
+menus, Resume visibility/focus, invalid-port messages, launch locks, prelaunch
+cancel and return context. The supported-save presentation uses
+temporary UI state; it does not create a run save or change saving settings.
+Results and rendered screenshots stay under
+`.fd-preparation/test-results/fd-solo-shell-2026-10-16`.
+
+The expanded three-row shell passes at actual 1280x720 (`offline-build12`) and
+1280x800 (`offline-finalshell01`), including initial Start focus, all map and
+difficulty actions, settings, Resume visibility and launch cancellation.
+Earlier `shell22` produced no startup log and
+remains a failed attempt. Screenshots and failure logs are retained.
+
+The player rejected the separate offline editor. Its menu, handlers and catalog
+are removed from the live mods. Customize now names the existing native
+`EditPilotLoadoutsMenu` / `EditTitanLoadoutsMenu`; the disconnected initialization
+path is still unresolved. No local session is started by Customize. The label
+uses `Pilot` instead of the invalid `#PILOT` token. The Titan framework now calls
+the existing native open handler before adding Archon/Brute4 rows.
+
+`native-menu-fix02` opens both actual native lists in an isolated connected test
+and passes verified save-on-change checks for ten Pilot slots, nine Titans,
+a weapon and selected slots. The earlier sandbox launch `native-menu-fix01`
+produced no startup log and failed. These tests do not prove first-launch
+frontend opening or natural menu editing. Logs stay under
+`.fd-preparation/test-results/fd-loadouts-2026-10-15`.
+
+`native-menu-reload01` passes fresh-process restoration, all saved slots and an
+actual restored Titan kit. `native-menu-shell01` passes the disconnected Solo
+screen at actual 1280x800 after removal, including maps, difficulty, settings,
+Resume presentation, Start locks and cancellation. Test copies are removed.
+Northstar's normal entry point in `panel_mainmenu.nut` loads `mp_lobby`; this is
+the native menu scene and does not start a match. Reusing that context must be
+resolved against the disconnected Solo frontend requirement.
+
+[Retired editor evidence](history/reports/fd-offline-editor-retired-2026-10-16.md)
+is kept separately. Physical controls, appearance, full matches and LAN still
+need player checks.
+
+## Shop price rebalance: 2026-10-16
+
+Normal augment prices are 750 coins and each upgrade point costs 300 coins.
+Both prices now stay normal even with `fd_rl_test_prices` enabled. Its default is
+0 and the legacy setting no longer changes payment. The existing payment,
+affordability, UI state and paid retry ledger all read the shared price functions.
+Older paid records still refund their actual original payment.
+
+The earlier `price-balance-01 -ModelOnly` run covered the former testing
+override. The new `native-armory-model-01` run checks normal prices with both
+switch values, shared state and retry/refund checks, including older paid records. Its log/status are in `.fd-preparation/test-results/fd-catalog-2026-10-14`;
+the disposable copy was removed. Real shop use and match balance remain player
+checks. No upstream files changed for this price update.
+
+## Larger shop and augment text: 2026-10-16
+
+The shop uses 88% of the native viewport width, with height-scaled spacing.
+Descriptions/supporting labels use Default_24 instead of Default_16. The reward
+menu retains three cards and the shop retains its tabs/sidebar and two columns.
+All cards for the selected category live in a clipped nested pane; the wheel and
+native mouse-capture thumb move that content. Native ImagePanel fills/borders
+obey clipping. RUI icons are shown only inside the pane because the engine ignores
+their parent's clip rectangle. Display colour conversion keeps the category palette.
+
+The reusable catalog fixture checks all 39 card titles and reward descriptions,
+revealed-card bounds, pixel-rounded visibility, wheel/drag clamps and overflow
+visibility, category/tab/refresh position and pending-press cancellation on scroll.
+An unchanged repaint must retain a pending press. Actual screenshots cover the
+top, middle and end of the shop, Core Aftershock and long reward details.
+Results are under `.fd-preparation/test-results/fd-catalog-2026-10-14`, using the
+`larger-pane-*` labels. The status now records the actual native viewport; a
+1280x960 request was clamped by the engine to 1280x800 and is not a 4:3 test.
+Final installed-code runs `larger-pane-20`, `larger-pane-21` and `larger-pane-22`
+pass at actual 1280x800, 1920x1080 and 1280x720. Their renders were inspected,
+including scrolled card edges and long descriptions. Every disposable copy was
+removed. Source/asset validation and `git diff --check` also pass.
+
+Early failures are retained: compile/API checks, initial panel creation,
+asynchronous bounds, RUI art escaping the pane and subpixel overflow. A normal
+test-process exit also exposed an identity-query race; the runner now waits briefly
+before checking a still-running process. The `larger-pane-15` copy was cleaned
+after that runner failure, with its log and recovery status retained.
+
+`larger-pane-17`, the older connected Playing/intro/Aegis harness, timed out before
+running the UI checks. `larger-pane-18` was stopped after its renderer stalled
+while another test game was active. A direct keyboard-activation assertion in
+`larger-pane-19` could not establish focus in the hidden test window; it is not
+counted as an input pass. Per-card reveal/bounds checks remain automated.
+Physical wheel/drag/keyboard/controller input, real purchases and full-match use
+still need the [player checks](MANUAL_TEST.md).
+
+## Save loadouts when changed: 2026-10-15
+
+The reported path is an in-match Titan kit edit followed by a crash/restart and
+Assault Chip in the menu. Live saves were inspected read-only and already held
+several non-Assault-Chip kits. This required separate disk and menu checks.
+
+`loadout-baseline-write03` reproduced the missing save-on-change trigger. With
+only the new hooks disabled in the isolated copy and the statistics timer delayed,
+accepted edits did not reach disk within 15 seconds. `loadout-fixed-write01`
+passed the same path: all seven native Titan general kits, Archon/Brute4 kits,
+ten Pilot names, a Pilot weapon and both selected slots were saved in about five
+seconds. Real UI setters/server validation were used; an invalid kit was rejected.
+No Save/Leave or explicit test flush saved the edits. The runner then stopped only
+its own process and copied its verified records for a fresh-process read.
+
+`loadout-baseline-read01` passed late frontend/server restoration and an actual
+Titan, showing that completed saved kits can restore correctly. The stronger
+`loadout-baseline-read02` reproduced the early cache fault: before import finished,
+all seven native Titan kit cache fields became empty despite Turbo Engine on disk.
+This does not claim to reproduce the exact displayed Assault Chip label.
+`loadout-fixed-read01` passed both early and late menu checks, selected Pilot/Titan
+slots, all nine restored server kits and an actual Ronin using the saved kit.
+The actual Titan test uses the native creation/loadout functions, not physical input.
+
+`loadout-retry-write01` injected one failed profile-head write after import. The
+failure was reported and the save queue retried with a full record. All nine
+Titan kits, ten Pilot names, weapon and selected slots reached verified disk state
+about 23 seconds after the first edit, including edits made during the failed
+write/retry. No Save/Leave or routine statistics batch completed the save. This
+tests interrupted-commit retry, not a new corrupt-file recovery scenario.
+
+Logs and status files remain under
+`.fd-preparation/test-results/fd-loadouts-2026-10-15`. Initial `baseline-menu01/03/04`
+and `baseline-write01/02` attempts stalled before their checks; `baseline-menu02`
+failed a fixture type declaration. They remain failed evidence, not gameplay
+passes. The test runner now starts directly, disables background pausing only in
+its own process, starts its observers directly and flushes test log output.
+
+Native components do not prove a natural crash, physical menu input, combat,
+full-match or LAN behavior. Those remain player checks. Existing saves and
+player-owned processes were not changed by the tests.
+
+## Occupied Titan selection and Kodai execution crash: 2026-10-15
+
+The player selected Monarch while inside Ronin, expecting it on the next
+Titanfall. The Kodai log (`nslog2026-10-15 13-45-51.txt`, 13:53:41) shows the
+Monarch model trying to play `lt_execution_attacker_sword_01`, Ronin's finisher.
+The native grace-period reapply changed the body and weapons while the soul
+retained Ronin's loadout and execution.
+
+`Test-FDSharedUpgrades.ps1 -Listen -NextOnly -TitanSelection` reproduces the
+mismatch through the native selection and menu-close handlers. Before the fix,
+`titan-selection-repro-02` reports `actual=titan_atlas_vanguard soul=ronin
+execution=execution_random_3`. Earlier switch coverage selected while a Pilot
+with an Auto-Titan and did not exercise this occupied-Titan grace path.
+
+The FD menu handler now queues the selection and uses the existing next-Titan
+HUD message. The native permission function also rejects direct FD Titan
+reapplication. Normal drop and transfer functions remain in use. No execution
+animation was replaced. Physical input, shop breaks, doom, retries, full matches
+and LAN remain player checks.
+
+`titan-selection-fixed-04` passes on Forwardbase Kodai: current body/soul,
+exact weapon entities, spent ammo, health/shields and execution survive queued
+selections and direct refresh attempts. Ronin's native finisher completes after
+queuing Monarch. The next real Titanfall delivers Monarch; normal embark
+animations complete. All seven native and both custom choices then leave
+Monarch intact, and Monarch's native finisher completes after queuing Ronin.
+Existing native model/assets checks also pass. The temporary profile was removed
+and only the test-owned process was stopped.
+
+The expanded `titan-matrix-04` run also passes on Kodai. Each occupied Ronin,
+Ion, Scorch, Northstar, Tone, Legion, Archon, Brute4 and Monarch selects every
+next chassis in ordinary and grace/crate contexts: **162 cases**. It checks exact
+body/soul/loadout, weapon entities/mods, clip/reserve ammo or weapon charge,
+native passives, shared purchases, damaged health/shields and partial Core charge.
+Each chassis completes its native finisher after queuing a different Titan.
+All nine disembarked Auto-Titans retain their bodies and kits, and all nine real
+replacement drops deliver the selected chassis and complete normal embark.
+No further gameplay change was needed; both FD guards already cover every Titan.
+
+`titan-matrix-01` and `-02` are fixture compile failures. `-03` passed the first
+six chassis, then stopped because the fixture tried to set magazine ammo on
+Archon's clipless weapon. The corrected `-04` run completes all nine with no
+script/compile error. All four temporary profiles were removed and only their
+test-owned processes were stopped. The reusable runner uses
+`-TitanSelection -TitanSelectionAll -Listen -NextOnly`; source checks also pass.
+Full-match inputs, usual/Prime kits, higher earned Aegis ranks, doom, retries and
+LAN remain player checks.
+
+Native logs/status are under
+`.fd-preparation/test-results/fd-shared-upgrades-2026-10-12`; the copied player
+log and investigation report are under
+`.fd-preparation/test-results/fd-titan-selection-crash-2026-10-15`.
+Failed fixture runs are retained separately and are not passes.
+
 ## Arc Grenade capacity crash: 2026-10-15
 
 The player's Angel City log (`nslog2026-10-15 11-44-13.txt`, 11:53:23) reports

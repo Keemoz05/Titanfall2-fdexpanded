@@ -327,6 +327,7 @@ void function CodeCallback_DamagePlayerOrNPC( entity ent, var damageInfo )
 		if ( DamageInfo_GetDamage( damageInfo ) == 0 && entIsTitan )
 		{
 			FDRL_RecordAegisDamage( ent, damageInfo, float( titanDamage.shieldDamage ) )
+			FDRL_MeleeRepairDamage( ent, damageInfo, float( titanDamage.shieldDamage ) )
 			EarnMeterDamageConversion( damageInfo, attacker, ent, 0, titanDamage )
 			return
 		}
@@ -382,6 +383,7 @@ void function CodeCallback_DamagePlayerOrNPC( entity ent, var damageInfo )
 	#endif
 
 	FDRL_RecordAegisDamage( ent, damageInfo, float( titanDamage.shieldDamage ) )
+	FDRL_MeleeRepairDamage( ent, damageInfo, float( titanDamage.shieldDamage ) )
 	// Added via AddEntityCallback_OnPostDamaged
 	foreach ( callbackFunc in ent.e.entPostDamageCallbacks )
 	{

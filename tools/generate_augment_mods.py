@@ -25,6 +25,7 @@ for path in [*(ROOT / 'players/mp').glob('titan*.set'), ROOT / 'players/mp/pilot
     # Remove only this generator's definitions, allowing repeatable refreshes.
     text = re.sub(r'\n// FD added movement BEGIN.*?// FD added movement END\n', '', text, flags=re.S)
     text = re.sub(r'\n// FD sprint pose BEGIN.*?// FD sprint pose END\n', '', text, flags=re.S)
+    text = re.sub(r'\n// FD added grapple BEGIN.*?// FD added grapple END\n', '', text, flags=re.S)
     definitions = []
     definitions.append('fdrl_vector\n{\ndodgeSpeed "*1.4"\ndodgeStopSpeed "*1.4"\n}')
     global_ranges = list(blocks(text, '"global"')) or list(blocks(text, 'global'))
@@ -45,6 +46,8 @@ for path in [*(ROOT / 'players/mp').glob('titan*.set'), ROOT / 'players/mp/pilot
                 f'fdrl_reserve_kit\n{{\ndodgePowerDrain "*{kit / native_kit:.9g}"\n}}',
             ])
     # Some child files have only stance ClassMods. They inherit global definitions.
+    if global_mods and path.stem == 'pilot_mp':
+        text = insert(text, global_mods[:1], '\n// FD added grapple BEGIN\nfdrl_grapple\n{\ngrappleEnabled 1\n}\n// FD added grapple END\n')
     if global_mods and path.stem.startswith('titan'):
         text = insert(text, global_mods[:1], '\n// FD added movement BEGIN\n' + '\n'.join(definitions) + '\nfdrl_slipstream\n{\n}\n// FD added movement END\n')
     # Native stance storage has only four PoseMods. Three additive bits encode

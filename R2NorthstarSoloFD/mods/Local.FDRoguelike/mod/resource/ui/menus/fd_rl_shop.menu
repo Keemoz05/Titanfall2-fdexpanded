@@ -40,9 +40,23 @@ font DefaultBold_53
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "245 216 144 255"
+fgcolor "244 245 244 255"
 zpos 5
 mouseInputEnabled 0
+}
+
+ShopCashIcon
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 64
+tall 64
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 5
 }
 
 Summary
@@ -54,11 +68,11 @@ wide 1100
 tall 24
 visible 1
 enabled 1
-font Default_20
+font DefaultBold_40
 labelText ""
-textAlignment north-west
+textAlignment east
 wrap 1
-fgcolor "107 210 255 255"
+fgcolor "255 184 0 255"
 zpos 5
 mouseInputEnabled 0
 }
@@ -380,7 +394,7 @@ wide 550
 tall 410
 visible 1
 enabled 1
-font Default_20
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -415,9 +429,7 @@ enabled 1
 InheritProperties RuiSmallButton
 classname ModButton
 zpos 6
-navUp Tab2
-navDown Category1
-navRight Catalog0
+
 }
 
 CategoryName0
@@ -429,11 +441,11 @@ wide 302
 tall 25
 visible 0
 enabled 1
-font Default_20
+font Default_28
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "245 216 144 255"
+fgcolor "244 245 244 255"
 zpos 5
 mouseInputEnabled 0
 }
@@ -447,7 +459,7 @@ wide 302
 tall 21
 visible 0
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -465,7 +477,7 @@ wide 302
 tall 33
 visible 0
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -500,9 +512,7 @@ enabled 1
 InheritProperties RuiSmallButton
 classname ModButton
 zpos 6
-navUp Category0
-navDown Category2
-navRight Catalog0
+
 }
 
 CategoryName1
@@ -514,11 +524,11 @@ wide 302
 tall 25
 visible 0
 enabled 1
-font Default_20
+font Default_28
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "245 216 144 255"
+fgcolor "244 245 244 255"
 zpos 5
 mouseInputEnabled 0
 }
@@ -532,7 +542,7 @@ wide 302
 tall 21
 visible 0
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -550,7 +560,7 @@ wide 302
 tall 33
 visible 0
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -585,9 +595,7 @@ enabled 1
 InheritProperties RuiSmallButton
 classname ModButton
 zpos 6
-navUp Category1
-navDown Category3
-navRight Catalog0
+
 }
 
 CategoryName2
@@ -599,11 +607,11 @@ wide 302
 tall 25
 visible 0
 enabled 1
-font Default_20
+font Default_28
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "245 216 144 255"
+fgcolor "244 245 244 255"
 zpos 5
 mouseInputEnabled 0
 }
@@ -617,7 +625,7 @@ wide 302
 tall 21
 visible 0
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -635,7 +643,7 @@ wide 302
 tall 33
 visible 0
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -670,9 +678,7 @@ enabled 1
 InheritProperties RuiSmallButton
 classname ModButton
 zpos 6
-navUp Category2
-navDown Category4
-navRight Catalog0
+
 }
 
 CategoryName3
@@ -684,11 +690,11 @@ wide 302
 tall 25
 visible 0
 enabled 1
-font Default_20
+font Default_28
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "245 216 144 255"
+fgcolor "244 245 244 255"
 zpos 5
 mouseInputEnabled 0
 }
@@ -702,7 +708,7 @@ wide 302
 tall 21
 visible 0
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -720,7 +726,7 @@ wide 302
 tall 33
 visible 0
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -755,9 +761,7 @@ enabled 1
 InheritProperties RuiSmallButton
 classname ModButton
 zpos 6
-navUp Category3
-navDown CatalogDown
-navRight Catalog0
+
 }
 
 CategoryName4
@@ -769,11 +773,11 @@ wide 302
 tall 25
 visible 0
 enabled 1
-font Default_20
+font Default_28
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "245 216 144 255"
+fgcolor "244 245 244 255"
 zpos 5
 mouseInputEnabled 0
 }
@@ -787,7 +791,7 @@ wide 302
 tall 21
 visible 0
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -805,615 +809,7 @@ wide 302
 tall 33
 visible 0
 enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "225 236 240 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogBorder0
-{
-ControlName RuiPanel
-xpos c-195
-ypos 205
-wide 360
-tall 213
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 0
-mouseInputEnabled 0
-}
-
-CatalogFill0
-{
-ControlName RuiPanel
-xpos c-193
-ypos 207
-wide 356
-tall 209
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 1
-mouseInputEnabled 0
-}
-
-CatalogIcon0
-{
-ControlName RuiPanel
-xpos c-183
-ypos 218
-wide 28
-tall 28
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 3
-mouseInputEnabled 0
-}
-
-CatalogTitle0
-{
-ControlName Label
-xpos c-146
-ypos 216
-wide 297
-tall 47
-visible 0
-enabled 1
-font Default_20
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "245 216 144 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogDescription0
-{
-ControlName Label
-xpos c-182
-ypos 266
-wide 334
-tall 70
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "225 236 240 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogDetails0
-{
-ControlName Label
-xpos c-182
-ypos 338
-wide 334
-tall 43
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "135 194 210 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogState0
-{
-ControlName Label
-xpos c-182
-ypos 383
-wide 334
-tall 33
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "245 216 144 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-Catalog0
-{
-ControlName RuiButton
-xpos c-195
-ypos 205
-wide 360
-tall 213
-visible 0
-enabled 1
-InheritProperties RuiSmallButton
-classname ModButton
-zpos 7
-navLeft Category0
-navRight Catalog1
-}
-
-CatalogBorder1
-{
-ControlName RuiPanel
-xpos c+180
-ypos 205
-wide 360
-tall 213
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 0
-mouseInputEnabled 0
-}
-
-CatalogFill1
-{
-ControlName RuiPanel
-xpos c+182
-ypos 207
-wide 356
-tall 209
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 1
-mouseInputEnabled 0
-}
-
-CatalogIcon1
-{
-ControlName RuiPanel
-xpos c+192
-ypos 218
-wide 28
-tall 28
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 3
-mouseInputEnabled 0
-}
-
-CatalogTitle1
-{
-ControlName Label
-xpos c+229
-ypos 216
-wide 297
-tall 47
-visible 0
-enabled 1
-font Default_20
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "245 216 144 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogDescription1
-{
-ControlName Label
-xpos c+193
-ypos 266
-wide 334
-tall 70
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "225 236 240 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogDetails1
-{
-ControlName Label
-xpos c+193
-ypos 338
-wide 334
-tall 43
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "135 194 210 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogState1
-{
-ControlName Label
-xpos c+193
-ypos 383
-wide 334
-tall 33
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "245 216 144 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-Catalog1
-{
-ControlName RuiButton
-xpos c+180
-ypos 205
-wide 360
-tall 213
-visible 0
-enabled 1
-InheritProperties RuiSmallButton
-classname ModButton
-zpos 7
-navLeft Catalog0
-navRight Category0
-}
-
-CatalogBorder2
-{
-ControlName RuiPanel
-xpos c-195
-ypos 430
-wide 360
-tall 213
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 0
-mouseInputEnabled 0
-}
-
-CatalogFill2
-{
-ControlName RuiPanel
-xpos c-193
-ypos 432
-wide 356
-tall 209
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 1
-mouseInputEnabled 0
-}
-
-CatalogIcon2
-{
-ControlName RuiPanel
-xpos c-183
-ypos 443
-wide 28
-tall 28
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 3
-mouseInputEnabled 0
-}
-
-CatalogTitle2
-{
-ControlName Label
-xpos c-146
-ypos 441
-wide 297
-tall 47
-visible 0
-enabled 1
-font Default_20
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "245 216 144 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogDescription2
-{
-ControlName Label
-xpos c-182
-ypos 491
-wide 334
-tall 70
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "225 236 240 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogDetails2
-{
-ControlName Label
-xpos c-182
-ypos 563
-wide 334
-tall 43
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "135 194 210 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogState2
-{
-ControlName Label
-xpos c-182
-ypos 608
-wide 334
-tall 33
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "245 216 144 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-Catalog2
-{
-ControlName RuiButton
-xpos c-195
-ypos 430
-wide 360
-tall 213
-visible 0
-enabled 1
-InheritProperties RuiSmallButton
-classname ModButton
-zpos 7
-navLeft Category0
-navRight Catalog3
-}
-
-CatalogBorder3
-{
-ControlName RuiPanel
-xpos c+180
-ypos 430
-wide 360
-tall 213
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 0
-mouseInputEnabled 0
-}
-
-CatalogFill3
-{
-ControlName RuiPanel
-xpos c+182
-ypos 432
-wide 356
-tall 209
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 1
-mouseInputEnabled 0
-}
-
-CatalogIcon3
-{
-ControlName RuiPanel
-xpos c+192
-ypos 443
-wide 28
-tall 28
-visible 0
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 3
-mouseInputEnabled 0
-}
-
-CatalogTitle3
-{
-ControlName Label
-xpos c+229
-ypos 441
-wide 297
-tall 47
-visible 0
-enabled 1
-font Default_20
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "245 216 144 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogDescription3
-{
-ControlName Label
-xpos c+193
-ypos 491
-wide 334
-tall 70
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "225 236 240 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogDetails3
-{
-ControlName Label
-xpos c+193
-ypos 563
-wide 334
-tall 43
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "135 194 210 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogState3
-{
-ControlName Label
-xpos c+193
-ypos 608
-wide 334
-tall 33
-visible 0
-enabled 1
-font Default_16
-labelText ""
-textAlignment north-west
-wrap 1
-fgcolor "245 216 144 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-Catalog3
-{
-ControlName RuiButton
-xpos c+180
-ypos 430
-wide 360
-tall 213
-visible 0
-enabled 1
-InheritProperties RuiSmallButton
-classname ModButton
-zpos 7
-navLeft Catalog2
-navRight Category0
-}
-
-CatalogUp
-{
-ControlName RuiButton
-xpos c+365
-ypos 657
-wide 60
-tall 34
-visible 0
-enabled 1
-InheritProperties RuiSmallButton
-classname ModButton
-zpos 7
-navUp Catalog2
-navDown CatalogDown
-navLeft Category4
-navRight CatalogDown
-}
-
-CatalogDown
-{
-ControlName RuiButton
-xpos c+440
-ypos 657
-wide 60
-tall 34
-visible 0
-enabled 1
-InheritProperties RuiSmallButton
-classname ModButton
-zpos 7
-navUp Catalog3
-navDown Tab2
-navLeft CatalogUp
-navRight Category4
-}
-
-CatalogDownLabel
-{
-ControlName Label
-xpos c+440
-ypos 657
-wide 60
-tall 34
-visible 0
-enabled 1
-font Default_16
-labelText "Down"
-textAlignment center
-fgcolor "225 236 240 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogUpLabel
-{
-ControlName Label
-xpos c+365
-ypos 657
-wide 60
-tall 34
-visible 0
-enabled 1
-font Default_16
-labelText "Up"
-textAlignment center
-fgcolor "225 236 240 255"
-zpos 5
-mouseInputEnabled 0
-}
-
-CatalogRange
-{
-ControlName Label
-xpos c-180
-ypos 661
-wide 400
-tall 28
-visible 0
-enabled 1
-font Default_20
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -1431,19 +827,176 @@ wide 1100
 tall 24
 visible 0
 enabled 1
-font Default_20
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "255 210 150 255"
+fgcolor "226 229 230 255"
 zpos 5
 mouseInputEnabled 0
+}
+
+CatalogPane
+{
+ControlName CNestedPanel
+xpos 0
+ypos 205
+wide 1000
+tall 770
+visible 0
+enabled 1
+clip 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+controlSettingsFile "resource/ui/menus/fd_rl_catalog_pane.res"
+}
+
+CatalogScrollTrack
+{
+ControlName ImagePanel
+xpos 0
+ypos 205
+wide 18
+tall 770
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "55 65 74 220"
+mouseInputEnabled 0
+zpos 8
+}
+CatalogScrollThumb
+{
+ControlName ImagePanel
+xpos 0
+ypos 205
+wide 18
+tall 200
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "181 191 197 255"
+mouseInputEnabled 0
+zpos 9
+}
+CatalogScrollCapture
+{
+ControlName CMouseMovementCapturePanel
+xpos 0
+ypos 205
+wide 26
+tall 200
+visible 0
+enabled 1
+mouseInputEnabled 1
+zpos 10
+}
+CatalogRange
+{
+ControlName Label
+xpos 0
+ypos 985
+wide 1000
+tall 32
+visible 0
+enabled 1
+font Default_24
+labelText ""
+textAlignment north-west
+fgcolor "225 236 240 255"
+mouseInputEnabled 0
+zpos 5
 }
 
 FooterButtons
 {
 ControlName CNestedPanel
 InheritProperties FooterButtons
+}
+
+DetailStyled
+{
+ControlName CNestedPanel
+xpos 0
+ypos 0
+wide 400
+tall 200
+visible 0
+enabled 1
+clip 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+controlSettingsFile "resource/ui/menus/fd_rl_upgrade_text.res"
+mouseInputEnabled 0
+zpos 5
+}
+
+TabLabel0
+{
+ControlName Label
+font DefaultBold_40
+labelText "ARMORY"
+textAlignment west
+fgcolor "244 245 244 255"
+visible 1
+wide 245
+tall 64
+mouseInputEnabled 0
+zpos 5
+}
+TabLabel1
+{
+ControlName Label
+font DefaultBold_40
+labelText "UPGRADES"
+textAlignment west
+fgcolor "244 245 244 255"
+visible 1
+wide 245
+tall 64
+mouseInputEnabled 0
+zpos 5
+}
+TabLabel2
+{
+ControlName Label
+font DefaultBold_40
+labelText "AUGMENTS"
+textAlignment west
+fgcolor "244 245 244 255"
+visible 1
+wide 245
+tall 64
+mouseInputEnabled 0
+zpos 5
+}
+HeaderTop
+{
+ControlName ImagePanel
+image "vgui/white"
+scaleImage 1
+drawColor "137 144 149 255"
+visible 1
+wide 1000
+tall 2
+mouseInputEnabled 0
+zpos 5
+}
+HeaderBottom
+{
+ControlName ImagePanel
+image "vgui/white"
+scaleImage 1
+drawColor "137 144 149 255"
+visible 1
+wide 1000
+tall 2
+mouseInputEnabled 0
+zpos 5
 }
 }
 }

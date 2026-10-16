@@ -1,6 +1,6 @@
 # Frontier Defense augments
 
-Updated 2026-10-14. Local.FDRoguelike/Local.FDPowers 0.7.0 contain **39 coded
+Updated 2026-10-16. Local.FDRoguelike/Local.FDPowers 0.7.0 contain **40 coded
 augments**, schema 9. **All effects need player testing**; native fixture results
 are noted below. Explicit solo saving remains enabled; automatic Resume is not
 used. Normal retries refund paid break/combat purchases and retain earlier-wave
@@ -13,8 +13,8 @@ compatibility controls active effects. Core Reserve is removed.
 
 The [agreed next additions](FD-Roguelike-Plan.md#seven-new-augments-and-starting-values)
 are Dash Reserve, Combat Strafe, Slipstream, Vector Thrusters, Core Guard,
-Core Conduit and Core Aftershock. They are coded in the installed 39-ID pool.
-Category totals are Defense 9, Mobility 8, Firepower 10 and Core 8, plus four
+Core Conduit and Core Aftershock. They are coded in the installed 40-ID pool.
+Category totals are Defense 10, Mobility 8, Firepower 10 and Core 8, plus four
 separate Pilot IDs. Their values and acceptance rules stay in the next plan.
 
 ## Shared rules
@@ -31,8 +31,8 @@ separate Pilot IDs. Their values and acceptance rules stay in the next plan.
   exclude native duplicates. Field Repair needs Wall; Afterburner needs Flight.
 - No Titan ownership cap. One active Pilot combo, separate from passive Battery
   Raider. One held shield; retain native attack restrictions and release handling.
-- The paid shop lists all 39 augments, with no duplicate purchases. Augments cost
-  1 coin while testing is on and 1,000 normally. Free rewards keep three random
+- The paid shop lists all 40 augments, with no duplicate purchases. Augments cost
+  750 coins, including testing mode. Free rewards keep three random
   unowned cards, with one free reroll per card per UI opening. The native Tab
   layout remains. See [UI rules](FD-UI-Proposals.md).
 - Control is removed; Support becomes separate Side Objectives. Favor native effects;
@@ -47,12 +47,13 @@ Exact stacking, compatibility and gain rules are in the final plan.
 All listed timings are before shop points. Five Titan ability points reduce native
 and added timed cooldowns by 40%, including Flight/Wall. Five Pilot points reduce
 native/added tactical cooldowns and reload time by 40%, and raise ordnance to three
-usable throws. Each point currently costs 1 coin for testing (normal price: 400).
+usable throws. Each point costs 300 coins, including testing mode.
 
 ## Defense
 
 | Augment | Installed effect |
 | --- | --- |
+| Melee Repair | Each successful Titan melee hit on an enemy heals 5% of the attacking body's current maximum HP, capped at full. Includes swords/Sword Core and Auto-Titans. Works in the doomed health pool and preserves doom. |
 | Field Repair | Owned Particle Wall restores 50% max shield, capped at full. Separate augment; requires Wall. |
 | Last Stand | Native doomed entry refills shields once per actual Titan life; no health rescue/resurrection. See lifecycle rules below. |
 | Shield Gate | Shield break gives 80% damage reduction for 3s; full shields rearm. Separate native FD HUD animation. Native break-hit/expiry checks passed; rendering pending. |
@@ -165,7 +166,7 @@ Coded in Local.FDRoguelike: normal starting health/shield; first three selected 
 
 ## Implementation status (2026-10-12)
 
-All 39 IDs are coded in free/paid offers and Tab. Schema 9 retains per-type Last
+All 40 IDs are coded in free/paid offers and Tab. Schema 9 retains per-type Last
 Stand use, stored Core charge and Encore readiness. Actual death rearms Last Stand
 and clears charge/Encore; artificial cleanup preserves them.
 
@@ -190,7 +191,9 @@ and clears charge/Encore; artificial cleanup preserves them.
   Titan cooldown times by 8% per point, up to 40%, including Flight/Wall.
 - Pilot 4/5: Stim 6s/25s cooldown; Grapple up to 8s/15s cooldown, release to end;
   Cloak 8s/25s; Phase Shift 2s/20s; Pulse Blade 25s; Holo Pilot 20s.
-  Added Grapple restores the native grapple meter after ending. Phase Embark is
+  Added Grapple tracks its real owned hook, works beside other native tacticals
+  and restores the native grapple meter after ending. Its cooldown starts only
+  after a hook is created. Phase Embark is
   the native fast-embark passive. Pilot cooldowns use the shared Pilot package rank; timers remain independent.
 - Native one-shot attacks keep native targeting/projectiles. A full main inventory
   lends an inactive gun slot to the short-lived carrier; the exact gun returns

@@ -1,9 +1,125 @@
 # Remaining work
 
-Updated 2026-10-15. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
+Updated 2026-10-16. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 contains exact values, file targets and acceptance checks. Shop prices are
-currently 1 coin for testing, as requested on 2026-10-12; normal point price is 400. The
+750 per augment and 300 per upgrade point, including testing mode, as requested
+on 2026-10-16. The
 [older checklist](../history/design/FD-Roguelike-TODO.md) is historical.
+
+## Grapple, Melee Repair and overhead names: 2026-10-16
+
+- [x] Confirm 5% maximum HP per enemy melee hit, swords/Sword Core/Auto-Titan,
+  healing while doomed and coding authorization.
+- [x] Implement actual Grapple hook lifecycle handling with retained equipment,
+  native meter and separate cooldowns.
+- [x] Add Melee Repair to the 40-ID pool, Defense, all-nine-chassis compatibility,
+  shop/reward/Tab text and native damage handling.
+- [x] Add native overhead labels for existing friendly slot names.
+- [ ] Complete fresh native hook/pull/release, healing/doom and client HUD checks.
+- [ ] Player-test physical key 5, native tactical duplicates, respawn, embark/retry;
+  melee healing on different enemies, Sword Core, Auto-Titans, doom and executions;
+  name placement, walls, screen edges and replacements at the player's resolution.
+- [ ] Player-test full matches and LAN. Keep failed checks as failures.
+
+## Native Solo FD menu: 2026-10-16
+
+- [x] Confirm UI-only reuse of private-match controls, removing team panels and
+  chat without opening or connecting to a lobby. Coding was requested.
+- [x] Add native Match Setup and Settings rows, Start/conditional
+  Resume, map/difficulty preview and Back using existing Solo FD actions.
+- [x] Complete isolated native checks and rendered review at actual 1920x1080
+  and 1280x720. Retain failures and remove the disposable profiles.
+- [x] Fix initial Start focus after native menu activation. Offline editor runs
+  also reach actual 1280x800; final shell checks retain explicit focus assertions.
+- [ ] Player-test physical mouse/keyboard/controller navigation, all submenus,
+  natural Start/Resume and a normal match after restart.
+
+## Native loadout menu correction: 2026-10-16
+
+- [x] Remove the rejected separate offline editor, its resource and runtime catalog.
+- [x] Route Customize through Northstar's local menu scene to the actual native
+  Pilot/Titan lists and their existing editors, with the Solo screen as Back target.
+- [x] Preserve native Titan initialization and hide Solo controls behind submenus.
+- [x] Import the local profile/library in the menu scene without creating a run.
+- [x] Save accepted native/framework edits and verify current data before exit.
+- [x] Guard missing custom-chassis arm-badge items in the existing native editor.
+- [x] Check real native kit callbacks, Archon/Brute4 records, preserved progression
+  and failed-save exit blocking in isolated test copies.
+- [ ] Complete final Start transition, fresh-process reload and first-boot checks.
+- [ ] Player-test physical controls, weapons/mods, names, appearance, selected
+  slots, all nine Titans, full matches, retries and LAN.
+
+## Native Armory navigation and styling: 2026-10-16
+
+- [x] Confirm coding approval and the requirement to keep the real native Armory.
+- [x] Open native equipment directly; add Upgrades/Augments beside its heading
+  and return through Armory without an intermediate gate.
+- [x] Keep native equipment, purchase, artwork and Team Reserve implementations.
+- [x] Use native regular/bold fonts, neutral panels and gold buff/price emphasis.
+  Remove generic added-key wording; retain bindings, cooldowns and restrictions.
+- [x] Complete isolated native glyph/relative-bounds, scroll and normal-price
+  checks. Native VPK comparison preserves every original Armory control.
+- [ ] Rendered-frame check: the new and plain-label comparison runs stalled;
+  native component passes do not prove graphics or physical navigation.
+- [ ] Player-test physical tab navigation, scrolling, long text, real equipment
+  and augment/upgrade purchases, affordability, retries and full matches.
+
+## Shop price rebalance: 2026-10-16
+
+- [x] Set normal augment prices to 750 and all upgrade points to 300 coins.
+  Use the same normal prices in testing; preserve existing Armory prices.
+- [x] Update current price docs and native price-switch expectations. Refunds
+  continue to use the amount actually paid, including older purchases.
+- [x] Pass isolated native normal/testing price and actual-payment refund checks; refresh the
+  source manifest. The test copy is removed and its results are retained.
+- [ ] Player-test 750/300 payments, affordability and retry refunds including testing mode.
+
+## Larger shop and augment text: 2026-10-16
+
+- [x] Confirm 85-90% screen width, most of the height and about 50% larger
+  descriptions/supporting text. Coding was requested after this agreement.
+- [x] Use an 88% responsive shop, fixed tabs/sidebar and a two-column card pane.
+  Enlarge the separate three-card reward menu with the same game fonts and art.
+- [x] Replace Up/Down buttons with wheel scrolling and a native draggable thumb.
+  Keep category/tab/purchase-update position; hide a scrollbar when cards fit.
+- [x] Use clipped native card fills/borders. Restrict RUI icons to the pane;
+  the engine does not clip those images through their VGUI parent.
+- [x] Protect card press/release against scrolling, stale focus, clicks outside
+  the pane and a background application. Keep all server purchase rules.
+- [x] Pass native component checks and rendered review at actual 1920x1080,
+  1280x720 and 1280x800. Retain failures and remove disposable profiles. The
+  separate connected Playing/intro harness timed out before its UI checks.
+- [ ] Player-test wheel and thumb dragging, keyboard/controller navigation,
+  card purchases and long text in an actual match at the player's resolution.
+
+## Save loadouts when changed: 2026-10-15
+
+- [x] Confirm the reported path: kits edited during Solo FD, then Assault Chip
+  displayed in the menu after a crash/restart. Do not change kit defaults.
+- [x] Request prompt verified saves after accepted native/custom Titan and Pilot
+  edits, slot selection and Pilot side-weapon swaps; keep statistics batched.
+- [x] Protect saved/pending Titan kits and selected slots from older native menu
+  refreshes; wait for imported kit replication before using live native caches.
+- [x] Native before/after comparisons, nine-Titan/ten-Pilot edits, interrupted exit,
+  fresh-process menu/server restoration and an actual restored Titan.
+- [x] Inject one failed profile-head write and verify automatic retry keeps the
+  latest in-match edits without Save/Leave or the routine statistics timer.
+- [ ] Player-test physical menu edits, selected kits after a natural crash/restart,
+  weapon/kit changes during combat, next drops and full matches.
+
+## Queued Titan selection and execution crash: 2026-10-15
+
+- [x] Reproduce the occupied Ronin changing to Monarch while its soul and
+  execution remain Ronin. Retain the failed native check and player crash log.
+- [x] Queue FD menu selections for the next Titanfall, including grace/crate
+  refreshes. Use the existing next-Titan HUD message and native permission check.
+- [x] Complete native checks for current-body retention, repeated native/custom
+  selection, Ronin/Monarch finishers and an actual queued Monarch Titanfall.
+- [x] Run the full nine-occupied-by-nine-next-Titan matrix in two refresh
+  contexts, with retained builds/stats, all nine finishers, Auto-Titan retention,
+  nine actual next drops and normal embark.
+- [ ] Player-test selecting while embarked, disembarked, doomed and during shop
+  breaks; check finishers, upgrades, retries and the next drop in a full match.
 
 ## Arc Grenade crash: 2026-10-15
 
@@ -72,8 +188,9 @@ and [chosen layout](FD-UI-Proposals.md).
 - [x] Keep owned cards visible but prevent another purchase or payment.
   Check ownership in the game logic as well as the menu, including repeated clicks.
   Allow buying different augments without a per-wave purchase limit.
-- [x] Set normal augment price to 1,000 and testing price to 1. Turning testing
-  off restores 1,000. Keep upgrade-point and Armory prices unchanged.
+- [x] Set augment prices to 750 and upgrade points to 300, including testing mode,
+  following the 2026-10-16 request.
+  Keep Armory prices unchanged.
 - [x] Keep one Titan collection across all nine Titans; allow buying for later
   use on another Titan. Apply and count effects only where usable.
   Keep one Pilot combo, separate Battery Raider, Titanless restrictions and

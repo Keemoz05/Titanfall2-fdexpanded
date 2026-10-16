@@ -18,6 +18,26 @@ global function FDRL_FirepowerDamage
 global function FDRL_DamageContext
 global function FDRL_CaptureDamageSource
 global function FDRL_SourceSpawned
+global function FDRL_MeleeRepairDamage
+
+void function FDRL_MeleeRepairDamage( entity victim, var damageInfo, float shieldDamage = 0.0 )
+{
+    if ( GAMETYPE != "fd" || FDRL_IsCleanup() || !IsValid( victim ) ) return
+    if ( DamageInfo_GetDamage( damageInfo ) <= 0.0 && shieldDamage <= 0.0 ) return
+    if ( DamageInfo_GetForceKill( damageInfo ) || IsInstantDeath( damageInfo ) ) return
+    int flags = DamageInfo_GetCustomDamageType( damageInfo )
+    if ( flags & ( DF_SKIPS_DOOMED_STATE | DF_DOOMED_HEALTH_LOSS ) ) return
+    int source = DamageInfo_GetDamageSourceIdentifier( damageInfo )
+    if ( !( flags & DF_MELEE ) && ![ eDamageSourceId.melee_titan_punch, eDamageSourceId.melee_titan_sword, eDamageSourceId.auto_titan_melee ].contains( source ) ) return
+    entity titan = DamageInfo_GetAttacker( damageInfo )
+    if ( !IsValid( titan ) || !IsAlive( titan ) || !titan.IsTitan() || titan == victim || !IsEnemyTeam( titan.GetTeam(), victim.GetTeam() ) ) return
+    local data = FDRL_DamageBuild( titan )
+    if ( data == null || !data.build.augments.contains( "melee_repair" ) ) return
+    // SetHealth preserves the native doomed flag and execution vulnerability.
+    // Heal the actual attacking body, including its Auto-Titan, never its Pilot.
+    int amount = maxint( 1, int( titan.GetMaxHealth() * 0.05 ) )
+    titan.SetHealth( minint( titan.GetMaxHealth(), titan.GetHealth() + amount ) )
+}
 
 void function FDRL_AugmentInit()
 {

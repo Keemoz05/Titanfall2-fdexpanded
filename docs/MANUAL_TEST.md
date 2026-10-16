@@ -1,5 +1,114 @@
 # Manual player checks
 
+## Grapple, Melee Repair and overhead names: 2026-10-16
+
+- Buy Movement Demon beside a non-Grapple tactical. Hold key 5 at a valid surface:
+  check hook travel, attachment, pull and release. Repeat beside native Grapple,
+  with cooldown ranks and after death, embark/disembark and retry. Keep normal
+  tactical charges, grenades and all guns. Rejected casts do not start a cooldown.
+- Buy Melee Repair once. Check punches, swords, Sword Core and Auto-Titan melee
+  against Titans and infantry: each enemy hit heals 5% current maximum HP, capped
+  at full. Shield-only and shield/health hits heal once. Misses, blocked hits,
+  friendly damage, guns and executions do not heal. Enter doom normally: healing
+  stays in the doomed health pool, with doom, drain and execution vulnerability
+  intact. Check all nine chassis, shared ownership and normal retry rules.
+- Check each existing friendly name above its health bar from Pilot and Titan
+  views. Check long names, movement, walls, screen edges, scoreboard, death,
+  60-second replacements and retries. Names stay with their slots. Keep one guard,
+  two hunters and the existing initial/retry drop timing.
+- Finish a match and check LAN. Native fixtures do not prove these player checks.
+
+## Native Solo FD menu: 2026-10-16
+
+Restart, then select Solo Frontier Defense. Check the native Match Setup and
+Customize and Settings headings expand with mouse, arrows and controller input.
+There must be no team panels, chat or connection screen. Choose a map and each
+difficulty, return and confirm the map preview/name/difficulty update. Check
+long map names and the full screen at your normal resolution.
+
+Open Customize > Pilot, then Titan. The first click loads Northstar's local
+menu scene, then opens the actual native Loadouts screen with model previews.
+No FD match, server browser, team panels or chat should open. Check native
+weapons, mods, kits, names, skins, Prime appearance and selection, including
+Archon and Brute4. Keep item locks and earned progression. Back from an editor
+returns through its normal native menus to Solo setup, without overlapping UI.
+
+Restart and reopen to confirm edits. Start a run from Solo setup after editing;
+check the selected Pilot and next Titan actually use those choices. Back from
+Solo setup must finish saving and return to the main menu. If a save fails,
+remain in setup, retain edits and try again. Check natural keyboard, mouse and
+controller input, full matches, retries and LAN; automated callbacks cannot
+confirm those physical controls or gameplay.
+
+Open Controls,
+Audio and Video and return. Back must return to the main menu. With a supported
+unfinished run, Resume appears below Start without covering Match Setup; without
+one it stays hidden and navigation skips it. Test Start New Run, replacement
+confirmation, Resume, cancel and return after a match. Complete a normal match;
+the automated menu fixture does not prove physical input or gameplay.
+
+## Native Armory and text styling: 2026-10-16
+
+Open Armory during a shop break. It must show the original equipment grid, art,
+item details and Team Reserve immediately. Upgrades and Augments must be beside
+ARMORY. Check mouse, keyboard and controller movement from equipment to those
+sections and back through ARMORY; no Open Armory gate should appear. Buy native
+equipment, contribute/withdraw cash and confirm native costs/limits still work.
+
+Check neutral panels, white headings, bold ability names and gold buff values.
+Drawbacks must remain clear and neutral. Inspect long text at your resolution,
+including Titanless, Core Aftershock and Pilot combos. Assigned Titan keys, Pilot
+4/5, durations, recharge and restrictions must stay. Confirm augments cost 750
+and upgrade points 300 with testing both off and on. Check affordability, blocked
+purchases and exact paid refunds on retry. Complete a normal match.
+
+## Larger shop and augment text: 2026-10-16
+
+Restart to load the updated menus. Open the shop and check all three tabs at your
+normal resolution. On Augments, use the wheel and drag the scrollbar thumb through
+the whole category. Cards must stay below the tabs and above the bottom counter.
+Check the first and last rows, the single-card last row and Pilot's short list.
+Change categories/tabs and buy an augment; the previous position should remain.
+
+Use keyboard arrows and a controller to reach cards below the pane. Focus should
+scroll them into view. Click an empty area or scrollbar without buying a card.
+Press a card, scroll before releasing, then release: that must not purchase it.
+Check long text on Core Aftershock, Titanless, Flight and Battery Raider in the
+shop and three-card reward screen. Confirm all text fits and feels large enough.
+Play a normal shop break/reward choice and a full match; native render checks do
+not confirm physical controls or normal combat purchases.
+
+## Loadout saving on change: 2026-10-15
+
+Restart to load the fix. During Solo FD, change each Titan's general kit away
+from Assault Chip, including Archon and Brute4. Also change a chassis kit, a Pilot
+weapon and its mods, a Pilot slot name and the selected Pilot/Titan slots. Reopen
+the menus and confirm the choices remain. Make another change while a previous
+one is saving; the last choice must win. The living Titan must retain its current
+kit, with the selected build used by the next drop.
+
+After restarting again, check the main-menu kits before starting a run, then the
+in-match menus, Pilot respawn and next Titan drop. Do not depend on Save and Leave
+to keep loadout choices. If a natural crash occurs, check the same choices on the
+next restart. Automated tests interrupt only their own disposable process; do not
+deliberately crash the player's game. Test physical controls and a full match.
+
+## Queued Titan selection: 2026-10-15
+
+Restart the game. On Forwardbase Kodai, enter Ronin and select Monarch from the
+Titan menu while still inside Ronin. Confirm Ronin keeps its body, sword, powers,
+health, shields, spent ammo and augments. Complete a finisher with Ronin. The
+selection should show the existing next-Titan message. The next actual Titanfall
+must be Monarch, with Monarch's normal finisher and chosen kit.
+
+Repeat with another native Titan, Archon and Brute4; select several choices and
+confirm the last choice controls the next drop. Check menu edits during the shop
+break and while doomed. When disembarked, an existing Auto-Titan must keep its
+current build. Confirm ordinary Pilot edits, retries and new drops still work.
+The automated matrix covers all nine default chassis with shared upgrades and
+augments. Also check your usual kits, Prime variants and higher earned Aegis ranks
+during a full match.
+
 ## Arc Grenade crash: 2026-10-15
 
 Restart the game to load the corrected weapon definition. In a new Solo FD run,
@@ -38,8 +147,9 @@ Shop/equipment rework (2026-10-14): restart Northstar and use Solo Frontier Defe
 2. Buy an augment shown in a ready free reward. That card must change; an old
    click must not claim it. Exhaust eligible choices and check the 100-coin Cash
    Reserve. A free reward stays claimed through retries and Resume.
-3. Check the 1-coin testing price. Turn testing off and check 1,000 for augments
-   and 400 for upgrade points. Check Combat Strafe and Vector Thrusters on all
+3. Check 750 for augments and 300 for upgrade points with testing on and off,
+   including insufficient cash and actual paid retry refunds.
+   Check Combat Strafe and Vector Thrusters on all
    nine Titans, kits, Aegis ranks and Cores. Keep normal abilities and added keys.
 4. Place both sentries and Arc Traps in an earlier wave. Keep unused items and
    Shield Boost charges. In the next shop break, buy augments, points and more
@@ -57,7 +167,7 @@ Shop/equipment rework (2026-10-14): restart Northstar and use Solo Frontier Defe
    not yet been reproduced.
 
 Resume menu check (2026-10-14): restart Northstar and open Solo Frontier Defense.
-Check that **Resume Previous Run** appears between **Start New Run** and **Back**
+Check that **Resume Previous Run** appears below **Start New Run**
 only for a supported unfinished run. Its row and background must be hidden while
 checking, with no save, or after finishing/abandoning. Navigation must skip it.
 Check read-error messages and valid backup recovery without changing saved files.
@@ -238,7 +348,7 @@ steps, expected/actual behavior and useful log excerpts when reporting an issue.
 
 ## Exact shared-upgrade checks
 
-- Buy five points in each row at 1 coin each while testing (400 with test prices off); the sixth click takes no cash.
+- Buy five points in each row at 300 coins each, including testing; the sixth click takes no cash.
   Check immediate effects after changing type. Native kit/Aegis capacities stay
   part of the baseline. Check half-up rounding, Scorch 1/2/2/3/3 rounds, and three
   actual ordnance throws. Ordinary refresh/purchases must not refill ammunition.

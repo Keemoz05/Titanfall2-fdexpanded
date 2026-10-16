@@ -237,7 +237,7 @@ These messages are drafts for the planned rework, not currently displayed. Categ
 | --- | --- |
 | Catalog help | Choose an augment to view its effect and price. |
 | Price | Price: [price] coin(s). |
-| Testing price | Testing price: 1 coin. Normal price: 1,000 coins. |
+| Augment price | 750 coins, including testing mode. |
 | Buy button | Buy Augment |
 | Already owned | Owned |
 | Missing prerequisite | Requires [augment name]. |

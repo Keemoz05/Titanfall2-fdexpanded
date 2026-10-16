@@ -1,7 +1,78 @@
 # Tests
 
+`Test-FDSoloShell.ps1` checks the standalone Solo FD menu without connecting to
+a server. It copies the live mods into a fresh profile and captures the real UI
+click callbacks only in that copy. It checks all native expandable rows, menu
+bounds, 12 map/five difficulty selections and preview text, the three settings
+menus and return, conditional Resume/focus and launch cancel.
+The Resume presentation check uses temporary UI state and does not write a run
+save. It captures the expanded rows and Resume state for rendered review.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSoloShell.ps1 -GameRoot 'D:\Games\Titanfall2' -Label shell-check -Width 1920 -Height 1080
+```
+
+Repeat at 1280x720 and 1280x800. Logs, screenshots and actual viewport sizes stay
+under `.fd-preparation/test-results/fd-solo-shell-2026-10-16`; the runner removes
+its disposable profile and stops only its own process. Physical input and
+Start/Resume in a real match remain player checks. The rejected separate offline
+editor and its scenarios were removed. `-NativeMenus` checks the actual native
+loadout screens through Solo FD in the local menu scene.
+
+`Test-FDSoloShell.ps1 -NativeMenus` starts at the disconnected frontend, calls
+the actual Solo Customize button, then opens the real Pilot/Titan list, detail
+and kit-picking menus. It checks automatic verified writes, Archon/Brute4 library
+edits and selection, progression/Aegis preservation and Back. `-Stage read` uses
+a fresh process and records from a previous write. `-FirstBoot` writes without a
+seed profile. `-FailExit` injects a head-write failure only in the copied CLIENT
+storage code, checks blocked exit and retries after recovery. `-LaunchMatch`
+checks Start into Homestead and an actual restored selected Titan kit. Test-only
+callback capture/helpers do not add or change any live loadout resource/layout.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSoloShell.ps1 -GameRoot 'D:\Games\Titanfall2' -Label native-menu-write -NativeMenus -Records .fd-preparation/testing/native-menu-records -FailExit -LaunchMatch
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSoloShell.ps1 -GameRoot 'D:\Games\Titanfall2' -Label native-menu-read -NativeMenus -Stage read -Records .fd-preparation/testing/native-menu-records
+```
+
+Use fresh labels/record paths. Keep logs/screenshots/status, then remove only the
+test records after reload checks. Full matches and physical input remain player
+checks. The runner stops only its own exact process and removes its copied mods.
+
+`Test-FDLoadoutSaving.ps1` checks native loadout edits in a fresh copied profile.
+It reads only permanent-profile seed records from the live profile, never run
+saves. `write` changes all seven native Titan kits, Archon/Brute4 kits, ten Pilot
+slot names, a weapon and both selected slots through the real UI/server paths.
+It postpones the statistics timer and requires verified disk updates within 15
+seconds. It also checks native acceptance and invalid-kit rejection. On success,
+the runner stops only its own process without Save/Leave and keeps its records
+under testing for `read`, which checks a fresh process, frontend menus, server
+loadouts and an actual Titan. `-BeforeFix` disables only the new hooks/cache guard
+in the copied scripts for comparison. `-FailFirstWrite` injects one failed profile
+head write after import and allows 65 seconds for retry/full-record recovery.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDLoadoutSaving.ps1 -GameRoot 'D:\Games\Titanfall2' -Label loadout-write -Stage write -Records .fd-preparation/testing/fd-loadouts/new-records
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDLoadoutSaving.ps1 -GameRoot 'D:\Games\Titanfall2' -Label loadout-read -Stage read -Records .fd-preparation/testing/fd-loadouts/new-records
+```
+
+Keep result logs/status files, then remove the test-only records after all restart
+stages. Failures/timeouts remain failures. Natural crash recovery and physical
+menu input remain player checks.
+
+`Test-FDCatalog.ps1 -MenuOnly` also checks the enlarged responsive shop and
+three-card reward menu. It reveals all 40 entries inside the native pane, checks
+wheel/drag limits and overflow visibility, category/tab/refresh position and
+cancellation of a pending mouse purchase on scroll. Screenshots include the top,
+middle and bottom of the shop and long reward descriptions. Rendered review must
+confirm clipping: RUI art ignores its VGUI parent's clip rectangle, so the live
+shop uses native ImagePanel fills/borders and gates the RUI icons at the edges.
+Use 1920x1080, 1280x720 and 1280x800 when changing this layout. The status records
+the actual native viewport too; the engine may clamp a requested window size.
+Menu-only tests
+quit their own process after flushing their completion marker.
+
 `Test-FDCatalog.ps1 -MenuOnly -DirectLaunch` waits for a real native player to
-finish the intro, then checks all 39 reward descriptions against shop text and
+finish the intro, then checks all 40 reward descriptions against shop text and
 882 Aegis lock/rank/detail states across nine Titans. It captures shop, reward and
 locked/earned Brute4 screenshots under the catalog results folder. Only the test
 copy isolates synthetic UI packets from ordinary server repaint packets.
@@ -20,7 +91,7 @@ stable slot names, JSON restoration, old nameless records, invalid names and nat
 `SetTitle`. Real replacements, natural retries and full matches remain player checks.
 
 The normal `Test-FDResume.ps1` stages now check the native Resume row's visibility,
-its position between Start and Back, and menu bounds. Write invokes the row's
+its position below Start, and menu bounds. Write invokes the row's
 production click handler with no save; read stages invoke it with copied records,
 require the confirmation dialog, then resume and verify the restored match.
 Physical mouse/controller input remains a player check.
@@ -273,6 +344,37 @@ Use its records for both restart stages. The AI runner also accepts `mp_grave`
 for the hostile CScriptProp regression and search-budget/backoff checks. Relic
 generic-offset coverage is recorded separately from established Canal/Homestead
 route thresholds; neither establishes full combat routes or FPS improvement.
+## Queued Titan selection regression
+
+Use a fresh isolated listen profile to check the Ronin-to-Monarch menu crash:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSharedUpgrades.ps1 -GameRoot 'D:\Games\Titanfall2' -Label titan-selection-check -Listen -NextOnly -TitanSelection -Map mp_forwardbase_kodai -Port 37023
+```
+
+The fixture calls the native selection and menu-close handlers while inside
+Ronin during a grace/crate refresh. It checks the exact current body, soul,
+weapons, spent ammo, health, shields and execution, including a direct reapply
+attempt. It completes Ronin's native finisher, makes the next actual Titanfall,
+embarks Monarch, queues all seven native and both custom choices, then completes
+Monarch's native finisher. Earlier switch coverage selected while a Pilot with an
+Auto-Titan; it did not cover the occupied Titan's grace-period reapply path.
+
+Copies, logs, cleanup and process checks use the shared-upgrade runner's existing
+rules. `-Map` defaults to Homestead. Only `-TitanSelection` changes this focused
+fixture; it requires `-Listen -NextOnly` without other optional probes. Physical
+menu input, shop breaks, doom, retries, full matches and LAN remain player checks.
+
+Add `-TitanSelectionAll` to run each of the nine occupied chassis against all
+nine next-Titan choices in ordinary and grace/crate contexts (162 cases). This
+also checks complete soul loadouts, passives, settings/weapon mods, reserve ammo,
+Core charge and shared purchases; completes a native finisher on every chassis;
+checks disembarked Auto-Titans; and makes/embarks nine real replacement drops.
+Health/shields start damaged and Core starts partly charged. Magazine weapons
+start with spent ammo; charge weapons retain their measured charge state.
+The isolated runner allows up to ten minutes for this matrix. The normal focused
+case keeps its existing timeout and checks. Both require a fresh label.
+
 ## Catalog and retry components
 
 `Test-FDCatalog.ps1` creates fresh copies under
@@ -293,7 +395,7 @@ modifier; Arc Grenades need bit 8 at Pilot ranks 4/5.
 Model checks also cover refunds, spent earnings, bank/cash caps, old reward
 tokens, ownership, prerequisites, nine chassis, normal/test prices, checkpoint
 records, semantic backup recovery and legacy cleanup. Menu-only checks run
-during native UI initialization and cover all 39 card controls, bounds, scroll,
+during native UI initialization and cover all 40 card controls, bounds, scroll,
 bonus text and frontend availability. Neither proves physical input or a match.
 
 Without either switch, the retained live fixture starts through Solo FD and
@@ -303,3 +405,39 @@ frontend here. Its timeouts and compile failures are not passes.
 `-DirectLaunch` is an isolated listen diagnostic, also incomplete here.
 Real purchases/reconstruction, natural retry/Resume, Core movement and LAN
 remain player checks.
+
+## Native Armory/style checks (2026-10-16)
+
+`py -3 tests/verify_native_armory.py` reads the installed frontend VPK without
+changing it. It requires `.fd-preparation/tools/tf2-vpk2tar.exe`. The comparison
+allows only the two added heading buttons and their labels; every original
+Armory control/property must match the game.
+
+`Test-FDCatalog.ps1 -MenuOnly -ComponentOnly` runs synchronous native glyph,
+all-40 text, relative layout, style and scrolling checks without waiting on a
+graphics frame or taking screenshots. It must not be combined with DirectLaunch.
+Its PASS COMPONENT marker and status distinguish it from a rendered UI pass.
+ModelOnly checks normal 750/300 prices even when the legacy test switch is 1.
+`-TraceText` adds diagnostics only in the copied profile. `-PlainTextProbe`
+compares old labels without the styled panels; it is a diagnostic, not a style
+verification pass. The full rendered run and plain-label comparison currently
+stall at their first UI frame; physical navigation/gameplay remain player checks.
+
+## Grapple, Melee Repair and friendly names (2026-10-16)
+
+`Test-FDSharedUpgrades.ps1 -Listen -NextOnly -CombatNotes` uses a fresh copy to
+check real Grapple hooks/pulling/release, native tactical duplication and exact
+inventory retention. It checks native melee healing, shield-only/crossing hits,
+lethal infantry hits, Auto-Titans and actual doom entry, then checks the three
+client overhead labels and scoreboard visibility. It requires Pilot, Titan and
+client completion markers and rejects script errors. Its own screenshot/logs
+stay under `.fd-preparation/test-results/fd-combat-notes-2026-10-16`. Physical
+keys, natural transitions, visible names during combat and full matches/LAN still
+need players. Use a fresh label and free port; temporary profiles are removed.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSharedUpgrades.ps1 -GameRoot 'D:\Games\Titanfall2' -Label combat-notes-check -Listen -NextOnly -CombatNotes -Port 37024
+```
+
+The 40-card rendered catalog run is `melee-repair-catalog01` in the catalog results
+folder. It passes at actual 1280x720; older stalled runs remain failed evidence.

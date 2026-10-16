@@ -41,7 +41,7 @@ font DefaultBold_53
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "245 216 144 255"
+fgcolor "244 245 244 255"
 zpos 5
 mouseInputEnabled 0
 }
@@ -147,7 +147,7 @@ wide 276
 tall 30
 visible 1
 enabled 1
-font DefaultBold_20
+font DefaultBold_28
 labelText ""
 textAlignment north-west
 wrap 1
@@ -165,11 +165,11 @@ wide 276
 tall 56
 visible 1
 enabled 1
-font DefaultBold_24
+font DefaultBold_28
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "245 216 144 255"
+fgcolor "244 245 244 255"
 zpos 5
 mouseInputEnabled 0
 }
@@ -183,7 +183,7 @@ wide 276
 tall 88
 visible 1
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -201,7 +201,7 @@ wide 276
 tall 64
 visible 1
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -219,7 +219,7 @@ wide 276
 tall 30
 visible 1
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -311,7 +311,7 @@ wide 276
 tall 30
 visible 1
 enabled 1
-font DefaultBold_20
+font DefaultBold_28
 labelText ""
 textAlignment north-west
 wrap 1
@@ -329,11 +329,11 @@ wide 276
 tall 56
 visible 1
 enabled 1
-font DefaultBold_24
+font DefaultBold_28
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "245 216 144 255"
+fgcolor "244 245 244 255"
 zpos 5
 mouseInputEnabled 0
 }
@@ -347,7 +347,7 @@ wide 276
 tall 88
 visible 1
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -365,7 +365,7 @@ wide 276
 tall 64
 visible 1
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -383,7 +383,7 @@ wide 276
 tall 30
 visible 1
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -475,7 +475,7 @@ wide 276
 tall 30
 visible 1
 enabled 1
-font DefaultBold_20
+font DefaultBold_28
 labelText ""
 textAlignment north-west
 wrap 1
@@ -493,11 +493,11 @@ wide 276
 tall 56
 visible 1
 enabled 1
-font DefaultBold_24
+font DefaultBold_28
 labelText ""
 textAlignment north-west
 wrap 1
-fgcolor "245 216 144 255"
+fgcolor "244 245 244 255"
 zpos 5
 mouseInputEnabled 0
 }
@@ -511,7 +511,7 @@ wide 276
 tall 88
 visible 1
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -529,7 +529,7 @@ wide 276
 tall 64
 visible 1
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -547,7 +547,7 @@ wide 276
 tall 30
 visible 1
 enabled 1
-font Default_16
+font Default_24
 labelText ""
 textAlignment north-west
 wrap 1
@@ -653,6 +653,58 @@ FooterButtons
 {
 ControlName CNestedPanel
 InheritProperties FooterButtons
+}
+
+CardDetail0Styled
+{
+ControlName CNestedPanel
+xpos 0
+ypos 0
+wide 400
+tall 200
+visible 0
+enabled 1
+clip 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+controlSettingsFile "resource/ui/menus/fd_rl_styled_text.res"
+mouseInputEnabled 0
+zpos 5
+}
+CardDetail1Styled
+{
+ControlName CNestedPanel
+xpos 0
+ypos 0
+wide 400
+tall 200
+visible 0
+enabled 1
+clip 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+controlSettingsFile "resource/ui/menus/fd_rl_styled_text.res"
+mouseInputEnabled 0
+zpos 5
+}
+CardDetail2Styled
+{
+ControlName CNestedPanel
+xpos 0
+ypos 0
+wide 400
+tall 200
+visible 0
+enabled 1
+clip 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+controlSettingsFile "resource/ui/menus/fd_rl_styled_text.res"
+mouseInputEnabled 0
+zpos 5
 }
 }
 }

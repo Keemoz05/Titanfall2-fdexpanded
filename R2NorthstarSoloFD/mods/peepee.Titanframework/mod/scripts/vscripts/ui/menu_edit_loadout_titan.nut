@@ -751,6 +751,8 @@ bool function CanEquipArmBadge( string titanClass )
 			break
 	}
 
+	// Framework chassis without a native FD warpaint have no arm-badge item.
+	if ( skinRef == "" ) return false
 	return !IsSubItemLocked( GetUIPlayer(), skinRef, titanClass )
 	//int entitlementId = GetEntitlementIds( skinRef, titanClass )[0]
 	//return LocalPlayerHasEntitlement( entitlementId )

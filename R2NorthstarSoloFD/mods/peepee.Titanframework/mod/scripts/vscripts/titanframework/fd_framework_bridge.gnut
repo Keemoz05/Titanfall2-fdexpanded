@@ -11,6 +11,20 @@ string function FDFW_Type( var type )
 
 frameworkPersistentTitanLoadout function FDFW_DefaultLoadout( string type )
 {
+    #if UI
+    if ( !IsFullyConnected() && GetConVarBool("fd_rl_local_progression") )
+    {
+        table data=FDRL_OfflineFrameworkDefault(type)
+        frameworkPersistentTitanLoadout localDefault
+        localDefault.titanName=type
+        localDefault.loadoutName=type
+        localDefault.sourceMod=expect string(data.sourceMod)
+        localDefault.sourceModVersion=expect string(data.sourceModVersion)
+        TableToTitanLoadoutInplace(localDefault.loadout,expect table(data.loadout))
+        localDefault.additionalVars=clone expect table(data.additionalVars)
+        return localDefault
+    }
+    #endif
     TitanLoadoutDef base = GetModdedTitanClasses().contains( type ) ? GetModdedTitanByClassNoPersist( type ) : GetBaseTitanByClassNoPersist( type )
     frameworkPersistentTitanLoadout loadout = createClientFrameworkLoadoutFromLoadoutDef( base )
     if ( GetModdedTitanClasses().contains( type ) )
@@ -64,6 +78,9 @@ frameworkPersistentTitanLoadout function FDFW_FromSnapshot( var data )
     TableToTitanLoadoutInplace( loadout.loadout, expect table( data.loadout ) )
     loadout.additionalVars = clone expect table( data.additionalVars )
     loadout.loadout.frameworkLoadoutRef = loadout.fileName
+    #if UI
+    if ( !IsFullyConnected() && GetConVarBool("fd_rl_local_progression") ) { FDRL_DeriveOfflineFramework(loadout.loadout,loadout.titanName); return loadout }
+    #endif
     UpdateDerivedFrameworkLoadoutValues( loadout )
     return loadout
 }
@@ -161,6 +178,7 @@ void function FDFW_EditDirect( string ref )
 
 bool function FDFW_IsFDContext()
 {
+    if ( FDSolo_IsMenuContext() ) return false
     return Lobby_IsFDMode() || ( IsFullyConnected() && ( GetCurrentPlaylistVarString( "mp_gamemode", "" ) == "fd" || GetCurrentPlaylistName().find( "fd_" ) == 0 ) )
 }
 
@@ -226,7 +244,14 @@ void function FDFW_InitDirectList( var menu, bool editing )
     }
     Hud_SetNavDown( Hud_GetChild( menu, "Button8" ), Hud_GetChild( menu, "Button0" ) )
     Hud_SetNavUp( Hud_GetChild( menu, "Button0" ), Hud_GetChild( menu, "Button8" ) )
-    AddMenuEventHandler( menu, eUIEvent.MENU_OPEN, void function() : ( menu ) { thread FDFW_OpenDirectList( menu ) } )
+    // AddMenuEventHandler replaces this callback. Keep the native panel/cache
+    // initialization before adding the two framework rows.
+    void functionref() nativeOpen = uiGlobal.menuData[menu].openFunc
+    AddMenuEventHandler( menu, eUIEvent.MENU_OPEN, void function() : ( menu, nativeOpen )
+    {
+        nativeOpen()
+        thread FDFW_OpenDirectList( menu )
+    } )
     FDFW_InitAegisHints( Hud_GetChild( Hud_GetChild( menu, "TitanLoadoutDisplay" ), "TitanLoadoutFD" ) )
 }
 

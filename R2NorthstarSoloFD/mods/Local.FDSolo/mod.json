@@ -9,6 +9,7 @@
     { "Name": "fd_solo_playlist", "DefaultValue": "fd_hard", "Flags": "ARCHIVE_PLAYERPROFILE" },
     { "Name": "fd_solo_port", "DefaultValue": "37016", "Flags": "ARCHIVE_PLAYERPROFILE" },
     { "Name": "fd_solo_active", "DefaultValue": "0" },
+    { "Name": "fd_solo_menu", "DefaultValue": "0" },
     { "Name": "fd_solo_return", "DefaultValue": "0" },
     { "Name": "fd_solo_session", "DefaultValue": "0" },
     { "Name": "fd_solo_lan_hint", "DefaultValue": "LAN-IP", "Flags": "ARCHIVE_PLAYERPROFILE" }

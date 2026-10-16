@@ -121,7 +121,14 @@ fdrl_sprint_5
 			r2_80
 			{
 			}
-		}
+		
+// FD added grapple BEGIN
+fdrl_grapple
+{
+grappleEnabled 1
+}
+// FD added grapple END
+}
 	}
 	"crouch"
 	{

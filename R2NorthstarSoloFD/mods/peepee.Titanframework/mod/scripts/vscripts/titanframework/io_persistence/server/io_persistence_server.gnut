@@ -62,12 +62,14 @@ bool function selectModdedTitanLoadoutFromClient(entity player, array<string> ar
     if (fileName == "default")
     {
         frameworkPlayerLoadouts.playerSelectedModdedLoadout[player] <- ""
+        FDRL_ProfileLoadoutChanged(player)
         return true
     }
     if( !(player in frameworkPlayerLoadouts.playerLoadouts) || !(fileName in frameworkPlayerLoadouts.playerLoadouts[player]) )
         return false
     frameworkPlayerLoadouts.playerSelectedModdedLoadout[player] <- fileName
     if ( !IsLobby() ) EarnMeterMP_SetTitanLoadout( player )
+    FDRL_ProfileLoadoutChanged(player)
     return true
 }
 bool function setFrameworkTitanLoadoutFromClass( entity player, array<string> args )
@@ -106,6 +108,7 @@ bool function setFrameworkTitanLoadoutFromClass( entity player, array<string> ar
 	}
     loadout.fileName = fileName
     frameworkPlayerLoadouts.playerLoadouts[player][fileName] <- loadout
+    FDRL_ProfileLoadoutChanged(player)
     if(shouldPrintDevStuff())
     {
         PrintTitanLoadout(loadout.loadout)
@@ -148,9 +151,11 @@ bool function setFrameworkTitanLoadoutValue(entity player, array<string> args)
     if( !TrySetTitanLoadoutValue(loadout.loadout, property, value) )
     {
         loadout.additionalVars[property] <- value
+        FDRL_ProfileLoadoutChanged(player)
         return true
     }
     UpdateDerivedFrameworkLoadoutValues(loadout)
+    FDRL_ProfileLoadoutChanged(player)
     return true
 }
 bool function registerNewTitanLoadoutFromClient(entity player, array<string> args)
@@ -327,6 +332,7 @@ bool function parseLoadoutFromBuffer(entity player, string loadoutName, framewor
     ServerToClientStringCommand(player, "FrameworkInformLoadoutResponse " + loadoutName + " #ACCEPTED" )
 
     delete frameworkPlayerLoadouts.playerLoadoutCommandsBuffer[player][loadoutName]
+    FDRL_ProfileLoadoutChanged(player)
     return true
 }
 

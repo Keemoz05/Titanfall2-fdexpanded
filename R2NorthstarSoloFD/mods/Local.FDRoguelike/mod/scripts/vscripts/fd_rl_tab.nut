@@ -92,6 +92,7 @@ string function FDRL_TabDescription( string id )
         case "ion_flight": return "Fly 6s. Base cooldown 18s."
         case "legion_wall": return "Wall 6s. Base cooldown 10s."
         case "field_repair": return "New Wall: +50% max shield."
+        case "melee_repair": return "Melee hit: +5% max health, even doomed."
         case "second_wind": return "Core use: 100% shield."
         case "emergency_thrusters": return "Doomed: +50% speed, 3s."
         case "shield_gate": return "Shield break: -80% damage, 3s."

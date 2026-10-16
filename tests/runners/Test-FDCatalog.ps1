@@ -6,9 +6,13 @@ param(
     [ValidateRange(720,1440)][int]$Height=900,
     [switch]$DirectLaunch,
     [switch]$ModelOnly,
-    [switch]$MenuOnly
+    [switch]$MenuOnly,
+    [switch]$TraceText,
+    [switch]$PlainTextProbe,
+    [switch]$ComponentOnly
 )
 $ErrorActionPreference='Stop'
+if($ComponentOnly -and (-not $MenuOnly -or $DirectLaunch)){throw 'ComponentOnly requires MenuOnly without DirectLaunch; it does not test rendered frames'}
 $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
 $fdTestRoot=[IO.Path]::GetFullPath((Join-Path $fdRoot '.fd-preparation\testing'))
 $fdProfileName='.fd-preparation\testing\fd-catalog\'+$Label
@@ -29,12 +33,31 @@ try {
         Copy-Item -LiteralPath (Join-Path $fdRoot ('R2NorthstarSoloFD\mods\'+$fdName)) -Destination (Join-Path $fdProfile 'mods') -Recurse
     }
     $fdMod=Join-Path $fdProfile 'mods\Local.FDRoguelike'
+    if($TraceText){
+        $fdStylePath=Join-Path $fdMod 'mod\scripts\vscripts\ui\fd_rl_style.nut'
+        $fdStyleText=(Get-Content -LiteralPath $fdStylePath -Raw).Replace('var original=Hud_GetChild(textOwner,name)', 'print("[FD-CATALOG] STYLE begin "+name); var original=Hud_GetChild(textOwner,name)').Replace('foreach ( string line in split(paragraph,"\n") )','print("[FD-CATALOG] STYLE measure "+name+" space="+space); foreach ( string line in split(paragraph,"\n") )').Replace('int style=FDRL_TextStyle(paragraph,start,word)','print("[FD-CATALOG] STYLE word "+word); int style=FDRL_TextStyle(paragraph,start,word)')
+        [IO.File]::WriteAllText($fdStylePath,$fdStyleText,[Text.UTF8Encoding]::new($false))
+    }
+    if($PlainTextProbe){
+        $fdStylePath=Join-Path $fdMod 'mod\scripts\vscripts\ui\fd_rl_style.nut'
+        $fdStyleText=(Get-Content -LiteralPath $fdStylePath -Raw).Replace('Hud_SetVisible(original,false)','Hud_SetVisible(original,false); if(GetConVarBool("fd_catalog_plain_text")) { Hud_SetVisible(original,true); return }')
+        [IO.File]::WriteAllText($fdStylePath,$fdStyleText,[Text.UTF8Encoding]::new($false))
+        foreach($fdResourceName in @('fd_rl_shop.menu','fd_rl_reward.menu','fd_rl_catalog_content.res')){
+            $fdResourcePath=Join-Path $fdMod ('mod/resource/ui/menus/'+$fdResourceName)
+            $fdResourceText=[regex]::Replace((Get-Content -LiteralPath $fdResourcePath -Raw),'(?m)^\w+Styled\r?\n\{[^{}]*\}\r?\n','')
+            [IO.File]::WriteAllText($fdResourcePath,$fdResourceText,[Text.UTF8Encoding]::new($false))
+        }
+    }
     $fdProfileScript=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_profile.nut'
     [IO.File]::AppendAllText($fdProfileScript,"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_aegis_profile_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
     $fdGameScript=Join-Path $fdProfile 'mods\Northstar.Custom\mod\scripts\vscripts\gamemodes\_gamemode_fd.nut'
     $fdGameSource=(Get-Content -LiteralPath $fdGameScript -Raw).Replace('untyped',"untyped`nglobal function FDRate_Verify")
     [IO.File]::WriteAllText($fdGameScript,$fdGameSource+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_aegis_rate_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
     $fdFixture=(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_catalog_verify.nut') -Raw).Replace('FDRL_UIState(', 'FDCatalog_RenderUIState(')
+    if($ComponentOnly){
+        $fdFixture=$fdFixture.Replace('wait 0.05','').Replace('wait 0.5','')
+        $fdFixture=[regex]::Replace($fdFixture,'(?m)^\s*ClientCommand\("jpeg [^\r\n]+','')
+    }
     $fdMenuScript=Join-Path $fdMod 'mod\scripts\vscripts\ui\fd_rl_menu.nut'
     $fdMenuSource=(Get-Content -LiteralPath $fdMenuScript -Raw).Replace('global function FDRL_UIState',"global function FDRL_UIState`nglobal function FDCatalog_RenderUIState").Replace('void function FDRL_UIState(', 'void function FDCatalog_RenderUIState(')
     $fdMenuSource+="`nvoid function FDRL_UIState(string json) { if(!GetConVarBool(`"fd_catalog_render_fixture`")) FDCatalog_RenderUIState(json) }`n"
@@ -42,21 +65,31 @@ try {
     foreach($fdScript in @('fd_rl_server.nut','ui\fd_rl_catalog.nut')){
         $fdScriptPath=Join-Path $fdMod ('mod\scripts\vscripts\'+$fdScript)
         $fdScriptText=Get-Content -LiteralPath $fdScriptPath -Raw
+        if($PlainTextProbe -and $fdScript -eq 'ui\fd_rl_catalog.nut'){$fdScriptText=$fdScriptText.Replace('Hud_SetVisible(FDRL_CatalogChild("CatalogDescription"+i+"Styled"),visible)','if(!GetConVarBool("fd_catalog_plain_text")) Hud_SetVisible(FDRL_CatalogChild("CatalogDescription"+i+"Styled"),visible)')}
         if($fdScript -eq 'fd_rl_server.nut'){$fdScriptText=$fdScriptText.Replace('untyped',"untyped`nglobal function FDCatalog_ServerInit")}
         [IO.File]::WriteAllText($fdScriptPath,$fdScriptText+"`n"+$fdFixture,[Text.UTF8Encoding]::new($false))
     }
     $fdMeta=Get-Content -LiteralPath (Join-Path $fdMod 'mod.json') -Raw|ConvertFrom-Json
     ($fdMeta.Scripts|Where-Object Path -eq 'ui/fd_rl_catalog.nut')|ForEach-Object {$_|Add-Member -NotePropertyName UICallback -NotePropertyValue @{After='FDCatalog_UIInit'}}
+    if($MenuOnly -and -not $DirectLaunch){
+        ($fdMeta.Scripts|Where-Object Path -eq 'ui/fd_rl_catalog.nut').PSObject.Properties.Remove('UICallback')
+        $fdSoloMetaPath=Join-Path $fdProfile 'mods/Local.FDSolo/mod.json'
+        $fdSoloMeta=Get-Content -LiteralPath $fdSoloMetaPath -Raw|ConvertFrom-Json
+        ($fdSoloMeta.Scripts|Where-Object Path -eq 'fd_solo.nut')|Add-Member -NotePropertyName UICallback -NotePropertyValue @{After='FDCatalog_UIInit'}
+        [IO.File]::WriteAllText($fdSoloMetaPath,($fdSoloMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
+    }
     ($fdMeta.Scripts|Where-Object Path -eq 'fd_rl_server.nut').ServerCallback.After='FDCatalog_ServerInit'
     $fdMeta.ConVars+=@{Name='fd_catalog_port';DefaultValue=[string]$Port},@{Name='fd_catalog_done';DefaultValue='0'},@{Name='fd_catalog_label';DefaultValue=$Label}
     $fdMeta.ConVars+=@{Name='fd_catalog_presentation_done';DefaultValue='0'}
     $fdMeta.ConVars+=@{Name='fd_catalog_native_ready';DefaultValue='0'}
     $fdMeta.ConVars+=@{Name='fd_catalog_render_fixture';DefaultValue='0'}
+    $fdMeta.ConVars+=@{Name='fd_catalog_plain_text';DefaultValue=$(if($PlainTextProbe){'1'}else{'0'})}
+    $fdMeta.ConVars+=@{Name='fd_catalog_component';DefaultValue=$(if($ComponentOnly){'1'}else{'0'})}
     $fdMeta.ConVars+=@{Name='fd_catalog_direct';DefaultValue=$(if($DirectLaunch){'1'}else{'0'})}
     $fdMeta.ConVars+=@{Name='fd_catalog_model_only';DefaultValue=$(if($ModelOnly){'1'}else{'0'})},@{Name='fd_catalog_menu_only';DefaultValue=$(if($MenuOnly){'1'}else{'0'})}
     if($DirectLaunch -and -not $MenuOnly){($fdMeta.ConVars|Where-Object Name -eq 'fd_rl_local_progression').DefaultValue='0'}
     [IO.File]::WriteAllText((Join-Path $fdMod 'mod.json'),($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
-    $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w',"$Width",'-h',"$Height",'-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+sp_not_focus_pause','0','+host_sleep','0')
+    $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w',"$Width",'-h',"$Height",'-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0')
     if($DirectLaunch){$fdArgs+=@('+fd_solo_active','1','+setplaylist','fd_easy','+mp_gamemode','fd','+map','mp_homestead')}
     if($ModelOnly){$fdArgs=@('-dedicated','-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+sv_hibernate_when_empty','0','+ns_report_server_to_masterserver','0','+setplaylist','fd_easy','+mp_gamemode','fd','+map','mp_homestead')}
     $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle Hidden -PassThru
@@ -70,11 +103,16 @@ try {
             if($fdCandidate){$fdLog=$fdCandidate.FullName;$fdText=Get-Content -LiteralPath $fdLog -Raw}
             if($fdText -match '\[FD-CATALOG\] FAIL|\[FD-AEGIS-RATE\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){break}
             $fdRatePassed=(-not($MenuOnly -and $DirectLaunch)) -or $fdText -match '\[FD-AEGIS-RATE\] PASS'
-            if($fdRatePassed -and (($ModelOnly -and $fdText -match '\[FD-CATALOG\] PASS MODEL') -or ($MenuOnly -and $fdText -match '\[FD-CATALOG\] PASS UI') -or ($fdText -match '\[FD-CATALOG\] PASS SERVER' -and $fdText -match '\[FD-CATALOG\] PASS UI'))){ $fdPass=$true;break }
+            $fdMenuPassed=if($ComponentOnly){$fdText -match '\[FD-CATALOG\] PASS COMPONENT'}else{$fdText -match '\[FD-CATALOG\] PASS UI'}
+            if($fdRatePassed -and (($ModelOnly -and $fdText -match '\[FD-CATALOG\] PASS MODEL') -or ($MenuOnly -and $fdMenuPassed) -or ($fdText -match '\[FD-CATALOG\] PASS SERVER' -and $fdText -match '\[FD-CATALOG\] PASS UI'))){ $fdPass=$true;break }
         }
     }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
 } finally {
     if($fdProcess){
+        # A menu fixture can quit normally just after flushing its pass marker.
+        # Let teardown finish before querying identity; CIM can briefly return
+        # an exiting process without its executable path or command line.
+        $fdProcess.WaitForExit(3000)|Out-Null
         $fdProcess.Refresh()
         if(-not $fdProcess.HasExited){
             $fdIdentity=Get-CimInstance Win32_Process -Filter "ProcessId = $($fdProcess.Id)"
@@ -99,7 +137,8 @@ try {
             catch { if($fdCleanupAttempt -eq 4){throw}; Start-Sleep -Milliseconds 400 }
         }
     }
-    @{label=$Label;pass=$fdPass;width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
+    $fdViewport=[regex]::Match($fdText,'\[FD-CATALOG\] VIEWPORT (\d+)x(\d+)')
+    @{label=$Label;pass=$fdPass;componentOnly=[bool]$ComponentOnly;plainTextProbe=[bool]$PlainTextProbe;renderedFramesVerified=($fdPass -and -not $ComponentOnly -and -not $ModelOnly -and -not $PlainTextProbe);width=$Width;height=$Height;actualWidth=if($fdViewport.Success){[int]$fdViewport.Groups[1].Value}else{$null};actualHeight=if($fdViewport.Success){[int]$fdViewport.Groups[2].Value}else{$null};profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
 }
 $fdText -split "`n"|Where-Object {$_ -match '\[FD-CATALOG\]|\[FD-AEGIS-RATE\]|COMPILE ERROR|SCRIPT ERROR|FAIL' -and $_ -notmatch 'flush'}|Select-Object -Last 40
 if(-not $fdPass){throw 'Native catalog checks failed; see retained log'}

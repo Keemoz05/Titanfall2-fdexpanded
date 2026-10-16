@@ -102,7 +102,7 @@ void function FDRL_Init()
     AddCallback_GameStateEnter( eGameState.Playing, FDRL_Playing )
     thread FDRL_Manager()
     thread FDRL_BuffManager()
-    print( "[FDRL] v0.7.0 ready. Verified saving=" + FDRL_RunStorageAvailable() + ". Shared points=" + FDRL_UpgradePrice() + "; cmd fd_shop; cmd fd_rl_status. Test prices=" + GetConVarInt( "fd_rl_test_prices" ) )
+    print( "[FDRL] v0.7.0 ready. Verified saving=" + FDRL_RunStorageAvailable() + ". Shared points=" + FDRL_UpgradePrice() + "; augments=" + FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price")) + ". Testing uses normal prices; cmd fd_shop; cmd fd_rl_status." )
 }
 
 table function FDRL_NewRun()
@@ -520,6 +520,7 @@ bool function FDRL_Usable( var id, var type, var b )
         case "core_guard":
         case "core_conduit":
         case "core_aftershock":
+        case "melee_repair":
         case "last_stand":
         case "execution_cover":
         case "energy_siphon":
@@ -912,12 +913,13 @@ bool function FDRL_CanBuy( entity player )
 
 int function FDRL_ShopPrice( int normalPrice )
 {
-    return GetConVarInt( "fd_rl_test_prices" ) != 0 ? 1 : maxint( 1, normalPrice )
+    // Testing uses the same payments, affordability and retry records as play.
+    return maxint( 1, normalPrice )
 }
 
 int function FDRL_UpgradePrice()
 {
-    return FDRL_ShopPrice( 400 )
+    return FDRL_ShopPrice( 300 )
 }
 
 
@@ -1291,6 +1293,7 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
     foreach ( string mod in settingsMods ) if ( mod.find( "fdrl_" ) != 0 ) cleanSettings.append( mod )
     entity entitySoul = ent.GetTitanSoul()
     bool slipstream = titan && IsValid( entitySoul ) && "fdrlSlipstreamUntil" in entitySoul.s && entitySoul.s.fdrlSlipstreamUntil > Time() && FDRL_Owns( build, "slipstream" )
+    bool grapple = player && !titan && FDRL_Run( ent ) != null && expect bool( FDRL_Run( ent ).pilotAugments.contains( "movement_demon" ) )
     array<string> standMods
     array<string> cleanStand
     if ( player )
@@ -1299,7 +1302,7 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
         foreach ( string mod in standMods )
             if ( mod.find( "fdrl_pose_sprint_" ) != 0 && mod != "fdrl_slipstream" ) cleanStand.append( mod )
     }
-    string signature = settings + "|" + EncodeJSON( ranks ) + "|" + ( build == null ? "" : EncodeJSON( { items = build.augments } ) ) + "|" + defense + "|" + mobility + "|" + arsenal + "|" + monarch + "|" + titanless + "|" + slipstream + "|" + EncodeJSON( { items = cleanSettings } ) + "|" + EncodeJSON( { items = cleanStand } )
+    string signature = settings + "|" + EncodeJSON( ranks ) + "|" + ( build == null ? "" : EncodeJSON( { items = build.augments } ) ) + "|" + defense + "|" + mobility + "|" + arsenal + "|" + monarch + "|" + titanless + "|" + slipstream + "|" + grapple + "|" + EncodeJSON( { items = cleanSettings } ) + "|" + EncodeJSON( { items = cleanStand } )
     if ( player )
         foreach ( int bit in [1, 2, 4] )
             if ( ( expect int( ranks.sprint ) & bit ) != 0 ) cleanStand.append( "fdrl_pose_sprint_" + bit )
@@ -1340,6 +1343,7 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
             ammo.append( { weapon = weapon, clip = weapon.GetWeaponPrimaryClipCount(), reserve = weapon.GetWeaponPrimaryAmmoCount(), charged = weapon.IsChargeWeapon(), charge = weapon.IsChargeWeapon() ? weapon.GetWeaponChargeFraction() : 0.0 } )
         float dodge = player && titan ? ent.GetDodgePower() : 0.0
         if ( player && slipstream ) cleanSettings.append( "fdrl_slipstream" )
+        if ( grapple ) cleanSettings.append( "fdrl_grapple" )
         if ( player && ranks.sprint > 0 ) cleanSettings.append( "fdrl_sprint_" + ranks.sprint )
         if ( player && titan )
         {
@@ -1658,10 +1662,10 @@ void function FDRL_TestModel()
     FDRL_Check( !r.builds.vanguard.augments.contains( "backup_xo16" ) && !r.builds.ronin.augments.contains( "backup_leadwall" ), "Native backup duplicates inactive" )
     FDRL_Check( FDRL_Usable( "ion_flight", "ion", r.shared ) && !FDRL_OfferEligible( r, "ion", "ion_flight" ), "Ownership and active compatibility are separate" )
     FDRL_Check( FDRL_OfferEligible( r, "legion", "field_repair" ), "Shared prerequisite opens later offers" )
-    FDRL_Check( FDRL_POOL.len() == 39 && !FDRL_POOL.contains( "core_reserve" ), "39 IDs without Core Reserve" )
+    FDRL_Check( FDRL_POOL.len() == 40 && !FDRL_POOL.contains( "core_reserve" ), "40 IDs without Core Reserve" )
     table totals = { Defense=0, Mobility=0, Firepower=0, Core=0, Pilot=0 }
     foreach ( string id in FDRL_POOL ) totals[FDRL_IsPilotAugment(id) ? "Pilot" : FDRL_Category(id)]++
-    FDRL_Check(totals.Defense==9 && totals.Mobility==8 && totals.Firepower==10 && totals.Core==8 && totals.Pilot==4,"39 IDs: category totals 9/8/10/8 plus four Pilot")
+    FDRL_Check(totals.Defense==10 && totals.Mobility==8 && totals.Firepower==10 && totals.Core==8 && totals.Pilot==4,"40 IDs: category totals 10/8/10/8 plus four Pilot")
     table other = FDRL_NewRun()
     FDRL_Check( other.shared.augments.len() == 0 && other.shared.ranks.magazine == 0, "New runs and humans are independent" )
     foreach ( string type in FDRL_TYPES )
@@ -1683,11 +1687,11 @@ void function FDRL_TestModel()
                 }
             }
         }
-        int expected = type == "northstar" ? 37 : [ "vanguard", "ronin" ].contains( type ) ? 38 : 39
+        int expected = type == "northstar" ? 38 : [ "vanguard", "ronin" ].contains( type ) ? 39 : 40
         FDRL_Check( reachable.len() == expected, "Eligible pool reachability " + type )
-        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( 39 - reachable.len() ) )
+        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( 40 - reachable.len() ) )
     }
-    FDRL_Check( FDRL_UpgradePrice() == ( GetConVarInt( "fd_rl_test_prices" ) != 0 ? 1 : 400 ), "Shared point price follows testing switch" )
+    FDRL_Check( FDRL_UpgradePrice() == 300, "Shared point price stays normal during testing" )
     foreach ( int rank in [ 0,1,2,3,4,5 ] )
     {
         FDRL_Check( FDRL_MagazineCapacity( 5, rank ) == [ 5,6,7,8,9,10 ][rank], "Magazine baseline and rounding" )

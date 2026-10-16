@@ -1,7 +1,18 @@
 # FD interface layouts
 
-Updated 2026-10-14. Reuse native fonts, icons, menus and input. Category Sidebar is
+Updated 2026-10-16. Reuse native fonts, icons, menus and input. Category Sidebar is
 selected for the shop rework. Layout approval does not authorize implementation.
+
+## Approved native Armory style, 2026-10-16
+
+The player approved coding and required the real game Armory. Keep native
+equipment art, costs, purchase behavior and Team Reserve. Add only Upgrades and
+Augments navigation beside its heading. The custom sections keep their approved
+large layout and scrolling pane. Use native regular/bold fonts, charcoal panels,
+white/gray structure and gold buff/price emphasis. Keep ability names bold,
+drawbacks neutral, and all useful bindings/cooldowns/restrictions. Remove only
+generic added-Titan-key wording. Both testing and normal play use 750/300 prices.
+Earlier dated proposals below are historical where they differ from this change.
 
 ## New augment catalog proposals, 2026-10-14
 
@@ -38,7 +49,7 @@ widths; these are browser mockup checks, not native game or player verification.
 The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 defines values and server checks. Keep the three tabs and point purchase flow.
 Replace only upgrade sections with five shared rows, five points each,
-**1 coin per point for testing** (normal price: 400). The Pilot row bundles ordnance, reload and tactical.
+**300 coins per point**, including testing mode. The Pilot row bundles ordnance, reload and tactical.
 Keep Armory. The new sidebar above replaces paid offers/rerolls and removes
 curses. Core Reserve remains removed.
 
@@ -87,17 +98,18 @@ not animate. [Click fix](../history/reports/fd-augment-click-2026-10-10/README.m
 
 ## Shop
 
-Installed tabs: **Armory**, **Upgrades** and **Augments**. Armory contains only
-**Open Armory**. Augments uses the selected Category Sidebar and four visible
-cards, with native navigation buttons and mouse-wheel scrolling. Owned cards
+Installed sections: **Armory**, **Upgrades** and **Augments**. Opening Armory
+displays the native equipment store directly, with Upgrades and Augments beside
+its heading. Armory returns to that real menu; there is no Open Armory gate.
+Augments keeps the Category Sidebar and enlarged two-column pane with mouse-wheel
+scrolling and a draggable native scrollbar. Owned cards
 remain readable and focusable; input guards prevent another purchase.
 Restrictions remain server-side.
 
 Installed shared rows: Titan magazine, Pilot/Titan sprint, Titan cooldown, both
-meters, and Pilot ordnance/reload/tactical. Each has five points at 1 coin for testing (normal price: 400).
+meters, and Pilot ordnance/reload/tactical. Each has five points at 300 coins, including testing mode.
 Show actual current/next magazine capacity, including Scorch plateaus. Native
-Sword/Shift Core overrides remain. Augments cost 1 coin with testing on and
-1,000 normally. Paid offers/rerolls and curse controls are removed. Free reward
+Sword/Shift Core overrides remain. Augments cost 750 coins, including testing mode. Paid offers/rerolls and curse controls are removed. Free reward
 cards keep their separate rerolls.
 
 ## Owned augments and scoreboard: selected Tab overlay

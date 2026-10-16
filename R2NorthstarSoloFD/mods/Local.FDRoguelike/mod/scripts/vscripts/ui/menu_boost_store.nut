@@ -1,5 +1,6 @@
 global function InitBoostStoreMenu
 global function OpenBoostStore
+global function FDRL_LayoutArmorySections
 
 global function ServerCallback_OpenBoostStore
 global function ServerCallback_UpdateMoney
@@ -52,6 +53,16 @@ void function InitBoostStoreMenu()
 	file.menu = menu
 
 	Hud_SetText( Hud_GetChild( menu, "MenuTitle" ), "#MENU_BURNCARD_STORE_MENU" )
+	foreach ( int section, string name in ["FDRLUpgrades","FDRLAugments"] )
+	{
+		int target=section+1
+		var button=Hud_GetChild(menu,name)
+		Hud_SetAlpha(button,0)
+		RuiSetBool(Hud_GetRui(button),"isVisible",false)
+		AddButtonEventHandler(button,UIE_CLICK,void function(var unused) : (target) { FDRL_OpenShopSection(target) })
+		AddButtonEventHandler(button,UIE_GET_FOCUS,void function(var unused) : (name) { Hud_SetColor(Hud_GetChild(file.menu,name+"Label"),244,245,244,255) })
+		AddButtonEventHandler(button,UIE_LOSE_FOCUS,void function(var unused) : (name) { Hud_SetColor(Hud_GetChild(file.menu,name+"Label"),181,191,197,255) })
+	}
 
 	file.numBurnCards = burn.allCards.len()
 
@@ -150,6 +161,7 @@ bool function BurnCardButtonInit( var button, int elemNum )
 	int itemType = GetItemType( ref )
 	Hud_SetEnabled( button, true )
 	Hud_SetVisible( button, true )
+	if ( elemNum<2 && FDRL_ArmoryHasSections() ) Hud_SetNavUp(button,Hud_GetChild(file.menu,"FDRLUpgrades"))
 	RuiSetBool( rui, "isBuyable", canPurchase )
 	//Hud_SetLocked( button, !CanPurchaseBoost( GetUIPlayer(), availableBoostData[elemNum], false ) )
 	Hud_SetLocked( button, isLocked )
@@ -252,6 +264,7 @@ void function BurnCardButton_Activate( var button, int elemNum )
 
 void function OnOpenBoostStoreMenu()
 {
+	FDRL_LayoutArmorySections()
 	if ( !file.isGridInitialized )
 	{
 		GridMenuInit( file.menu, file.gridData )
@@ -300,6 +313,8 @@ void function OnOpenBoostStoreMenu()
 	file.gridData.numElements = availableBoostData.len()
 
 	Grid_InitPage( file.menu, file.gridData )
+	foreach ( string name in ["FDRLUpgrades","FDRLAugments"] )
+		if ( file.focusedButton!=null ) Hud_SetNavDown(Hud_GetChild(file.menu,name),file.focusedButton)
 
 	SetBlurEnabled( true )
 	UI_SetPresentationType( ePresentationType.INACTIVE )
@@ -424,7 +439,29 @@ void function ServerCallback_UpdateTeamReserve( int reserveMoney )
 
 void function ServerCallback_OpenBoostStore()
 {
-	ClientCommand( "fd_rl open" )
+	// Enter the real equipment store directly, not a custom Armory gate.
+	FDRL_ReturnToArmory()
+}
+
+void function FDRL_LayoutArmorySections()
+{
+	bool visible=FDRL_ArmoryHasSections()
+	// Native sibling pins follow the real heading and aspect-ratio layout.
+	// Do not position from stale absolute bounds before the first menu frame.
+	foreach ( string name in ["FDRLUpgrades","FDRLAugments"] )
+	{
+		foreach ( string suffix in ["","Label"] )
+		{
+			var panel=Hud_GetChild(file.menu,name+suffix)
+			Hud_SetVisible(panel,visible)
+		}
+	}
+}
+
+bool function FDRL_ArmoryHasSections()
+{
+	// A LAN guest need not have the host's local Solo launch setting.
+	return GetConVarBool("fd_solo_active") || (IsFullyConnected() && GetCurrentPlaylistVarString("boost_store_mode","off")=="fd")
 }
 
 

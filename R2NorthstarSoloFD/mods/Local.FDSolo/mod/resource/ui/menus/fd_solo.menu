@@ -1,230 +1,116 @@
+// Use the game's private-match controls; no player lists or chat are created.
+#base "combo_buttons.res"
 resource/ui/menus/fd_solo.menu
 {
-menu
-{
-ControlName Frame
-xpos 0
-ypos 0
-wide f0
-tall f0
-visible 1
-enabled 1
-PaintBackgroundType 0
-infocus_bgcolor_override "0 0 0 0"
-outoffocus_bgcolor_override "0 0 0 0"
-Vignette
-{
-ControlName ImagePanel
-InheritProperties MenuVignette
-}
-Title
-{
-ControlName Label
-InheritProperties MenuTitle
-labelText "SOLO FRONTIER DEFENSE"
-}
-MapImage
-{
-ControlName RuiPanel
-xpos c-550
-ypos 160
-wide 540
-tall 305
-visible 1
-enabled 1
-rui "ui/basic_image.rpak"
-mouseInputEnabled 0
-}
-MapLabel
-{
-ControlName Label
-xpos c+40
-ypos 154
-wide 500
-tall 40
-visible 1
-font Default_24
-labelText "MAP"
-textAlignment northwest
-wrap 1
-fgcolor "107 210 255 255"
-mouseInputEnabled 0
-}
-Map
-{
-ControlName RuiButton
-InheritProperties RuiSmallButton
-xpos c+40
-ypos 205
-wide 510
-tall 66
-visible 1
-enabled 1
-navUp Back
-navDown Difficulty
-navLeft Map
-navRight Map
-zpos 4
-}
-MapFill
-{
-ControlName RuiPanel
-xpos c+40
-ypos 205
-wide 510
-tall 66
-visible 1
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 0
-mouseInputEnabled 0
-}
-DifficultyLabel
-{
-ControlName Label
-xpos c+40
-ypos 285
-wide 500
-tall 40
-visible 1
-font Default_24
-labelText "DIFFICULTY"
-textAlignment northwest
-wrap 1
-fgcolor "107 210 255 255"
-mouseInputEnabled 0
-}
-Difficulty
-{
-ControlName RuiButton
-InheritProperties RuiSmallButton
-xpos c+40
-ypos 336
-wide 510
-tall 66
-visible 1
-enabled 1
-navUp Map
-navDown Start
-navLeft Difficulty
-navRight Difficulty
-zpos 4
-}
-DifficultyFill
-{
-ControlName RuiPanel
-xpos c+40
-ypos 336
-wide 510
-tall 66
-visible 1
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 0
-mouseInputEnabled 0
-}
-Start
-{
-ControlName RuiButton
-InheritProperties RuiSmallButton
-xpos c+40
-ypos 440
-wide 510
-tall 74
-visible 1
-enabled 1
-navUp Difficulty
-navDown Resume
-navLeft Start
-navRight Start
-zpos 4
-}
-StartFill
-{
-ControlName RuiPanel
-xpos c+40
-ypos 440
-wide 510
-tall 74
-visible 1
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 0
-mouseInputEnabled 0
-}
-Resume
-{
-ControlName RuiButton
-InheritProperties RuiSmallButton
-xpos c+40
-ypos 536
-wide 510
-tall 54
-visible 1
-enabled 1
-navUp Start
-navDown Back
-navLeft Resume
-navRight Resume
-zpos 4
-}
-ResumeFill
-{
-ControlName RuiPanel
-xpos c+40
-ypos 536
-wide 510
-tall 54
-visible 1
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 0
-mouseInputEnabled 0
-}
-Back
-{
-ControlName RuiButton
-InheritProperties RuiSmallButton
-xpos c+40
-ypos 612
-wide 510
-tall 54
-visible 1
-enabled 1
-navUp Resume
-navDown Map
-navLeft Back
-navRight Back
-zpos 4
-}
-BackFill
-{
-ControlName RuiPanel
-xpos c+40
-ypos 612
-wide 510
-tall 54
-visible 1
-enabled 1
-rui "ui/basic_image.rpak"
-zpos 0
-mouseInputEnabled 0
-}
-Message
-{
-ControlName Label
-xpos c+40
-ypos 686
-wide 510
-tall 130
-visible 1
-font Default_20
-labelText ""
-textAlignment northwest
-wrap 1
-fgcolor "255 255 255 255"
-mouseInputEnabled 0
-}
-
-}
+    menu
+    {
+        ControlName Frame
+        xpos 0
+        ypos 0
+        wide f0
+        tall f0
+        visible 1
+        enabled 1
+        PaintBackgroundType 0
+        infocus_bgcolor_override "0 0 0 0"
+        outoffocus_bgcolor_override "0 0 0 0"
+        Vignette
+        {
+            ControlName ImagePanel
+            InheritProperties MenuVignette
+        }
+        Title
+        {
+            ControlName Label
+            InheritProperties MenuTitle
+            labelText "SOLO FRONTIER DEFENSE"
+        }
+        ImgTopBar
+        {
+            ControlName ImagePanel
+            InheritProperties MenuTopBar
+        }
+        Start
+        {
+            ControlName RuiButton
+            InheritProperties RuiStartMatchButton
+            visible 1
+            enabled 1
+            navDown ButtonRow0x0
+            navUp Back
+        }
+        Resume
+        {
+            ControlName RuiButton
+            InheritProperties RuiStartMatchButton
+            visible 0
+            enabled 0
+            navUp Start
+            navDown ButtonRow0x0
+        }
+        ButtonRowAnchor
+        {
+            ControlName Label
+            labelText ""
+            xpos 96
+            ypos 400
+            mouseInputEnabled 0
+        }
+        Back
+        {
+            ControlName RuiButton
+            InheritProperties RuiSmallButton
+            visible 1
+            enabled 1
+            navUp ButtonRow2x0
+            navDown Start
+        }
+        MapImage
+        {
+            ControlName RuiPanel
+            rui "ui/basic_menu_image.rpak"
+            visible 1
+            enabled 1
+            mouseInputEnabled 0
+            zpos -1
+        }
+        MapName
+        {
+            ControlName Label
+            font Default_43_DropShadow
+            labelText ""
+            allcaps 1
+            textAlignment south-east
+            fgcolor_override "255 255 255 255"
+            visible 1
+            mouseInputEnabled 0
+        }
+        ModeName
+        {
+            ControlName Label
+            font Default_28_DropShadow
+            labelText ""
+            allcaps 1
+            textAlignment north-east
+            fgcolor_override "255 255 255 255"
+            visible 1
+            mouseInputEnabled 0
+        }
+        Message
+        {
+            ControlName Label
+            font Default_24
+            labelText ""
+            textAlignment north-west
+            wrap 1
+            fgcolor_override "255 255 255 255"
+            visible 1
+            mouseInputEnabled 0
+        }
+        FooterButtons
+        {
+            ControlName CNestedPanel
+            InheritProperties FooterButtons
+        }
+    }
 }

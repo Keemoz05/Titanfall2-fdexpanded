@@ -1,8 +1,188 @@
 # Current run plan
 
-Updated 2026-10-15. [README](../../README.md) describes installed behavior;
+Updated 2026-10-16. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
 Older implementation history is [preserved separately](../history/design/FD-Roguelike-Plan.md).
+
+## Grapple, Melee Repair and overhead names: 2026-10-16
+
+The player approved coding after confirming these rules:
+
+- Movement Demon's added Grapple uses key 5, up to eight seconds, release to end,
+  and a separate 15-second base cooldown affected by Pilot ranks. Track the actual
+  owned hook; `HasGrapple` reports native tactical availability. Start cooldown only
+  after a hook is created. Preserve the exact tactical, grenades, guns and native
+  grapple meter. Restore the meter only after native cleanup. Movement Demon
+  enables the engine Grapple setting through the normal resource-preserving stat
+  update; remove that setting when ownership ends or the player becomes a Titan.
+- **Melee Repair** is a passive Defense augment. Each successful enemy Titan melee
+  hit heals 5% of the attacking body's current maximum HP, capped at full. Include
+  punches, Ronin swords/Sword Core and the player's Auto-Titan. Native doom still
+  allows healing within the doomed health pool; keep doom and execution rules.
+  Misses, blocked/zero damage, friendly damage, guns, executions and unrelated
+  friendly NPC attacks do not heal. Shield-only and shield/health hits heal once.
+- Use normal shared ownership, purchase/reward duplicate guards and retry rules.
+  All nine chassis can use and count it. The pool is now 40 IDs: Defense 10,
+  Mobility 8, Firepower 10, Core 8 and four separate Pilot IDs. No new ability key.
+- Display existing friendly slot names above their native health bars, using game
+  fonts and overhead anchors. Keep the five-name list, distinct stable slot names,
+  one guard/two hunters and existing drop timings. Hide labels during scoreboard,
+  replay and invalid/dead entity states.
+
+Focused native results and remaining player checks belong in verification and the
+TODO. Physical controls, full combat, replacements/retries and LAN need players.
+
+## Native Solo FD menu: 2026-10-16
+
+The player approved replacing the screen after Solo Frontier Defense with the
+private match menu's native controls. Remove team panels and chat. Reuse the
+expandable heading/button rows, start buttons, game fonts, highlights and map
+preview without opening a server lobby or using private-match connection logic.
+
+Keep Start New Run and conditional Resume Previous Run above Match Setup
+(Map/Difficulty), Customize (Pilot/Titan) and Settings (Controls/Audio/Video).
+Use the existing Solo FD map/difficulty pickers and launch/save-check actions.
+Show the selected map and difficulty on the preview. Hide Resume while checking
+or when no supported unfinished run exists, and skip it during navigation.
+Move the setup rows to make room when Resume is visible. Keep Back/cancel.
+
+The player rejected the separate offline editor. Remove its layout and controls.
+Customize > Pilot/Titan must use the actual native Pilot Loadouts and Titan
+Loadouts screens shown in the player's references, including their edit menus.
+Do not substitute another menu. Preserve automatic verified saves, custom Titan
+libraries, selected slots, progression and Aegis. Keep existing save files and
+keep run saving paused. The broken #PILOT token is replaced with Pilot.
+
+Reuse Northstar's existing `EditPilotLoadoutsMenu`, `EditTitanLoadoutsMenu`
+and their normal detail/item editors. The first Customize click prepares the
+native local `mp_lobby` menu scene with the TDM menu context, without starting
+an FD match or opening a server browser, normal lobby menu, team panels or chat.
+Retain native models, icons, locks, equipment choices and the nine-Titan list.
+The Solo screen stays underneath in the menu stack and returns on Back.
+Hide Solo controls while a native submenu is active. No replacement loadout
+resource, layout, catalog or equipment handler is created.
+
+A scoped menu-context flag starts only the profile services in that scene.
+Import the complete local profile/library before enabling native editing.
+Skip active gameplay loadout application and run-document creation there.
+Accepted native/framework edits request the same verified save-on-change queue.
+Keep native validation and preserve progression, Aegis and the full library.
+Start/Back go through the CLIENT command queue after edits, then wait for a
+verified current profile. Failed writes retain the scene and old save, with a
+message and another attempt available. Request IDs reject stale exit replies.
+Launch FD only after this save barrier, clear the menu flag and use the existing
+selected map/difficulty/new-run/resume actions. Keep run saving paused.
+
+Native checks must cover disconnected opening, expanded rows, all 12 maps/five
+difficulties, settings and return, conditional Resume, launch locks/cancel and
+multiple resolutions. Physical mouse/controller
+navigation, Start/Resume and full matches need player tests.
+
+## Native Armory navigation and styling: 2026-10-16
+
+The player approved the proposal and explicitly required the native game Armory.
+Open the existing BoostStoreMenu directly. Preserve its grid, artwork, item details,
+equipment purchase logic, costs, tutorial handling and Team Reserve. Add Upgrades
+and Augments beside the native Armory heading. These open the existing custom
+sections; selecting Armory returns to the real store without an Open Armory gate.
+Keep the approved large sidebar, scrolling two-column catalog and reward layout.
+
+Use native Default/DefaultBold fonts, charcoal panels, white/gray structure and
+native gold for price/buff emphasis. Keep native category icons without rainbow
+panel tints. Bold ability names and highlight benefits; show drawbacks in neutral
+bold. Remove only generic added-Titan-key wording. Preserve assigned Titan bindings,
+Pilot 4/5, cooldowns, hold instructions, prerequisites and chassis restrictions.
+Use normal 750/300 prices even in testing. Do not change save/gameplay settings.
+
+Test native resources and section navigation, all 39 card descriptions/details,
+real glyph wrapping, scroll/input guards, normal/testing prices and actual-paid
+refunds in fresh copies. Physical controls, equipment use and full matches remain
+player checks.
+
+## Shop price rebalance: 2026-10-16
+
+The player requested 750 coins per augment and 300 coins per upgrade point.
+These replace the former normal prices of 1,000 and 400. Use the same server
+price functions for payment, affordability, shop display and paid retry records.
+Keep Armory prices, five-point caps, ownership and actual-price refunds unchanged.
+Normal prices also apply with `fd_rl_test_prices` enabled. Keep that legacy
+setting for config compatibility, but it no longer changes payments. Player
+checks must cover payments and refunds in a real match.
+
+## Larger shop and augment text: 2026-10-16
+
+The player approved the size and then requested coding. Use 88% of the screen
+width and most of its height. Keep the three shop tabs, category sidebar, two
+card columns, three-card reward selection and existing game fonts/icons/colours.
+Increase augment descriptions and supporting text from Default_16 to Default_24.
+Increase card/category titles to Default_28. Use responsive pixel bounds, with
+vertical spacing scaled to the screen height, so the menu fits other aspect ratios.
+
+The Augments tab uses a clipped nested card pane. Keep every card for the selected
+category in that pane; mouse-wheel input moves the content rather than replacing
+four card slots. Replace the Up/Down buttons with a native draggable scrollbar.
+Hide the scrollbar when the category fits. Keyboard/controller focus must reveal
+the selected card. Keep each category's position through tab changes and purchase
+updates. Scrolling between mouse press and release cancels that pending purchase.
+Keep existing server purchase guards, ownership, prices and reward rules.
+
+Use fresh native UI checks for all 39 entries, pane bounds, scrollbar overflow,
+wheel/drag clamps, retained position and long reward text. Inspect actual rendered
+screens at multiple resolutions. Physical mouse/controller input, text comfort
+at the player's resolution and purchases during a real match remain player tests.
+
+## Save loadouts when changed: 2026-10-15
+
+The player changes Titan kits during a Solo FD match. After a crash and restart,
+the menu shows Assault Chip again. This reports lost or incorrectly displayed
+choices; it is not a request to change the default kit. Coding was authorized
+after confirming the in-match edit and restarted-menu path.
+
+Save accepted Pilot and Titan loadout changes promptly, including native/custom
+Titan kits, Pilot weapon swaps and selected slots. Request the existing verified
+profile write after native validation and child-field resets. Combine changes
+made in the same frame, serialize writes and capture newer edits made during a
+write. Keep routine statistics on the 30-second timer and retain verified backups
+and visible write failures. No clean exit or run checkpoint should be required
+to retain a completed loadout save.
+
+Protect native Titan menu caches and selection from older frontend/connection
+data, as already done for Pilot menus. Release the protection when native kit
+replication matches the imported profile. Keep current Titan bodies and the
+queued-next-Titan behavior. Do not reset existing saves or choose kits for the
+player. A crash before an edit finishes writing can still lose that edit.
+
+Use isolated native comparisons of menu caches against disk, accepted in-match
+edits with the routine timer postponed, interrupted process exit and fresh-process
+restoration. Physical input, combat, natural crashes and full matches remain
+player checks.
+
+## Queued Titan selection and execution crash: 2026-10-15
+
+Selecting another Titan while inside a living Titan must change the next
+Titanfall only. Keep the current body, soul, execution, weapons, ammo, health,
+shields and upgrades. This also applies during FD grace periods, shop breaks and
+loadout-crate refreshes. Keep an existing Auto-Titan when selecting while a Pilot.
+
+Use the existing selection, earn-meter and Titanfall functions. Stop FD's native
+grace-period menu handler from reapplying the selected kit to the current Titan;
+show the existing `#LOADOUT_CHANGE_NEXT_TITAN` message. The native permission
+function also rejects direct FD Titan reapplication. Normal replacement Titanfall
+and embark paths still apply the selected kit. Keep other modes and Pilot edits
+on their existing paths.
+
+The reported Ronin-to-Monarch change altered the body but retained Ronin's soul
+and sword execution. Correct the selection lifecycle rather than changing the
+execution animations or replacing Monarch's normal finisher.
+
+The expanded regression uses each of the nine Titans as the occupied chassis.
+For each one, select all nine next Titans under ordinary and grace/crate refresh
+conditions (162 cases). Retain the complete soul loadout, model, weapon entities,
+weapon mods, current/reserve ammo, native passives, health/shields, Core charge
+and shared purchases. Complete that chassis's native finisher, check its
+Auto-Titan after disembarking, then make and embark the queued replacement drop.
+Use damaged health/shields and a partly filled Core meter. Spend magazine ammo
+only on weapons that have a clip; preserve Archon's charge state instead.
 
 ## Arc Grenade crash: 2026-10-15
 
@@ -70,9 +250,9 @@ may show values replaced by this rework.
   different augments during a wave or shop break.
 - If a retry removes and refunds an augment, it can be bought again because the
   player no longer owns it. The player confirmed this exception on 2026-10-14.
-- Set the normal augment price to **1,000 coins**. Keep the testing price at
-  **1 coin** now; turning testing off must restore 1,000. The normal price setting
-  currently also defaults to 1 and needs changing. Keep other prices unchanged.
+- Set the normal augment price to **750 coins**, following the 2026-10-16
+  rebalance. Use **750 coins**, including testing mode.
+  Normal upgrade points cost 300 coins. Keep Armory prices unchanged.
 - Titan augments belong to one collection per player across all nine Titans.
   Changing Titans does not let the player buy another copy. Allow buying an
   augment for later use on another Titan; only usable effects apply and count.
@@ -699,12 +879,11 @@ paid offer rerolls and curses with their existing rules/prices. Remove the old
 shop health, shield, dash speed, dash recharge and Titan reload purchases; native
 kit/Aegis/Monarch/augment effects remain.
 
-Each row has five points maximum, with a normal balance price of **400 coins per
-point**, and stops taking payment when full. One click buys one point. The user
-restored **1-coin testing prices on 2026-10-12**: `fd_rl_test_prices 1` applies to
-upgrade points, paid augments and curse rerolls; paid offer rerolls also cost 1.
-The switch defaults to 1. With it disabled, points cost 400, curse rerolls cost
-200 and paid augments use `fd_rl_augment_price`. Validate cash/rank/row on the server and
+Each row has five points maximum, with a normal balance price of **300 coins per
+point**, and stops taking payment when full. One click buys one point. The 2026-10-16 request removed the testing discount: both testing and normal
+play use 300 per point and the 750 default in `fd_rl_augment_price`. The legacy
+`fd_rl_test_prices` setting defaults to 0 and no longer changes payment. Curses and paid offer rerolls were removed on 2026-10-14.
+Validate cash/rank/row on the server and
 apply the change immediately under the existing purchase restrictions.
 
 The user chose the earlier final targets at point five. Steps are therefore
@@ -920,7 +1099,7 @@ local mods, pinned upstream dependencies and current Barrage/control fixes.
 | Step | Work | Main files/areas |
 | --- | --- | --- |
 | 1 | Shared ownership/ranks, active compatibility, keys/cooldowns, once-only wave rewards | `Local.FDRoguelike/.../fd_rl_server.nut`, `fd_rl_shared.nut`, `fd_rl_augments.nut`, all callers of per-type builds |
-| 2 | Five 400-coin point rows, rounding, sprint and timed cooldowns | `fd_rl_server.nut`, `fd_rl_powers.nut`, `Local.FDPowers/.../fd_powers.nut`, native weapon/settings modifiers |
+| 2 | Five 300-coin point rows, rounding, sprint and timed cooldowns | `fd_rl_server.nut`, `fd_rl_powers.nut`, `Local.FDPowers/.../fd_powers.nut`, native weapon/settings modifiers |
 | 3 | Fixed meter baseline and one gain multiplier per path | `Northstar.Custom/.../gamemodes/_gamemode_fd.nut`, `Northstar.CustomServers/.../earn_meter/sv_earn_meter.gnut`, `mp/_codecallbacks.gnut`, `mp/_score.nut`, `titan/_titan_health.gnut`, battery/rodeo grant paths |
 | 4 | Defense/Firepower/Mobility tiers and ownership of spawned damage | `fd_rl_augments.nut`, `fd_rl_cores.nut`, `fd_rl_lifelines.nut`, native damage callbacks |
 | 5 | 200%/400% storage, Core Reserve retirement, retained Encore/Monarch behavior | `fd_rl_cores.nut`, `fd_rl_monarch.nut`, `fd_rl_server.nut`, `fd_rl_shared.nut`, client Core HUD/readiness |
@@ -943,7 +1122,7 @@ launch the user's game for documentation work or stop their processes.
   New Starts; earlier cash/ranks/ownership retained on retry/reconnect; failed-
   attempt cash removed once, including bank transfers/disconnected players; no duplicate grants.
   Buying through another type must not buy the same augment twice or reset keys.
-- Shop/native: all five points and 400-coin costs, caps, kit/Aegis baselines,
+- Shop/native: all five points and 300-coin costs, caps, kit/Aegis baselines,
   nearest-whole rounding, Scorch milestones, ordnance ammo-per-throw, no free refill
   on refresh, sprint-only behavior and native/borrowed/Pilot cooldowns.
 - Compatibility/categories: usable IDs/counts on all chassis, inactive ownership
@@ -995,10 +1174,9 @@ The detailed shared rules above are installed, with these lifecycle rules:
   Compatibility controls active effects. Selected next type does not change a
   living Titan/Auto-Titan kit. Pilot augment ownership remains separate. Native and custom selection share the validated
   command queue; custom indices cannot enter native slots.
-- **Shop:** five shared rows, five points each, currently **1 coin per point for
-  testing** (normal price 400). Paid augments, paid offer rerolls and curse rerolls
-  also cost 1 while testing. Curses on Regular+ start at wave 5; curse rerolls
-  remain intermission-only (normal price 200).
+- **Shop:** five shared rows, five points each, at **300 coins per point**.
+  Augments cost **750 coins**, including testing mode. The native Armory keeps
+  its existing equipment prices. Paid offer rerolls and curses remain removed.
 - **Categories:** two/four compatible IDs give 15%/30% Defense or Firepower,
   25%/50% shorter dash recharge, or 200%/400% Core storage. Core Reserve is removed.
   Duration Cores spend all charge; instant/Monarch spend 100%. Free Encore uses

@@ -11,11 +11,11 @@
     },
     {
       "Name": "fd_rl_test_prices",
-      "DefaultValue": "1"
+      "DefaultValue": "0"
     },
     {
       "Name": "fd_rl_augment_price",
-      "DefaultValue": "1000"
+      "DefaultValue": "750"
     },
     {
       "DefaultValue": "0",
@@ -27,6 +27,9 @@
     }
   ],
   "Scripts": [
+    { "Path": "fd_rl_friendlies.nut", "RunOn": "CLIENT && MP", "ClientCallback": { "After": "FDRL_FriendlyNamesInit" } },
+    { "Path": "ui/fd_rl_style.nut", "RunOn": "UI" },
+    { "Path": "ui/fd_rl_offline_loadouts.nut", "RunOn": "UI" },
     {
       "Path": "fd_rl_shared.nut",
       "RunOn": "UI || MP"

@@ -6,6 +6,8 @@ global function FDRL_ClearSessionUI
 global function FDRL_ButtonText
 global function FDRL_Tint
 global function FDRL_SetShopSection
+global function FDRL_OpenShopSection
+global function FDRL_ReturnToArmory
 
 struct
 {
@@ -42,6 +44,7 @@ void function FDRL_ClearSessionUI()
     file.rewardInputEpoch++
     file.rewardMouseTarget = null
     file.rewardActivating = false
+    file.section = 0
 }
 
 void function FDRL_AddMenus()
@@ -162,8 +165,12 @@ void function FDRL_InitShop()
     for ( int i = 0; i < 3; i++ )
     {
         int section = i
+        Hud_SetAlpha(Hud_GetChild(file.shop,"Tab"+i),0)
+        RuiSetBool(Hud_GetRui(Hud_GetChild(file.shop,"Tab"+i)),"isVisible",false)
         AddButtonEventHandler( Hud_GetChild( file.shop, "Tab" + i ), UIE_CLICK, void function( var button ) : ( section )
-        { file.section = section; FDRL_DrawShop() } )
+        { FDRL_SetShopSection(section) } )
+        AddButtonEventHandler(Hud_GetChild(file.shop,"Tab"+i),UIE_GET_FOCUS,void function(var button) : (section) { FDRL_PaintShopTab(section,true) })
+        AddButtonEventHandler(Hud_GetChild(file.shop,"Tab"+i),UIE_LOSE_FOCUS,void function(var button) : (section) { FDRL_PaintShopTab(section,file.section==section) })
     }
     for ( int i = 0; i < 8; i++ )
     {
@@ -177,7 +184,29 @@ void function FDRL_InitShop()
 void function FDRL_SetShopSection( int section )
 {
     file.section = maxint(0,minint(2,section))
+    if ( file.section==0 ) { FDRL_ReturnToArmory(); return }
     FDRL_DrawShop()
+}
+
+void function FDRL_PaintShopTab( int index, bool highlighted )
+{
+    Hud_SetColor(Hud_GetChild(file.shop,"TabLabel"+index),highlighted ? 244 : 181,highlighted ? 245 : 191,highlighted ? 244 : 197,255)
+    FDRL_Tint(file.shop,"TabAccent"+index,FDRL_MenuColor(),highlighted ? 1.0 : 0.0)
+}
+
+void function FDRL_OpenShopSection( int section )
+{
+    file.section=maxint(1,minint(2,section))
+    if ( GetTopNonDialogMenu()==GetMenu("BoostStoreMenu") ) CloseActiveMenu()
+    ClientCommand("cmd fd_rl open")
+}
+
+void function FDRL_ReturnToArmory()
+{
+    file.section=0
+    FDRL_CatalogDeactivate()
+    if ( GetTopNonDialogMenu()==file.shop ) CloseActiveMenu()
+    OpenBoostStore()
 }
 
 void function FDRL_UIState( string json )
@@ -221,6 +250,7 @@ void function FDRL_UIState( string json )
     else if ( action == "shop" )
     {
         if ( GetTopNonDialogMenu() == file.reward ) CloseActiveMenu()
+        if ( file.section==0 ) { FDRL_ReturnToArmory(); return }
         if ( GetTopNonDialogMenu() != file.shop ) AdvanceMenu( file.shop )
     }
     if ( GetTopNonDialogMenu() == file.reward ) FDRL_DrawReward()
@@ -243,6 +273,7 @@ void function FDRL_Tint( var menu, string name, vector color, float alpha )
 
 void function FDRL_DrawReward()
 {
+    FDRL_LayoutReward(file.reward)
     if ( !file.state.len() ) return
     // Keep unchanged updates from rewriting an active native button during a click.
     string signature = EncodeJSON( { wave = file.state.wave, total = file.state.total, type = file.state.type,
@@ -253,14 +284,14 @@ void function FDRL_DrawReward()
     file.rewardMouseTarget = null
     file.rewardRenderSignature = signature
     var menu = file.reward
-    FDRL_Tint( menu, "Backdrop", <0.01, 0.025, 0.04>, 0.62 )
+    FDRL_Tint( menu, "Backdrop", <0.04, 0.055, 0.07>, 0.80 )
     Hud_SetText( Hud_GetChild( menu, "Title" ), "CHOOSE AN AUGMENT" )
     Hud_SetText( Hud_GetChild( menu, "Summary" ), FDRL_Counts() )
     for ( int i = 0; i < 3; i++ )
     {
         string id = i < file.state.offers.len() ? expect string( file.state.offers[i] ) : "cash"
         string category = FDRL_Category( id )
-        vector color = FDRL_CategoryColor( category )
+        vector color = FDRL_MenuColor()
         string detail = FDRL_AugmentDetails(id)
         string progress = ""
         if ( category == "Pilot" ) progress = "Pilot augment. Kept when changing Titans."
@@ -269,9 +300,9 @@ void function FDRL_DrawReward()
             int count = expect int( file.state.counts[category] )
             progress = category + ": " + count + " -> " + ( count + 1 )
         }
-        FDRL_Tint( menu, "CardBorder" + i, file.focused == i ? color : <0.80, 0.64, 0.33>, 1.0 )
-        FDRL_Tint( menu, "CardFill" + i, <0.025, 0.11, 0.13>, 0.96 )
-        FDRL_Tint( menu, "CardAccent" + i, color, 1.0 )
+        FDRL_Tint( menu, "CardBorder" + i, color, file.focused == i ? 1.0 : 0.32 )
+        FDRL_Tint( menu, "CardFill" + i, <0.07, 0.095, 0.115>, 0.98 )
+        FDRL_Tint( menu, "CardAccent" + i, color, file.focused == i ? 1.0 : 0.35 )
         var icon = Hud_GetRui( Hud_GetChild( menu, "CardIcon" + i ) )
         RuiSetImage( icon, "basicImage", StringToAsset( FDRL_CategoryIconPath( category ) ) )
         RuiSetFloat3( icon, "basicImageColor", color )
@@ -279,8 +310,7 @@ void function FDRL_DrawReward()
         Hud_SetText( Hud_GetChild( menu, "CardCategory" + i ), category == "Firepower" ? "FIREPOWER" : category.toupper() )
         Hud_SetColor( Hud_GetChild( menu, "CardCategory" + i ), int( color.x * 255 ), int( color.y * 255 ), int( color.z * 255 ), 255 )
         Hud_SetText( Hud_GetChild( menu, "CardTitle" + i ), FDRL_Name( id ) )
-        Hud_SetText( Hud_GetChild( menu, "CardDetail" + i ), FDRL_Description( id ) )
-        Hud_SetText( Hud_GetChild( menu, "CardExtra" + i ), detail )
+        FDRL_DrawCardText(menu,"CardDetail"+i,"CardExtra"+i,FDRL_Description(id),detail)
         Hud_SetText( Hud_GetChild( menu, "CardProgress" + i ), progress )
         FDRL_ButtonText( menu, "Select" + i, "" )
         var button = Hud_GetChild( menu, "Select" + i )
@@ -296,9 +326,9 @@ void function FDRL_RewardFocus( int index )
     int previous = file.focused
     file.focused = index
     // Hover changes only the borders, leaving button/content/input state intact.
-    if ( previous >= 0 ) FDRL_Tint( file.reward, "CardBorder" + previous, <0.80, 0.64, 0.33>, 1.0 )
+    if ( previous >= 0 ) FDRL_Tint( file.reward, "CardBorder" + previous, FDRL_MenuColor(), 0.32 )
     if ( index >= 0 && file.state.len() && index < file.state.offers.len() )
-        FDRL_Tint( file.reward, "CardBorder" + index, FDRL_CategoryColor( FDRL_Category( file.state.offers[index] ) ), 1.0 )
+        FDRL_Tint( file.reward, "CardBorder" + index, FDRL_MenuColor(), 1.0 )
 }
 
 void function FDRL_Choose( int index )
@@ -332,7 +362,7 @@ void function FDRL_DrawReroll( int index )
     if ( Hud_IsEnabled( button ) != enabled ) Hud_SetEnabled( button, enabled )
     var icon = Hud_GetRui( Hud_GetChild( file.reward, "RerollIcon" + index ) )
     RuiSetImage( icon, "basicImage", $"rui/titan_loadout/tactical/titan_tactical_rearm" )
-    RuiSetFloat3( icon, "basicImageColor", enabled ? <0.30,0.78,1.0> : <0.35,0.35,0.35> )
+    RuiSetFloat3( icon, "basicImageColor", enabled ? FDRL_MenuColor() : <0.35,0.35,0.35> )
     RuiSetFloat( icon, "basicImageAlpha", enabled ? 1.0 : 0.4 )
 }
 
@@ -340,21 +370,24 @@ void function FDRL_DrawShop()
 {
     if ( !file.state.len() ) return
     var menu = file.shop
-    FDRL_Tint( menu, "Backdrop", <0.025, 0.04, 0.065>, 0.92 )
-    Hud_SetText( Hud_GetChild( menu, "Title" ), "Frontier Defense Shop" )
-    Hud_SetText( Hud_GetChild( menu, "Summary" ), "Wave " + ( file.state.wave + 1 ) + " / " + file.state.total + " | Coins: " + file.state.cash + " | Titan: " + file.state.type )
-    array<string> labels = [ "Armory", "Upgrades", "Augments" ]
-    array<vector> colors = [ <0.30,0.78,1.0>, <0.30,0.95,0.65>, <0.78,0.53,1.0> ]
+    FDRL_Tint( menu, "Backdrop", <0.04, 0.055, 0.07>, 0.94 )
+    Hud_SetText( Hud_GetChild( menu, "Title" ), "" )
+    Hud_SetText( Hud_GetChild( menu, "Summary" ), string(file.state.cash) )
+    RuiSetImage(Hud_GetRui(Hud_GetChild(menu,"ShopCashIcon")),"basicImage",$"rui/hud/gametype_icons/bounty_hunt/bh_bonus_icon")
+    Hud_SetColor(Hud_GetChild(menu,"Summary"),255,184,0,255)
+    array<string> labels = [ "ARMORY", "UPGRADES", "AUGMENTS" ]
+    array<vector> colors = [ FDRL_MenuColor(), FDRL_MenuColor(), FDRL_MenuColor() ]
     for ( int i = 0; i < 3; i++ )
     {
-        FDRL_ButtonText( menu, "Tab" + i, labels[i] )
-        FDRL_Tint( menu, "TabAccent" + i, colors[i], file.section == i ? 0.32 : 0.10 )
+        FDRL_ButtonText( menu, "Tab" + i, "" )
+        Hud_SetText(Hud_GetChild(menu,"TabLabel"+i),labels[i])
+        FDRL_PaintShopTab(i,file.section==i || GetFocus()==Hud_GetChild(menu,"Tab"+i))
     }
     array<string> items
     string detail
     if ( file.section == 0 )
     {
-        items = [ "Open Armory" ]
+        items = []
         detail = ""
     }
     else if ( file.section == 1 )
@@ -386,9 +419,8 @@ void function FDRL_DrawShop()
         }
         Hud_SetEnabled( button, enabled )
     }
-    Hud_SetVisible(Hud_GetChild(menu,"Detail"),file.section!=2)
-    Hud_SetText( Hud_GetChild( menu, "Detail" ), detail )
     FDRL_DrawCatalog(menu,file.state,file.section==2)
+    FDRL_DrawStyledText(menu,"Detail",detail)
 }
 
 
@@ -397,7 +429,7 @@ void function FDRL_ShopClick( int index )
     if ( !file.state.len() ) return
     if ( file.section == 0 )
     {
-        if ( index == 0 ) { CloseActiveMenu(); OpenBoostStore() }
+        FDRL_ReturnToArmory()
     }
     else if ( file.section == 1 )
     {

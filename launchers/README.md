@@ -9,4 +9,4 @@ the same Solo FD profile. The default port is 37016; use `-Port` to change it.
 Map and difficulty selection stay in game.
 
 The earlier dedicated/manual/baseline launchers, fallback profiles and retired
-player-bot plugins were removed. See [controls](../docs/CONTROLS.md).
+player-bot plugins were removed. See [controls](../README.md#play).

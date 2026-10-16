@@ -90,7 +90,7 @@
       {
         "path": "mod/scripts/vscripts/_loadouts_mp.gnut",
         "before_sha256_lf": "bbf89a6e095f73a96d512198afd27782450438eac0911cda176ceaff241e0de0",
-        "after_sha256_lf": "595d550735cf56e0807b37c842c239e71c340c6b61b773388745656b5369c960"
+        "after_sha256_lf": "8eec9e4d7ca02aff3561a39c2c868530f414a07412f85545dd913666d8f3a8ae"
       },
       {
         "path": "mod/scripts/vscripts/_on_spawned.gnut",
@@ -140,7 +140,7 @@
       {
         "path": "mod/scripts/vscripts/mp/_codecallbacks.gnut",
         "before_sha256_lf": "17593d9c022daabb9396650b953e708bff8636d5d3e5fcc13e5f9bf8785ee4ff",
-        "after_sha256_lf": "974f3ea595b1b108b7377d27bbb3a451cb1fcde749eade112caeaabb005336c9"
+        "after_sha256_lf": "5164cf55945c2dadd75f08f3e516750bd50b8bb6ee1908bb2a1994d0a9513ae9"
       },
       {
         "path": "mod/scripts/vscripts/superbar/smokescreen.nut",
@@ -210,7 +210,7 @@
       {
         "path": "mod/scripts/vscripts/sh_loadouts.nut",
         "before_sha256_lf": "68e5eeeaa873329612b01a3d8c69eda46b851a43f9148d196535b5b0cb696500",
-        "after_sha256_lf": "5f4eba4cfbf6cac282af027a7d792e7a23a745cbf29f24b67d2e4f7e8ff19909"
+        "after_sha256_lf": "58fc7500b5c1b949011747c447f84adeb46cabb1adfe0d33a4632d491519b324"
       },
       {
         "path": "mod/scripts/vscripts/sh_loadouts_common.gnut",
@@ -220,7 +220,7 @@
       {
         "path": "mod/scripts/vscripts/titanframework/fd_framework_bridge.gnut",
         "before_sha256_lf": null,
-        "after_sha256_lf": "0f09b247a67c2500529b4b9e75614ca7148d86e2de57977e6a525a614ccb93fb"
+        "after_sha256_lf": "45183ec998e440aefeeca77fe65db31354127dc9ebe20b1237d4d5b3261186cc"
       },
       {
         "path": "mod/scripts/vscripts/titanframework/io_persistence/client/io_persistence_util.gnut",
@@ -230,7 +230,7 @@
       {
         "path": "mod/scripts/vscripts/titanframework/io_persistence/server/io_persistence_server.gnut",
         "before_sha256_lf": "d7cfaac65600db0ec7cae308463220a6c0c7394e9fee8c95be03198b00e0737a",
-        "after_sha256_lf": "a80cbb5c74d845fae3ced895d02f436507fa743c39ecf54fda40d154e1e334a5"
+        "after_sha256_lf": "7b1adc9268108b9b768d0b5a458552e79807702839ef6d3e760867e533e6b84f"
       },
       {
         "path": "mod/scripts/vscripts/titanframework/ui/framework_custom_loadouts_menu.gnut",

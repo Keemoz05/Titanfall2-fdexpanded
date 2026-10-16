@@ -79,9 +79,9 @@ void function FDCatalog_Model()
             FDRL_Check(FDRL_CategoryBonusText(category,2)!=FDRL_CategoryBonusText(category,4),"Tier four replaces tier two "+category)
         }
         SetConVarInt("fd_rl_test_prices",0)
-        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==1000 && FDRL_UpgradePrice()==400,"Normal prices")
+        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==750 && FDRL_UpgradePrice()==300,"Normal prices")
         SetConVarInt("fd_rl_test_prices",1)
-        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==1,"Testing price")
+        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==750 && FDRL_UpgradePrice()==300,"Testing retains normal prices")
         print("[FD-CATALOG] PASS MODEL native shared/cards/assets, catalog restrictions, nine-Titan ownership, refunds, prices and category text")
     }
     catch(ex) { print("[FD-CATALOG] FAIL MODEL "+ex) }
@@ -228,9 +228,9 @@ void function FDCatalog_Server()
             FDRL_Check(!IsItemLocked(player,ref),"Solo support item is available: "+ref)
         foreach ( string chassis in ["ion","scorch","northstar","ronin","tone","legion","vanguard","#DEFAULT_TITAN_1","#DEFAULT_TITAN_6"] ) FDRL_Check(IsTitanLoadoutAvailable(player,chassis),"Solo Titan is available: "+chassis)
         SetConVarInt("fd_rl_test_prices",0)
-        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==1000 && FDRL_UpgradePrice()==400,"Normal augment/point prices")
+        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==750 && FDRL_UpgradePrice()==300,"Normal augment/point prices")
         SetConVarInt("fd_rl_test_prices",1)
-        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==1,"Test price")
+        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==750 && FDRL_UpgradePrice()==300,"Testing retains normal prices")
         SetMoneyForPlayer(player,2000)
         FDRL_HandleCommand(player,["buy",""+run.prepared,type,"field_repair"])
         FDRL_Check(GetPlayerMoney(player)==2000 && !run.shared.augments.contains("field_repair"),"Blocked prerequisite takes no payment")
@@ -238,21 +238,22 @@ void function FDCatalog_Server()
         string offered = expect string(run.reward.cards[0])
         array<string> stale = ["choose",""+run.prepared,"0",type,""+run.reward.opening,""+run.reward.revisions[0],offered]
         FDRL_HandleCommand(player,["buy",""+run.prepared,type,offered])
-        FDRL_Check(GetPlayerMoney(player)==1999 && FDRL_BuyBlocked(run,offered)=="Owned" && !run.reward.cards.contains(offered),"Buying refreshes ready free cards")
+        FDRL_Check(GetPlayerMoney(player)==1250 && FDRL_BuyBlocked(run,offered)=="Owned" && !run.reward.cards.contains(offered),"Normal payment refreshes ready free cards")
         int claimed = expect int(run.claimed)
         FDRL_HandleCommand(player,stale)
         FDRL_HandleCommand(player,["buy",""+run.prepared,type,offered])
-        FDRL_Check(run.claimed==claimed && GetPlayerMoney(player)==1999,"Old reward and duplicate paid clicks reject")
+        FDRL_Check(run.claimed==claimed && GetPlayerMoney(player)==1250,"Old reward and duplicate paid clicks reject")
         int bought = 1
         for ( int pass=0; pass<2; pass++ )
             foreach ( string id in FDRL_POOL )
             {
                 if ( id=="titanless" || FDRL_BuyBlocked(run,id)!="" ) continue
+                SetMoneyForPlayer(player,2000)
                 FDRL_HandleCommand(player,["buy",""+run.prepared,type,id])
-                FDRL_Check(FDRL_BuyBlocked(run,id)=="Owned","Catalog purchase "+id)
+                FDRL_Check(FDRL_BuyBlocked(run,id)=="Owned" && GetPlayerMoney(player)==1250,"Catalog normal-price purchase "+id)
                 bought++
             }
-        FDRL_Check(bought==36 && GetPlayerMoney(player)==2000-bought,"All non-exclusive non-Titanless augments buy without a wave cap")
+        FDRL_Check(bought==36,"All non-exclusive non-Titanless augments buy without a wave cap")
         foreach ( string chassis in FDRL_TYPES )
         {
             FDRL_Check(!FDRL_OfferEligible(run,chassis,"ion_flight"),"Inactive global ownership excluded: "+chassis)
@@ -263,15 +264,15 @@ void function FDCatalog_Server()
         FDRL_RefreshCards(run,type)
         FDRL_Check(run.reward.cards[0]=="cash" && run.reward.cards[1]=="cash" && run.reward.cards[2]=="cash","Exhausted reward pool uses Cash Reserve")
         FDRL_HandleCommand(player,["choose",""+run.prepared,"0",type,""+run.reward.opening,""+run.reward.revisions[0],"cash"])
-        FDRL_Check(run.claimed==run.prepared && GetPlayerMoney(player)==2100-bought,"Cash reward claimed once")
+        FDRL_Check(run.claimed==run.prepared && GetPlayerMoney(player)==600,"Cash reward claimed once")
         int cash=GetPlayerMoney(player)
         FDRL_HandleCommand(player,["choose",""+run.prepared,"0",type,""+run.reward.opening,""+run.reward.revisions[0],"cash"])
         FDRL_Check(GetPlayerMoney(player)==cash,"Free claim cannot repeat")
         FDRL_RetryFreeze()
         FDRL_FailWave()
-        FDRL_Check(GetPlayerMoney(player)==2100 && run.shared.augments.len()==0 && run.pilotAugments.len()==0 && run.claimed==run.prepared,"Break purchases refund actual test prices; free cash claim remains")
+        FDRL_Check(GetPlayerMoney(player)==5000 && run.shared.augments.len()==0 && run.pilotAugments.len()==0 && run.claimed==run.prepared,"Break purchases refund actual normal prices up to cap; free cash claim remains")
         FDRL_FailWave()
-        FDRL_Check(GetPlayerMoney(player)==2100,"Repeated refund is idempotent")
+        FDRL_Check(GetPlayerMoney(player)==5000,"Repeated refund is idempotent")
         FDRL_Check(FDRL_BuyBlocked(run,"ion_flight")=="" && FDRL_OfferEligible(run,type,"ion_flight"),"Refunded augment becomes eligible again")
         print("[FD-CATALOG] PASS catalog purchases, all nine Titans, ready/old cards, prices, requirements, exhaustion and once-only rewards")
         waitthread FDCatalog_RetryEquipment(player)
@@ -358,7 +359,11 @@ void function FDCatalog_RetryEquipment( entity player )
 bool fdCatalogStarted=false
 void function FDCatalog_UIInit()
 {
-    if (GetConVarBool("fd_catalog_menu_only")) { thread FDCatalog_MenuOnly(); return }
+    if (GetConVarBool("fd_catalog_menu_only"))
+    {
+        thread FDCatalog_MenuOnly()
+        return
+    }
     AddMenuEventHandler(GetMenu("MainMenu"),eUIEvent.MENU_OPEN,FDCatalog_Open)
     thread FDCatalog_DirectOpen()
 }
@@ -393,7 +398,7 @@ void function FDCatalog_UI()
         FDSolo_Open(null)
         wait 0.5
         var solo=GetMenu("FDSoloMenu")
-        if(Hud_IsVisible(Hud_GetChild(solo,"Resume")) || Hud_IsVisible(Hud_GetChild(solo,"ResumeFill"))) throw "Empty profile shows Resume"
+        if(Hud_IsVisible(Hud_GetChild(solo,"Resume"))) throw "Empty profile shows Resume"
         foreach(string ref in ["ion","scorch","northstar","ronin","tone","legion","vanguard","#DEFAULT_TITAN_1","#DEFAULT_TITAN_6","burnmeter_ap_turret_weapon_infinite","burnmeter_at_turret_weapon_infinite","burnmeter_harvester_shield"])
             if(IsItemLocked(GetUIPlayer(),ref)) throw "Frontend Titan locked: "+ref
         print("[FD-CATALOG] PASS empty-save Resume hidden and frontend Titan availability")
@@ -419,15 +424,16 @@ void function FDCatalog_MenuModel()
         SetConVarInt("fd_catalog_render_fixture",1)
         FDSolo_Draw()
         var solo=GetMenu("FDSoloMenu")
-        if(Hud_IsVisible(Hud_GetChild(solo,"Resume")) || Hud_IsVisible(Hud_GetChild(solo,"ResumeFill"))) throw "Unchecked/empty save shows Resume"
+        if(Hud_IsVisible(Hud_GetChild(solo,"Resume"))) throw "Unchecked/empty save shows Resume"
         foreach(string ref in ["ion","scorch","northstar","ronin","tone","legion","vanguard"])
             if(IsItemLocked(GetUIPlayer(),ref)) throw "Frontend Titan locked: "+ref
         CloseAllInGameMenus()
         var menu=GetMenu("FDRLShopMenu")
+        print("[FD-CATALOG] VIEWPORT "+Hud_GetWidth(menu)+"x"+Hud_GetHeight(menu))
         AdvanceMenu(menu)
         table states
         foreach(string id in FDRL_POOL) states[id]<-""
-        table state={catalog=states,counts={Defense=0,Mobility=0,Firepower=0,Core=0},pilotAugments=[],abilityKeys={},cash=2000,augmentPrice=1,canBuy=true,message=""}
+        table state={catalog=states,counts={Defense=0,Mobility=0,Firepower=0,Core=0},pilotAugments=[],abilityKeys={},cash=2000,augmentPrice=750,canBuy=true,message=""}
         state.action <- "shop"
         state.wave <- 0
         state.total <- 5
@@ -435,32 +441,62 @@ void function FDCatalog_MenuModel()
         state.claimed <- true
         state.mustChoose <- false
         state.ranks <- {magazine=0,sprint=0,ability=0,meter=0,pilot=0}
-        state.upgradePrice <- 1
+        state.upgradePrice <- 300
         state.magazineText <- ""
-        FDRL_UIState(EncodeJSON(state))
+        state.titanless <- false
         FDRL_SetShopSection(2)
+        FDRL_UIState(EncodeJSON(state))
+        FDRL_LayoutArmorySections()
+        var armory=GetMenu("BoostStoreMenu")
+        foreach(string name in ["GridPanel","ItemDetails","ActivationCosts","ContributeButtonPC","WithdrawlButtonPC","FDRLUpgrades","FDRLAugments"])
+            if(Hud_GetChild(armory,name)==null) throw "Native Armory child missing: "+name
+        if(FDRL_TextStyle("Use Stim and Grapple.",4,"Stim")!=1 || FDRL_TextStyle("Lasts 50% longer.",6,"50%")!=2 || FDRL_TextStyle("Deals 25% less damage.",6,"25%")!=1) throw "Inline ability, buff or penalty style"
         int seen=0
         foreach(int category,string name in FDRL_CatalogCategories())
         {
             catalogUI.category=category
             array<string> ids=FDRL_CatalogIDs()
-            for(int offset=0;offset<ids.len();offset+=4)
+            catalogUI.scroll=0.0
+            FDRL_DrawCatalog(menu,state,true)
+            if(catalogUI.visible.len()!=ids.len()) throw "Pane omits category cards"
+            foreach(int index,string id in catalogUI.visible)
             {
-                catalogUI.offset=offset
-                FDRL_DrawCatalog(menu,state,true)
-                foreach(int index,string id in catalogUI.visible)
+                FDRL_CatalogReveal(index)
+                wait 0.05
+                if(!FDRL_CatalogCardInView(index)) throw "Revealed card remains blocked from keyboard activation: "+id
+                var button=FDRL_CatalogChild("Catalog"+index)
+                var pos=Hud_GetAbsPos(button)
+                var panePos=Hud_GetAbsPos(catalogUI.pane)
+                if(!GetConVarBool("fd_catalog_component") && (pos[0]<panePos[0] || pos[1]<panePos[1]-1 || pos[0]+Hud_GetWidth(button)>panePos[0]+Hud_GetWidth(catalogUI.pane)+1 || pos[1]+Hud_GetHeight(button)>panePos[1]+Hud_GetHeight(catalogUI.pane)+1)) throw "Revealed card outside pane: "+id+" x="+pos[0]+" y="+pos[1]+" pane="+panePos[0]+","+panePos[1]+" cardHeight="+Hud_GetHeight(button)+" paneHeight="+Hud_GetHeight(catalogUI.pane)+" scroll="+catalogUI.scroll+" contentY="+Hud_GetY(catalogUI.content)
+                if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogTitle"+index))!=FDRL_Name(id)) throw "Card title mismatch"
+                if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogDetails"+index)).tolower().find("added titan key")!=null) throw "Generic key wording remains"
+                foreach(string prefix in ["CatalogDescription","CatalogDetails"])
+                    FDCatalog_CheckStyledText(catalogUI.content,prefix+index)
+                foreach(string prefix in ["CatalogTitle","CatalogDescription","CatalogDetails","CatalogState"])
                 {
-                    var button=Hud_GetChild(menu,"Catalog"+index)
-                    var pos=Hud_GetAbsPos(button)
-                    if(pos[0]<0 || pos[1]<0 || pos[0]+Hud_GetWidth(button)>Hud_GetWidth(menu) || pos[1]+Hud_GetHeight(button)>Hud_GetHeight(menu)) throw "Card outside native bounds: "+id
-                    if(Hud_GetUTF8Text(Hud_GetChild(menu,"CatalogTitle"+index))!=FDRL_Name(id)) throw "Card title mismatch"
+                    var label=FDRL_CatalogChild(prefix+index)
+                    var labelPos=Hud_GetAbsPos(label)
+                    if(Hud_GetY(label)<Hud_GetY(button) || Hud_GetY(label)+Hud_GetHeight(label)>Hud_GetY(button)+Hud_GetHeight(button)+1) throw "Shop label outside card: "+id
                 }
             }
+            FDRL_CatalogPosition(-100.0)
+            wait 0.05
+            if(catalogUI.scroll!=0 || Hud_GetY(catalogUI.content)!=0) throw "Top clamp failed"
+            FDRL_CatalogScroll(1)
+            wait 0.05
+            if(catalogUI.maxScroll>0 && (catalogUI.scroll<=0 || Hud_GetY(catalogUI.content)>=0)) throw "Wheel did not move content: "+name+" scroll="+catalogUI.scroll+" max="+catalogUI.maxScroll+" y="+Hud_GetY(catalogUI.content)
+            FDRL_CatalogDrag(0,-10000)
+            wait 0.05
+            if(fabs(catalogUI.scroll-catalogUI.maxScroll)>1) throw "Drag bottom clamp failed"
+            FDRL_CatalogDrag(0,10000)
+            wait 0.05
+            if(catalogUI.scroll!=0) throw "Drag top clamp failed"
+            if(Hud_IsVisible(Hud_GetChild(menu,"CatalogScrollCapture"))!=(catalogUI.maxScroll>0)) throw "Scrollbar overflow visibility"
             seen+=ids.len()
         }
-        if(seen!=39) throw "Catalog missing IDs"
+        if(seen!=40) throw "Catalog missing IDs"
         catalogUI.category=2
-        catalogUI.offset=4
+        catalogUI.scroll=200.0
         FDRL_DrawCatalog(menu,state,true)
         string first=catalogUI.visible[0]
         state.catalog[first]="Owned"
@@ -468,26 +504,84 @@ void function FDCatalog_MenuModel()
         FDRL_DrawCatalog(menu,state,true)
         string visibleID=catalogUI.visible[0]
         FDRL_CatalogBuy(0)
-        if(catalogUI.offset!=4 || catalogUI.visible[0]!=visibleID) throw "Refresh loses catalog place"
+        if(catalogUI.scroll!=200.0 || catalogUI.visible[0]!=visibleID) throw "Refresh loses catalog place"
+        FDRL_CatalogCategory(4)
+        FDRL_CatalogCategory(2)
+        if(catalogUI.scroll!=200.0) throw "Category switch loses scroll"
+        FDRL_SetShopSection(1)
+        float retained=catalogUI.scroll
+        FDRL_CatalogScroll(1)
+        FDRL_CatalogDrag(0,-100)
+        if(catalogUI.scroll!=retained || Hud_IsVisible(catalogUI.pane) || Hud_IsVisible(Hud_GetChild(menu,"CatalogScrollCapture"))) throw "Hidden catalog consumes scroll or drag"
+        FDRL_SetShopSection(2)
+        if(catalogUI.scroll!=retained) throw "Tab switch loses scroll"
+        catalogUI.mouseTarget=FDRL_CatalogChild("Catalog0")
+        FDRL_DrawCatalog(menu,state,true)
+        if(catalogUI.mouseTarget==null) throw "Unchanged server refresh cancels a pending mouse press"
+        FDRL_CatalogScroll(1)
+        if(catalogUI.mouseTarget!=null) throw "Scroll retains pending card purchase"
+        FDRL_CatalogPosition(20*catalogUI.scale)
+        if(Hud_IsVisible(FDRL_CatalogChild("CatalogIcon0"))) throw "RUI icon escapes top clip edge"
         catalogUI.category=0
-        catalogUI.offset=0
+        catalogUI.scroll=0.0
         state.counts.Defense=4
         FDRL_DrawCatalog(menu,state,true)
         if(Hud_GetUTF8Text(Hud_GetChild(menu,"CategoryBonus0"))!="Take 30% less damage.") throw "Four-augment category bonus text"
         waitthread FDCatalog_Presentation(state)
-        print("[FD-CATALOG] PASS UI all 39 native cards, bounds, categories, owned input, retained scroll and current bonus")
+        if(GetConVarBool("fd_catalog_component")) print("[FD-CATALOG] PASS COMPONENT all 40 cards, relative layout, native glyphs and retained scroll; no graphics-frame, physical-input or screenshot verification")
+        else print("[FD-CATALOG] PASS UI all 40 native cards, bounds, categories, owned input, retained scroll and current bonus")
         SetConVarInt("fd_catalog_presentation_done",1)
-        for(int i=0;i<40;i++) print("[FD-CATALOG] UI flush "+i)
+        for(int i=0;i<250;i++) print("[FD-CATALOG] UI flush "+i)
+        if(GetConVarBool("fd_catalog_menu_only")) ClientCommand("quit")
     }
     catch(ex) { print("[FD-CATALOG] FAIL UI "+ex) }
+}
+
+void function FDCatalog_CheckStyledText( var textOwner, string name )
+{
+    if(GetConVarBool("fd_catalog_plain_text")) return
+    string paneName=name
+    if(name.find("CatalogDetails")==0) paneName="CatalogDescription"+name.slice(14)
+    if(name.find("CardExtra")==0) paneName="CardDetail"+name.slice(9)
+    var pane=Hud_GetChild(textOwner,paneName+"Styled")
+    string joined=""
+    array<var> painted
+    for(int i=0;i<12;i++)
+        foreach(string prefix in ["Text","Bold"])
+        {
+            var label=Hud_GetChild(pane,prefix+i)
+            if(!Hud_IsVisible(label)) continue
+            if(Hud_GetY(label)+Hud_GetHeight(label)>Hud_GetHeight(pane)+1) throw "Styled text clipped vertically: "+name
+            if(Hud_GetX(label)+Hud_GetTextWidth(label)>Hud_GetWidth(pane)+1) throw "Styled text clipped horizontally: "+name
+            foreach(var previous in painted)
+                if(Hud_GetX(label)<Hud_GetX(previous)+Hud_GetTextWidth(previous)-1 && Hud_GetX(label)+Hud_GetTextWidth(label)>Hud_GetX(previous)+1 && Hud_GetY(label)<Hud_GetY(previous)+Hud_GetHeight(previous)-1 && Hud_GetY(label)+Hud_GetHeight(label)>Hud_GetY(previous)+1) throw "Styled text runs overlap: "+name
+            painted.append(label)
+            joined+=Hud_GetUTF8Text(label)+" "
+        }
+    string expected=Hud_GetUTF8Text(Hud_GetChild(textOwner,name))
+    foreach(string word in split(expected," \n")) if(joined.find(word)==null) throw "Styled text lost word: "+name+" "+word
 }
 
 void function FDCatalog_Presentation( table state )
 {
     var shop=GetMenu("FDRLShopMenu")
-    Hud_SetFocused(Hud_GetChild(shop,"Catalog0"))
+    Hud_SetFocused(FDRL_CatalogChild("Catalog0"))
     wait 0.5
     ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-shop")
+    wait 0.5
+    FDRL_CatalogPosition(280*catalogUI.scale)
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-shop-scroll")
+    wait 0.5
+    FDRL_CatalogCategory(2)
+    FDRL_CatalogPosition(catalogUI.maxScroll)
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-shop-bottom")
+    wait 0.5
+    FDRL_CatalogCategory(3)
+    for(int i=0;i<catalogUI.visible.len();i++) if(catalogUI.visible[i]=="core_aftershock") FDRL_CatalogReveal(i)
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-shop-core")
     wait 0.5
     var reward=GetMenu("FDRLRewardMenu")
     state.action="update"
@@ -506,13 +600,15 @@ void function FDCatalog_Presentation( table state )
         state.offers[0]=id
         FDRL_UIState(EncodeJSON(state))
         if(Hud_GetUTF8Text(Hud_GetChild(reward,"CardDetail0"))!=FDRL_Description(id) || Hud_GetUTF8Text(Hud_GetChild(reward,"CardExtra0"))!=FDRL_AugmentDetails(id)) throw "Reward text disagrees with shop: "+id
+        FDCatalog_CheckStyledText(reward,"CardDetail0")
+        FDCatalog_CheckStyledText(reward,"CardExtra0")
         foreach(string name in ["CardTitle0","CardDetail0","CardExtra0","CardProgress0"])
         {
             var label=Hud_GetChild(reward,name)
             var pos=Hud_GetAbsPos(label)
             var card=Hud_GetChild(reward,"Select0")
             var origin=Hud_GetAbsPos(card)
-            if(pos[1]<origin[1] || pos[1]+Hud_GetHeight(label)>origin[1]+Hud_GetHeight(card)) throw "Reward text outside card: "+name
+            if(Hud_GetY(label)<Hud_GetY(card) || Hud_GetY(label)+Hud_GetHeight(label)>Hud_GetY(card)+Hud_GetHeight(card)) throw "Reward text outside card: "+name
         }
         checked++
     }
@@ -522,6 +618,11 @@ void function FDCatalog_Presentation( table state )
     Hud_SetFocused(Hud_GetChild(reward,"Select2"))
     wait 0.5
     ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-reward")
+    wait 0.5
+    state.offers=["titanless","ion_flight","battery_raider"]
+    FDRL_UIState(EncodeJSON(state))
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-reward-long")
     wait 0.5
     print("[FD-CATALOG] PASS reward description/details match all "+checked+" shop entries; text bounds and short header")
     CloseActiveMenu()

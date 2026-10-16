@@ -524,6 +524,7 @@ function SetPersistentLoadoutValue( entity player, string loadoutType, int loado
 	}
 
 	thread UpdateCachedLoadouts()
+	FDRL_ProfileLoadoutChanged(player)
 }
 
 string function GetRefFromLoadoutTypeIndexPropertyAndValue( entity player, string loadoutType, int index, string property, var value )
@@ -2091,7 +2092,7 @@ void function UpdateCachedLoadouts()
 			WaitFrame()
 
 		uiGlobal.pilotSpawnLoadoutIndex = FDRL_PilotMenuIndex(player)
-		uiGlobal.titanSpawnLoadoutIndex = GetPersistentSpawnLoadoutIndex( player, "titan" )
+		uiGlobal.titanSpawnLoadoutIndex = FDRL_TitanMenuIndex(player)
 	}
 #endif // UI
 
@@ -3069,6 +3070,7 @@ void function SetPersistentSpawnLoadoutIndex( entity player, string loadoutType,
 	if(!IsValid(player)) 
 		return
 	player.SetPersistentVar( loadoutType + "SpawnLoadout.index", loadoutIndex )
+	FDRL_ProfileLoadoutChanged(player)
 }
 #endif // SERVER
 
@@ -3294,6 +3296,7 @@ void function SetPersistentSpawnLoadoutIndex( entity player, string loadoutType,
 
 	void function UpdateCachedTitanLoadout( int loadoutIndex )
 	{
+		if (FDRL_RestoreTitanMenuCache(loadoutIndex)) return
 		entity player
 		#if UI
 			player = GetUIPlayer()
@@ -3470,6 +3473,11 @@ string function Loadouts_GetSetFileForRequestedClass( entity player )
 
 	bool function Loadouts_CanGiveTitanLoadout( entity player )
 	{
+		// FD menu choices apply to the next Titanfall. Reapplying here changes
+		// the occupied body and weapons while its soul keeps the old execution.
+		if ( GAMETYPE == "fd" )
+			return false
+
 		// if ( GetPlayerBurnCardOnDeckIndex( player ) != null )
 		// 	return false
 

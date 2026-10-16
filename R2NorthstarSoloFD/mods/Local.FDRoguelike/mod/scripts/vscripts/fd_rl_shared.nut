@@ -15,7 +15,7 @@ global function FDRL_CategoryBonusText
 global function FDRL_AugmentDetails
 global function FDRL_SoloItemUnlocked
 global function FDRL_ClearRetiredRunState
-global const array<string> FDRL_POOL = [ "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
+global const array<string> FDRL_POOL = [ "melee_repair", "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
 
 // Saving uses the versioned store; the retired per-player writer stays disabled.
 bool function FDRL_RunStorageAvailable() { return GetConVarBool("fd_rl_saving") && GetConVarBool("fd_rl_local_progression") }
@@ -64,20 +64,21 @@ string function FDRL_AugmentDetails( string id )
 {
     switch ( id )
     {
+        case "melee_repair": return "Works with sword attacks and Auto-Titan melee, including while doomed. Healing keeps doom active."
         case "field_repair": return "Requires Tone's Particle Wall."
         case "afterburner": return "Requires Northstar's Flight. Inactive on Northstar."
-        case "ion_flight": return "Added Titan key. 6 seconds; 18-second recharge. Inactive on Northstar."
-        case "legion_wall": return "Added Titan key. 6 seconds; 10-second recharge."
+        case "ion_flight": return "6 seconds; 18-second recharge. Inactive on Northstar."
+        case "legion_wall": return "6 seconds; 10-second recharge."
         case "heat_shield":
-        case "vortex_shield": return "Hold added Titan key. Up to 4 seconds; 12-second recharge."
+        case "vortex_shield": return "Hold to use. Up to 4 seconds; 12-second recharge."
         case "energy_siphon":
         case "tether_trap":
         case "phase_dash":
         case "cluster_missile":
-        case "tripwire": return "Added Titan key. 12-second recharge."
+        case "tripwire": return "12-second recharge."
         case "arc_wave":
         case "fire_wall":
-        case "laser_shot": return "Added Titan key. 10-second recharge."
+        case "laser_shot": return "10-second recharge."
         case "backup_xo16": return "Normal weapon controls. Inactive on Monarch."
         case "backup_leadwall": return "Normal weapon controls. Inactive on Ronin."
         case "movement_demon": return "4: Stim (6s/25s). 5: Grapple (15s recharge). One Pilot combo."
@@ -167,6 +168,7 @@ string function FDRL_Name( var id )
         case "core_guard": return "Core Guard"
         case "core_conduit": return "Core Conduit"
         case "core_aftershock": return "Core Aftershock"
+        case "melee_repair": return "Melee Repair"
         case "last_stand": return "Last Stand"
         case "execution_cover": return "Execution Cover"
         case "energy_siphon": return "Monarch's Energy Siphon"
@@ -215,6 +217,7 @@ string function FDRL_Description( var id )
         case "core_guard": return "Take 20% less damage while your Core is active."
         case "core_conduit": return "Gain 10% more Titan Core charge."
         case "core_aftershock": return "When your Core finishes, an Arc pulse hits nearby enemies for 500 damage to Titans and 50 damage to other enemies."
+        case "melee_repair": return "Each Titan melee hit on an enemy restores 5% of your maximum Titan health."
         case "last_stand": return "When your Titan becomes doomed, refill its shields."
         case "execution_cover": return "Completing a Titan execution releases Electric Smoke where the execution ends."
         case "energy_siphon": return "Use Monarch's Energy Siphon as an additional ability."
@@ -263,6 +266,7 @@ string function FDRL_Category( var id )
         case "core_guard":
         case "core_conduit":
         case "core_aftershock": return "Core"
+        case "melee_repair":
         case "last_stand": return "Defense"
         case "execution_cover": return "Defense"
         case "energy_siphon": return "Defense"
