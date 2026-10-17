@@ -193,7 +193,7 @@ and clears charge/Encore; artificial cleanup preserves them.
   Cloak 8s/25s; Phase Shift 2s/20s; Pulse Blade 25s; Holo Pilot 20s.
   Added Grapple tracks its real owned hook, works beside other native tacticals
   and restores the native grapple meter after ending. Its cooldown starts only
-  after a hook is created. Phase Embark is
+  after a hook launches. Phase Embark is
   the native fast-embark passive. Pilot cooldowns use the shared Pilot package rank; timers remain independent.
 - Native one-shot attacks keep native targeting/projectiles. A full main inventory
   lends an inactive gun slot to the short-lived carrier; the exact gun returns

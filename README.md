@@ -3,11 +3,12 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
-**Combat fixes, 2026-10-16.** Movement Demon's added Grapple now tracks its real
+**Combat fixes, 2026-10-17.** Movement Demon's added Grapple now tracks its real
 hook and preserves the native tactical. The new **Melee Repair** Defense augment
 heals 5% maximum HP per successful Titan melee hit on an enemy, including swords, Sword Core, Auto-Titans
 and doomed Titans. Healing keeps doom active. There are now 40 augments. Friendly
-Titans have native overhead labels for their existing names. See
+Titans use the complete native player-style Titan nameplate for their existing
+names, including its health and shield bars. See
 [verification](docs/VERIFICATION.md) and [player checks](docs/MANUAL_TEST.md).
 
 **Native Solo FD menu installed 2026-10-16.** Selecting Solo Frontier Defense

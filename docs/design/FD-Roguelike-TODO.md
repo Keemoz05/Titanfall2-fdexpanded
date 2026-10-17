@@ -1,12 +1,12 @@
 # Remaining work
 
-Updated 2026-10-16. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
+Updated 2026-10-17. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 contains exact values, file targets and acceptance checks. Shop prices are
 750 per augment and 300 per upgrade point, including testing mode, as requested
 on 2026-10-16. The
 [older checklist](../history/design/FD-Roguelike-TODO.md) is historical.
 
-## Grapple, Melee Repair and overhead names: 2026-10-16
+## Grapple, Melee Repair and player-style names: 2026-10-17
 
 - [x] Confirm 5% maximum HP per enemy melee hit, swords/Sword Core/Auto-Titan,
   healing while doomed and coding authorization.
@@ -14,8 +14,11 @@ on 2026-10-16. The
   native meter and separate cooldowns.
 - [x] Add Melee Repair to the 40-ID pool, Defense, all-nine-chassis compatibility,
   shop/reward/Tab text and native damage handling.
-- [x] Add native overhead labels for existing friendly slot names.
-- [ ] Complete fresh native hook/pull/release, healing/doom and client HUD checks.
+- [x] Replace the rejected floating labels with the complete native player-style
+  Titan nameplate and existing friendly slot names. Keep the Titans ownerless NPCs.
+- [x] Pass fresh native hook/pull/release/repeat, blocked-cast, exact equipment,
+  healing/doom/purchase-cap and native nameplate checks (`combat-notes-final20`).
+  Review the rendered frame and retain earlier failures.
 - [ ] Player-test physical key 5, native tactical duplicates, respawn, embark/retry;
   melee healing on different enemies, Sword Core, Auto-Titans, doom and executions;
   name placement, walls, screen edges and replacements at the player's resolution.

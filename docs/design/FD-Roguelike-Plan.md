@@ -1,17 +1,20 @@
 # Current run plan
 
-Updated 2026-10-16. [README](../../README.md) describes installed behavior;
+Updated 2026-10-17. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
 Older implementation history is [preserved separately](../history/design/FD-Roguelike-Plan.md).
 
-## Grapple, Melee Repair and overhead names: 2026-10-16
+## Grapple, Melee Repair and player-style names: 2026-10-17
 
 The player approved coding after confirming these rules:
 
 - Movement Demon's added Grapple uses key 5, up to eight seconds, release to end,
   and a separate 15-second base cooldown affected by Pilot ranks. Track the actual
-  owned hook; `HasGrapple` reports native tactical availability. Start cooldown only
-  after a hook is created. Preserve the exact tactical, grenades, guns and native
+  launched hook by its movement; the hook entity remains after a cast ends,
+  and `HasGrapple` reports native weapon availability. Start cooldown only after a hook launches.
+  Supply native Grapple weapon settings in an empty unused Pilot offhand slot
+  when the normal tactical is different; remove that temporary weapon at the end.
+  Preserve the exact tactical, grenades, guns and native
   grapple meter. Restore the meter only after native cleanup. Movement Demon
   enables the engine Grapple setting through the normal resource-preserving stat
   update; remove that setting when ownership ends or the player becomes a Titan.
@@ -19,15 +22,22 @@ The player approved coding after confirming these rules:
   hit heals 5% of the attacking body's current maximum HP, capped at full. Include
   punches, Ronin swords/Sword Core and the player's Auto-Titan. Native doom still
   allows healing within the doomed health pool; keep doom and execution rules.
+  Buying/applying augments or refreshing ranks while doomed must retain that
+  native HP cap instead of restoring the healthy Titan maximum.
   Misses, blocked/zero damage, friendly damage, guns, executions and unrelated
   friendly NPC attacks do not heal. Shield-only and shield/health hits heal once.
 - Use normal shared ownership, purchase/reward duplicate guards and retry rules.
   All nine chassis can use and count it. The pool is now 40 IDs: Defense 10,
   Mobility 8, Firepower 10, Core 8 and four separate Pilot IDs. No new ability key.
-- Display existing friendly slot names above their native health bars, using game
-  fonts and overhead anchors. Keep the five-name list, distinct stable slot names,
-  one guard/two hunters and existing drop timings. Hide labels during scoreboard,
-  replay and invalid/dead entity states.
+- The player rejected separate floating labels on 2026-10-17. Use the complete
+  native `ui/targetinfo_titan` player-style nameplate, with each slot name in the
+  player-name field above its health/shield bar. The native automatic plate reads
+  the empty boss-player name for ownerless NPCs, so friendly-only AI settings
+  suppress that automatic plate and the client supplies the same native asset.
+  Keep real NPC ownership and combat AI; presentation flags do not create players.
+  Keep the five-name list, distinct stable slot names, one guard/two hunters and
+  drop timings. Hide plates during scoreboard, replay, blocked sight and invalid
+  viewer/dead entity states. Remove the rejected Label resource.
 
 Focused native results and remaining player checks belong in verification and the
 TODO. Physical controls, full combat, replacements/retries and LAN need players.

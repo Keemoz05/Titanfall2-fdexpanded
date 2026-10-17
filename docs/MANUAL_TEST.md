@@ -1,6 +1,6 @@
 # Manual player checks
 
-## Grapple, Melee Repair and overhead names: 2026-10-16
+## Grapple, Melee Repair and player-style names: 2026-10-17
 
 - Buy Movement Demon beside a non-Grapple tactical. Hold key 5 at a valid surface:
   check hook travel, attachment, pull and release. Repeat beside native Grapple,
@@ -11,9 +11,11 @@
   at full. Shield-only and shield/health hits heal once. Misses, blocked hits,
   friendly damage, guns and executions do not heal. Enter doom normally: healing
   stays in the doomed health pool, with doom, drain and execution vulnerability
-  intact. Check all nine chassis, shared ownership and normal retry rules.
-- Check each existing friendly name above its health bar from Pilot and Titan
-  views. Check long names, movement, walls, screen edges, scoreboard, death,
+  intact. Also buy Melee Repair while already doomed and refresh upgrades: keep
+  the doomed HP cap. Check all nine chassis, shared ownership and normal retry rules.
+- Check each existing friendly name in the native player-name position above its
+  health/shield bar from Pilot and Titan views. There must be one integrated
+  nameplate per Titan, with no separate floating text. Check long names, movement, walls, screen edges, scoreboard, death,
   60-second replacements and retries. Names stay with their slots. Keep one guard,
   two hunters and the existing initial/retry drop timing.
 - Finish a match and check LAN. Native fixtures do not prove these player checks.

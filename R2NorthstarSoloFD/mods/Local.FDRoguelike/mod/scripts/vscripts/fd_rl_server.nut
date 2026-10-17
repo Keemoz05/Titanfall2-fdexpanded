@@ -1334,6 +1334,8 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
         // SetPlayerSettingsWithMods can refill an entity. Snapshot first, including
         // native Monarch/Aegis health already granted before this custom update.
         int health = ent.GetHealth()
+        int previousMaxHealth = ent.GetMaxHealth()
+        bool doomed = titan && GetDoomedState( ent )
         int shield = titan && IsValid( entitySoul ) ? entitySoul.GetShieldHealth() : 0
         int energy = titan ? ent.GetSharedEnergyCount() : 0
         array ammo
@@ -1370,7 +1372,8 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
         if ( player && titan ) ent.Server_SetDodgePower( dodge )
         if ( player && titan && !TitanCoreInUse( ent ) )
             ent.SetPowerRegenRateScale( ( mobility >= 4 ? 2.0 : mobility >= 2 ? 1.0 / 0.75 : 1.0 ) * FDRL_Number( baseline.dashRatio ) )
-        int maxHealth = int( baseline.health * ( 1.0 + 0.1 * monarch ) * ( titanless ? 2.0 : 1.0 ) )
+        // Augment/rank refreshes must retain the native doomed health pool.
+        int maxHealth = doomed ? previousMaxHealth : int( baseline.health * ( 1.0 + 0.1 * monarch ) * ( titanless ? 2.0 : 1.0 ) )
         ent.SetMaxHealth( maxHealth )
         ent.SetHealth( minint( health, maxHealth ) )
         if ( titan && IsValid( ent.GetTitanSoul() ) )

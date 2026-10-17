@@ -1,0 +1,7 @@
+#base "npc_titan_stryder_sniper.txt"
+fd_friendly_titan_stryder_sniper
+{
+    // The client supplies the same native Titan plate with the friendly slot name.
+    // Suppress this body's automatic plate so its health bar is not drawn twice.
+    ui_targetinfo ""
+}

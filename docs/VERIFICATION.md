@@ -3,6 +3,51 @@
 [Historical reports](history/README.md) retain implementation evidence;
 raw logs/backups/profiles stay local. Use [README](../README.md) for current status.
 
+## Grapple, Melee Repair and native nameplates: 2026-10-17
+
+`combat-notes-final20` passes the full focused native suite in a fresh listen
+profile. Its log has Pilot, Titan and client completion markers, with no script
+or compile errors. The temporary profile and test-owned process were removed.
+
+- Added Grapple launches and pulls with Cloak equipped, releases through the native
+  toggle, works again beside the normal Grapple tactical, and preserves the exact
+  tactical, grenade, gun and offhand entities. The temporary Grapple weapon is
+  removed. Native charge is restored; its test allows one normal recharge tick.
+  A blocked Phase Shift cast consumes no added cooldown or native charge. A valid
+  hook launch starts the separate cooldown even if that hook later misses.
+- Melee Repair passes punches/swords, shield-only and crossing hits, the full-health
+  cap, gun/blocked/friendly exclusions, lethal infantry hits, shared ownership and
+  owned Auto-Titans. Actual native doom entry is tested for player and Auto-Titan.
+  Healing retains doom and uses the current native maximum HP.
+- Buying/applying Melee Repair while doomed, removing/reapplying augments and
+  refreshing a doomed Auto-Titan retain the native doomed HP cap. Stat refreshes
+  no longer replace that cap with the healthy Titan maximum.
+- Friendly names use the complete native `ui/targetinfo_titan` asset in its
+  player-name position above the health/shield bar. There are no separate Label
+  widgets or fake player owners. All seven friendly AI variants retain their
+  original combat settings. Client checks pass three replicated slot names and
+  scoreboard hide/restore. The rendered 1280x800 frame shows the integrated native
+  plates; a friendly behind cover has no plate.
+
+`melee-repair-catalog01` separately passes all 40 native catalog cards, text,
+bounds and scrolling at actual 1280x720, with a rendered frame. The Defense pool
+has ten cards, including Melee Repair, within the approved layout. Generated
+weapon/player settings, PowerShell syntax and source manifests also pass.
+
+Earlier failed tests and incomplete diagnostics remain failed evidence. They
+include the idle-hook assumption, missing native Grapple weapon settings, native
+cancellation, missing AI registration, fixture syntax and automatic rodeo during
+a direct test body transfer. An attempted sky-shot rejection test was invalid:
+the engine accepted and launched that hook. The final blocked-cast test uses
+native Phase Shift instead. Nameplate fixtures move outside Grapple range after
+their rendered check so they cannot trigger automatic rodeo during the later
+injected body transfer.
+
+Results stay under `.fd-preparation/test-results/fd-combat-notes-2026-10-16` and
+`.fd-preparation/test-results/fd-catalog-2026-10-14`. These checks do not prove
+physical controls, natural combat/embark, Sword Core use, respawn, replacements,
+retries, full matches or LAN. Those remain player checks in the manual checklist.
+
 ## Native Armory, normal prices and text styling: 2026-10-16
 
 The native BoostStoreMenu now opens directly. Upgrades and Augments are additional

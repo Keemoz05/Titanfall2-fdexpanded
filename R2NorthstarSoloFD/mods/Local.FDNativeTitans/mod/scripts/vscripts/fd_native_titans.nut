@@ -271,7 +271,7 @@ entity function FDTitanTeam_CreateNPC( string preset, vector origin, vector angl
 {
     // Use each class's ordinary FD NPC AI and standard loadout, without a player owner.
     entity titan = CreateNPCTitan( preset, TEAM_MILITIA, origin, angles )
-    SetSpawnOption_AISettings( titan, "npc_" + preset )
+    SetSpawnOption_AISettings( titan, "fd_friendly_" + preset )
     titan.ai.titanSpawnLoadout.setFile = preset
     titan.ai.titanSpawnLoadout.titanClass = GetTitanClassFromSetFile(preset)
     OverwriteLoadoutWithDefaultsForSetFile( titan.ai.titanSpawnLoadout )

@@ -16,7 +16,7 @@ void function FDRL_ExpansionInit()
     AddClientCommandCallback( "fd_rl_cycle", FDRL_CycleWeapon )
     RegisterSignal( "FDRL_ReleaseShield" )
     foreach ( string name in [ "mp_titanweapon_fdrl_stun_laser", "mp_titanweapon_fdrl_laser_lite", "mp_titanweapon_fdrl_arc_wave", "mp_titanweapon_fdrl_dumbfire_rockets", "mp_weapon_fdrl_grenade_sonar", "mp_weapon_fdrl_spectre_mortar" ] ) PrecacheWeapon( name )
-    foreach ( string name in [ "mp_titanweapon_stun_laser", "mp_titanweapon_heat_shield", "mp_titanweapon_vortex_shield", "mp_titanweapon_fdrl_heat_shield", "mp_titanweapon_fdrl_vortex_shield", "mp_titanweapon_fdrl_flame_wall", "mp_titanability_tether_trap", "mp_titanweapon_arc_wave", "mp_titanweapon_flame_wall", "mp_titanweapon_laser_lite", "mp_titanweapon_dumbfire_rockets", "mp_titanability_laser_trip", "mp_titanweapon_xo16_vanguard", "mp_titanweapon_leadwall", "mp_weapon_grenade_sonar" ] ) PrecacheWeapon( name )
+    foreach ( string name in [ "mp_ability_grapple", "mp_titanweapon_stun_laser", "mp_titanweapon_heat_shield", "mp_titanweapon_vortex_shield", "mp_titanweapon_fdrl_heat_shield", "mp_titanweapon_fdrl_vortex_shield", "mp_titanweapon_fdrl_flame_wall", "mp_titanability_tether_trap", "mp_titanweapon_arc_wave", "mp_titanweapon_flame_wall", "mp_titanweapon_laser_lite", "mp_titanweapon_dumbfire_rockets", "mp_titanability_laser_trip", "mp_titanweapon_xo16_vanguard", "mp_titanweapon_leadwall", "mp_weapon_grenade_sonar" ] ) PrecacheWeapon( name )
     thread FDRL_ExpansionHUD()
 }
 
@@ -371,7 +371,7 @@ void function FDRL_PilotPower( entity player, int slot, bool release )
         }
         else
         {
-            if ( "fdrlAddedGrapple" in player.s || IsValid( FDRL_GrappleHook( player ) ) ) return
+            if ( "fdrlAddedGrapple" in player.s ) return
             thread FDRL_AddedGrapple( player )
             return
         }
@@ -410,8 +410,8 @@ void function FDRL_PilotPower( entity player, int slot, bool release )
 
 entity function FDRL_GrappleHook( entity player )
 {
-    // HasGrapple reports an equipped native tactical, not a live grapple.
-    // Only inspect entities on input; the controller keeps this actual hook.
+    // Hooks persist while idle and retain their last position after retraction.
+    // A launch must move this hook; existence alone is not an active cast.
     foreach ( entity hook in GetEntArrayByClass_Expensive( "grapple_hook" ) )
         if ( hook.GetOwner() == player ) return hook
     return null
@@ -422,35 +422,78 @@ void function FDRL_AddedGrapple( entity player )
     float nativePower = player.GetSuitGrapplePower()
     entity tactical = player.GetOffhandWeapon( OFFHAND_SPECIAL )
     local run = FDRL_Run( player )
+    entity carrier = null
+    int carrierSlot = -1
+    bool nativeGrapple = player.HasGrapple()
+    // Native Grapple needs its weapon's movement settings. Lend an empty Pilot
+    // offhand slot, retaining the exact normal tactical, grenades and guns.
+    if ( !nativeGrapple )
+    {
+        foreach ( int slot in [ OFFHAND_TITAN_CENTER, OFFHAND_ANTIRODEO ] )
+            if ( !IsValid( player.GetOffhandWeapon( slot ) ) ) { carrierSlot = slot; break; }
+        if ( carrierSlot < 0 ) return
+        player.GiveOffhandWeapon( "mp_ability_grapple", carrierSlot )
+        carrier = player.GetOffhandWeapon( carrierSlot )
+    }
+    local cast = { issued = false, cancelled = false, powerOwned = false }
     player.s.fdrlAddedGrapple <- true
     player.EndSignal( "OnDestroy" )
     player.EndSignal( "OnDeath" )
     player.EndSignal( "OnChangedPlayerClass" )
-    OnThreadEnd( void function() : ( player, nativePower, tactical )
+    OnThreadEnd( void function() : ( player, nativePower, tactical, carrier, carrierSlot, cast )
     {
+        if ( cast.issued && !cast.cancelled && IsValid( player ) && IsAlive( player ) )
+        {
+            player.SetSuitGrapplePower( 0.0 )
+            player.Grapple( <0,0,1> )
+        }
+        if ( IsValid( carrier ) )
+        {
+            if ( IsValid( player ) && player.GetOffhandWeapon( carrierSlot ) == carrier ) player.TakeOffhandWeapon( carrierSlot )
+            else carrier.Destroy()
+        }
         if ( !IsValid( player ) ) return
         if ( "fdrlAddedGrapple" in player.s ) delete player.s.fdrlAddedGrapple
-        if ( IsAlive( player ) && !player.IsTitan() && player.GetOffhandWeapon( OFFHAND_SPECIAL ) == tactical )
+        if ( cast.powerOwned && IsAlive( player ) && !player.IsTitan() && player.GetOffhandWeapon( OFFHAND_SPECIAL ) == tactical )
             player.SetSuitGrapplePower( nativePower )
     } )
-    player.SetSuitGrapplePower( 200.0 )
-    player.Grapple( player.GetPlayerOrNPCViewVector() )
-    // The native movement update creates the hook asynchronously. A single
-    // script frame can run before it exists and cancel a valid launch.
-    wait 0.1
     entity hook = FDRL_GrappleHook( player )
-    if ( !IsValid( hook ) ) return
-    run.pilotReady["5"] <- Time() + 15.0 * FDRL_CooldownScale( player, true )
-    float started = Time()
-    while ( IsValid( hook ) && player.s.fdrlAddedGrapple && Time() < started + 8.0 && !player.ContextAction_IsActive() && !player.IsPhaseShifted() && !FDRL_IsCleanup() )
+    // Do not toggle off a normal cast that is consuming charge. Hook positions
+    // also move with the owner while idle, so they cannot provide this guard.
+    if ( nativeGrapple && IsValid( hook ) && hook.GetOrigin() != <0,0,0> )
     {
-        player.SetSuitGrapplePower( 200.0 )
+        wait 0.05
+        if ( player.GetSuitGrapplePower() < nativePower ) return
+    }
+    cast.powerOwned = true
+    player.SetSuitGrapplePower( 100.0 )
+    if ( !player.MayGrapple() || !player.s.fdrlAddedGrapple ) return
+    vector idleOrigin = IsValid( hook ) ? hook.GetOrigin() : <0,0,0>
+    player.Grapple( player.GetPlayerOrNPCViewVector() )
+    cast.issued = true
+    float launchDeadline = Time() + 0.5
+    bool launched = false
+    while ( player.s.fdrlAddedGrapple && Time() < launchDeadline )
+    {
+        hook = FDRL_GrappleHook( player )
+        if ( IsValid( hook ) && Distance( idleOrigin, hook.GetOrigin() ) > 1.0 ) { launched = true; break; }
+        player.SetSuitGrapplePower( 100.0 )
         WaitFrame()
     }
-    // Let the native grapple controller observe the empty meter before restoring
-    // the normal tactical's charge. No tactical, grenade or gun is replaced.
+    if ( launched ) run.pilotReady["5"] <- Time() + 15.0 * FDRL_CooldownScale( player, true )
+    float started = Time()
+    while ( launched && IsValid( hook ) && player.s.fdrlAddedGrapple && Time() < started + 8.0 && !player.ContextAction_IsActive() && !player.IsPhaseShifted() && !FDRL_IsCleanup() )
+    {
+        if ( Time() > started + 0.25 && Distance( hook.GetOrigin(), player.EyePosition() ) < 64.0 ) break
+        player.SetSuitGrapplePower( 100.0 )
+        WaitFrame()
+    }
+    // Empty power makes the native toggle safe even if the cast already ended.
+    // Cancel explicitly, then allow retraction before restoring native charge.
     player.SetSuitGrapplePower( 0.0 )
-    wait 0.1
+    player.Grapple( <0,0,1> )
+    cast.cancelled = true
+    wait 0.75
 }
 
 void function FDRL_ExpansionHUD()

@@ -407,13 +407,19 @@ compares old labels without the styled panels; it is a diagnostic, not a style
 verification pass. The full rendered run and plain-label comparison currently
 stall at their first UI frame; physical navigation/gameplay remain player checks.
 
-## Grapple, Melee Repair and friendly names (2026-10-16)
+## Grapple, Melee Repair and friendly names (2026-10-17)
 
 `Test-FDSharedUpgrades.ps1 -Listen -NextOnly -CombatNotes` uses a fresh copy to
 check real Grapple hooks/pulling/release, native tactical duplication and exact
-inventory retention. It checks native melee healing, shield-only/crossing hits,
-lethal infantry hits, Auto-Titans and actual doom entry, then checks the three
-client overhead labels and scoreboard visibility. It requires Pilot, Titan and
+inventory retention, temporary-carrier removal and a blocked Phase Shift cast
+without cooldown/charge loss. Native meter checks allow one recharge tick after
+restoration. Hooks persist after release, so entity existence is not a cast test.
+It checks native melee healing, shield-only/crossing hits,
+lethal infantry hits, Auto-Titans, actual doom entry and retaining doomed HP caps
+when buying/applying augments. It checks the three
+native player-style nameplate data and scoreboard visibility. Review the captured
+frame for the integrated name, health and shield bars; replication alone does not
+prove rendering. It requires Pilot, Titan and
 client completion markers and rejects script errors. Its own screenshot/logs
 stay under `.fd-preparation/test-results/fd-combat-notes-2026-10-16`. Physical
 keys, natural transitions, visible names during combat and full matches/LAN still
@@ -422,6 +428,10 @@ need players. Use a fresh label and free port; temporary profiles are removed.
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDSharedUpgrades.ps1 -GameRoot 'D:\Games\Titanfall2' -Label combat-notes-check -Listen -NextOnly -CombatNotes -Port 37024
 ```
+
+The complete focused native pass is `combat-notes-final20`, with Pilot, Titan and
+client markers and a reviewed 1280x800 nameplate frame. Its temporary profile is
+removed. Earlier failed/incomplete diagnostics remain failed evidence.
 
 The 40-card rendered catalog run is `melee-repair-catalog01` in the catalog results
 folder. It passes at actual 1280x720; older stalled runs remain failed evidence.

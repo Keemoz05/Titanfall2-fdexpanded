@@ -1,9 +1,57 @@
 [
   {
+    "path": "R2NorthstarSoloFD/mods/Local.FDNativeTitans/mod/scripts/aisettings/classes.txt",
+    "sha256": "3ca349152f7959314f4c6380ffa7b7668aecdd63739600fc18e3252a33f3718e",
+    "bytes": 6302,
+    "sha256_lf": "401543d778cd95d34c8a99c9342d3fd72fbf64aff4d9a2cfd2a6883e328eeffd"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDNativeTitans/mod/scripts/aisettings/fd_friendly_titan_atlas_stickybomb.txt",
+    "sha256": "c3bb0b4ea48ababd015c4a11958f5f8fe32239510a1a323f999662f306af58a2",
+    "bytes": 272,
+    "sha256_lf": "548001116af0c419ed0c213d54f5c09f6a0bc566d28e7eb26f2ea1cb6691eb00"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDNativeTitans/mod/scripts/aisettings/fd_friendly_titan_atlas_tracker.txt",
+    "sha256": "6f85e70de92073c8bc3cc8e4477ed0ae8bea00e2ba132915b8333ddec315bdc0",
+    "bytes": 266,
+    "sha256_lf": "10edbc1579b57ee0ee08644b31d1627afa6c1632e349b4e5b37ec720f32dd4e7"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDNativeTitans/mod/scripts/aisettings/fd_friendly_titan_atlas_vanguard.txt",
+    "sha256": "6da304158b0f170ded425991b7a2f7f9ad9e25493980c2e929035e442fd1a706",
+    "bytes": 268,
+    "sha256_lf": "dc8a9c58377dddc594144bfb85212fe029e55c581b138e9fc139246fdc43b2fc"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDNativeTitans/mod/scripts/aisettings/fd_friendly_titan_ogre_meteor.txt",
+    "sha256": "132598bc367377c561275c67277892919d34da27fbdfdbed12c5c80419d94fa7",
+    "bytes": 262,
+    "sha256_lf": "03417fdf2ead41f169c144f969bbfd4bb7e7ebb44c64f51970a4adf393497f34"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDNativeTitans/mod/scripts/aisettings/fd_friendly_titan_ogre_minigun.txt",
+    "sha256": "8ffa648afbe718d781bab45a2ed0ee5dfce3c70f9bed50c2ed4ae6d8e483212f",
+    "bytes": 264,
+    "sha256_lf": "e246642d6eaee988c81b4acd66d7b8b9e58ea62a669782ba0f67981783156281"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDNativeTitans/mod/scripts/aisettings/fd_friendly_titan_stryder_leadwall.txt",
+    "sha256": "c3ec73473f7abf85cfba5d22f35b717bbeed753ca775f4dd60f3be41bd705abd",
+    "bytes": 272,
+    "sha256_lf": "85ad7061f5ee59ae8a50ee23cc9cb0e569362ab6d0a93c68ce2191c937c4ab8f"
+  },
+  {
+    "path": "R2NorthstarSoloFD/mods/Local.FDNativeTitans/mod/scripts/aisettings/fd_friendly_titan_stryder_sniper.txt",
+    "sha256": "8d8ffa65b4bec0cc1927bb64c0a2af27a3ccd9eb3e7e6e915521dd11b3feabcd",
+    "bytes": 268,
+    "sha256_lf": "b1ef00644173bd86034ed8a3da21622cde4a345366daa074ab1d9b62cae7f4a3"
+  },
+  {
     "path": "R2NorthstarSoloFD/mods/Local.FDNativeTitans/mod/scripts/vscripts/fd_native_titans.nut",
-    "sha256": "b2817310ca952cf3ed76826637758ec5e84e3559ba4acad45977d5a856f57021",
-    "bytes": 38978,
-    "sha256_lf": "80c6eba29967d0174008bfc2864640c9cab95ceed3f0f2f533bd2f66445d4671"
+    "sha256": "6d3b8e25e0fd915c86dd8960e8ffbbb6de7f43a232d5d21606210251764a588c",
+    "bytes": 39029,
+    "sha256_lf": "df0d7aade140c5e4805399e1735bb818d034c85b50d9f3d2bc4a97fc04e2bcc4"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDNativeTitans/mod.json",
@@ -54,12 +102,6 @@
     "sha256_lf": "911bc572f08c82a5cdd21517d4ab6badf34202260a775dbc015c4e3e0e067f09"
   },
   {
-    "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/resource/ui/fd_friendly_names.res",
-    "sha256": "c261bdc7667503510116f2eca7e35ee4ad308341385368406fa2df511c19edec",
-    "bytes": 1031,
-    "sha256_lf": "0d195fc324cba14d34b2e573365b30f4a05475384a6707fa30c6b4962e38ba98"
-  },
-  {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/resource/ui/hudscoreboard.res",
     "sha256": "ab863e105d3c03a0409105e37ea7762af8e3ad278c134ef29054d9c01e3f7acc",
     "bytes": 19220,
@@ -67,9 +109,9 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/resource/ui/hudweapons.res",
-    "sha256": "20dcea1cd1193588407cf86b191a9a6e111b34ff022160f35fb9fafbde549239",
-    "bytes": 98494,
-    "sha256_lf": "20dcea1cd1193588407cf86b191a9a6e111b34ff022160f35fb9fafbde549239"
+    "sha256": "2b61ea267b56f1b13b484000ce2cfc36e78e76d44a705192cc1a7ea32593a3ae",
+    "bytes": 104406,
+    "sha256_lf": "bca061f6dc1d92111347e54af6aefae3b8340828f37de46ce32604e44eb32763"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/resource/ui/menus/booststore.menu",
@@ -379,9 +421,9 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_friendlies.nut",
-    "sha256": "1f7e64bf46f41beb60b4d9d02d1b053b5ccde2fa4845802c5c46018c8ad786fd",
-    "bytes": 2117,
-    "sha256_lf": "1f7e64bf46f41beb60b4d9d02d1b053b5ccde2fa4845802c5c46018c8ad786fd"
+    "sha256": "6004da327cb397f659b3b11e02ceebae82c44f5f41f563459ae57ea08ef37e3d",
+    "bytes": 3532,
+    "sha256_lf": "5f9245889303c33c4954d5ba33aa5ef57ba79b4d504d63c20d137c9c66a64b1d"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_lifelines.nut",
@@ -403,9 +445,9 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_powers.nut",
-    "sha256": "23b674e9eda5aaedfe05ab35fcb23898e240c885dcf7f28c7b797b3225cd3bed",
-    "bytes": 24149,
-    "sha256_lf": "8e5cab1e44b37b89364c7d04ee43269d9ea1f3b2f3304957dfef070f33c3f3bd"
+    "sha256": "c76978646f88e55d462a07dac057ca6d75468a1caed392d4ed8f2aed8bba1b22",
+    "bytes": 26208,
+    "sha256_lf": "853e7162e54b9fca7943947ee22b47a7d5068839b57ed02c993809120d353500"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_presentation.nut",
@@ -439,9 +481,9 @@
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_server.nut",
-    "sha256": "0921bade3283de1650936aa5a64e5ec5c097a4912fe989b3dda8fc4ce3d0ddb9",
-    "bytes": 84848,
-    "sha256_lf": "f6d64560c48bda20b4872f7c21b52edf7e965e0fd071754845686619f7e8c4be"
+    "sha256": "ea49cf59dd3e4469305ad2760bd8e65de2c3307c4601ae9e3e84a62c0c5843f7",
+    "bytes": 85061,
+    "sha256_lf": "243c1efcf3cc709c389d5cb0ff627e850884d463410c1672bd3601dab8c3cd10"
   },
   {
     "path": "R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_shared.nut",
