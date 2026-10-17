@@ -1,5 +1,35 @@
 # Tests
 
+`Test-FDArmoryHeader.ps1` launches a fresh copied profile through the real Solo FD
+frontend and Homestead intro. It checks the native Armory's Upgrades/Augments
+visibility, hidden caption overlays, control bounds and zero/four-digit balances.
+It checks native focus, calls the registered production click handlers, waits for
+the actual server shop response and returns through ARMORY from both sections.
+Custom headings and the coin number must fit without overlap. Screenshots cover
+all three sections. The fixture acknowledges native first-visit tutorial bits
+only in its disposable profile, so the tutorial cannot steal focus mid-check.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDArmoryHeader.ps1 -GameRoot 'D:\Games\Titanfall2' -Label armory-header-check -Width 1280 -Height 720
+```
+
+Use a fresh label for each run. Results stay under
+`.fd-preparation/test-results/fd-armory-header-2026-10-17`. The runner removes its
+own profile and process; it does not change the live profile. A native focus and
+callback pass does not prove physical mouse/keyboard/controller input. Tutorial
+dismissal, real purchases and Team Reserve transfers remain player checks.
+
+Standard runs report `inputMode=callback-only`. They force focus and call handlers;
+they do not verify mouse targeting. With `-PointerInput`, the user authorizes a
+visible interactive copy. The fixture waits for real native click events in this
+order: Upgrades, ARMORY, Augments, ARMORY. It does not force focus or call the
+handlers in that mode. Actual mouse events, focus, lock state and native click
+events are retained. Missing input is a failure, never a callback fallback.
+Review the actual RUI captions in its screenshots; hidden guide Labels report
+zero rendered glyph width. The checks also require the native 288x40 button
+ratio and vertical centering, which prevent stretched captions. Keyboard/controller
+and purchases remain player checks.
+
 `Test-FDSoloShell.ps1` checks the standalone Solo FD menu without connecting to
 a server. It copies the live mods into a fresh profile and captures the real UI
 click callbacks only in that copy. It checks all native expandable rows, menu

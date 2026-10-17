@@ -3,6 +3,72 @@
 [Historical reports](history/README.md) retain implementation evidence;
 raw logs/backups/profiles stay local. Use [README](../README.md) for current status.
 
+## Native button caption proportions: 2026-10-17
+
+The native store button is authored at 288x40. Assigning the full 97-pixel title
+row height stretched its caption vertically. Both Armory section buttons and all
+three custom tabs now keep the native ratio at their existing widths and are
+centered vertically in their rows. Captions remain inside the clickable native
+RUI; the separate Label guides stay hidden.
+
+`button-aspect01` passes at actual 1280x720. Native header bounds are 200x27,
+centered in the 64-pixel title row. The checks cover rounding tolerance, native
+ratio, row centering, hidden overlays, zero/5000 cash and return bounds. Rendered
+review confirms normal letter proportions in the native Armory and custom tabs.
+After a window-focus change, the menu was reopened and both native section
+buttons, all three custom tabs and both ARMORY returns were exercised with real
+mouse clicks, including the right side of each target. The native event log and
+server transitions pass; no callback invocation substitutes for pointer input.
+
+Logs, screenshots and status stay beside the earlier Armory results. The runner
+removed its profile and test-owned process. Native VPK/resource comparison,
+source verification and whitespace checks pass. Human keyboard/controller and
+normal-match checks remain in the manual checklist.
+
+## Armory heading repair: 2026-10-17
+
+The first fixes aligned the headings but did not fix mouse activation. Real
+input in `actual-pointer02` reproduced the failure: a click at client position
+481,183 was inside UPGRADES (406,150,200,64), but focus stayed on GridButton0x0
+and no native click event arrived. The separate caption Labels were above the
+buttons. Merely making their RUI visible did not solve the problem.
+
+The final repair hides those sibling Labels and draws captions through the
+buttons themselves. It uses the installed StoreMenuButtonSmall template and its
+native text/focus feedback. Hidden Labels remain layout guides. Header bounds
+follow the real ARMORY title and refresh when the cash label changes width.
+Every original native resource property and control still matches the installed
+VPK; only the four added controls differ. Equipment, prices and Team Reserve
+remain native.
+
+`actual-pointer06` passes real mouse activation at 1280x720 after removing the
+caption overlays, including Upgrades, ARMORY, Augments and ARMORY. Its temporary
+test-button caption was too small, so the final version uses the native store
+template instead.
+
+`actual-pointer08` passes the final source at an actual 1920x1080 viewport. Real
+mouse clicks near the right edges of both native section buttons open the right
+server-backed section. All three custom tabs receive native click events:
+Augments and Upgrades switch content, and ARMORY returns to the original store
+from both routes. The fixture waits for events and never forces focus or invokes
+handlers in input mode. Rendered review confirms complete readable captions,
+native focus fills, the unchanged equipment store and separate currency text.
+Zero/5000 balance bounds also pass. No script/compile errors appear in this run.
+
+Earlier header/callback tests remain layout/component evidence only. Failed or
+interrupted input attempts remain failed: they include diagnostic fixture type
+and unsupported-convar errors, an obsolete hidden-glyph assertion, Escape
+interruption, and a test-button-only RUI argument rejected by the store template.
+The final code removes that argument. Ordinary runs still report callback-only;
+they are not mouse passes.
+
+Logs, screenshots and statuses stay under
+`.fd-preparation/test-results/fd-armory-header-2026-10-17`. Disposable profiles
+and test-owned processes are removed. Tutorial bits, diagnostics and keyboard
+bindings change only in those copies. Human keyboard/controller navigation,
+first-visit tutorial dismissal, real purchases, Team Reserve transfers, full
+matches and LAN still need player testing.
+
 ## Grapple, Melee Repair and native nameplates: 2026-10-17
 
 `combat-notes-final20` passes the full focused native suite in a fresh listen

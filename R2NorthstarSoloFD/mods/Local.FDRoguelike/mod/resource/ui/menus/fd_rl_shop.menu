@@ -68,10 +68,10 @@ wide 1100
 tall 24
 visible 1
 enabled 1
-font DefaultBold_40
+font DefaultBold_53
 labelText ""
-textAlignment east
-wrap 1
+textAlignment west
+wrap 0
 fgcolor "255 184 0 255"
 zpos 5
 mouseInputEnabled 0
@@ -86,7 +86,7 @@ wide 345
 tall 48
 visible 1
 enabled 1
-InheritProperties RuiSmallButton
+InheritProperties StoreMenuButtonSmall
 classname ModButton
 zpos 4
 }
@@ -114,7 +114,7 @@ wide 345
 tall 48
 visible 1
 enabled 1
-InheritProperties RuiSmallButton
+InheritProperties StoreMenuButtonSmall
 classname ModButton
 zpos 4
 }
@@ -142,7 +142,7 @@ wide 345
 tall 48
 visible 1
 enabled 1
-InheritProperties RuiSmallButton
+InheritProperties StoreMenuButtonSmall
 classname ModButton
 zpos 4
 }
@@ -938,7 +938,7 @@ zpos 5
 TabLabel0
 {
 ControlName Label
-font DefaultBold_40
+font DefaultBold_53
 labelText "ARMORY"
 textAlignment west
 fgcolor "244 245 244 255"
@@ -951,7 +951,7 @@ zpos 5
 TabLabel1
 {
 ControlName Label
-font DefaultBold_40
+font DefaultBold_53
 labelText "UPGRADES"
 textAlignment west
 fgcolor "244 245 244 255"
@@ -964,7 +964,7 @@ zpos 5
 TabLabel2
 {
 ControlName Label
-font DefaultBold_40
+font DefaultBold_53
 labelText "AUGMENTS"
 textAlignment west
 fgcolor "244 245 244 255"

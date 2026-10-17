@@ -42,6 +42,19 @@ one it stays hidden and navigation skips it. Test Start New Run, replacement
 confirmation, Resume, cancel and return after a match. Complete a normal match;
 the automated menu fixture does not prove physical input or gameplay.
 
+## Armory heading repair: 2026-10-17
+
+Restart and open the native Armory. UPGRADES and AUGMENTS must appear fully to the
+right of ARMORY, in the same header row, before the coin icon. Click both words
+at their left/right edges; each must open its own section. The native buttons
+must show hover/pressed feedback with readable text, including the three tabs
+inside the custom sections. Captions must keep normal letter proportions and
+the shorter buttons must stay centered in their rows. Return through ARMORY
+and repeat with mouse, keyboard and controller. Native tutorials may require
+dismissal before the store accepts input. Change the balance through normal
+purchases or Team Reserve and check the headings stay clear of the currency.
+Check the same row at the normal resolution and after changing resolution.
+
 ## Native Armory and text styling: 2026-10-16
 
 Open Armory during a shop break. It must show the original equipment grid, art,

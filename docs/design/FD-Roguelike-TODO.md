@@ -50,6 +50,25 @@ on 2026-10-16. The
 Setup customization is paused. Do not recreate an editor or retry the withdrawn
 scene route without a new approved plan. Prior failure evidence stays local.
 
+## Armory heading repair: 2026-10-17
+
+- [x] Repair the approved row with measured positions and matching click targets.
+- [x] Use defined native heading fonts and full-text measurement widths.
+- [x] Keep native store controls and tutorials; refresh after balance changes.
+- [x] Complete connected rendered bounds, focus and section/return checks at
+  1920x1080 and 1280x720; review the final custom heading/currency frames.
+- [x] Hide the separate caption Labels and use native store-button captions
+  and focus feedback after the player reported that the headings still did not click.
+- [x] Confirm actual native click events for both native buttons and all three
+  custom tabs, including edge clicks and both returns (`actual-pointer08`).
+  Callback-only checks remain separate from input checks.
+- [x] Preserve the native 288x40 button ratio and center the buttons in the
+  existing heading rows to remove stretched, compressed captions.
+- [x] Verify the corrected caption proportions, centered bounds and actual mouse
+  routes in `button-aspect01` at 1280x720, including all three custom tabs.
+- [ ] Player-test physical mouse, keyboard and controller navigation at the normal
+  resolution, including a first-visit tutorial and Team Reserve transfers.
+
 ## Native Armory navigation and styling: 2026-10-16
 
 - [x] Confirm coding approval and the requirement to keep the real native Armory.
@@ -60,8 +79,8 @@ scene route without a new approved plan. Prior failure evidence stays local.
   Remove generic added-key wording; retain bindings, cooldowns and restrictions.
 - [x] Complete isolated native glyph/relative-bounds, scroll and normal-price
   checks. Native VPK comparison preserves every original Armory control.
-- [ ] Rendered-frame check: the new and plain-label comparison runs stalled;
-  native component passes do not prove graphics or physical navigation.
+- [x] Review connected rendered sections and real mouse activation in the final
+  native button repair. Retain the earlier stalled comparison runs as history.
 - [ ] Player-test physical tab navigation, scrolling, long text, real equipment
   and augment/upgrade purchases, affordability, retries and full matches.
 

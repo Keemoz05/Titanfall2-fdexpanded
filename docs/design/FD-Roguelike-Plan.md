@@ -74,6 +74,47 @@ difficulties, settings and return, conditional Resume, launch locks/cancel and
 multiple resolutions. Physical mouse/controller
 navigation, Start/Resume and full matches need player tests.
 
+## Armory heading repair: 2026-10-17
+
+The player reported Upgrades clipped at the left edge, Augments missing and the
+Upgrades heading not clickable. Keep the approved ARMORY / UPGRADES / AUGMENTS
+row and the actual native equipment store. This is a repair of that layout.
+
+Use measured menu coordinates after native grid/header layout, with identical
+label and hit-target rectangles. Remove the added controls' sibling pins. Use a
+font that exists in the installed native scheme, with enough minimum label
+width for each full heading. Native text measurements can already be ellipsized.
+Keep input panels opaque and mouse-enabled, with their native RUI visible for
+button feedback and normal input. Refresh after the
+native cash label changes width. Preserve native tutorials, equipment, prices,
+Team Reserve, section content and gameplay.
+
+Keep the same three headings in the custom sections. Allow their full native-font
+width and place the coin number after its icon with a clear gap.
+
+Check a connected rendered Armory, label/target alignment, full heading text,
+zero/four-digit cash, native focus, both real click callbacks and server replies,
+and returns through ARMORY. Keep physical mouse/controller checks separate.
+
+The player reported that the aligned headings still did not click. The first
+tests forced focus and directly called handlers, so they did not verify mouse
+activation. Real input reproduced the failure: the pointer was over UPGRADES,
+but focus remained on a grid item and no native click event arrived. Restoring
+RUI visibility alone did not fix it.
+
+Hide the sibling caption Labels and put each caption in its native button RUI.
+Use the installed StoreMenuButtonSmall template for normal game text and button
+feedback. The old Labels remain hidden layout guides. Preserve the approved
+row and actual native equipment store. Do not count callback-only tests as input
+passes; the interactive fixture must wait for native click events without
+forcing focus or directly invoking handlers.
+
+The player then reported tall, compressed button captions. Preserve the native
+StoreMenuButtonSmall aspect ratio (288x40) when assigning button bounds. Keep the
+current widths and center the shorter buttons vertically in their existing
+heading rows, including the three custom section tabs. Keep captions in their
+native RUI and the sibling Labels hidden, so the mouse fix stays intact.
+
 ## Native Armory navigation and styling: 2026-10-16
 
 The player approved the proposal and explicitly required the native game Armory.

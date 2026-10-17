@@ -3,6 +3,16 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
+**Armory button repair, 2026-10-17.** The separate heading Labels above the
+buttons are hidden. Upgrades, Augments and the custom section tabs draw their
+captions through native store buttons, with native hover/pressed feedback.
+Their native 288x40 proportions are preserved and centered in the header rows,
+so the captions no longer stretch into tall, narrow letters.
+Real mouse clicks now pass both section routes and returns to ARMORY; the final
+1080p run also checks all three custom tabs and button edges. The equipment
+store stays native. See [verification](docs/VERIFICATION.md)
+and [player checks](docs/MANUAL_TEST.md).
+
 **Combat fixes, 2026-10-17.** Movement Demon's added Grapple now tracks its real
 hook and preserves the native tactical. The new **Melee Repair** Defense augment
 heals 5% maximum HP per successful Titan melee hit on an enemy, including swords, Sword Core, Auto-Titans

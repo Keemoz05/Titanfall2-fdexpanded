@@ -315,14 +315,18 @@ void function FDRL_LayoutShop( var menu )
     float left = Hud_GetWidth(menu)*0.06
     float width = Hud_GetWidth(menu)*0.88
     FDRL_UIRect(Hud_GetChild(menu,"Title"),left,18*s,width,65*s)
-    FDRL_UIRect(Hud_GetChild(menu,"Summary"),left+width-300*s,74*s,300*s,48*s)
+    FDRL_UIRect(Hud_GetChild(menu,"Summary"),left+width-224*s,66*s,224*s,64*s)
     FDRL_UIRect(Hud_GetChild(menu,"ShopCashIcon"),left+width-300*s,64*s,64*s,64*s)
     FDRL_UIRect(Hud_GetChild(menu,"ShopMessage"),left,166*s,width,32*s)
+    // Match the native 288x40 store-button proportions; a taller panel
+    // stretches its RUI caption vertically.
+    float tabHeight=300*s*(40.0/288.0)
+    float tabTop=66*s+(64*s-tabHeight)*0.5
     for ( int i=0; i<3; i++ )
         {
-        FDRL_UIRect(Hud_GetChild(menu,"Tab"+i),left+i*265*s,66*s,245*s,64*s)
-        FDRL_UIRect(Hud_GetChild(menu,"TabLabel"+i),left+i*265*s,66*s,245*s,64*s)
-        FDRL_UIRect(Hud_GetChild(menu,"TabAccent"+i),left+i*265*s,130*s,245*s,3*s)
+        FDRL_UIRect(Hud_GetChild(menu,"Tab"+i),left+i*330*s,tabTop,300*s,tabHeight)
+        FDRL_UIRect(Hud_GetChild(menu,"TabLabel"+i),left+i*330*s,tabTop,300*s,tabHeight)
+        FDRL_UIRect(Hud_GetChild(menu,"TabAccent"+i),left+i*330*s,130*s,300*s,3*s)
     }
     FDRL_UIRect(Hud_GetChild(menu,"HeaderTop"),left,48*s,width,2*s)
     FDRL_UIRect(Hud_GetChild(menu,"HeaderBottom"),left,146*s,width,2*s)

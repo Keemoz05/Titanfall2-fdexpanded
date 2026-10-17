@@ -43,6 +43,7 @@ struct
 
 	float lastDepositTime
 	float lastWithdrawTime
+	int headerRevision = 0
 
 } file
 
@@ -57,11 +58,11 @@ void function InitBoostStoreMenu()
 	{
 		int target=section+1
 		var button=Hud_GetChild(menu,name)
-		Hud_SetAlpha(button,0)
-		RuiSetBool(Hud_GetRui(button),"isVisible",false)
+		// Keep the native button RUI active for normal input and hover/pressed
+		// feedback instead of leaving only a heading label on screen.
+		Hud_SetAlpha(button,255)
+		RuiSetString(Hud_GetRui(button),"buttonText",target==1 ? "UPGRADES" : "AUGMENTS")
 		AddButtonEventHandler(button,UIE_CLICK,void function(var unused) : (target) { FDRL_OpenShopSection(target) })
-		AddButtonEventHandler(button,UIE_GET_FOCUS,void function(var unused) : (name) { Hud_SetColor(Hud_GetChild(file.menu,name+"Label"),244,245,244,255) })
-		AddButtonEventHandler(button,UIE_LOSE_FOCUS,void function(var unused) : (name) { Hud_SetColor(Hud_GetChild(file.menu,name+"Label"),181,191,197,255) })
 	}
 
 	file.numBurnCards = burn.allCards.len()
@@ -264,7 +265,6 @@ void function BurnCardButton_Activate( var button, int elemNum )
 
 void function OnOpenBoostStoreMenu()
 {
-	FDRL_LayoutArmorySections()
 	if ( !file.isGridInitialized )
 	{
 		GridMenuInit( file.menu, file.gridData )
@@ -313,6 +313,9 @@ void function OnOpenBoostStoreMenu()
 	file.gridData.numElements = availableBoostData.len()
 
 	Grid_InitPage( file.menu, file.gridData )
+	FDRL_LayoutArmorySections()
+	file.headerRevision++
+	thread FDRL_SettleArmorySections(file.headerRevision)
 	foreach ( string name in ["FDRLUpgrades","FDRLAugments"] )
 		if ( file.focusedButton!=null ) Hud_SetNavDown(Hud_GetChild(file.menu,name),file.focusedButton)
 
@@ -391,6 +394,7 @@ void function WithdrawButton_Activate( var button )
 
 void function OnCloseBoostStoreMenu()
 {
+	file.headerRevision++
 	EmitUISound( "UI_InGame_FD_ArmoryClose" )
 
 	SetBlurEnabled( false )
@@ -426,6 +430,12 @@ void function ServerCallback_UpdateMoney( int money )
 	}
 
 	UpdateDepositButton( minint( money, 100 ) )
+	if(GetTopNonDialogMenu()==file.menu)
+	{
+		FDRL_LayoutArmorySections()
+		file.headerRevision++
+		thread FDRL_SettleArmorySections(file.headerRevision)
+	}
 }
 
 
@@ -446,15 +456,47 @@ void function ServerCallback_OpenBoostStore()
 void function FDRL_LayoutArmorySections()
 {
 	bool visible=FDRL_ArmoryHasSections()
-	// Native sibling pins follow the real heading and aspect-ratio layout.
-	// Do not position from stale absolute bounds before the first menu frame.
+	float scale=Hud_GetHeight(file.menu)/1080.0
+	var title=Hud_GetChild(file.menu,"MenuTitle")
+	float left=float(Hud_GetAbsX(title)-Hud_GetAbsX(file.menu))
+	float top=float(Hud_GetAbsY(title)-Hud_GetAbsY(file.menu))
+	float rowHeight=float(Hud_GetHeight(title))
+	if(rowHeight<1.0) rowHeight=72.0*scale
+	float x=left+float(Hud_GetTextWidth(title))+48.0*scale
+	float edge=float(Hud_GetAbsX(Hud_GetChild(file.menu,"CashSymbol"))-Hud_GetAbsX(file.menu))-24.0*scale
+	// All added controls use menu coordinates. Native sibling-pin offsets can
+	// move a label and its differently-sized button to different screen edges.
 	foreach ( string name in ["FDRLUpgrades","FDRLAugments"] )
 	{
+		var label=Hud_GetChild(file.menu,name+"Label")
+		// GetTextWidth may report an already-ellipsized string during initial
+		// layout. Keep room for both complete native-font heading names.
+		float width=max(300.0*scale,float(Hud_GetTextWidth(label))+20.0*scale)
+		// StoreMenuButtonSmall is authored at 288x40. Its RUI stretches the
+		// caption with the panel, so preserve that ratio inside the title row.
+		float height=width*(40.0/288.0)
+		float y=top+(rowHeight-height)*0.5
 		foreach ( string suffix in ["","Label"] )
 		{
 			var panel=Hud_GetChild(file.menu,name+suffix)
-			Hud_SetVisible(panel,visible)
+			FDRL_UIRect(panel,x,y,width,height)
+			// The native button draws its own caption. A sibling label above
+			// the button must not participate in native pointer targeting.
+			Hud_SetVisible(panel,suffix=="" && visible && x+width<=edge)
+			Hud_SetEnabled(panel,visible)
 		}
+		x+=width+36.0*scale
+	}
+}
+
+void function FDRL_SettleArmorySections( int revision )
+{
+	// Let the native grid/header finish their aspect-ratio and sibling layout.
+	for(int i=0;i<2;i++)
+	{
+		wait 0.05
+		if(file.headerRevision!=revision || GetTopNonDialogMenu()!=file.menu) return
+		FDRL_LayoutArmorySections()
 	}
 }
 

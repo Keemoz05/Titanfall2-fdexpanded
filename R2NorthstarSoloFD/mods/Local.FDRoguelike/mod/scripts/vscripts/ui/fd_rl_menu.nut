@@ -165,8 +165,8 @@ void function FDRL_InitShop()
     for ( int i = 0; i < 3; i++ )
     {
         int section = i
-        Hud_SetAlpha(Hud_GetChild(file.shop,"Tab"+i),0)
-        RuiSetBool(Hud_GetRui(Hud_GetChild(file.shop,"Tab"+i)),"isVisible",false)
+        Hud_SetAlpha(Hud_GetChild(file.shop,"Tab"+i),255)
+        Hud_SetVisible(Hud_GetChild(file.shop,"TabLabel"+i),false)
         AddButtonEventHandler( Hud_GetChild( file.shop, "Tab" + i ), UIE_CLICK, void function( var button ) : ( section )
         { FDRL_SetShopSection(section) } )
         AddButtonEventHandler(Hud_GetChild(file.shop,"Tab"+i),UIE_GET_FOCUS,void function(var button) : (section) { FDRL_PaintShopTab(section,true) })
@@ -190,7 +190,6 @@ void function FDRL_SetShopSection( int section )
 
 void function FDRL_PaintShopTab( int index, bool highlighted )
 {
-    Hud_SetColor(Hud_GetChild(file.shop,"TabLabel"+index),highlighted ? 244 : 181,highlighted ? 245 : 191,highlighted ? 244 : 197,255)
     FDRL_Tint(file.shop,"TabAccent"+index,FDRL_MenuColor(),highlighted ? 1.0 : 0.0)
 }
 
@@ -379,7 +378,7 @@ void function FDRL_DrawShop()
     array<vector> colors = [ FDRL_MenuColor(), FDRL_MenuColor(), FDRL_MenuColor() ]
     for ( int i = 0; i < 3; i++ )
     {
-        FDRL_ButtonText( menu, "Tab" + i, "" )
+        FDRL_ButtonText( menu, "Tab" + i, labels[i] )
         Hud_SetText(Hud_GetChild(menu,"TabLabel"+i),labels[i])
         FDRL_PaintShopTab(i,file.section==i || GetFocus()==Hud_GetChild(menu,"Tab"+i))
     }
