@@ -1,3 +1,4 @@
+#base "fd_aegis_progress.res"
 resource/ui/menus/team_titan_select.menu
 {
 	menu

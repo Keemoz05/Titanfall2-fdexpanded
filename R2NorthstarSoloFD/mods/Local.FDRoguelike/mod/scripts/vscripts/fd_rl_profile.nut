@@ -506,8 +506,13 @@ int function FDRL_EarnedAegisRank( entity player, string type )
 
 int function FDRL_ServerAegisXP( entity player, string type )
 {
-    if ( !( player in fdrlProfiles.profiles ) || !( type in fdrlProfiles.profiles[player].aegis ) ) return 0
-    return int( floor( FDRL_Number( fdrlProfiles.profiles[player].aegis[type] ) + 0.00001 ) )
+    return int( floor( FDRL_ServerAegisExactXP( player, type ) + 0.00001 ) )
+}
+
+float function FDRL_ServerAegisExactXP( entity player, string type )
+{
+    if ( !( player in fdrlProfiles.profiles ) || !( type in fdrlProfiles.profiles[player].aegis ) ) return 0.0
+    return FDRL_Number( fdrlProfiles.profiles[player].aegis[type] )
 }
 
 void function FDRL_AddAegisXP( entity player, string type, float amount )

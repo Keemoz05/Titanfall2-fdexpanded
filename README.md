@@ -3,6 +3,14 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
+**Aegis numbers and friendly status, 2026-10-17.** Aegis rank, fractional XP,
+percentage and XP to the next rank now appear on the live HUD. Existing Aegis
+menus use a compact XP line beneath their native progress bar. EntityStatus 1.5.6
+is installed and adapted to show only the three friendly NPC Titans: names,
+GUARD/HUNTER roles and numeric health/shields. XP rates and friendly combat rules
+stay the same. Native checks and remaining player tests are recorded in
+[verification](docs/VERIFICATION.md) and [manual checks](docs/MANUAL_TEST.md).
+
 **Armory button repair, 2026-10-17.** The separate heading Labels above the
 buttons are hidden. Upgrades, Augments and the custom section tabs draw their
 captions through native store buttons, with native hover/pressed feedback.

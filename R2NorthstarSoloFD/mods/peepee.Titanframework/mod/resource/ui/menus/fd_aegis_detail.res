@@ -1,3 +1,4 @@
+#base "fd_aegis_progress.res"
 resource/ui/menus/fd_aegis_detail.res
 {
     FDFWAegisDetail

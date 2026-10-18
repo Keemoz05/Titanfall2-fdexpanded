@@ -15,7 +15,19 @@ int function FDRL_AegisXP( entity player, string type )
 
 float function FDRL_AegisNumber( var value ) { return typeof value == "int" ? float( expect int( value ) ) : expect float( value ) }
 
+float function FDRL_AegisExactXP( entity player, string type )
+{
+    type = FDFW_Type(type)
+    #if SERVER
+        return FDRL_ServerAegisExactXP(player,type)
+    #else
+        return type in fdrlLocalAegis ? FDRL_AegisNumber(fdrlLocalAegis[type]) : 0.0
+    #endif
+}
+
 void function FDRL_SetLocalAegis( string encoded ) { fdrlLocalAegis = DecodeJSON( FDRL_HexDecode( encoded ), true ) }
+
+void function FDRL_SetAegisDisplayValue( string type, float xp ) { fdrlLocalAegis[type] <- xp }
 
 #if SERVER
 struct

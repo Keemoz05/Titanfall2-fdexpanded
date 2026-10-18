@@ -52,7 +52,6 @@ const int FDRL_SAVE_VERSION = 9
 const bool FDRL_LOCAL_CHECKPOINTS_ENABLED = false
 const int FDRL_CASH_REWARD = 100
 const array<string> FDRL_NATIVE_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard" ]
-global const array<string> FDRL_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard", "archon", "brute4" ]
 global const array<string> FDRL_STATS = [ "magazine", "sprint", "ability", "meter", "pilot" ]
 const array<string> FDRL_RETIRED = [ "reinforced_hull", "shield_capacitor", "dash_drive", "quick_thrusters", "rapid_loader", "tactical_cycle", "core_dynamo", "emergency_reserve", "long_stride" ]
 global const array<string> FDRL_LOADOUT_FIELDS = [ "name", "titanClass", "primaryMod", "special", "antirodeo", "passive1", "passive2", "passive3", "passive4", "passive5", "passive6", "skinIndex", "camoIndex", "decalIndex", "primarySkinIndex", "primaryCamoIndex", "titanExecution", "isPrime", "primeSkinIndex", "primeCamoIndex", "primeDecalIndex", "showArmBadge" ]

@@ -546,6 +546,7 @@ void function TitanButton_OnFocused_Internal(var button, int scriptID, TitanLoad
 	array<ItemDisplayData> titanUpgrades = FD_GetUpgradesForTitanClass( loadout.titanClass )
 	if ( file.menuMode == eTTSMenuMode.FD )
 	{
+		FDRL_AegisMenuLabel(file.menu,loadout.titanClass)
 		RuiSetString( rui, "titanLevelString", Localize( "#FD_TITAN_LEVEL", titanLevel ) )
 		RuiSetString( rui, "titanRole", Localize( "#FD_ROLE", Localize(role) ) )
 		int i = 0

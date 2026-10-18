@@ -205,6 +205,8 @@ asset function FDFW_SelectionPlaceholder( string type )
 
 void function FDFW_SetLoadoutMode( var panel, bool fd )
 {
+    var menu = Hud_GetParent(panel)
+    if ( !fd && Hud_HasChild(menu,"FDFWAegisProgress") ) Hud_Hide(Hud_GetChild(menu,"FDFWAegisProgress"))
     if ( !fd ) FDFW_ClearAegisDetail( Hud_GetChild( panel, "TitanLoadoutFD" ) )
     var titanloadout = Hud_GetChild( panel, "TitanLoadout" )
     Hud_SetVisible( titanloadout, !fd )

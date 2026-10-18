@@ -3,6 +3,43 @@
 [Historical reports](history/README.md) retain implementation evidence;
 raw logs/backups/profiles stay local. Use [README](../README.md) for current status.
 
+## Aegis numbers and friendly EntityStatus: 2026-10-17
+
+The live source adds a display-only fractional Aegis path and pins EntityStatus
+1.5.6. The XP award/ledger rules and native integer progression APIs stay intact.
+Only three ownerless friendly NPC slots appear in EntityStatus. Their numeric
+health/shields come from server snapshots; no human/score/Core inventory APIs
+are used for these rows. Keep native overhead nameplates and replacement rules.
+
+`inline-1080-b` and `inline-720-final` pass fresh native rank-boundary/max-rank,
+nine-type fractional records, actual menu update paths, client text/visibility,
+NPC resource/destroyed states and a real 60-second named replacement. The native
+FD Titan picker and both Titan lists also contain the compact XP line. Rendered
+review confirms the line below the existing bar and beneath the picker rank.
+The first picker capture caught a transition; the 720p capture waits for it.
+
+Normal Pilot rendering exposed the initial Aegis/minimap overlap, after the
+intro view had looked clear. The player approved moving Aegis below the minimap
+and placing the AI panel underneath. `grouped-1080-final` and `grouped-720-final`
+pass the full native suite at actual 1920x1080 and 1280x720. Normal Pilot frames
+confirm clear minimap/Aegis/AI spacing, no overlapping shield/name lines, and
+space above the native bottom HUD. Native assertions also cover these bounds.
+Earlier failed compilations, test-hook/menu-dismissal
+failures and overlapping previews stay as failed evidence.
+
+The source verifier passes 247 local source files and 65 dependency overrides.
+The clean builder verifies all six pinned archives, produces all twelve mods,
+checks the EntityStatus override baselines and excludes its bundled `.git` folder.
+The build record/log are retained locally; the temporary build and test profiles
+are removed. Python tool syntax and Git whitespace checks also pass.
+
+Evidence: `.fd-preparation/test-results/fd-status-2026-10-17`. The reusable runner
+is `tests/runners/Test-FDStatus.ps1`. It copies all twelve mods, closes a pending
+free-reward menu through its normal Back handler only in the fixture, checks
+one real human and three actual NPCs, and removes only its own process/profile.
+Startup assertions do not prove natural gameplay, full matches or LAN; see the
+[player checks](MANUAL_TEST.md#aegis-numbers-and-friendly-entitystatus).
+
 ## Native button caption proportions: 2026-10-17
 
 The native store button is authored at 288x40. Assigning the full 97-pixel title

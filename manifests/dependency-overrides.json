@@ -190,7 +190,7 @@
       {
         "path": "mod/resource/ui/menus/fd_aegis_detail.res",
         "before_sha256_lf": null,
-        "after_sha256_lf": "6310ffc1daf86254c5d5f06cbf9b050aec0e3b216604bd5bee4c3516ea62b2b2"
+        "after_sha256_lf": "a56a56ec8f2a592e2b073587b3ed23c66315657b5c0d880fb64a563fdf3bb76e"
       },
       {
         "path": "mod/resource/ui/menus/panels/fd_aegis_detail.res",
@@ -200,7 +200,7 @@
       {
         "path": "mod/resource/ui/menus/team_titan_select.menu",
         "before_sha256_lf": "4ec7360519105edab3d77f0a8bc333679313cb58191c060d2a872279ea230e30",
-        "after_sha256_lf": "10c0ae0d0efb07097c0999aefd32c66a19c218236c732934e07cd6fb25502730"
+        "after_sha256_lf": "577347985c9d1ee69b07e0cf8914ace2fe9b47bade9b1380a3a9505830035676"
       },
       {
         "path": "mod/resource/ui/menus/titanloadouts.menu",
@@ -220,7 +220,7 @@
       {
         "path": "mod/scripts/vscripts/titanframework/fd_framework_bridge.gnut",
         "before_sha256_lf": null,
-        "after_sha256_lf": "45183ec998e440aefeeca77fe65db31354127dc9ebe20b1237d4d5b3261186cc"
+        "after_sha256_lf": "a42de97c4d578cfd912099323a85931d3ca0866540f7ee9c973097bd9aefd645"
       },
       {
         "path": "mod/scripts/vscripts/titanframework/io_persistence/client/io_persistence_util.gnut",
@@ -250,12 +250,12 @@
       {
         "path": "mod/scripts/vscripts/ui/menu_edit_titan_loadouts.nut",
         "before_sha256_lf": "1f3d9228d189299d3f9415559a7ca58c5539ce275081e084d0e2b72062299dff",
-        "after_sha256_lf": "6739ac0a3147cd2b66d58775cd4b00feaafba4e9150ee62df3bbd7b5b59e920e"
+        "after_sha256_lf": "ee5064d4f396cbf7f201ef337500c92bfdebafc882aeb2c5897ef06989c8024b"
       },
       {
         "path": "mod/scripts/vscripts/ui/menu_team_titan_select.nut",
         "before_sha256_lf": "3e9e823b64b5e43a47d41c320eaa3b148efe116efb557d849e38fe3fb8f754c0",
-        "after_sha256_lf": "0ce69dc922acd365e35a071feac6508706f2117df6577939234ffef96d811bf3"
+        "after_sha256_lf": "f0704f1e24ed1bb728e835f3b2cc9e991e1198b470319a2ab437f62c1cfea304"
       },
       {
         "path": "mod/scripts/vscripts/ui/menu_titan_loadouts.nut",
@@ -326,6 +326,31 @@
         "path": "mod/scripts/vscripts/TitanFrameworkInitBrute4.nut",
         "before_sha256_lf": "a61ac1f734f297bc4d7d6c646ca1dccc2b611d41c9c29205f3435de2dcf85b42",
         "after_sha256_lf": "be2b56562dd44d728e5d5f7f34961bd23420a27690ef3d623cea5c9f4871faf0"
+      }
+    ]
+  },
+  {
+    "mod": "Raintrap341.EntityStatus",
+    "files": [
+      {
+        "path": "mod/scripts/vscripts/mp_entity_status.gnut",
+        "before_sha256_lf": "ccdae281245a683ddb55a144afad07a88741a06cb6bfad73d54886225b1616b6",
+        "after_sha256_lf": "3e0da649a0b58392a6e76ffa89d4dc0ec78b757ae8f7e7431944eb1a313d63d1"
+      },
+      {
+        "path": "mod/resource/ui/hudentitystatusbar.res",
+        "before_sha256_lf": "65cb87cdee8af8fe194d84adf99ae8000b64512080ead4e8219b67834846ef3d",
+        "after_sha256_lf": "1e2e9300761556e50b08e5e0c393e41fef78cfe14dd12f918606dfc126c12e85"
+      },
+      {
+        "path": "mod.json",
+        "before_sha256_lf": "9f995d9ee713e5006c8e4850550522e150f865cf5d5e3131b933ca9b8fdf45c2",
+        "after_sha256_lf": "0f7b43a78e03d762f8f212f3668241c13bc96be0ecae97833e848ce28dabca28"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/modsettings_entity_status.nut",
+        "before_sha256_lf": "87e0714117b4b77c5b114925d995e111a3681f8e141902522b9192cb9f7c3b86",
+        "after_sha256_lf": "f4a7f9ea1f20736bc712b0b5486cd6e28a345089d94c04266306cacced1935ec"
       }
     ]
   }

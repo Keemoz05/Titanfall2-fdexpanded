@@ -36,6 +36,13 @@
       "archive": "Dinorush-DinorushBrute4-1.8.15.zip",
       "url": "https://thunderstore.io/package/download/Dinorush/DinorushBrute4/1.8.15/",
       "sha256": "0e3d6abec4dcf913bfe31440816f976394c1a68be725eca177ab574b6d9e70b5"
+    },
+    {
+      "id": "entity-status",
+      "version": "1.5.6",
+      "archive": "Team036-EntityStatus-1.5.6.zip",
+      "url": "https://thunderstore.io/package/download/Team036/EntityStatus/1.5.6/",
+      "sha256": "a82ee5565c6d07dc67ea8c8ff4659442679e018a6e23475f68565b2bcd2fd359"
     }
   ]
 }

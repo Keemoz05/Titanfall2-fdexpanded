@@ -1,5 +1,20 @@
 # Manual player checks
 
+## Aegis numbers and friendly EntityStatus
+
+- Check the live Aegis rank, fractional XP, percentage and XP to the next rank.
+  The Aegis block sits below the minimap, with the AI panel directly below it.
+  Compare the same Titan in the existing Aegis menus. Check normal wave/match
+  awards, contribution splits, a rank boundary and maximum rank on all nine types.
+- Embark/disembark, queue another chassis, lose the current Titan and drop its
+  replacement. The live display follows the living Titan/Auto-Titan until it is
+  gone; menu progress follows the inspected type.
+- EntityStatus must list only the three friendly NPCs, with stable names, GUARD/
+  HUNTER roles, numeric HP and numeric shields. Damage them in combat, watch a
+  destroyed row and its replacement, then retry. No human row or countdown.
+- Check Pilot/Titan views, scoreboard, menus, replay, different resolutions,
+  full matches and a second-human LAN game. Existing overhead nameplates stay.
+
 ## Grapple, Melee Repair and player-style names: 2026-10-17
 
 - Buy Movement Demon beside a non-Grapple tactical. Hold key 5 at a valid surface:

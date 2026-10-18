@@ -100,6 +100,8 @@ def build(archive_directory, cache, output, download):
         shutil.copytree(find_mod(upstream, name), output / 'mods' / name)
     for key, name in [('titanframework', 'peepee.Titanframework'), ('archon', 'Moblin.Archon'), ('brute4', 'Dinorush.Brute4')]:
         shutil.copytree(find_mod(dependencies[key], name), output / 'mods' / name)
+    shutil.copytree(find_mod(dependencies['entity-status'], 'Raintrap341.EntityStatus'),
+                    output / 'mods/Raintrap341.EntityStatus', ignore=shutil.ignore_patterns('.git'))
     overrides = dependency_overrides()
     for group in overrides:
         mod = output / 'mods' / group['mod']

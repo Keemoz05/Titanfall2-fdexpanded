@@ -4,6 +4,38 @@ Updated 2026-10-17. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
 Older implementation history is [preserved separately](../history/design/FD-Roguelike-Plan.md).
 
+## Aegis numbers and EntityStatus: 2026-10-17
+
+The player selected live HUD plus existing Aegis menus. Show earned rank,
+fractional XP within that rank, the next threshold, percentage and XP remaining.
+Use native thresholds and a clear maximum-rank state. Keep the underlying XP
+rates, contribution splitting, unlock rules and integer native progression APIs.
+The HUD follows the living Titan/Auto-Titan, or the selected next Titan when none
+is alive. Menus show the Titan being inspected. Display XP to three decimal places.
+The player chose a compact menu XP line directly below the existing Aegis bar,
+instead of a separate block beside the Titan model. Keep the existing panel layout.
+After reviewing the normal Pilot view, the player chose the live Aegis block
+below the minimap, with the AI status panel directly underneath. Scale this
+default group with the HUD and recognize EntityStatus's old saved default position.
+Send changed XP for all nine types to the client/UI without waiting for a disk save.
+Keep run saving/resume paused.
+
+Install the pinned Team036 EntityStatus 1.5.6 dependency and reuse its display.
+The player chose **only the three friendly AI Titans**, with **name, role and
+numeric health/shields**. Do not show humans, the local player or a replacement
+countdown in this panel. Keep the existing overhead native nameplates. Friendly
+rows use server snapshots and keep slot names/roles when a body dies or returns.
+Show a destroyed state while absent; retain one guard/two hunters, the 60-second
+replacement rule and immediate initial/retry drops. Never create fake players or
+give NPCs player ownership. NPC rendering must skip player-only APIs.
+
+Keep EntityStatus's native resources/settings. Remove its unused missing
+ModSettings_AddHelp call for the pinned FD runtime, guard zero shield capacity,
+and keep enough row spacing for the added shield text, including old saved gaps;
+hide the HUD in menus/scoreboard/replay and expire stale NPC snapshots. Track
+modified dependency files and the package hash. Native checks and player testing
+are recorded in verification and the TODO.
+
 ## Grapple, Melee Repair and player-style names: 2026-10-17
 
 The player approved coding after confirming these rules:

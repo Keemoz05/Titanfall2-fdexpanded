@@ -1,5 +1,20 @@
 # Tests
 
+`Test-FDStatus.ps1` uses a fresh copied profile including EntityStatus. It checks
+fractional Aegis records for nine types, every native rank boundary/max rank,
+client HUD text and native menu labels. It checks three NPC-only rows against
+damaged server resources, a destroyed slot and its real 60-second replacement.
+Screenshots/logs stay under `.fd-preparation/test-results/fd-status-2026-10-17`;
+temporary profiles and the test's own process are removed. Player combat and LAN
+checks remain required.
+Only the copied reward script exposes a test helper that uses the normal Back
+handler before HUD inspection, so an unrelated free-reward popup does not obscure
+the replacement check. The final normal Pilot frame verifies minimap spacing too.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDStatus.ps1 -GameRoot 'D:\Games\Titanfall2' -Label status-check -Port 37022 -Width 1920 -Height 1080
+```
+
 `Test-FDArmoryHeader.ps1` launches a fresh copied profile through the real Solo FD
 frontend and Homestead intro. It checks the native Armory's Upgrades/Augments
 visibility, hidden caption overlays, control bounds and zero/four-digit balances.

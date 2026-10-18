@@ -143,6 +143,7 @@ void function UpdateFDPanel( var panel, int index, bool compactMode = true )
 
 	TitanLoadoutDef loadout = GetCachedTitanLoadout( index )
 	var fdPropertiesData = Hud_GetChild( panel, "FDProperties" )
+    FDRL_AegisMenuProgress(panel,loadout.titanClass)
 	var rui = Hud_GetRui( fdPropertiesData )
 	RuiSetString( rui, "titanName", GetTitanLoadoutName( loadout ) )
 	string titanClass = loadout.titanClass
@@ -155,6 +156,7 @@ void function UpdateFDPanel( var panel, int index, bool compactMode = true )
 	RuiSetInt( rui, "numPips", FD_TitanGetMaxLevel( loadout.titanClass ) )
 
 	float frac = float( FD_TitanGetFilledPipsForXP( loadout.titanClass, currentXP ) ) / float( FD_TitanGetNumPipsForXP( loadout.titanClass, currentXP ) )
+    if ( GetConVarBool("fd_rl_local_progression") ) frac = expect float(FDRL_AegisProgress(FDRL_AegisExactXP(player,loadout.titanClass)).fraction)
 
 	var dataTable = GetDataTable( $"datatable/titan_properties.rpak" )
 	int row = GetDataTableRowMatchingStringValue( dataTable, GetDataTableColumnByName( dataTable, "titanRef" ), titanClass )

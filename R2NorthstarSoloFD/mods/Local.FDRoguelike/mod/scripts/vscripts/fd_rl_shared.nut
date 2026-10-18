@@ -1,3 +1,4 @@
+global const array<string> FDRL_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard", "archon", "brute4" ]
 global function FDRL_IsPilotCombo
 global function FDRL_IsPilotAugment
 global function FDRL_KeyLabel

@@ -1,4 +1,5 @@
 #base "fd_active_buffs.res"
+#base "fd_aegis_status.res"
 "Resource/UI/HudWeapons.res"
 {
 	SmartPistol_MaxDistanceText

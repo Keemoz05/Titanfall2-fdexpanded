@@ -15,7 +15,7 @@ and Python 3.10+ for source builds. Dependencies and exact hashes are in
    py -3 tools/build_profile.py --download
    ```
 
-   The builder validates five pinned archives, copies the matched dependencies,
+   The builder validates six pinned archives, copies the matched dependencies,
    overlays the tracked source files and produces `.local/build/R2NorthstarSoloFD`.
    It does not change the game. Downloads/extractions stay in ignored `.cache`.
 3. Close the game and local dedicated server normally. Review a fresh installation:

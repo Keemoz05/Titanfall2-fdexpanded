@@ -6,6 +6,7 @@ global function FDTitanTeam_RespawnDeadline
 global function FDTitanTeam_Capture
 global function FDTitanTeam_Restore
 global function FDTitanTeam_NamesValid
+global function FDTitanTeam_Status
 
 const float FD_GUARD_FIGHT_RADIUS = 600.0
 const float FD_GUARD_RETURN_RADIUS = 900.0
@@ -176,6 +177,39 @@ float function FDTitanTeam_RespawnDeadline( bool alive, float deadline, float no
     if ( alive ) return -1.0
     // Negative means this slot had a living Titan. Set its deadline only once.
     return deadline < 0.0 ? now + FD_FRIENDLY_RESPAWN_DELAY : deadline
+}
+
+// Presentation snapshot only. Never create owners, players or extra Titans.
+array function FDTitanTeam_Status()
+{
+    array rows
+    if ( file.names.len() != 3 || GetGameState() != eGameState.Playing ) return rows
+    array<entity> bodies = [file.defender, file.attackers[0], file.attackers[1]]
+    array<float> deadlines = [file.defenderRespawnAt, file.attackerRespawnAt[0], file.attackerRespawnAt[1]]
+    for ( int i = 0; i < 3; i++ )
+    {
+        entity titan = bodies[i]
+        bool alive = IsValid(titan) && IsAlive(titan)
+        table row = {name=file.names[i], role=i==0 ? "GUARD" : "HUNTER", type="", health=0, maximum=0, shield=0, shieldMax=0, doomed=false, remaining=0}
+        // Mirror the manager's deadline calculation without advancing its state.
+        float deadline = FDTitanTeam_RespawnDeadline(alive, deadlines[i], Time())
+        row.remaining = alive ? 0 : maxint(0, int(ceil(deadline-Time())))
+        if ( alive )
+        {
+            row.type = FDRL_TitanType(titan)
+            row.health = titan.GetHealth()
+            row.maximum = titan.GetMaxHealth()
+            entity soul = titan.GetTitanSoul()
+            if ( IsValid(soul) )
+            {
+                row.shield = soul.GetShieldHealth()
+                row.shieldMax = soul.GetShieldHealthMax()
+                row.doomed = soul.IsDoomed()
+            }
+        }
+        rows.append(row)
+    }
+    return rows
 }
 
 vector ornull function FDTitanGuard_FindHome( vector harvesterPos )

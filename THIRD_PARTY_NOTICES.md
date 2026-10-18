@@ -14,6 +14,7 @@ of their code/assets.
 | TitanFramework | The_Peepeepoopoo_man / JMM889901 | https://github.com/JMM889901/peepee.TitanFramework |
 | Archon | GalacticMoblin | https://github.com/GalacticMoblin/Moblin.Archon |
 | Brute4 | Dinorush | https://github.com/Dinorush/Brute4 |
+| EntityStatus | Team036 / RainTrap341 | https://github.com/RainTrap341/EntityStatus |
 | Titanfall 2 native scripts/resources | Respawn Entertainment / Electronic Arts | Supplied by the player's game installation |
 
 The pinned NorthstarMods baseline includes an MIT notice, preserved at

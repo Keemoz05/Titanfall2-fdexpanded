@@ -152,6 +152,20 @@
 !/R2NorthstarSoloFD/mods/Dinorush.Brute4/mod/scripts/vscripts/
 !/R2NorthstarSoloFD/mods/Dinorush.Brute4/mod/scripts/vscripts/TitanFrameworkInitBrute4.nut
 
+# Modified source only: Raintrap341.EntityStatus
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/
+/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/**
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/resource/
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/resource/ui/
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/ui/
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod.json
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/resource/ui/hudentitystatusbar.res
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/mp_entity_status.gnut
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/ui/modsettings_entity_status.nut
+
 # Runtime, generated output and credentials stay local.
 __pycache__/
 *.py[cod]

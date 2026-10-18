@@ -6,6 +6,20 @@ contains exact values, file targets and acceptance checks. Shop prices are
 on 2026-10-16. The
 [older checklist](../history/design/FD-Roguelike-TODO.md) is historical.
 
+## Aegis numbers and EntityStatus: 2026-10-17
+
+- [x] Confirm HUD plus existing Aegis menus, AI-only teammate rows and name/role/
+  numeric HP/shields without a visible replacement countdown.
+- [x] Confirm a compact XP line below the native Aegis bar in the existing menus.
+- [x] Add fractional Aegis reads, native threshold calculations, per-type live
+  updates and maximum-rank presentation without changing XP awards.
+- [x] Pin/install EntityStatus 1.5.6 and adapt its rows for the three real NPC slots.
+- [x] Complete fresh native HUD/menu, rank boundary, destroyed/replacement and
+  rendered 1080p/720p checks (`grouped-1080-final`, `grouped-720-final`). Retain
+  failures, verify the clean twelve-mod build and remove temporary copies.
+- [ ] Player-test readability during combat, all nine types, natural rank gains,
+  menu navigation, Titan switching, retries, full matches and LAN.
+
 ## Grapple, Melee Repair and player-style names: 2026-10-17
 
 - [x] Confirm 5% maximum HP per enemy melee hit, swords/Sword Core/Auto-Titan,
