@@ -25,7 +25,8 @@ Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
 
 - New Starts create fresh runs. Retries remove failed-attempt earnings, including
   bank transfers, but keep earlier cash, purchases, rewards and Titan builds.
-  Never grant the same wave reward twice. Keep the normal three retries.
+  Never grant the same wave reward twice. Keep normal game retries: two on
+  Easy-Master and none on Insane, as confirmed on 2026-10-19.
 - Saving and automatic resume are paused. Keep existing save files; do not enable
   saving without the user's request.
 - The approved rework uses one upgrade/augment collection per player across all

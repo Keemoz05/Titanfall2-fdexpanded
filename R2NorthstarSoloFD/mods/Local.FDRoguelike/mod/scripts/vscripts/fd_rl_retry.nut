@@ -20,6 +20,7 @@ void function FDRL_RetryBegin( entity player, int wave )
     run.retry.earlier=earlier
     run.retry.shields=player.GetPlayerNetInt("numHarvesterShieldBoost")
     run.retry.rodeo=player.GetPlayerNetInt("numSuperRodeoGrenades")
+    run.retry.mortarOwned <- FDRL_MortarOwned(run)
 }
 
 void function FDRL_RecordPaid( entity player, string kind, string ref, int cost )
@@ -59,6 +60,7 @@ void function FDRL_RetryFreeze()
             if ( record.owner == FDRL_PlayerIdentity(player) && retry.earlier.contains(record.id) ) retry.equipment.append(record)
         retry.shields = minint(expect int(retry.shields),player.GetPlayerNetInt("numHarvesterShieldBoost"))
         retry.rodeo = minint(expect int(retry.rodeo),player.GetPlayerNetInt("numSuperRodeoGrenades"))
+        retry.mortar <- "mortarOwned" in retry && retry.mortarOwned ? FDRL_MortarSnapshot(run) : []
         retry.frozen = true
         retry.refunded = false
         retry.restored = false
@@ -89,6 +91,7 @@ int function FDRL_RetryRefundRun( var run )
             if ( record.ref in run.shared.powerReady ) delete run.shared.powerReady[record.ref]
         }
         else if ( record.kind == "upgrade" ) run.shared.ranks[record.ref] = maxint(0,expect int(run.shared.ranks[record.ref])-1)
+        else if ( record.kind == "squad" ) run.mortarHunter <- false
     }
     retry.paid = []
     retry.newShields = 0
@@ -114,6 +117,7 @@ void function FDRL_RetryRestoreEquipment()
         waitthread FDRL_RestoreInventoryState(player,expect array(run.retry.inventory))
         if ( "removedTitanless" in run.retry && run.retry.removedTitanless ) { FDRL_UndoTitanless(player); run.retry.removedTitanless=false }
         FDRL_Apply(player)
+        FDRL_MortarRetryRestore(player,expect table(run.retry))
     }
     if ( !pending ) return
     // Replace survivors too, to restore their combat-start resources exactly once.
@@ -134,11 +138,19 @@ bool function FDRL_RetryDataValid( var retry, var players = null )
         foreach ( id in retry.earlier ) if ( typeof id != "string" || id.len()<1 || id.len()>100 ) return false
         foreach ( record in retry.paid )
         {
-            if ( typeof record != "table" || !["augment","upgrade","armory"].contains(expect string(record.kind)) ||
+            if ( typeof record != "table" || !["augment","upgrade","armory","squad"].contains(expect string(record.kind)) ||
                 typeof record.ref != "string" || typeof record.cost != "int" || record.cost < 1 || record.cost > 5000 ) return false
             if ( record.kind == "augment" && !FDRL_POOL.contains(expect string(record.ref)) ) return false
             if ( record.kind == "upgrade" && !FDRL_STATS.contains(expect string(record.ref)) ) return false
+            if ( record.kind == "squad" && (record.ref!="mortar_hunter" || record.cost!=FDRL_MORTAR_PRICE) ) return false
             if ( record.kind == "armory" && BurnReward_GetByRef(expect string(record.ref)).ref != record.ref ) return false
+        }
+        if("mortarOwned" in retry && typeof retry.mortarOwned!="bool") return false
+        if("mortar" in retry)
+        {
+            if(typeof retry.mortar!="array" || retry.mortar.len()>FDRL_MORTAR_SIZE) return false
+            foreach(record in retry.mortar)
+                if(typeof record!="table" || !FDRL_VectorValid(record.origin) || typeof record.health!="int" || record.health<1 || record.health>250) return false
         }
         return players == null || FDRL_EquipmentDataValid(retry.equipment,expect table(players))
     }

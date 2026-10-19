@@ -1,8 +1,128 @@
 # Current run plan
 
-Updated 2026-10-17. [README](../../README.md) describes installed behavior;
+Updated 2026-10-19. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
-Older implementation history is [preserved separately](../history/design/FD-Roguelike-Plan.md).
+Superseded history through 2026-10-11 was removed in the 2026-10-18 cleanup;
+[recent history](../history/README.md) and current guides remain.
+
+## Next work: HUD, Aegis review and mortar hunter squad: 2026-10-18
+
+### Player changes confirmed 2026-10-19
+
+These decisions replace the older HUD/container and drone repair rules below.
+Remove the Teammates heading and background, leaving the existing three Titan
+stat rows. The first row stays level with the information tooltip and sits near
+the right edge with a scaled 30-unit margin, as requested in the later adjustment
+on 2026-10-19. The information tooltip has priority when it appears. Keep the toggle,
+custom positions, names/roles, numeric health/shields and destroyed states.
+Native cockpit RUI cannot reliably cover VGUI text through sort order alone.
+Keep the native information card unchanged and temporarily hide only stat rows
+that intersect its area during its ten-second display. Rows outside that area
+keep drawing; covered rows return when the card closes. The title remains only
+as an invisible zero-height layout anchor. No visible container is retained.
+
+An already-purchased Mortar Hunter squad returns to four full-health drones at
+each new wave. Fill missing slots and heal living bodies; do not replace or warp
+survivors. Reuse a missing drone's flight sector so surviving and replacement
+drones keep distinct flight goals. Apply this once per wave, before freezing retry equipment. A retry of
+the same wave keeps combat-start restoration and must not add another free refill.
+Free manual repair near the Harvester is available whenever any drone is damaged
+or missing, restoring all four to full health. Use the native screen hint and use
+binding: **Press E to repair Mortar Hunter Drones** (following the user's binding).
+There is no repair prop, world label or drone HUD panel. Keep the purchase price,
+buyer ownership, duplicate guards, paid refunds and normal game retries.
+The separate drone AI settings suppress native drone name/owner plates; the
+three friendly Titan overhead plates remain unchanged.
+
+Investigate Legion borrowed-power failures while spinning/firing the minigun.
+Check native model deployment, attack callbacks, exact weapon return, ammo/mods,
+held-shield release and cooldown behavior. The user confirmed that failed presses
+do not start cooldowns and occur outside Smart Core. Keep the Smart Core
+restriction, as explicitly requested, and native Power Shot safety rules.
+Record reproduced failures and focused native checks separately from
+physical controls, full matches and LAN.
+
+Implementation requested on 2026-10-18. The Teammates placement/toggle and removal
+of live Aegis HUD work are installed; native verification and player checks are
+tracked in the TODO. The drone squad and save-pause repair are installed;
+native audit results and remaining player checks are in verification.
+This section replaces the older HUD placement requirements below.
+Keep run saving/automatic resume paused and keep
+existing saves. The [four-part checklist](FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
+tracks implementation, verification and player checks.
+
+1. **Teammates:** place the existing three-Titan panel near the right edge, below
+   the large native notification card and Titan health bar. The user requested
+   the farther-right adjustment on 2026-10-19. Keep names, GUARD/HUNTER roles, numeric HP and
+   shields, destroyed states and native overhead nameplates. Add a remembered
+   **Show teammates HUD: On / Off** setting, default On, in Entity Status settings.
+   Apply it immediately. Preserve intentional custom positions and HUD scaling.
+2. **Aegis display:** remove the live HUD block. Keep existing menus, their native
+   bar and compact rank/fractional XP/percentage/remaining-XP line, including live
+   menu updates and maximum-rank presentation. Do not change the approved layout.
+3. **Aegis audit:** compare the actual native rank table and summary bonuses with
+   our early milestone payments, unpaid-summary balance, contribution splitting
+   and permanent local storage. Check failed attempts/retries, final defeat,
+   abandon and Save and Leave, including write failures and restart. Keep earned
+   XP without duplicate awards or invented victory bonuses. A checkpoint must not
+   roll back newer permanent XP. Test save paths in isolated copies; do not enable
+   live saving. Verify the earlier 340/420/440 XP thresholds and five-wave payout
+   estimates, rather than treating source calculations as gameplay proof. Review
+   the effective retry settings against the working rules before changing them.
+4. **Mortar Hunter Drone:** sell one four-drone squad for **1,000 run coins** in
+   **Upgrades**, with at most one active squad per player. Use a separate rocket-
+   drone variant. Hunt Mortar Spectres first, then Mortar Titans; otherwise return
+   near the Harvester and provide nearby support fire. Find clear positions above
+   or beside enemies and move around roofs/shields with normal collision, sight
+   and damage rules. The whole squad's tuning target is **6-10 seconds** to clear
+   an ordinary mortar Spectre squad after reaching a clear shot; Titans take longer.
+
+Keep surviving drones and their condition across waves; individual losses are not
+automatically replaced. After a full wipe, the buyer can rebuild four drones
+**for free with E at the Harvester**, during combat and between waves, through a
+sentry-style interaction. Require the purchase, block partial-squad rebuilding
+and repeated/concurrent requests, and preserve other Harvester interactions.
+Keep the existing three friendly Titans and their replacement rules.
+
+The squad uses player-owned kill/damage credit for Aegis, with correct owner/source
+attribution and normal owned-attack modifiers applied once. No separate Aegis rate
+or per-kill Aegis award is added. Use native icons and brief text; no detailed drone
+panel or extra Teammates rows. New Starts clear the purchase and units. Follow
+existing paid-purchase refunds and combat-start equipment restoration on retry,
+including partial squads/free rebuilds. Run finish/abandon cleans up the drones.
+
+Prove rooftop flight, shield flanking, target changes and native attacks before
+shop integration. Player testing must cover combat time, durability, prices,
+physical E use, wipes/rebuilding, retries, full matches and LAN. Reaper rooftop
+movement is unproved here; a Reaper is not the selected first implementation.
+
+Installed implementation: a separate 250-HP drone and rocket weapon leave stock
+and Salvage Drones unchanged. A bounded collision-tested flight search handles
+roofs and shield arcs, keeps useful firing angles and holds a clear firing
+position; native missiles handle hits and shield absorption. Each
+volley captures its owner's current living Titan/Auto-Titan, or selected next
+Titan when none is alive. Native attacks use that captured player/run/chassis
+context and the existing Aegis ledger. The six-row Upgrades list keeps its five
+upgrade rows. A hidden sentry-style terminal becomes usable only after a full wipe.
+Retry restores exact earlier count, health and positions, including an empty squad.
+Stale terminal callbacks cannot rebuild a replaced squad. Drone checkpoints are
+deliberately unsupported while run saving remains paused.
+
+The Aegis audit keeps the native formula: remaining retries + completed waves +
+attempted-wave milestones + composition + applicable victory/boost bonuses.
+Early halfway/completion payments are 1 XP each; the summary pays its unpaid
+balance once. Failed-attempt XP remains permanent and is removed from the next
+attempt's summary deduction. With the installed retry defaults, five-wave solo
+wins without boosts give Easy/Regular 14, Hard 21, Master 28 and Insane 33 XP.
+Native rank 20 needs 340 XP, rank 24 starts at 420 XP, and stored XP caps at 440.
+On 2026-10-19 the user confirmed normal game retries: two on Easy-Master and zero
+on Insane. This replaces the earlier three-retry requirement; no retry change is needed.
+
+Run storage now checks an explicit false pause constant in both UI and server.
+Abandon and final-match exit verify permanent progression even while run storage
+is paused; failed verification keeps the player connected. Existing run records
+are preserved. Save and Leave is hidden/rejected while paused. Only disposable
+test copies may enable saving, as explicitly approved by the user on 2026-10-18.
 
 ## Aegis numbers and EntityStatus: 2026-10-17
 
@@ -443,7 +563,7 @@ the failed attempt, and earlier equipment destroyed during it.
 
 Keep free rewards already claimed, permanent XP, credits and unlocks. Resume
 uses no retry and spawns a fresh Pilot with the current loadout and zero Titan
-meter. Keep the normal three retries, normal Titan/Monarch retry rules and the
+meter. Keep normal game retries, normal Titan/Monarch retry rules and the
 first retry Titan's one-time health/shield refill. New Starts remain fresh.
 Keep three friendly Titans: one guards the Harvester and two hunt enemies.
 Destroyed friendlies return after 60 seconds; initial and retry drops have no delay.
@@ -808,7 +928,7 @@ Earlier component evidence is `checkpoint-effects06` in
   remaining seconds. Resume never grants the same wave reward twice or costs
   a retry. Traps, decoys and remaining active-controller restoration are deferred.
 - Normal retries remain separate: remove failed-attempt earnings, retain purchases
-  and earlier cash/builds, and keep the normal three retries. A save/resume rollback
+  and earlier cash/builds, and keep normal game retries. A save/resume rollback
   must not silently change that existing retry rule.
 - Free save/resume rewinds are explicitly accepted. A player can save before
   losing and restart that wave repeatedly without spending a retry. Actual failed
@@ -906,8 +1026,8 @@ reinforcements and Side Objectives remain separate work. Testing prices stay 1.
 Confirmed 2026-10-11; implemented 2026-10-12 in Local.FDRoguelike/Local.FDPowers
 0.7.0, schema 9. Focused test evidence and remaining player checks are in
 [verification](../VERIFICATION.md). This replaces the earlier shop/shared-build
-drafts. Original audit evidence:
-`.fd-preparation/test-results/fd-shop-category-audit-2026-10-11/README.md`.
+drafts. Original raw audit logs through 2026-10-11 were removed in the 2026-10-18
+cleanup; local summaries/status files and reusable tests remain.
 
 ### 1. One collection per player and run
 
@@ -1220,14 +1340,14 @@ launch the user's game for documentation work or stop their processes.
 The shared rework is installed. Focused checks cover state, native assets, purchases,
 reroll tokens and native announcement completion/interruption. Player controls,
 visible animation timing, full combat/matches and LAN still need testing. Wider 20-wave/Mobility expansion remains
-separate work. Saving uses the revised fresh-Pilot resume rule; three friendly Titans, normal three retries
+separate work. Saving uses the revised fresh-Pilot resume rule; three friendly Titans, normal game retries
 and the first retry Titan's one-time health/shield refill remain unchanged.
 
 ## Installed behavior
 
 The detailed shared rules above are installed, with these lifecycle rules:
 
-- **Runs:** 12-map/five-difficulty Solo menu; fresh New Starts; three retries
+- **Runs:** 12-map/five-difficulty Solo menu; fresh New Starts; normal game retries
   preserve earlier cash, purchases, ownership, offers and the team defender roll.
   Failed attempts lose their actual credited combat earnings, including money
   moved through the team bank; purchases stay owned, with no refund or cash debt.
@@ -1274,6 +1394,7 @@ restores guns/ability use and keeps wheel/F1/F2/F3 weapon selection. The
 controller checks passed on Tone, Ion and Monarch; visible playback/combat remain
 player checks. Do not treat startup fixtures as full-match or LAN verification.
 
-Grunt reinforcement comes first, then Side Objectives/pacing expansion. Radio,
+The planned mortar hunter squad above is the next reinforcement work; ordinary
+grunt recruitment and Side Objectives/pacing expansion remain later work. Radio,
 cloak drones, named story recruits, Pilotable Reaper and custom permanent upgrades
 remain excluded/deferred. See the [unit catalog](FD-Unit-Catalog.md).

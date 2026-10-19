@@ -181,6 +181,7 @@ bool function FDRL_ValidateRunSnapshot( var run )
     try
     {
         if ( typeof run != "table" ) return false
+        if ( "mortarHunter" in run && typeof run.mortarHunter!="bool" ) return false
         table model=FDRL_NewRun()
         foreach ( key,value in model ) if ( !(key in run) || typeof run[key]!=typeof value ) return false
         if ( run.prepared < -1 || run.prepared>20 || run.claimed < -1 || run.claimed>run.prepared || run.waveEarnings<0 || run.retries<0 || run.retries>3 || run.loadoutIndex<0 || run.loadoutIndex>8 ) return false

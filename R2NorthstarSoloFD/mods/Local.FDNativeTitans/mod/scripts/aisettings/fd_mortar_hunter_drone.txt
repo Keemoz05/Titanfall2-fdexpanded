@@ -1,0 +1,17 @@
+#base "npc_drone_rocket.txt"
+fd_mortar_hunter_drone
+{
+    DefaultWeapon "mp_weapon_fd_mortar_hunter"
+    // Custom director owns targeting/return orders; skip the stock owner's
+    // 768-unit rocket-drone leash, which otherwise clears distant mortar targets.
+    drone_type "drone_type_basic"
+    title "Mortar Hunter Drone"
+    // Drone status/repairs use screen UI; do not add world name/owner labels.
+    ui_targetinfo ""
+    Health 250
+    maxFlyingSpeed 800
+    maxFlyingSpeedNonCombat 600
+    hoverHeight 280
+    chaseStopDist 500
+    chaseStopDistHeavyArmor 650
+}

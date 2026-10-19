@@ -1,7 +1,254 @@
 # Verification status
 
-[Historical reports](history/README.md) retain implementation evidence;
-raw logs/backups/profiles stay local. Use [README](../README.md) for current status.
+[Recent history](history/README.md) retains newer implementation records.
+On 2026-10-18, archived history documents and raw test/game logs dated through
+2026-10-11 were removed. Older results below are historical summaries; deleted
+logs are no longer retained evidence. Test summaries, status files, screenshots,
+crash dumps, newer logs and reusable tests remain.
+Use [README](../README.md) for current status.
+
+## Farther-right stat rows: 2026-10-19
+
+The player requested another rightward adjustment. Default friendly Titan rows
+now have a scaled 30-unit right margin, keeping their height, custom positions
+and native information-card priority. `stats-right-1080-06` passes the existing
+native Pilot/Titan, screen bounds, scaling, migration, toggle and lifecycle checks.
+Reviewed 1080p captures show the farther-right rows without clipping, the card
+covering them in both views, and the stats returning after it closes. The repair
+hint/use check also passes. The owned process and test copy are removed. Source
+verification passes 249 local files and 67 upstream overrides; diff whitespace
+checks pass. Combat readability and further resolutions remain player checks.
+
+## Stats-only HUD, free drone repair and Legion investigation: 2026-10-19
+
+The friendly Titan HUD now has no heading or background. Its invisible layout
+anchor places the first row at the native information-card origin in both views.
+The native card keeps its own renderer and style. A small visibility bridge hides
+only rows intersecting that card while it is displayed; they return after it
+closes. This avoids VGUI text drawing through cockpit RUI. Custom coordinates,
+the saved toggle, names/roles, numeric resources and overhead Titan plates remain.
+
+`stats-priority-1080-05` passes the native Pilot/Titan, bounds/scaling, old-default,
+custom-position, toggle, damaged/destroyed/replacement and Aegis menu checks.
+Reviewed captures show the native card without stat text through it, then returning
+stats and the native **Press E to repair Mortar Hunter Drones** hint. Native use
+dispatch repairs a damaged partial squad to four full-health drones. The separate
+drone variant suppresses its floating name/owner plate. There is no repair prop or
+world repair label. Physical use input and further resolutions remain player checks.
+
+`squad-repair-wave01` passes the actual shop callback/payment, affordability,
+duplicate guards, free partial/health-only/full-wipe repairs, once-per-new-wave
+restoration, existing-body preservation, paid refund/removal, earlier count/HP/
+position retry restoration and repeated-request/cleanup guards. A retry remains
+the same wave and does not add another automatic refill. New-wave restoration
+runs before the combat-start snapshot. Review also caught the need to reuse the
+missing flight sector when repairing a middle drone; survivors must not share a
+sector with a replacement. `squad-repair-final02` passes the full lifecycle again
+with a middle drone removed, distinct replacement flight sectors and native use
+dispatch. Its reviewed 720p capture shows the high stat rows, native E repair hint
+and no drone world labels. Reconnected owners also receive the use binding;
+actual reconnect and LAN play remain player checks.
+
+Legion's intermittent player failure is **not reproduced or marked fixed**.
+`legion-spin-baseline06` passes 21 native casts: seven borrowed attacks/shields
+while idle, fully spun up and firing. Native zoom and ammunition consumption
+confirm those minigun states. `legion-transition-final04` passes 21 more casts
+through the normal client number-key command path during early spin/firing and
+an active native Gun Shield. Shield setup uses the actual native callback after
+the previous effect ends; this is not physical offhand-key proof. The original
+minigun body is retained. An empty slot 18 correctly rejects without a cooldown,
+and the new trace records that reason with native/tracked Core state. This is a
+possible mechanism to distinguish, not a diagnosis of the player's failure.
+
+The player confirmed failed presses have no cooldown and occur outside Smart
+Core, and asked to retain the Core restriction. It is unchanged. Recent installed
+logs have no script or borrowed-model deployment errors. `[FDRL-POWER]` now logs
+Legion client key slots and server rejection reasons, including busy contexts,
+shields, leftover carriers, native offhands, cooldowns, Core locks and unassigned
+slots. A natural failing press is still needed to identify the cause. No cast
+timing, Core rules or ability effects were changed on an unconfirmed hypothesis.
+
+Earlier failed results remain failed: `legion-spin-baseline01` through `05`
+caught compile/fixture errors; `legion-transition01` caught a fixture type error;
+`legion-transition02` and `final03` failed Gun Shield setup, not borrowed casts.
+The first three stats-only visual trials did not establish tooltip priority;
+their script checks are separate from their failed visual review. The resource
+overlay trial `stats-overlay-1080-04` failed native HUD creation and was removed.
+Only each runner's verified process and copied profile are removed. Results stay
+under `.fd-preparation/test-results`; physical controls, combat, full matches and
+LAN remain player checks. Run saving/resume stays paused and normal game retries
+are unchanged.
+
+Final source verification passes 249 local files and 67 upstream overrides. A
+fresh profile build verifies all six pinned dependency archives and all twelve
+mods. Its disposable copy is removed; the receipt is retained under
+`.fd-preparation/test-results/fd-followup-2026-10-19`. Diff whitespace checks pass.
+
+## Right-edge Teammates adjustment and retry decision: 2026-10-19
+
+The player reported that the previous Teammates default was too central. The
+shared live/preview helper now anchors the wider of the native title and panel
+background near the right edge, with a small scaled margin. Both Pilot and Titan
+defaults sit below the large native notification card. Custom coordinates and
+the On/Off setting remain supported.
+
+`right-edge-720-01` failed because the first adjustment treated the background
+width as scaled; native settings use pixels. That failed result is retained.
+After correcting the width calculation, `right-edge-720-02` passes at 1280x720:
+Pilot/Titan placement, title/background screen bounds, scaling, old-default
+migration, custom coordinates, toggle, three NPC rows and the 60-second named
+replacement. The native menu/Aegis checks also pass. Pilot and Titan captures
+were reviewed. The test-owned process and copied profile are removed. Other
+resolutions, physical controls, combat readability and LAN remain player checks.
+Source verification passes 249 local files and 66 overrides; diff whitespace
+checks pass. This position adjustment did not rerun the pinned archive build.
+
+The user corrected the earlier retry requirement: keep normal game retries,
+two on Easy-Master and none on Insane. The three-retry mismatch is therefore
+resolved by that decision. Retry settings and XP rates were not changed.
+
+## Aegis audit, exit pause repair and Mortar Hunter squad: 2026-10-18
+
+The audit found a real pause gap: only the retired checkpoint writer had been
+disabled. The newer run store still followed its default-on convar. An explicit
+false constant now gates that store in UI and server. Paused Save and Leave is
+hidden/rejected; Abandon and final exit still require verified permanent XP.
+Failed verification prevents exit. Paused paths preserve existing run records.
+The permanent profile store remains separate and active.
+
+`aegis-audit07` passes the native double-XP matrix: 60 real win/loss summaries
+across five difficulties, halfway/retry/boost combinations, then 60 more actual
+summaries for 1/5/20 waves and composition on/off. Repeated summaries do not pay
+twice. Native real hits verify effective shields plus health, all nine captured
+chassis, overkill clamping, fractional splits, real Auto-Titan ownership,
+unowned-friendly exclusion and the selected-next fallback. Halfway, completion,
+failed-attempt retention, retry deduction reset and final unpaid balance pass.
+Loaded thresholds are rank 20 at 340 XP, rank 24 at 420 XP and stored cap at 440.
+Reaching max rank and filling that cap are different events.
+
+The no-boost five-wave native totals are Easy/Regular 14, Hard 21, Master 28 and
+Insane 33. The loaded Easy playlist uses roundscorelimit 3, giving two retries;
+the pinned Insane settings give none. This confirms the documented mismatch with
+the three-retry working rule. Retry settings and XP rates were not changed.
+Double XP and boost bonuses follow the native difficulty branches; they do not
+multiply every XP component. The 20-wave matrix tests the real summary formula
+with those counters, not a complete 20-wave match.
+
+`paused-abandon03` passes real Abandon, failed permanent-write barriers for
+Abandon/final exit, verified XP on disk, return to the native frontend and hidden
+Resume. Its deliberately invalid existing-run sentinel stays byte-for-byte
+unchanged, with no added run files. `aegis-exit-write02` and
+`aegis-exit-combat03` pass failed permanent/run writes, retained valid records,
+combat Save and Leave, fresh-process resume and newer fractional permanent XP
+surviving older checkpoint rollback. Saving is enabled only in those disposable
+copies, with the user's explicit approval; the installed profile stays paused.
+`aegis-exit-intermission04` also passes a fresh intermission resume, once-only
+reward/retry state, Abandon, replacement confirmation/cancel and fresh-start
+request. Archon 13.625 XP and Brute4 7 XP survive both fresh-process resumes.
+
+The squad uses its own AI settings and weapon. The prototype first proved actual
+native rooftop attacks and player-owned hit/Aegis credit (`drone-rooftop09`).
+The stock rocket-drone director was clearing distant targets; the new variant
+keeps native combat and uses its own director. Ordinary traces do not see vortex
+walls, so a cached shield-front-arc check guides collision-tested flight goals.
+`drone-shield14` then passes rooftop flight, actual particle-wall absorption,
+flanking while the shield remains alive, and a real switch to a Mortar Titan,
+before shop integration. No scripted hits, warps or collision bypass are used.
+
+`squad-lifecycle04` passes the actual Upgrades purchase callback/response,
+999-coin rejection, 1,000-coin payment, stale-wave/duplicate guards, four units,
+the native rebuild prop, partial-squad denial, free full-wipe rebuilding,
+new-purchase refund/removal once, earlier three-drone count/87-HP/position
+restoration, wiped-squad retry and cleanup. This is callback coverage, not
+physical input proof. The five upgrade rows and three-Titan HUD stay intact.
+The native menu capture is readable at 720p.
+`squad-final05` repeats the final lifecycle checks at 1080p and adds actual
+successful-wave persistence, the stale-terminal rebuild guard, 250-HP native
+settings and an unobstructed view of the rebuild prop from a nearby use position.
+Its rendered six-row Upgrades layout is readable without clipping or overlap.
+`drone-final16` verifies real native rocket Firepower scaling exactly once:
+40 damage becomes 46 at the 15% tier, with buyer/source attribution preserved.
+Its slower cadence missed the squad clear-time target and was adjusted before
+the final balance check; it is not evidence that the old tuning met the target.
+The earlier fast-cadence trials `drone-final17` and `drone-final18` clear four real
+100-HP rooftop Spectres 6.03 and 6.12 seconds after the first hit, respectively,
+with all recorded hits owned, while shields still absorb rockets normally.
+Those runs remain failed overall: their separate controlled-shot fixture mixed
+variable splash with direct impacts or missed a shot. The fixture now measures
+the larger direct hit from a clear position above a reset target, after older
+AI rockets have cleared. This changes only the disposable test, not live combat.
+Repeated runs also exposed two drones choosing high positions without firing.
+The installed director now starts with lower positions, checks usable firing
+angles/range and keeps a clear firing position instead of cycling heights while
+stationary. The slower native cadence is retained. `drone-director22` passes
+the complete test: four rooftop Spectres clear 5.95 seconds after the first hit
+(9.3 seconds including launch/travel), with all four drones firing 6/4/5/5 shots.
+All recorded hits have buyer/source credit and enter the normal Aegis ledger.
+The native shield survives, absorbs damage and is flanked; the squad switches to
+a Mortar Titan. Controlled native direct hits confirm 40-to-46 Firepower scaling
+once. Shield-test starts now use a bounded search for four clear world positions;
+setup-only actor positioning is confined to the disposable fixture. The live
+director uses native flight orders, never combat teleports.
+
+Earlier compile/fixture failures, stalled starts and failed prototype combat
+checks remain failed evidence. Child tests require explicit completion markers;
+native script errors always fail the runner. Results are retained under
+`.fd-preparation/test-results/fd-next-2026-10-18` and
+`.fd-preparation/test-results/fd-resume-2026-10-12`. Only each test's verified PID
+and copied profile are removed. Natural final defeat, physical controls,
+all-map rooftop routes, practical 6-10-second balance, survival, full matches and
+LAN remain player checks. Drone run checkpoints remain unsupported and paused.
+
+The final source check passes 249 local files and 66 dependency overrides.
+`clean-build-final.json` records a fresh twelve-mod build from all six verified
+pinned archives, including all five local mods. Temporary build and audit-record
+copies are removed after retaining their results. No live saving was enabled.
+
+## HUD rework native checks: 2026-10-18
+
+Teammates now uses the upper right, leaving the outer right column for native
+notifications and buffs. A shared position helper handles both live HUD and
+settings preview, recognizes the old 50/400 and 50/520 defaults, and preserves
+custom coordinates. The archived On/Off setting defaults to On and is read each
+frame. Titan view moves only the default below the native health bar; Pilot view
+and deliberate custom positions keep their placement. Friendly snapshots, AI,
+overhead nameplates and replacement rules remain.
+
+The Aegis HUD resource, rendering thread, selected-body lookup and HUD-only
+network packets are removed. All-nine-type XP packets and existing menu progress
+remain. No XP awards, retry settings, run saves or live save controls were changed.
+
+`hud-rework-720-final03` and `hud-rework-1080-final03` pass at actual 1280x720 and
+1920x1080: native fractional records/rank boundaries, nine menu types/live
+updates/max rank, immediate HUD toggle, old/custom positions, position scaling,
+menu/scoreboard hiding, three damaged NPC rows, destroyed state, real 60-second
+replacement and real Pilot/Titan views. Pre-launch checks require removal of
+the Aegis HUD resource and HUD-only script work. Rendered review confirms clear
+row spacing and room for the native Harvester tutorial card, wave messages,
+Titan health bar and aiming reticle. Default Pilot/Titan offsets differ; deliberate
+custom coordinates stay fixed in both views.
+Native world nameplates and rank/unlock notifications remain native; only the
+added permanent Aegis progress block is removed.
+Results are retained under `.fd-preparation/test-results/fd-status-2026-10-17`.
+The initial restricted launch was stopped by its verified test identity; it is a
+failed run. Two compile failures and the expanded fixture's invalid HUD-parent
+lookup remain as failed evidence. The latter is now a pre-launch source check;
+the HUD itself is reviewed in captured frames. `hud-rework-720-final02` passed
+native assertions but failed visual review due to tutorial-card overlap; the
+default was moved left and below native wave text before the final passing runs.
+The `clear`/`health` Titan captures exposed health-bar/reticle overlap despite
+passing native assertions. These visual checks failed; the final Titan default
+moves farther right and below the tutorial card, with a reticle-clearance assertion.
+Superseded runs stopped by verified test identity remain failures, not passes.
+All test-owned processes and temporary profiles/builds were removed.
+
+Source verification passes 246 local source files and 66 dependency overrides.
+A fresh clean build verifies all six pinned archives and all twelve mods,
+including the new EntityStatus helper with a null upstream baseline.
+
+The later accounting/exit audit and squad results are recorded above. The
+[checklist](design/FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
+keeps remaining natural gameplay checks separate from native test coverage.
 
 ## Aegis numbers and friendly EntityStatus: 2026-10-17
 

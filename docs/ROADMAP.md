@@ -1,7 +1,18 @@
 # Roadmap
 
-Updated 2026-10-12. [Plan](design/FD-Roguelike-Plan.md) gives the specification;
+Updated 2026-10-18. [Plan](design/FD-Roguelike-Plan.md) gives the specification;
 [TODO](design/FD-Roguelike-TODO.md) tracks implementation and player checks.
+
+## Next planned work
+
+1. Player-test the installed top-right Teammates panel and remembered HUD toggle.
+2. Player-test menu-only Aegis progress after removal of its live HUD.
+3. Audit Aegis calculation, failure/retry, abandon and Save and Leave paths.
+4. Add a 1,000-coin four-drone Mortar Hunter squad in Upgrades, with free full-wipe
+   rebuilding at the Harvester during combat/breaks and player-owned Aegis credit.
+
+Implementation started; see the [four-part checklist](design/FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18).
+Live run saving and automatic resume remain paused.
 
 ## Before a player-ready alpha
 
@@ -15,7 +26,8 @@ Updated 2026-10-12. [Plan](design/FD-Roguelike-Plan.md) gives the specification;
 
 ## Shared rework: installed, player checks pending
 
-Shared upgrades/augments across Titan types; five-point shop rows (1 coin for testing, normal price 400); new
+Shared upgrades/augments across Titan types; five-point shop rows at 300 coins per
+point and augments at 750 coins in both normal/testing mode; new
 category tiers; fixed four-human meter baseline and 2.5% grunt gains; Core Reserve
 removal, 200%/400% storage; per-card rerolls and queued category animations.
 See the [final plan](design/FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments).
@@ -23,9 +35,10 @@ See the [final plan](design/FD-Roguelike-Plan.md#final-implementation-plan-share
 ## Later features
 
 - Twenty waves with wave-15/20 pacing.
-- Grunt reinforcement, Side Objectives and wider maps/recruits.
+- Ordinary grunt reinforcement, Side Objectives and wider maps/recruits after the
+  planned mortar hunter squad.
 - Native added-skill HUD icons; the text fallback is installed.
-- Complete the authorized progression/save/resume work after reconstruction and
-  durable checks. Saving remains disabled while this work is incomplete.
+- Further run save/resume work after a request to resume it. Preserve existing
+  saves; permanent profile progression is separate from the paused run checkpoint.
 
 Further Armory-style shop styling is deferred. Keep the approved layout.

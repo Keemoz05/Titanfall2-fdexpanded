@@ -6,7 +6,8 @@ param(
  [ValidateRange(37017,37029)][int]$Port=37018,
  [switch]$ProfileBatching,
  [switch]$ProgressionMenus,
- [switch]$ReviewFixes
+ [switch]$ReviewFixes,
+ [switch]$AegisAudit
 )
 $ErrorActionPreference='Stop'
 $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
@@ -37,7 +38,16 @@ if($Stage -ne 'write'){
  }
 }
 $fdMod=Join-Path $fdProfile 'mods\Local.FDRoguelike'
+# Explicit isolated-copy opt-in. The installed source remains paused.
+$fdSharedPath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
+[IO.File]::WriteAllText($fdSharedPath,(Get-Content -LiteralPath $fdSharedPath -Raw).Replace('const bool FDRL_RUN_SAVING_ENABLED = false','const bool FDRL_RUN_SAVING_ENABLED = true'),[Text.UTF8Encoding]::new($false))
 $fdFixture=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_resume_verify.nut') -Raw
+if($AegisAudit){
+ $fdProfileScript=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_profile.nut'
+ [IO.File]::AppendAllText($fdProfileScript,"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_aegis_exit_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
+ $fdFixture=$fdFixture.Replace('            player.SetPersistentVar("xp",GetXPForLevel(5))','            player.SetPersistentVar("xp",GetXPForLevel(5))'+"`n"+'            waitthread FDAegisExit_Seed(player)')
+ $fdFixture=$fdFixture.Replace('            FDResume_Check(FDRL_IsResumedMatch()', '            FDAegisExit_Check(player)'+"`n"+'            FDResume_Check(FDRL_IsResumedMatch()')
+}
 if($ReviewFixes){
  $fdReviewFixture=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_review_fixes_verify.nut') -Raw
  $fdProfileScript=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_profile.nut'
@@ -62,6 +72,7 @@ $fdServer=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_server.nut'
 [IO.File]::WriteAllText($fdServer,(Get-Content -LiteralPath $fdServer -Raw).Replace('untyped',"untyped`nglobal function FDRL_HandleCommand"),[Text.UTF8Encoding]::new($false))
 $fdStorage=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_storage.nut'
 $fdText=(Get-Content -LiteralPath $fdStorage -Raw).Replace('    try { NSSaveJSONFile( path, data ) }','    if (GetConVarBool("fd_resume_fail_write") && path=="fd_run_v1.head.json") { print("[FD-RESUME] INJECTED commit write failure"); return false }'+"`n"+'    try { NSSaveJSONFile( path, data ) }')
+if($AegisAudit){$fdText=$fdText.Replace('    try { NSSaveJSONFile( path, data ) }','    if(GetConVarBool("fd_aegis_fail_profile") && path=="fd_profile_v1.head.json") return false'+"`n"+'    try { NSSaveJSONFile( path, data ) }')}
 if($ReviewFixes){
  $fdText=$fdText.Replace('    try { NSSaveJSONFile( path, data ) }',@'
     #if UI
@@ -86,6 +97,7 @@ $fdMeta.Scripts+=@{Path='fd_resume_verify.nut';RunOn='UI || CLIENT';UICallback=@
 $fdMeta.ConVars+=@{Name='fd_resume_stage';DefaultValue=$Stage},@{Name='fd_resume_port';DefaultValue=[string]$Port},@{Name='fd_resume_done';DefaultValue='0'},@{Name='fd_resume_fail_write';DefaultValue='0'}
 $fdMeta.ConVars+=@{Name='fd_resume_abandon';DefaultValue='0'},@{Name='fd_resume_no_launch';DefaultValue='0'},@{Name='fd_resume_new_start';DefaultValue='0'}
 $fdMeta.ConVars+=@{Name='fd_resume_weapons';DefaultValue='0'}
+if($AegisAudit){$fdMeta.ConVars+=@{Name='fd_aegis_fail_profile';DefaultValue='0'}}
 if($ProfileBatching){$fdMeta.ConVars+=@{Name='fd_profile_fail_write';DefaultValue='0'}}
 if($ReviewFixes){$fdMeta.ConVars+=@{Name='fd_review_fail_lobby';DefaultValue='0'},@{Name='fd_review_edit_during_write';DefaultValue='0'}}
 $fdSolo=Join-Path $fdProfile 'mods\Local.FDSolo\mod\scripts\vscripts\fd_solo.nut'
@@ -93,7 +105,7 @@ $fdSolo=Join-Path $fdProfile 'mods\Local.FDSolo\mod\scripts\vscripts\fd_solo.nut
 [IO.File]::WriteAllText((Join-Path $fdMod 'mod.json'),($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
 $fdProcess=$null; $fdLog=$null; $fdText=''; $fdPass=$false; $fdStarted=Get-Date
 try {
- $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w','1280','-h','900','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port")
+ $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w','1280','-h','900','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0')
  $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle Hidden -PassThru
  Write-Output "Started test-owned PID $($fdProcess.Id)"
  $fdDeadline=(Get-Date).AddSeconds($(if($ProfileBatching){360}else{260}))
@@ -107,6 +119,7 @@ try {
   }
  }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
  $fdPass=$fdText -match '\[FD-RESUME\] PASS UI save/leave' -and $fdText -notmatch '\[FD-RESUME\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError'
+ if($AegisAudit){$fdPass=$fdPass -and $fdText -match '\[FD-AEGIS-EXIT\] PASS' -and $fdText -notmatch '\[FD-AEGIS-EXIT\] FAIL'}
  if($ProfileBatching){$fdPass=$fdPass -and $fdText -match '\[FD-PROFILE-BATCH\] PASS failed-write baseline' -and $fdText -notmatch '\[FD-PROFILE-BATCH\] FAIL'}
  if($ProgressionMenus){$fdPass=$fdPass -and $fdText -match '\[FD-PROGRESSION\] PASS exit SMR menu' -and $fdText -notmatch '\[FD-PROGRESSION\] FAIL'; if($Stage -eq 'write'){$fdPass=$fdPass -and $fdText -match '\[FD-PROGRESSION\] PASS immediate XP credits'}}
  if($ReviewFixes){$fdPass=$fdPass -and $fdText -match '\[FD-REVIEW\] PASS profile fallback' -and $fdText -match '\[FD-REVIEW\] PASS native field types' -and $fdText -notmatch '\[FD-REVIEW\] FAIL'; if($Stage -eq 'write'){$fdPass=$fdPass -and $fdText -match '\[FD-REVIEW\] PASS failed lobby writes' -and $fdText -match '\[FD-REVIEW\] PASS passive restoration'}; if($Stage -eq 'read-combat'){$fdPass=$fdPass -and $fdText -match '\[FD-REVIEW\] PASS legacy Monarch resume'}}

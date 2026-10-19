@@ -6,6 +6,10 @@
 	"Version": "1.5.6",
 	"Scripts": [
 		{
+			"Path": "entity_status_layout.gnut",
+			"RunOn": "UI || CLIENT"
+		},
+		{
 			"Path": "mp_entity_status.gnut",
 			"RunOn": "CLIENT && MP",
 			"ClientCallback": {
@@ -29,8 +33,13 @@
 	"ConVars":
 	[
 		{
+			"Name": "EntityStatus.show_teammates",
+			"DefaultValue": "1",
+			"Flags": 16777216
+		},
+		{
 			"Name": "EntityStatus.panel_position",
-			"DefaultValue": "50 520 4000",
+			"DefaultValue": "-1 -1 4000",
 			"Flags": 16777216
 		},
 		{

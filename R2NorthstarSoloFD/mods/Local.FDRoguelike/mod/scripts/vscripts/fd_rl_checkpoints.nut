@@ -87,6 +87,7 @@ table function FDRL_DurationTable( var timers, bool restore )
 table function FDRL_PlayerCheckpoint( entity player )
 {
     local live = FDRL_Run( player )
+    if(FDRL_MortarOwned(live)) throw "Mortar Hunter run checkpoints are not supported; run saving remains paused."
     table source = clone expect table( live )
     source.reward = clone expect table( live.reward )
     source.reward.used = []
@@ -251,9 +252,10 @@ bool function FDRL_ResumeIntermission() { return fdrlCheckpoint.resumed && fdrlC
 bool function FDRL_LeaveCommand( entity player, array<string> args )
 {
     if ( args.len() != 1 || ![ "save", "abandon" ].contains( args[0] ) || fdrlCheckpoint.leaving ) return true
-    if ( !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Local saving is unavailable. You are still in the match."); return true }
+    if ( args[0] == "save" && !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Run saving and resume are paused. Use Leave and abandon to keep permanent progress and exit."); return true }
     if ( !NSIsPlayerLocalPlayer(player) || (args[0]=="save" && GetPlayerArrayOfTeam(TEAM_MILITIA).len()!=1) )
     { FDRL_LeaveFailed(player,"Save/resume currently supports a solo local match."); return true }
+    if ( !GetConVarBool("fd_rl_local_progression") ) { FDSolo_EndLocalMatch(); return true }
     if ( !fdrlCheckpoint.ready || fdrlCheckpoint.restoring ) { FDRL_LeaveFailed(player,"Wait for the match to finish loading before leaving."); return true }
     thread FDRL_VerifiedLeave( player, args[0] == "save" )
     return true
@@ -268,6 +270,7 @@ void function FDRL_LeaveFailed(entity player, string message)
 void function FDRL_VerifiedLeave( entity player, bool save )
 {
     if ( fdrlCheckpoint.leaving ) return
+    if ( save && !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Run saving and resume are paused. Use Leave and abandon to keep permanent progress and exit."); return }
     fdrlCheckpoint.leaving = true
     OnThreadEnd( void function() { fdrlCheckpoint.leaving = false } )
     try
@@ -283,7 +286,7 @@ void function FDRL_VerifiedLeave( entity player, bool save )
         {
             if ( save && !fdrlCheckpoint.terminal )
                 ok = FDRL_CheckpointValid(snapshot) && FDRL_StoreSave("run",fdrlCheckpoint.identity,snapshot)
-            else ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
+            else if ( FDRL_RunStorageAvailable() ) ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
         }
         // Keep XP earned during the run write too. This check is immediate when
         // the already verified permanent record is current.
@@ -291,6 +294,7 @@ void function FDRL_VerifiedLeave( entity player, bool save )
             if ( !FDRL_ProfileFlushCurrent(human) ) ok = false
         if ( !ok ) { FDRL_LeaveFailed(player,"Save failed. You are still in the match; the last valid files were kept."); return }
         print("[FDRL-CHECKPOINT] VERIFIED LEAVE " + (save && !fdrlCheckpoint.terminal ? "save" : "finish"))
+        FDRL_MortarClearAll()
         FDSolo_EndLocalMatch()
     }
     catch(ex) { print("[FDRL-CHECKPOINT] LEAVE FAILED " + ex); FDRL_LeaveFailed(player,"Save failed. You are still in the match; existing files were preserved.") }
@@ -300,20 +304,20 @@ void function FDRL_FinishCheckpoint()
 {
     fdrlCheckpoint.terminal = true
     fdrlCheckpoint.combat = false
-    if ( FDRL_RunStorageAvailable() ) thread FDRL_VerifyTerminalCheckpoint()
+    if ( GetConVarBool("fd_rl_local_progression") ) thread FDRL_VerifyTerminalCheckpoint()
 }
 
 bool function FDRL_VerifyTerminalCheckpoint()
 {
-    if ( !FDRL_RunStorageAvailable() ) return true
-    bool ok = false
+    if ( !GetConVarBool("fd_rl_local_progression") ) return true
+    bool ok = true
     try
     {
-        ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
+        if ( FDRL_RunStorageAvailable() ) ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
         foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
             if ( !FDRL_ProfileFlushCurrent(player) ) ok = false
     }
-    catch(ex) { print("[FDRL-CHECKPOINT] FINISH FAILED " + ex) }
+    catch(ex) { ok = false; print("[FDRL-CHECKPOINT] FINISH FAILED " + ex) }
     if ( !ok ) foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
         FDRL_Message(player,"Finished-run save failed. Automatic exit was stopped; use Leave to try again.")
     return ok
@@ -321,7 +325,6 @@ bool function FDRL_VerifyTerminalCheckpoint()
 
 bool function FDRL_CanFinishExit()
 {
-    if ( !FDRL_RunStorageAvailable() ) return true
     return FDRL_VerifyTerminalCheckpoint()
 }
 #endif

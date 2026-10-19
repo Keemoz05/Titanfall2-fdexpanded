@@ -393,7 +393,9 @@ void function FDRL_DrawShop()
     {
         local t = file.state.ranks
         items = [ "Titan magazine size: " + t.magazine + "/5", "Pilot and Titan sprint speed: " + t.sprint + "/5", "Titan ability recharge: " + t.ability + "/5", "Core charge and Titan meter gain: " + t.meter + "/5", "Pilot upgrades: " + t.pilot + "/5" ]
+        items.append("Mortar Hunter squad: " + ("mortarOwned" in file.state && file.state.mortarOwned ? "OWNED" : "1,000 coins"))
         detail = file.state.upgradePrice + ( file.state.upgradePrice == 1 ? " coin" : " coins" ) + " per point. Cap: 5. Shared across all Titans.\n\nMagazine +20% per point (Scorch: +1 at 2/4).\nSprint +10%; ability time -8%; meter gain +20%.\nPilot: up to 3 throws, reload/tactical time -8%.\n\n" + file.state.magazineText
+        detail += "\n\nMortar Hunter squad: four drones, one purchase per run.\nEach new wave restores all four to full health.\nFree repairs with E near the Harvester when damaged or missing."
     }
     else
     {
@@ -413,8 +415,12 @@ void function FDRL_DrawShop()
         {
             array<string> stats = [ "magazine", "sprint", "ability", "meter", "pilot" ]
             local ranks = file.state.ranks
-            enabled = enabled && ranks[stats[i]] < 5 && file.state.cash >= file.state.upgradePrice
-            if ( file.state.titanless && i != 1 && i != 4 ) enabled = false
+            if(i==5) enabled = enabled && !("mortarOwned" in file.state && file.state.mortarOwned) && file.state.cash>=1000
+            else
+            {
+                enabled = enabled && ranks[stats[i]] < 5 && file.state.cash >= file.state.upgradePrice
+                if ( file.state.titanless && i != 1 && i != 4 ) enabled = false
+            }
         }
         Hud_SetEnabled( button, enabled )
     }
@@ -434,5 +440,6 @@ void function FDRL_ShopClick( int index )
     {
         array<string> stats = [ "magazine", "sprint", "ability", "meter", "pilot" ]
         if ( index < stats.len() ) ClientCommand( "fd_rl upgrade shared " + stats[index] + " " + file.state.type )
+        else if(index==5) ClientCommand("fd_rl mortar_hunter " + file.state.wave)
     }
 }

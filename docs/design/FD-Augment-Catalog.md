@@ -162,7 +162,7 @@ With **2/4 distinct active Core augments**, the equipped Titan can store up to *
 
 ## Monarch scaling
 
-Coded in Local.FDRoguelike: normal starting health/shield; first three selected native upgrades; paid uses 4–10 add an unowned native core upgrade and +10% baseline reload, dash/movement, health and shield per step. Track all nine IDs, including native/Aegis upgrades. Exhaustion gives stats only. Paid steps 1–10 heal 8% maximum health; later paid uses only refill shields. Free Encore restores half maximum shields, capped at full, without health healing, upgrades or stat steps. Second Wind still independently refills shields on successful use. Real Titan death resets progression; artificial retry cleanup preserves it. Earlier progression evidence is in the [report](../history/reports/fd-monarch-augments-2026-10-08/README.md); current checks are in [verification](../VERIFICATION.md).
+Coded in Local.FDRoguelike: normal starting health/shield; first three selected native upgrades; paid uses 4–10 add an unowned native core upgrade and +10% baseline reload, dash/movement, health and shield per step. Track all nine IDs, including native/Aegis upgrades. Exhaustion gives stats only. Paid steps 1–10 heal 8% maximum health; later paid uses only refill shields. Free Encore restores half maximum shields, capped at full, without health healing, upgrades or stat steps. Second Wind still independently refills shields on successful use. Real Titan death resets progression; artificial retry cleanup preserves it. The old progression report was removed in the 2026-10-18 cleanup; current checks are in [verification](../VERIFICATION.md).
 
 ## Implementation status (2026-10-12)
 

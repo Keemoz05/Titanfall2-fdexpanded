@@ -208,6 +208,7 @@ void function TestFunc()
 }
 
 bool function ShowDrawHud() {
+	if ( !GetConVarBool("EntityStatus.show_teammates") ) return false
 	if (isDev) {
 		return true
 	}
@@ -245,6 +246,7 @@ void function Monitor() {
 			continue
 		}
 		ShowEntityStatus()
+		EntityStatus_StatsOnly(file.entityStatus)
 		
 
 			
@@ -268,6 +270,13 @@ void function Monitor() {
         }
         foreach ( var row in file.friendlyRows )
             if ( row != null && Time()-row.received < 10.0 && i < maxSlot ) EntityStatus_SetFriendly(i++,expect table(row))
+		// Native cockpit RUI and VGUI labels use different render passes. Yield
+		// covered rows to the rare information card instead of drawing through it.
+		for(int row=0;row<i;row++)
+		{
+			var bar=HudElement("EntityStatusBar"+row,file.entityStatus)
+			if(EntityStatus_InfoCovers(bar)) Hud_Hide(bar)
+		}
 
 	}
 }
@@ -1691,15 +1700,8 @@ void function LoadModSettings()
 
 	/////////// MAIN PANEL
 	// Position
-	vector panelPosition = StringToVector( GetConVarString("EntityStatus.panel_position") )
-    // Keep the approved default group below the Pilot radar at every resolution.
-    // Recognize the upstream default too, since archived settings can retain it.
-    if ( panelPosition.x == 50.0 && (panelPosition.y == 400.0 || panelPosition.y == 520.0) )
-    {
-        float scale = float(Hud_GetWidth(HudElement("EntityStatusBar0",file.entityStatus)))/300.0
-        panelPosition.x = 50.0*scale
-        panelPosition.y = 520.0*scale
-    }
+	entity viewer = GetLocalViewPlayer()
+	vector panelPosition = EntityStatus_PanelPosition(file.entityStatus,IsValid(viewer) && viewer.IsTitan())
 	Hud_SetPosWithVector(HudElement("EntityStatusTitle", file.entityStatus), panelPosition)
 	
 	// Alpha
@@ -1755,6 +1757,7 @@ void function LoadModSettings()
 	// Rotation
 	float panelRotation = GetConVarFloat("EntityStatus.panel_rotation")
 	Hud_SetRotation( entityStatusBg, panelRotation)
+	EntityStatus_StatsOnly(file.entityStatus)
 	///////// BAR
 	file.avatarAlpha = GetConVarFloat("EntityStatus.avatar_alpha")
 	file.healthbarLabelAlpha = GetConVarFloat("EntityStatus.health_bar_label_alpha")

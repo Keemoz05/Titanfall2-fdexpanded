@@ -58,6 +58,7 @@ void function InitModSettings() {
 		AddModTitle("Entity Status: " + Localize("#ENTITY_STATUS"))
 
 		AddModCategory("#MAIN_PANEL")
+		ModSettings_AddEnumSetting("EntityStatus.show_teammates", "Show teammates HUD", ["Off", "On"])
 		ModSettings_AddButton( "#PREVIEW", void function () {
 			AdvanceMenu(file.preview)
 		})
@@ -156,7 +157,7 @@ void function SetupPreview() {
 	/////////// MAIN PANEL
 	// Position
 	var title = Hud_GetChild(content, "EntityStatusTitle")
-	vector panelPosition = StringToVector( GetConVarString("EntityStatus.panel_position") )
+	vector panelPosition = EntityStatus_PanelPosition(file.entityStatus)
 	Hud_SetPosWithVector(title, panelPosition)
 
 
@@ -323,7 +324,7 @@ void function LoadModSettings()
 
 	/////////// MAIN PANEL
 	// Position
-	vector panelPosition = StringToVector( GetConVarString("EntityStatus.panel_position") )
+	vector panelPosition = EntityStatus_PanelPosition(file.entityStatus)
 	Hud_SetPosWithVector(HudElement("EntityStatusTitle", file.entityStatus), panelPosition)
 
 	// Alpha
@@ -380,6 +381,7 @@ void function LoadModSettings()
 	// Rotation
 	float panelRotation = GetConVarFloat("EntityStatus.panel_rotation")
 	Hud_SetRotation( entityStatusBg, panelRotation)
+	EntityStatus_StatsOnly(file.entityStatus)
 	///////// BAR
 	file.avatarAlpha = GetConVarFloat("EntityStatus.avatar_alpha")
 	file.healthbarLabelAlpha = GetConVarFloat("EntityStatus.health_bar_label_alpha")

@@ -458,11 +458,11 @@ bool function FDSolo_LeaveMenu()
     data.header = soloUI.host ? "END LOCAL MATCH?" : "LEAVE MATCH?"
     data.message = soloUI.host ? "This ends the match for everyone." : "The host's match continues."
     AddDialogButton( data, "#CANCEL" )
-    if ( FDRL_RunStorageAvailable() && soloUI.host )
+    if ( GetConVarBool("fd_rl_local_progression") && soloUI.host )
     {
-        data.message="Save during combat restarts this wave. Resume gives you a fresh Pilot with zero Titan meter. Permanent progress is kept."
+        data.message=FDRL_RunStorageAvailable() ? "Save during combat restarts this wave. Resume gives you a fresh Pilot with zero Titan meter. Permanent progress is kept." : "Run saving and resume are paused. Leave and abandon keeps earned permanent progress. Existing run saves are kept."
         AddDialogButton(data,"Leave and abandon",FDSolo_Abandon)
-        AddDialogButton(data,"Save and leave game",FDSolo_SaveLeave)
+        if ( FDRL_RunStorageAvailable() ) AddDialogButton(data,"Save and leave game",FDSolo_SaveLeave)
         OpenDialog(data)
         return true
     }
@@ -553,7 +553,7 @@ void function FDSolo_ServerInit()
 bool function FDSolo_StopCommand( entity p, array<string> args )
 {
     if ( !NSIsPlayerLocalPlayer( p ) ) return true
-    if ( FDRL_RunStorageAvailable() ) { FDRL_LeaveCommand(p,["abandon"]); return true }
+    if ( GetConVarBool("fd_rl_local_progression") ) { FDRL_LeaveCommand(p,["abandon"]); return true }
     FDSolo_EndLocalMatch()
     return true
 }

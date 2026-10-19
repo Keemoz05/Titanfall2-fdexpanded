@@ -31,6 +31,7 @@ void function FDRL_ClientInit()
     RegisterSignal( "FDRL_StopBorrowedAnimation" )
     RegisterSignal( "FDRL_StopGateHUD" )
     AddServerToClientStringCommandCallback( "fd_rl_gate", FDRL_GateCommand )
+    AddServerToClientStringCommandCallback( "fd_rl_mortar_hint", FDRL_MortarHintCommand )
     thread FDRL_ApplyControls()
     RegisterButtonPressedCallback( MOUSE_WHEEL_UP, void function( entity player ) { FDRL_Wheel( player, -1 ) } )
     RegisterButtonPressedCallback( MOUSE_WHEEL_DOWN, void function( entity player ) { FDRL_Wheel( player, 1 ) } )
@@ -67,6 +68,8 @@ void function FDRL_NumberPressed( entity player, int slot )
         return
     }
     int assigned = player.IsTitan() && ( file.leftShift || file.rightShift ) ? slot + 9 : slot
+    if(player.IsTitan() && FDFW_Type(GetTitanCharacterName(player))=="legion")
+        print("[FDRL-POWER] Legion client key slot="+assigned+"; active="+player.GetActiveWeapon()+"; zoom="+player.GetZoomFrac())
     file.heldKeys[slot] <- assigned
     player.ClientCommand( "fd_ability " + assigned )
 }
@@ -113,6 +116,17 @@ void function FDRL_ApplyControls()
     while ( !IsValid( GetLocalClientPlayer() ) ) WaitFrame()
     GetLocalClientPlayer().ClientCommand( "exec fd_rl_controls" )
 }
+
+#if CLIENT
+void function FDRL_MortarHintCommand(array<string> args)
+{
+    string text="Press %use% to repair Mortar Hunter Drones"
+    entity player=GetLocalClientPlayer()
+    if(args.len()==1 && args[0]=="1" && IsValid(player) && IsAlive(player) && !player.IsTitan() && !clGlobal.isMenuOpen && !clGlobal.isSoloDialogMenuOpen)
+        AddPlayerHint(0.4,0.0,$"",text)
+    else HidePlayerHint(text)
+}
+#endif
 
 void function FDRL_AnimationStopCommand( array<string> args )
 {

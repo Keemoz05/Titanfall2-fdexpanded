@@ -3,8 +3,50 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
+**HUD and drone follow-up, 2026-10-19.** Friendly Titan stats no longer have a
+Teammates heading or background. Their default sits near the right edge, level
+with the information tooltip. Overlapping rows temporarily yield to the native card
+and return when it closes. Purchased Mortar Hunter squads restore four full-health
+drones each new wave. Free E repair
+near the Harvester fills missing slots and heals survivors, using a screen prompt
+without a world repair prop. Same-wave retries keep combat-start restoration.
+Native checks and remaining player checks are in [verification](docs/VERIFICATION.md).
+Legion's intermittent blocked borrowed power remains under investigation. Native
+controlled casts work; logs now record Legion key input and rejection reasons.
+The Smart Core restriction remains, as requested.
+
+**Aegis audit and Mortar Hunter squad, 2026-10-18.** Upgrades sells one
+four-drone squad for 1,000 run coins. It hunts Mortar Spectres, then Mortar Titans,
+and otherwise supports the Harvester. The 2026-10-19 restoration and repair rules
+above replace the original full-wipe-only rebuilding rule.
+New failed-attempt purchases refund once; earlier squads restore their combat-start
+count and health on retry. Native combat, shop and lifecycle checks are tracked in
+[verification](docs/VERIFICATION.md); physical E use, other maps, balance, full
+matches and LAN still need player testing.
+
+The audit confirmed the native XP formula and 340/420/440 XP thresholds. It also
+found and fixed a missing pause guard in the newer run-save path. Run saving and
+resume stay paused; Abandon verifies permanent XP and preserves existing run-save
+files. The user approved saving only in disposable audit copies. Retry settings
+keep the normal game values: two retries on Easy-Master and zero on Insane,
+confirmed by the user on 2026-10-19.
+
+**HUD rework, 2026-10-18; position adjusted 2026-10-19.** Teammates now sits
+near the right edge. The later stats-only adjustment above replaces its heading,
+background and below-card position.
+Entity Status settings has a
+remembered **Show teammates HUD: Off / On** choice, default On. Old default
+positions move automatically; custom positions stay. In Titan view the default
+panel clears the native health bar and aiming reticle. The added Aegis progress
+block is removed; its existing menus still show progress. Native checks and player checks are tracked in
+[verification](docs/VERIFICATION.md). Drones use player-owned Aegis credit;
+run saving/resume remains paused. See the
+[current plan](docs/design/FD-Roguelike-Plan.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
+and [four-part checklist](docs/design/FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18).
+
 **Aegis numbers and friendly status, 2026-10-17.** Aegis rank, fractional XP,
-percentage and XP to the next rank now appear on the live HUD. Existing Aegis
+percentage and XP to the next rank were added to the live HUD (removed on
+2026-10-18). Existing Aegis
 menus use a compact XP line beneath their native progress bar. EntityStatus 1.5.6
 is installed and adapted to show only the three friendly NPC Titans: names,
 GUARD/HUNTER roles and numeric health/shields. XP rates and friendly combat rules

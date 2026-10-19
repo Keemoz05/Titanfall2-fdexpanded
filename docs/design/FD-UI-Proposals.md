@@ -1,7 +1,22 @@
 # FD interface layouts
 
-Updated 2026-10-16. Reuse native fonts, icons, menus and input. Category Sidebar is
+Updated 2026-10-18. Reuse native fonts, icons, menus and input. Category Sidebar is
 selected for the shop rework. Layout approval does not authorize implementation.
+
+## Planned HUD and drone controls, 2026-10-18
+
+HUD implementation requested and installed on 2026-10-18. Move the three-Titan Teammates panel to the top right, clear of
+native messages/buffs, with a remembered On/Off setting in Entity Status settings.
+Default On; retain native nameplates. Remove the live Aegis block, keeping the
+existing menu bar and compact XP line. Preserve native styling and HUD scaling.
+
+The planned Mortar Hunter Drone purchase belongs in Upgrades at 1,000 run coins,
+without replacing the five upgrade rows. One purchase supplies four drones.
+After all four die, use the Harvester's sentry-style E interaction to rebuild free
+during combat or between waves. Keep other Harvester actions usable. Native icons
+and brief text are enough; no detailed drone panel or extra Teammates rows.
+See the [plan](FD-Roguelike-Plan.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
+and [checklist](FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18).
 
 ## Approved native Armory style, 2026-10-16
 
@@ -81,7 +96,7 @@ it. Preferences are separate from paused saving. Solo/direct LAN allow insecure
 Northstar auth; Launch Northstar retains normal online consent. Pause → LAN address
 shows host address/port. All 60 listen initializations and native bounds/lifecycle
 checks passed. Appearance and mouse/controller use need player checks.
-[Report](../history/reports/fd-solo-menu-2026-10-10/README.md).
+The old report was removed in the 2026-10-18 cleanup; use [current verification](../VERIFICATION.md).
 
 ## Augment cards
 
@@ -94,7 +109,8 @@ Armory reopens the same offers. The next wave waits for a choice. Whole-card cli
 claim once and close; the server rejects stale/repeated claims. Retry/reopening
 preserves offers. Hover and unchanged updates do not repaint content. Successful
 acquisitions show the native FD overlay; paid success updates the open shop. Failures do
-not animate. [Click fix](../history/reports/fd-augment-click-2026-10-10/README.md).
+not animate. The old click-fix report was removed; current checks are in
+[verification](../VERIFICATION.md).
 
 ## Shop
 
@@ -173,6 +189,6 @@ changes. FD and standard editor/XP bodies are exclusive. Native checks passed;
 player selection, spacing, icons and effects remain unconfirmed. Check all nine
 types at 16:9 and smaller resolutions.
 
-Reports: [native extension](../history/reports/fd-native-ui-2026-10-09/README.md),
-[input fix](../history/reports/fd-menu-input-fix-2026-10-09/README.md),
-[labels/Aegis](../history/reports/fd-label-aegis-2026-10-10/README.md).
+The earlier native-extension/input/labels reports were removed in the 2026-10-18
+cleanup. Use [verification](../VERIFICATION.md) and the reusable tests for current
+checks; earlier results do not prove the planned changes above.

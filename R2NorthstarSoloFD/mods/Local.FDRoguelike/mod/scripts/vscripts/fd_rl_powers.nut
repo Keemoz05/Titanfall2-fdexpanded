@@ -10,6 +10,20 @@ global function FDRL_NativeAttack
 global function FDRL_NativeDefense
 global function FDRL_StopCarriers
 global function FDRL_CycleWeapon
+global function FDRL_PowerBlocked
+
+// Trace the reported intermittent Legion rejection without changing cast rules.
+void function FDRL_PowerBlocked(entity player,string id,string reason)
+{
+    if(!IsValidPlayer(player) || !player.IsTitan() || FDRL_TitanType(player)!="legion") return
+    if("fdrlPowerLogAt" in player.s && player.s.fdrlPowerLogAt>Time()) return
+    player.s.fdrlPowerLogAt <- Time()+0.5
+    entity active=player.GetActiveWeapon()
+    entity soul=player.GetTitanSoul()
+    bool nativeCore=IsValid(soul) && IsTitanCoreFiring(player)
+    bool trackedCore=IsValid(soul) && "fdrlCoreActive" in soul.s && expect bool(soul.s.fdrlCoreActive)
+    print("[FDRL-POWER] Legion "+id+" blocked: "+reason+"; active="+(IsValid(active) ? active.GetWeaponClassName() : "none")+"; zoom="+player.GetZoomFrac()+"; nativeCore="+nativeCore+"; trackedCore="+trackedCore)
+}
 
 void function FDRL_ExpansionInit()
 {
@@ -160,18 +174,18 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
         if ( ( id == "heat_shield" || id == "vortex_shield" ) && "fdrlHeldShield" in player.s && player.s.fdrlHeldShield == id ) player.Signal( "FDRL_ReleaseShield" )
         return
     }
-    if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || !IsValid( player.GetTitanSoul() ) ) return
-    if ( FDRL_CoreControlsWeapons( player ) ) return
+    if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || !IsValid( player.GetTitanSoul() ) ) { FDRL_PowerBlocked(player,id,"context/parent/phase/soul"); return }
+    if ( FDRL_CoreControlsWeapons( player ) ) { FDRL_PowerBlocked(player,id,"Core weapon lock"); return }
     local build = FDRL_Run( player ).builds[FDRL_TitanType( player )]
     if ( !( "powerReady" in build ) ) build.powerReady <- {}
-    if ( id in build.powerReady && build.powerReady[id] > Time() ) return
+    if ( id in build.powerReady && build.powerReady[id] > Time() ) { FDRL_PowerBlocked(player,id,"cooldown "+(build.powerReady[id]-Time())); return }
     bool held = id == "heat_shield" || id == "vortex_shield"
-    if ( "fdrlHeldShield" in player.s || IsVortexing( player ) ) return
+    if ( "fdrlHeldShield" in player.s || IsVortexing( player ) ) { FDRL_PowerBlocked(player,id,"native/borrowed shield active"); return }
     // One borrowed carrier may lend an inventory slot at a time. A second cast
     // must wait for that exact gun to return rather than displace the carrier.
-    foreach ( entity carried in player.GetMainWeapons() ) if ( "fdrlCarrier" in carried.s ) return
+    foreach ( entity carried in player.GetMainWeapons() ) if ( "fdrlCarrier" in carried.s ) { FDRL_PowerBlocked(player,id,"carrier still present: "+carried.GetWeaponClassName()); return }
     entity active = player.GetActiveWeapon()
-    if ( IsValid( active ) && active.IsWeaponOffhand() ) return
+    if ( IsValid( active ) && active.IsWeaponOffhand() ) { FDRL_PowerBlocked(player,id,"native offhand active"); return }
     float cooldown = ( id == "arc_wave" || id == "fire_wall" || id == "laser_shot" ) ? 10.0 : 12.0
     cooldown *= 1.0 - 0.08 * expect int( build.ranks.ability )
     build.powerReady[id] <- Time() + cooldown

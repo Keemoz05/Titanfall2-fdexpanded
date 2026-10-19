@@ -1,14 +1,49 @@
 # Manual player checks
 
-## Aegis numbers and friendly EntityStatus
+## HUD, Aegis audit and drone checks, 2026-10-18
 
-- Check the live Aegis rank, fractional XP, percentage and XP to the next rank.
-  The Aegis block sits below the minimap, with the AI panel directly below it.
-  Compare the same Titan in the existing Aegis menus. Check normal wave/match
+The HUD changes, four-drone squad and save-pause guard are installed. Native
+checks cover accounting, copied save paths and squad lifecycle; the following
+checks still need players. Follow the [four-part checklist](design/FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18).
+
+- Check friendly Titan stats near the right edge in Pilot/Titan views, HUD scales
+  and different resolutions. There is no Teammates heading/background. The first
+  row starts with the information tooltip; that tooltip must appear above the
+  stats when shown. A custom position stays fixed. Toggle it off/on, restart
+  and confirm the choice stays saved.
+  Keep three NPC Titan rows, numeric HP/shields, roles and overhead nameplates;
+  verify native messages and buffs remain clear.
+- Confirm no live Aegis HUD remains. Compare all nine Titans in the existing menus
+  for fractional progress, rank changes and maximum rank, including open-menu updates.
+- Compare Aegis before/after halfway, wave completion, failure/retry and final
+  defeat. Earned XP must survive while summary/milestone events pay only once.
+  Abandon must keep earned XP without adding victory or completion XP. Verify
+  disk and fresh-process values as well as the visible menu. Save and Leave/Resume
+  gameplay checks remain deferred while live saving is paused; test those paths
+  in isolated copies without changing live settings or existing saves.
+- Buy the four-drone squad in Upgrades for 1,000 coins. Reject duplicate buying.
+  Check mortar priority, rooftop routes, shield flanking, nearby Harvester support,
+  player-owned Aegis credit and the 6-10-second ordinary Spectre-squad target.
+- Damage drones or lose one/two/three/all four: a screen prompt near the Harvester
+  offers free E repair, restoring four full-health drones during combat or breaks.
+  There must be no world text/repair prop. Repeat/hold E without making extra
+  squads; keep other Harvester interactions usable. Each new wave restores four
+  full-health drones once; same-wave retries keep combat-start restoration. Test
+  paid refunds/earlier-squad restoration on retry, full matches and second-player LAN.
+- As Legion, use borrowed attacks and held shields while idle, spinning and
+  firing the minigun. Check the original gun, ammunition/mods and normal abilities
+  return after each cast. Keep normal Core/Power Shot restrictions. For a failed
+  press without a new cooldown, retain the game's log: `[FDRL-POWER]` now records
+  Legion client key input and server rejection reasons without extra HUD messages.
+
+## Installed Aegis numbers and friendly EntityStatus: 2026-10-17
+
+- Check Aegis rank, fractional XP, percentage and XP to the next rank in the
+  existing menus. The live Aegis HUD was removed on 2026-10-18; Teammates now uses
+  the top right. Check normal wave/match
   awards, contribution splits, a rank boundary and maximum rank on all nine types.
 - Embark/disembark, queue another chassis, lose the current Titan and drop its
-  replacement. The live display follows the living Titan/Auto-Titan until it is
-  gone; menu progress follows the inspected type.
+  replacement. Menu progress follows the inspected type and updates while open.
 - EntityStatus must list only the three friendly NPCs, with stable names, GUARD/
   HUNTER roles, numeric HP and numeric shields. Damage them in combat, watch a
   destroyed row and its replacement, then retry. No human row or countdown.
@@ -414,6 +449,6 @@ steps, expected/actual behavior and useful log excerpts when reporting an issue.
   victory and final defeat must prevent resume even if an older backup is recovered.
 - A failed write must show an error and leave the player connected. Normal retries
   must still remove failed-attempt earnings, retain earlier purchases and spend
-  one of the normal three retries. Full matches and natural failures remain manual.
+  one of the normal game retries. Full matches and natural failures remain manual.
 - LAN checkpoint ownership, joining and reconnecting are deferred. The verified
   save-and-leave action currently supports a solo local host.

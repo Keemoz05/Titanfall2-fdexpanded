@@ -14,12 +14,6 @@ table function FDRL_AegisProgress( float xp )
     return {rank=rank, xp=xp, earned=xp-start, needed=goal-start, remaining=max(0.0,goal-xp), fraction=capped ? 1.0 : clamp((xp-start)/max(1.0,goal-start),0.0,1.0), capped=capped}
 }
 
-string function FDRL_StatusTitanName( string type )
-{
-    if ( type == "vanguard" ) return "MONARCH"
-    return type.toupper()
-}
-
 #if SERVER
 void function FDRL_StatusServerInit()
 {
@@ -35,7 +29,7 @@ void function FDRL_StatusManager()
         array friendlies = FDTitanTeam_Status()
         foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
         {
-            if ( !(player in sent) ) sent[player] <- {aegis="", xp={}, friendly=["","",""], refreshed=0.0}
+            if ( !(player in sent) ) sent[player] <- {xp={}, friendly=["","",""], refreshed=0.0}
             local previous = sent[player]
             bool refresh = Time() >= previous.refreshed
             foreach ( string chassis in FDRL_TYPES )
@@ -45,18 +39,6 @@ void function FDRL_StatusManager()
                 {
                     ServerToClientStringCommand(player,"fd_rl_aegis_xp " + chassis + " " + xp)
                     previous.xp[chassis] <- xp
-                }
-            }
-            string type = FDRL_Type(player)
-            entity pet = player.GetPetTitan()
-            if ( !player.IsTitan() && IsValid(pet) && IsAlive(pet) ) type = FDRL_TitanType(pet)
-            if ( FDRL_TYPES.contains(type) )
-            {
-                string aegis = type + " " + format("%.6f",FDRL_ServerAegisExactXP(player,type)) + " " + (GetConVarBool("fd_rl_local_progression") ? "1" : "0")
-                if ( refresh || previous.aegis != aegis )
-                {
-                    ServerToClientStringCommand(player,"fd_rl_aegis_hud " + aegis)
-                    previous.aegis = aegis
                 }
             }
             for ( int i = 0; i < 3; i++ )
@@ -76,24 +58,10 @@ void function FDRL_StatusManager()
 #endif
 
 #if CLIENT
-struct {
-    bool ready = false
-    string type = ""
-    float xp = 0.0
-    bool enabled = false
-    var title
-    var progress
-    var detail
-    var track
-    var bar
-} fdrlAegisHUD
-
 void function FDRL_StatusClientInit()
 {
     if ( GAMETYPE != "fd" ) return
-    AddServerToClientStringCommandCallback("fd_rl_aegis_hud", FDRL_AegisHUDCommand)
     AddServerToClientStringCommandCallback("fd_rl_aegis_xp", FDRL_AegisXPCommand)
-    AddCallback_OnClientScriptInit(FDRL_AegisHUDCreate)
 }
 
 void function FDRL_AegisXPCommand( array<string> args )
@@ -109,50 +77,6 @@ void function FDRL_AegisXPCommand( array<string> args )
     catch ( ex ) { print("[FD-STATUS] Rejected Aegis XP packet: " + ex) }
 }
 
-void function FDRL_AegisHUDCommand( array<string> args )
-{
-    if ( args.len() != 3 || !FDRL_TYPES.contains(args[0]) || !["0","1"].contains(args[2]) ) return
-    try
-    {
-        float xp = args[1].tofloat()
-        if ( !(xp >= 0.0 && xp <= float(FD_TitanGetMaxXP("ion"))) ) return
-        fdrlAegisHUD.type = args[0]
-        fdrlAegisHUD.xp = xp
-        fdrlAegisHUD.enabled = args[2] == "1"
-    }
-    catch ( ex ) { print("[FD-STATUS] Rejected Aegis packet: " + ex) }
-}
-
-void function FDRL_AegisHUDCreate( entity player )
-{
-    if ( fdrlAegisHUD.ready ) return
-    fdrlAegisHUD.title = HudElement("FDRLAegisTitle")
-    fdrlAegisHUD.progress = HudElement("FDRLAegisProgress")
-    fdrlAegisHUD.detail = HudElement("FDRLAegisDetail")
-    fdrlAegisHUD.track = HudElement("FDRLAegisTrack")
-    fdrlAegisHUD.bar = HudElement("FDRLAegisBar")
-    fdrlAegisHUD.ready = true
-    thread FDRL_AegisHUDRender()
-}
-
-void function FDRL_AegisHUDRender()
-{
-    while ( true )
-    {
-        entity viewer = GetLocalViewPlayer()
-        bool visible = fdrlAegisHUD.enabled && fdrlAegisHUD.type != "" && IsValid(viewer) && IsAlive(viewer) && GetGameState() == eGameState.Playing && !clGlobal.showingScoreboard && !clGlobal.isMenuOpen && !clGlobal.isSoloDialogMenuOpen && !IsWatchingReplay() && !(viewer.GetCinematicEventFlags() & CE_FLAG_HIDE_MAIN_HUD)
-        foreach ( var element in [fdrlAegisHUD.title,fdrlAegisHUD.progress,fdrlAegisHUD.detail,fdrlAegisHUD.track,fdrlAegisHUD.bar] ) Hud_SetVisible(element,visible)
-        if ( visible )
-        {
-            table p = FDRL_AegisProgress(fdrlAegisHUD.xp)
-            Hud_SetText(fdrlAegisHUD.title,"AEGIS - " + FDRL_StatusTitanName(fdrlAegisHUD.type) + "  |  RANK " + p.rank)
-            Hud_SetText(fdrlAegisHUD.progress,p.capped ? "MAX RANK" : format("%.3f / %.0f XP  |  %.1f%%",p.earned,p.needed,p.fraction*100.0))
-            Hud_SetText(fdrlAegisHUD.detail,p.capped ? format("%.3f total XP",p.xp) : format("%.3f XP to rank %d",p.remaining,p.rank+1))
-            Hud_SetScaleX(fdrlAegisHUD.bar,p.fraction)
-        }
-        wait 0.1
-    }
-}
 #endif
 
 #if UI

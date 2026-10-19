@@ -49,8 +49,8 @@ void function FDRate_Verify( entity player )
                             {
                                 bool doubleXP=GetCurrentPlaylistVarInt("double_xp_enabled",0)!=0
                                 int bonus=diff==eFDDifficultyLevel.MASTER ? 10 : diff==eFDDifficultyLevel.INSANE ? 15 : 5
-                                if(doubleXP) bonus*=2
-                                if(boost>0 && (doubleXP || diff>=eFDDifficultyLevel.HARD)) bonus*=2
+                                if(diff==eFDDifficultyLevel.EASY) { if(doubleXP && boost>0) bonus*=2 }
+                                else if(diff>=eFDDifficultyLevel.HARD) { if(doubleXP) bonus*=2; if(boost>0) bonus*=2 }
                                 if(diff==eFDDifficultyLevel.EASY || diff==eFDDifficultyLevel.NORMAL) expected+=1+(boost>0 || doubleXP ? bonus : 0)
                                 else if(diff==eFDDifficultyLevel.HARD) expected+=FD_XP_HARD_WIN+FD_XP_HARD_WAVE_BONUS+bonus
                                 else if(diff==eFDDifficultyLevel.MASTER) expected+=FD_XP_MASTER_WIN+FD_XP_MASTER_WAVE_BONUS+bonus

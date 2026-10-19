@@ -12,12 +12,19 @@
 ## Current decisions and content
 
 - [Run plan](design/FD-Roguelike-Plan.md) and [remaining work](design/FD-Roguelike-TODO.md).
+- [Four-part implementation checklist](design/FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18):
+  Teammates position/toggle, menu-only Aegis progress, Aegis accounting audit and
+  the four-drone Mortar Hunter squad. The HUD and squad changes are installed;
+  verification records the Aegis audit, save-pause repair and remaining player checks.
 - [Augment catalog](design/FD-Augment-Catalog.md), [UI proposals](design/FD-UI-Proposals.md)
   and [unit catalog](design/FD-Unit-Catalog.md).
 
 ## History
 
-[Historical index](history/README.md) separates completed verification and older
-design versions from current decisions. Raw logs, original document backups and
-rollback files remain local under ignored `.fd-preparation`; they are not required
-to download, build or play the mod. Do not edit history to describe new behavior.
+[Recent historical index](history/README.md) separates retired work from current
+decisions. The 2026-10-18 cleanup removes archived history documents and raw
+test/game logs dated 2026-10-11 or earlier. Test summaries, status files,
+screenshots, crash dumps, newer logs, reusable tests, downloads and backups remain.
+Local artifacts remain under ignored
+`.fd-preparation`; they are not required to download, build or play the mod.
+Do not edit retained history to describe new behavior.

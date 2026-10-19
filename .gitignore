@@ -55,6 +55,7 @@
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/weapons/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/burnmeter/sh_boost_store.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/_gamemode_fd.nut
+!/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/melee/_melee_synced_titan.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/rodeo/_rodeo_titan.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/sh_message_utils.gnut
@@ -163,6 +164,7 @@
 !/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/ui/
 !/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod.json
 !/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/resource/ui/hudentitystatusbar.res
+!/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/entity_status_layout.gnut
 !/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/mp_entity_status.gnut
 !/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/ui/modsettings_entity_status.nut
 

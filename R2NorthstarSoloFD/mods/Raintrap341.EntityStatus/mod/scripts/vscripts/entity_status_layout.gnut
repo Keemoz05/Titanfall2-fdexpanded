@@ -1,0 +1,45 @@
+untyped
+global function EntityStatus_PanelPosition
+global function EntityStatus_StatsOnly
+#if CLIENT
+global function EntityStatus_InfoCovers
+#endif
+
+// Resolve defaults at draw time: never overwrite the player's archived position.
+vector function EntityStatus_PanelPosition( var panel, bool titanView = false )
+{
+    array<string> parts = split(GetConVarString("EntityStatus.panel_position")," ")
+    vector position = < -1, -1, 4000 >
+    if ( parts.len() >= 3 ) position = Vector(parts[0].tofloat(),parts[1].tofloat(),parts[2].tofloat())
+    bool oldDefault = position.x == 50.0 && (position.y == 400.0 || position.y == 520.0)
+    bool automatic = position.x == -1.0 && position.y == -1.0
+    if ( oldDefault || automatic )
+    {
+        float scale = float(Hud_GetWidth(Hud_GetChild(panel,"EntityStatusBar0")))/300.0
+        // Keep the stats near the right edge, level with the information card.
+        position.x = GetScreenSize()[0] - 330.0*scale
+        position.y = 70.0*scale
+    }
+    return position
+}
+
+void function EntityStatus_StatsOnly(var panel)
+{
+    // Keep an invisible zero-height layout anchor for the existing three rows.
+    var title=Hud_GetChild(panel,"EntityStatusTitle")
+    Hud_SetWidth(title,Hud_GetWidth(Hud_GetChild(panel,"EntityStatusBar0")))
+    Hud_SetHeight(title,0)
+    Hud_Hide(title)
+    Hud_Hide(Hud_GetChild(panel,"EntityStatusBg"))
+}
+
+#if CLIENT
+bool function EntityStatus_InfoCovers(var row)
+{
+    if(!FD_InformationTipActive()) return false
+    float scale=float(Hud_GetWidth(row))/300.0
+    float left=GetScreenSize()[0]-560.0*scale
+    return Hud_GetAbsX(row)+Hud_GetWidth(row)>left && Hud_GetAbsX(row)<GetScreenSize()[0] &&
+        Hud_GetAbsY(row)<300.0*scale && Hud_GetAbsY(row)+Hud_GetHeight(row)>50.0*scale
+}
+#endif

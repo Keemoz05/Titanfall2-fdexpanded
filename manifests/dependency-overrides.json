@@ -38,14 +38,19 @@
     "mod": "Northstar.Custom",
     "files": [
       {
+        "path": "mod/scripts/vscripts/burnmeter/sh_boost_store.gnut",
+        "before_sha256_lf": "3761b5d55e974b3ac8d645f4968195a1573e1bce4801c7a7d0496a1610835ec4",
+        "after_sha256_lf": "66e2021cc3efa3e8667e66591f470470c02778de738440ecb792109a77f040fb"
+      },
+      {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
         "before_sha256_lf": "885ae07b86b9bb0b8329f11a5df83135f563dae1f164cbc5105102855b8de5b4",
         "after_sha256_lf": "630b78303c1c86b9105646a692084ee1154fd4351030f07e843be425d0adc079"
       },
       {
-        "path": "mod/scripts/vscripts/rodeo/_rodeo_titan.gnut",
-        "before_sha256_lf": "c1fb39f6b8faf9244e3b714fc552f9d0e96d7b8213fd61ed2720180dccaaab91",
-        "after_sha256_lf": "72e52cca30090a3ef0ce522e28947dfe47f4eed56612193629bee133d525870e"
+        "path": "mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut",
+        "before_sha256_lf": "526903c0771908894cbd737b8998d0003da4be16ed4f0392843c2110fb7fe855",
+        "after_sha256_lf": "64c7128db6e0f22394dad7df0e77ca8809bf7db4d6c4f886f7859d3f933e0151"
       },
       {
         "path": "mod/scripts/vscripts/melee/_melee_synced_titan.gnut",
@@ -53,24 +58,24 @@
         "after_sha256_lf": "54b7b3370455292863d27c3ca639cd90e86c1d313fe78dd5fab9db18981eae36"
       },
       {
+        "path": "mod/scripts/vscripts/rodeo/_rodeo_titan.gnut",
+        "before_sha256_lf": "c1fb39f6b8faf9244e3b714fc552f9d0e96d7b8213fd61ed2720180dccaaab91",
+        "after_sha256_lf": "72e52cca30090a3ef0ce522e28947dfe47f4eed56612193629bee133d525870e"
+      },
+      {
         "path": "mod/scripts/vscripts/sh_message_utils.gnut",
         "before_sha256_lf": "be4ecebae41c1c7cc49cfce0077b6f309e235f6434e9066d40579247182138a1",
         "after_sha256_lf": "18922d18ff06ec426f79833afb242e6188fdc3a8e1e070d5d93afda6d3b6d3d8"
       },
       {
-        "path": "mod/scripts/weapons/mp_titanweapon_arc_cannon.txt",
-        "before_sha256_lf": "ca98cc3cfdffc130d7469e41d57a244000cb2bce3b16956655991a0f3fc1e980",
-        "after_sha256_lf": "3bb36a58f5484f8e48ed2efb9813a831873c9cec17479b85397e79e48238e9b9"
-      },
-      {
-        "path": "mod/scripts/vscripts/burnmeter/sh_boost_store.gnut",
-        "before_sha256_lf": "3761b5d55e974b3ac8d645f4968195a1573e1bce4801c7a7d0496a1610835ec4",
-        "after_sha256_lf": "66e2021cc3efa3e8667e66591f470470c02778de738440ecb792109a77f040fb"
-      },
-      {
         "path": "mod/scripts/vscripts/weapons/sh_stim.gnut",
         "before_sha256_lf": "6b88c3b4a447c20cee280a392d23dd19352e49e265e74c93b1f3529181d50afb",
         "after_sha256_lf": "8c34fd6d9600d874cd1fea98afd0a7cef9bbfbbd3164964f59306aee74014ed3"
+      },
+      {
+        "path": "mod/scripts/weapons/mp_titanweapon_arc_cannon.txt",
+        "before_sha256_lf": "ca98cc3cfdffc130d7469e41d57a244000cb2bce3b16956655991a0f3fc1e980",
+        "after_sha256_lf": "3bb36a58f5484f8e48ed2efb9813a831873c9cec17479b85397e79e48238e9b9"
       }
     ]
   },
@@ -333,9 +338,9 @@
     "mod": "Raintrap341.EntityStatus",
     "files": [
       {
-        "path": "mod/scripts/vscripts/mp_entity_status.gnut",
-        "before_sha256_lf": "ccdae281245a683ddb55a144afad07a88741a06cb6bfad73d54886225b1616b6",
-        "after_sha256_lf": "3e0da649a0b58392a6e76ffa89d4dc0ec78b757ae8f7e7431944eb1a313d63d1"
+        "path": "mod.json",
+        "before_sha256_lf": "9f995d9ee713e5006c8e4850550522e150f865cf5d5e3131b933ca9b8fdf45c2",
+        "after_sha256_lf": "f9d312902e8adf6171ed77c4570241ffe9ee0589b739e93a526e65d90ccd9a20"
       },
       {
         "path": "mod/resource/ui/hudentitystatusbar.res",
@@ -343,14 +348,19 @@
         "after_sha256_lf": "1e2e9300761556e50b08e5e0c393e41fef78cfe14dd12f918606dfc126c12e85"
       },
       {
-        "path": "mod.json",
-        "before_sha256_lf": "9f995d9ee713e5006c8e4850550522e150f865cf5d5e3131b933ca9b8fdf45c2",
-        "after_sha256_lf": "0f7b43a78e03d762f8f212f3668241c13bc96be0ecae97833e848ce28dabca28"
+        "path": "mod/scripts/vscripts/entity_status_layout.gnut",
+        "before_sha256_lf": null,
+        "after_sha256_lf": "f4c8c777b62df6c0f9e7637f87e261458bb5e6d772a0b5674d8e90102041c5ca"
+      },
+      {
+        "path": "mod/scripts/vscripts/mp_entity_status.gnut",
+        "before_sha256_lf": "ccdae281245a683ddb55a144afad07a88741a06cb6bfad73d54886225b1616b6",
+        "after_sha256_lf": "615be8f0182b03a287782aa243a911690314a3ecbc8a0cc1ed07e483c4c59479"
       },
       {
         "path": "mod/scripts/vscripts/ui/modsettings_entity_status.nut",
         "before_sha256_lf": "87e0714117b4b77c5b114925d995e111a3681f8e141902522b9192cb9f7c3b86",
-        "after_sha256_lf": "f4a7f9ea1f20736bc712b0b5486cd6e28a345089d94c04266306cacced1935ec"
+        "after_sha256_lf": "7406b8d31c0cbe2ccf2d9e5e3bc4a61cf50c526cc8a20100371f455904ce01e5"
       }
     ]
   }

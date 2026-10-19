@@ -1,17 +1,35 @@
 # FD reinforcement candidates
 
-Updated 2026-10-11. Archon/Brute4 direct player selection is installed; controls,
+Updated 2026-10-18. Archon/Brute4 direct player selection is installed; controls,
 combat and Aegis effects need player checks. Defender randomization/patrol changes
 are installed: one seven-native-type defender roll retained after death, two
 six-type hunter rerolls, 60s replacements, immediate initial/retry drops.
 See the [current plan](FD-Roguelike-Plan.md) and [UI record](FD-UI-Proposals.md).
 
-**No grunt purchase is installed.** Start with one rifle grunt in the normal shop,
-using native AI, no custom orders or automatic replacement. Price/count tuning and
-other rows are later options, not approved purchases. Cloak drones, named story
-recruits and Pilotable Reaper are excluded; ordinary NPC Reapers remain candidates.
+**Mortar Hunter Drone is installed.** It is the first reinforcement purchase.
+Ordinary rifle-grunt recruitment and other rows
+remain later options. Cloak drones, named story recruits and Pilotable Reaper are
+excluded; ordinary NPC Reapers remain candidates for later work.
 
-The local inventory has 144 AI settings files, including bases/cosmetic/behavior
+## Mortar Hunter Drone squad: 2026-10-18
+
+See the [current specification](FD-Roguelike-Plan.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
+and [checklist](FD-Roguelike-TODO.md#4-add-the-mortar-hunter-drone-squad).
+Buy four rocket drones for 1,000 run coins in Upgrades, one squad per player.
+Prioritize Mortar Spectres, then Mortar Titans; otherwise return near the Harvester
+and support nearby combat. Fly around roofs and shields to clear firing positions.
+The squad target is 6-10 seconds per ordinary mortar Spectre squad after obtaining
+a clear shot. Mortar Titans take longer. Native Homestead rooftop combat, shield
+flanking and target changes pass; other maps and practical balance need players.
+
+Each new wave restores four full-health drones, retaining living bodies. The
+buyer can repair damaged/missing drones free with E near the Harvester, during
+combat or between waves. Use player-owned Aegis credit and normal retry equipment
+rules. Keep native icons/brief text and the existing three-Titan team/HUD rows.
+Use a separate drone variant; existing Salvage Drones and enemy drones stay as-is.
+Reaper rooftop traversal is not established, so it is not the first choice.
+
+The earlier local asset inventory has 144 AI settings files, including bases/cosmetic/behavior
 variants and excluded content—not 144 ready purchases. Props, targets and behavior
 variants are not automatically useful units.
 
@@ -88,4 +106,8 @@ The original campaign API and removed Pilotable Reaper were probed before the us
 
 ## Evidence
 
-[Test report](../history/reports/fd-expansion-2026-10-07/README.md) links the logs and status files. Tests used separate research profiles, Homestead Easy and port 37017 with plugins disabled. Only test-owned processes were stopped; no user-launched process or default launch setting was changed. Checks used empty servers; the user remains the gameplay tester.
+The archived 2026-10-07 report and old raw logs were removed in the 2026-10-18 cleanup.
+The creation-only findings above remain a record of those checks, not current
+combat proof. Use [verification](../VERIFICATION.md) and reusable tests for current
+evidence. The earlier checks used empty Homestead Easy servers and separate
+profiles; the player still confirms real movement and combat.

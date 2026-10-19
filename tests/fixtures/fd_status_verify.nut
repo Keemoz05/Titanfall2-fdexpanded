@@ -142,12 +142,53 @@ void function FDStatus_Run()
             wait 0.25
         }
         FDStatus_Check(replaced,"Named friendly did not return after its deadline")
+        if(GetConVarBool("fd_status_mortar"))
+        {
+            entity harvester=GetGlobalNetEnt("FD_activeHarvester")
+            harvester.SetInvulnerable()
+            player.SetOrigin(harvester.GetOrigin()+<300,0,24>)
+            var run=FDRL_Run(player)
+            run.mortarHunter <- true
+            table squad=FDRL_MortarCreate(player,harvester.GetOrigin())
+            FDRL_MortarAttach(player,squad)
+            entity damaged=expect entity(squad.units[0])
+            damaged.SetHealth(87)
+            entity removed=expect entity(squad.units[1])
+            removed.Destroy()
+            FDStatus_Check(FDRL_MortarCanRepair(player,squad),"Native repair hint setup is not eligible")
+        }
         ServerToClientStringCommand(player,"fd_status_verify 3")
         deadline=Time()+12.0
         while(GetConVarInt("fd_status_client_stage")<3 && Time()<deadline) wait 0.1
         FDStatus_Check(GetConVarInt("fd_status_client_stage")==3,"Replacement client check did not pass")
+        if(GetConVarBool("fd_status_mortar"))
+        {
+            CodeCallback_OnPlayerInputCommandChanged(player,IN_USE,IN_USE,0)
+            var squad=FDRL_MortarSquad(FDRL_Run(player))
+            FDStatus_Check(FDRL_MortarCount(FDRL_Run(player))==4 && !FDRL_MortarNeedsRepair(expect table(squad)),"Native use dispatch did not repair the captured partial squad")
+            array sectors
+            foreach(entity drone in FDRL_MortarLiving(expect table(squad)))
+            {
+                int sector=expect int(drone.s.fdrlMortarSlot)
+                FDStatus_Check(!sectors.contains(sector),"Repair assigned duplicate drone flight sectors")
+                sectors.append(sector)
+            }
+            FDRL_MortarClearAll()
+            print("[FD-STATUS-VERIFY] PASS native repair hint capture, use dispatch and full-health partial repair without a world terminal")
+        }
         FDStatus_Check(GetConVarInt("fd_status_menu_done")==1,"Aegis menu checks did not pass")
-        print("[FD-STATUS-VERIFY] PASS native Aegis, three NPC rows, damaged resources, scoreboard, 60-second replacement and one human")
+        TitanLoadoutDef kit=GetBaseTitanByClassNoPersist("tone")
+        entity auto=CreateAutoTitanForPlayer_FromTitanLoadout(player,kit,player.GetOrigin()+<0,400,0>,<0,0,0>)
+        DispatchSpawn(auto)
+        PilotBecomesTitan(player,auto)
+        wait 3.0
+        while(player.ContextAction_IsActive() || player.GetParent()!=null) WaitFrame()
+        FDStatus_Check(player.IsTitan(),"Native Titan transfer failed")
+        ServerToClientStringCommand(player,"fd_status_verify 4")
+        deadline=Time()+12.0
+        while(GetConVarInt("fd_status_client_stage")<4 && Time()<deadline) wait 0.1
+        FDStatus_Check(GetConVarInt("fd_status_client_stage")==4,"Titan-view client check did not pass")
+        print("[FD-STATUS-VERIFY] PASS native Aegis menus, absent Aegis HUD, top-right Teammates toggle/positions/scale, Pilot/Titan views, three NPC rows, damaged resources, scoreboard, 60-second replacement and one human")
         wait 0.5
         ServerCommand("quit")
     }

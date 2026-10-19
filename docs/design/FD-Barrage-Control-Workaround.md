@@ -49,21 +49,23 @@ deploying the main gun. Other actions keep their own disable counts.
 The reusable tests include `barrage-stats` for the reported modifier failure and
 `barrage-player` for actual native player activation/firing/end, full backup
 inventory, borrowed shield/Fire Wall interruption, scaled duration and Encore.
-Evidence remains under `.fd-preparation/test-results/fd-augments-2026-10-09`.
+Newer evidence remains under `.fd-preparation/test-results/fd-augments-2026-10-09`;
+raw logs last written through 2026-10-11 were removed in the 2026-10-18 cleanup.
 
 The installed modifier regression passed as `barrage-stat-fix-20261011-02`.
 The earlier player regression passed as `barrage-player-fix-20261011-10`, with
 normal/scaled/Encore durations of 5.5, 12.375 and 3.09375 seconds, actual native
 firing, exact gun restoration and no SERVER/CLIENT script errors. Native
 disembark after the core retained the three-gun build without a leftover launcher.
-Earlier failed iterations remain recorded in the local evidence.
+Earlier results remain summarized here; their week-old raw logs were removed.
 
 That first regression checked inventory retention, but did not check ordinary
 gun firing or ability use after core end. The expanded regression now checks
 those states on the server and client, actual Brute gun and grenade callbacks,
 borrowed Heat Shield after core use and one/two/three-gun inventories. Native
-animation timing is allowed to finish before the next input. Final evidence is
-kept in `.fd-preparation/test-results/barrage-recovery-2026-10-11`.
+animation timing is allowed to finish before the next input. The 2026-10-11 raw
+recovery logs were removed in the 2026-10-18 cleanup. Reusable regression
+fixtures/runners remain under `tests`; these historical results are not new passes.
 
 The expanded checks passed with one gun on Homestead Easy and with two and
 three guns on War Games Regular. All nine core cycles restored a ready gun,

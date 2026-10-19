@@ -18,8 +18,9 @@ global function FDRL_SoloItemUnlocked
 global function FDRL_ClearRetiredRunState
 global const array<string> FDRL_POOL = [ "melee_repair", "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
 
-// Saving uses the versioned store; the retired per-player writer stays disabled.
-bool function FDRL_RunStorageAvailable() { return GetConVarBool("fd_rl_saving") && GetConVarBool("fd_rl_local_progression") }
+// Run saves/resume are paused. Permanent progression has its own verified store.
+const bool FDRL_RUN_SAVING_ENABLED = false
+bool function FDRL_RunStorageAvailable() { return FDRL_RUN_SAVING_ENABLED && GetConVarBool("fd_rl_saving") && GetConVarBool("fd_rl_local_progression") }
 
 void function FDRL_ClearRetiredRunState( table run )
 {

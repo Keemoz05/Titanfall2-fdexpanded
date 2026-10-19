@@ -382,6 +382,7 @@ void function FDRL_Respawned( entity player )
 void function FDRL_Cleanup()
 {
     file.cleanup = true
+    FDRL_MortarClearAll()
     file.retryTitanHealth.clear()
     file.baselines.clear()
     file.soulBaselines.clear()
@@ -702,6 +703,7 @@ void function FDRL_StartWave( int wave )
         if ( r == null ) continue
         r.nextWave = wave
         r.completed = wave
+        FDRL_MortarStartWave(player,wave)
         FDRL_Apply( player )
         FDRL_PushUI( player, "update" )
     }
@@ -753,7 +755,7 @@ void function FDRL_WaveEnd( int wave, bool won )
         doc.generation++
         thread FDRL_WriteCheckpoint( player, DecodeJSON( EncodeJSON( doc ), true ) )
     }
-    if ( won ) FDRL_FinishCheckpoint()
+    if ( won ) { FDRL_MortarClearAll(); FDRL_FinishCheckpoint() }
 }
 
 void function FDRL_MoneyChanged( entity player, int money )
@@ -803,6 +805,7 @@ void function FDRL_FailWave()
 {
     FDRL_AegisFail()
     file.intermission = true
+    FDRL_MortarClearAll()
     foreach ( uid, live in file.stateByUID )
     {
         local r = live.run
@@ -823,6 +826,7 @@ void function FDRL_FailWave()
 
 void function FDRL_Defeat()
 {
+    FDRL_MortarClearAll()
     FDRL_FinishCheckpoint()
     if ( !FDRL_LOCAL_CHECKPOINTS_ENABLED ) return
     // Finish the run without committing purchases from an uncleared wave.
@@ -1009,7 +1013,7 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
         if ( args.len() == 2 && args[1].tointeger() == r.reward.opening ) r.reward.active = false
         return true
     }
-    if ( FDRL_PendingChoice( r ) && file.intermission && GetGameState() == eGameState.Playing && (!args.len() || !["buy","upgrade","open"].contains(args[0])) )
+    if ( FDRL_PendingChoice( r ) && file.intermission && GetGameState() == eGameState.Playing && (!args.len() || !["buy","upgrade","mortar_hunter","open"].contains(args[0])) )
     {
         if ( args.len() == 1 && args[0] == "reward_open" )
         {
@@ -1042,7 +1046,30 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
     if ( !args.len() || args[0] == "open" ) { FDRL_PushUI( player, "shop" ); return true }
     if ( [ "choose", "card_reroll", "reward_open", "reward" ].contains( args[0] ) ) return true
     if ( !FDRL_CanBuy( player ) ) { FDRL_Message( player, "You must be alive and on foot to buy." ); FDRL_PushUI(player,"update"); return true }
-    if ( args[0] == "upgrade" && args.len() == 4 && args[3] == type )
+    if ( args[0] == "mortar_hunter" && args.len() == 2 && r.prepared>=0 && args[1].tointeger() == r.prepared )
+    {
+        if ( FDRL_MortarOwned(r) ) FDRL_Message(player,"Mortar Hunter squad already owned. Repair free near the Harvester.")
+        else if ( FDRL_Pay(player,FDRL_MORTAR_PRICE) )
+        {
+            // No yields between the ownership guard, charge and four-unit spawn.
+            r.mortarHunter <- true
+            try
+            {
+                FDRL_MortarAttach(player,FDRL_MortarCreate(player,player.GetOrigin()))
+                FDRL_RecordPaid(player,"squad","mortar_hunter",FDRL_MORTAR_PRICE)
+                FDRL_Message(player,"Mortar Hunter squad: four drones. Repairs are free near the Harvester; each new wave restores the squad.")
+            }
+            catch(ex)
+            {
+                FDRL_MortarDestroyRun(r)
+                r.mortarHunter=false
+                AddMoneyToPlayer(player,FDRL_MORTAR_PRICE)
+                FDRL_Message(player,"No clear drone launch position. Coins returned; try again outside.")
+                print("[FDRL-MORTAR] Purchase failed: "+ex)
+            }
+        }
+    }
+    else if ( args[0] == "upgrade" && args.len() == 4 && args[3] == type )
     {
         bool pilot = args[1] == "pilot"
         string stat = args[2]
@@ -1128,7 +1155,7 @@ void function FDRL_PushUI( entity player, var action )
         augments = b.augments, pilotAugments = r.pilotAugments, abilityKeys = b.abilityKeys,
         coreMinimum = b.encoreReady ? 0.0 : b.augments.contains( "emergency_activation" ) && [ "ion", "northstar", "ronin", "legion", "brute4" ].contains( type ) ? 0.5 : 1.0,
         offers = b.free, claimed = r.claimed == r.prepared, mustChoose = mustChoose, ranks = b.ranks, ownedAugments = r.shared.augments, opening = r.reward.opening, rewardActive = r.reward.active, revisions = r.reward.revisions, cardReroll = canCardReroll, counts = counts,
-        catalog = catalog, titanless = r.titanless, message = "fdrlShopMessage" in player.s ? player.s.fdrlShopMessage : "",
+        catalog = catalog, titanless = r.titanless, mortarOwned = FDRL_MortarOwned(r), message = "fdrlShopMessage" in player.s ? player.s.fdrlShopMessage : "",
         magazineText = FDRL_MagazineText( player, r ), upgradePrice = FDRL_UpgradePrice(), augmentPrice = FDRL_ShopPrice( GetConVarInt( "fd_rl_augment_price" ) ), canBuy = FDRL_CanBuy( player ) }
     if ( r.titanless ) { payload.augments = [ "titanless" ]; payload.abilityKeys = {} }
     // Native remote calls use fixed scalar arguments. Use Northstar's existing

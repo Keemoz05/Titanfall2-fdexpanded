@@ -1,15 +1,67 @@
 # Tests
 
+`Test-FDNext.ps1` checks fresh copied profiles in `aegis`, `paused-exit`, `drone`,
+`squad` or `legion` mode. The Aegis mode calls the real private native match-summary
+function across five difficulties, wins/losses, milestones, retries, boosts,
+composition and 1/5/20-wave counts; `-DoubleXP` changes only the copied playlist.
+It tests real effective health/shield damage, nine chassis, overkill, Auto-Titans,
+fractions, unowned-friendly exclusion and loaded rank thresholds. The paused-exit
+mode injects permanent-profile write failures, tests exit barriers and real
+Abandon, checks disk XP/hidden Resume, and requires an existing-run sentinel to
+remain byte-for-byte unchanged.
+
+Drone mode tests actual rooftop flight, native rockets, buyer/source damage credit,
+shield absorption/flanking and target changes. Squad mode checks the native
+Upgrades row and production purchase callback/response, affordability, duplicates,
+partial/wiped squads, health-only repairs, once-per-new-wave full restoration,
+native use dispatch, retry refund/restoration and cleanup.
+Callback tests do not prove physical E/mouse/controller input. Balance, other maps,
+natural matches and LAN need players. Results stay under
+`.fd-preparation/test-results/fd-next-2026-10-18`; only test-owned processes and
+their copied profiles are removed.
+
+The user explicitly approved saving in isolated copies on 2026-10-18.
+`Test-FDResume.ps1 -AegisAudit` enables the pause constant only in its copy and
+checks failed permanent writes and newer fractional Aegis across the `write`,
+`read-combat` and `read-intermission` stages. Use one fresh testing Records folder
+for those stages, then remove it. Installed saving remains paused; live saves
+are never copied into these fixtures. Keep native instances serial to avoid
+foreground/startup interference.
+
+`legion` mode checks seven borrowed attacks/shields while idle, spinning and
+firing the native minigun. `-LegionTransitions` uses the normal client number-key
+command path during early spin/firing transitions and native Gun Shield. Shield
+setup uses the real native callback after the prior effect ends, without forcing
+ammo to race client recharge. Its actual active state must be verified. This does
+not prove physical offhand-key input. Core rules stay intact.
+These checks do not prove an intermittent player report fixed.
+
+`Test-FDStatus.ps1 -DroneRepair` also captures the native screen repair hint for
+a damaged partial squad and dispatches use input to restore it. Close temporary
+reward popups while taking HUD captures; source checks alone do not establish
+tooltip layering. Review the actual Pilot/Titan images.
+
+```powershell
+./tests/runners/Test-FDNext.ps1 -GameRoot 'D:\Games\Titanfall2' -Label next-check -Mode squad -Port 37024
+```
+
 `Test-FDStatus.ps1` uses a fresh copied profile including EntityStatus. It checks
 fractional Aegis records for nine types, every native rank boundary/max rank,
-client HUD text and native menu labels. It checks three NPC-only rows against
+native menu labels/live updates. Before launch it checks removal of the Aegis HUD
+resource and HUD-only script work; Pilot/Titan screenshots support visual review.
+It checks top-right placement, old-default migration, custom positions, scaling,
+immediate On/Off and menu/scoreboard hiding in Pilot and real Titan views,
+including the Titan default's offset from the native health bar/aiming reticle.
+It checks three NPC-only rows against
 damaged server resources, a destroyed slot and its real 60-second replacement.
 Screenshots/logs stay under `.fd-preparation/test-results/fd-status-2026-10-17`;
 temporary profiles and the test's own process are removed. Player combat and LAN
 checks remain required.
 Only the copied reward script exposes a test helper that uses the normal Back
 handler before HUD inspection, so an unrelated free-reward popup does not obscure
-the replacement check. The final normal Pilot frame verifies minimap spacing too.
+the replacement check. Final Pilot/Titan frames show Teammates with space for
+native notifications and active buffs. Physical input, remembered settings after
+restart and natural combat overlap still need player checks.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDStatus.ps1 -GameRoot 'D:\Games\Titanfall2' -Label status-check -Port 37022 -Width 1920 -Height 1080

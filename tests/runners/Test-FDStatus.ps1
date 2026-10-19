@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37022,
     [ValidateRange(1024,2560)][int]$Width=1920,
-    [ValidateRange(720,1440)][int]$Height=1080
+    [ValidateRange(720,1440)][int]$Height=1080,
+    [switch]$DroneRepair
 )
 $ErrorActionPreference='Stop'
 $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
@@ -22,6 +23,9 @@ try {
         Copy-Item -LiteralPath (Join-Path $fdRoot ('R2NorthstarSoloFD/mods/'+$fdName)) -Destination (Join-Path $fdProfile 'mods') -Recurse
     }
     $fdMod=Join-Path $fdProfile 'mods/Local.FDRoguelike'
+    if(Test-Path -LiteralPath (Join-Path $fdMod 'mod/resource/ui/fd_aegis_status.res')){throw 'Removed Aegis HUD resource is still installed'}
+    $fdStatusSource=Get-Content -LiteralPath (Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_status.nut') -Raw
+    if($fdStatusSource -match 'fd_rl_aegis_hud|fdrlAegisHUD|FDRL_AegisHUD'){throw 'Unused Aegis HUD work is still installed'}
     $fdRewardPath=Join-Path $fdMod 'mod/scripts/vscripts/ui/fd_rl_menu.nut'
     $fdRewardSource=(Get-Content -LiteralPath $fdRewardPath -Raw).Replace('untyped',"untyped`nglobal function FDStatus_CloseMenus")+"`nvoid function FDStatus_CloseMenus() { if(GetTopNonDialogMenu()==GetMenu(""FDRLRewardMenu"")) FDRL_RewardBack(); CloseAllInGameMenus() }`n"
     [IO.File]::WriteAllText($fdRewardPath,$fdRewardSource,[Text.UTF8Encoding]::new($false))
@@ -29,7 +33,7 @@ try {
     foreach($fdPair in @(@('fd_rl_profile.nut','fd_status_profile_verify.nut'),@('fd_rl_status.nut','fd_status_client_verify.nut'))){
         $fdPath=Join-Path $fdMod ('mod/scripts/vscripts/'+$fdPair[0])
         $fdSource=(Get-Content -LiteralPath $fdPath -Raw)+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot ('../fixtures/'+$fdPair[1])) -Raw)
-        if($fdPair[0] -eq 'fd_rl_status.nut'){$fdSource=$fdSource.Replace('AddServerToClientStringCommandCallback("fd_rl_aegis_hud", FDRL_AegisHUDCommand)','FDStatus_ClientInit(); AddServerToClientStringCommandCallback("fd_rl_aegis_hud", FDRL_AegisHUDCommand)')}
+        if($fdPair[0] -eq 'fd_rl_status.nut'){$fdSource=$fdSource.Replace('AddServerToClientStringCommandCallback("fd_rl_aegis_xp", FDRL_AegisXPCommand)','FDStatus_ClientInit(); AddServerToClientStringCommandCallback("fd_rl_aegis_xp", FDRL_AegisXPCommand)')}
         [IO.File]::WriteAllText($fdPath,$fdSource,[Text.UTF8Encoding]::new($false))
     }
     $fdEntityPath=Join-Path $fdProfile 'mods/Raintrap341.EntityStatus/mod/scripts/vscripts/mp_entity_status.gnut'
@@ -38,6 +42,7 @@ try {
     $fdMeta=Get-Content -LiteralPath $fdMetaPath -Raw|ConvertFrom-Json
     $fdMeta.Scripts+=@{Path='fd_status_verify.nut';RunOn='UI || MP';UICallback=@{After='FDStatus_UIInit'};ServerCallback=@{After='FDStatus_ServerInit'}}
     $fdMeta.ConVars+=@{Name='fd_status_port';DefaultValue=[string]$Port},@{Name='fd_status_label';DefaultValue=$Label},@{Name='fd_status_client_stage';DefaultValue='0'},@{Name='fd_status_menu_done';DefaultValue='0'}
+    $fdMeta.ConVars+=@{Name='fd_status_mortar';DefaultValue=[string][int][bool]$DroneRepair}
     ($fdMeta.ConVars|Where-Object Name -eq 'fd_rl_local_progression').DefaultValue='1'
     [IO.File]::WriteAllText($fdMetaPath,($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
     $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w',"$Width",'-h',"$Height",'-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0')
@@ -70,7 +75,7 @@ try {
         if(-not $fdResolved.StartsWith($fdTesting+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Refusing cleanup outside testing directory'}
         Remove-Item -LiteralPath $fdResolved -Recurse -Force
     }
-    @{label=$Label;pass=$fdPass;scope='Native Aegis and friendly NPC HUD/lifecycle; gameplay and LAN remain player checks';width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
+    @{label=$Label;pass=$fdPass;scope='Native Aegis menus/absent HUD; Teammates positions/toggle/scale and Pilot/Titan lifecycle; gameplay and LAN remain player checks';width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
 }
 $fdText -split "`n"|Where-Object {$_ -match '\[FD-STATUS-VERIFY\]|COMPILE ERROR|SCRIPT ERROR' -and $_ -notmatch '\] flush'}|Select-Object -Last 25
 if(-not $fdPass){throw 'Native Aegis/friendly HUD checks failed; see retained diagnostics'}
