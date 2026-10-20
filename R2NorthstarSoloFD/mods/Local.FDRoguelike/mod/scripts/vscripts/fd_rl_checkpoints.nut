@@ -87,7 +87,6 @@ table function FDRL_DurationTable( var timers, bool restore )
 table function FDRL_PlayerCheckpoint( entity player )
 {
     local live = FDRL_Run( player )
-    if(FDRL_MortarOwned(live)) throw "Mortar Hunter run checkpoints are not supported; run saving remains paused."
     table source = clone expect table( live )
     source.reward = clone expect table( live.reward )
     source.reward.used = []
@@ -96,6 +95,7 @@ table function FDRL_PlayerCheckpoint( entity player )
     run.shared.powerReady = FDRL_DurationTable( run.shared.powerReady, false )
     // New Pilot life: do not persist bodies, ammo, pets or active controllers.
     run.shared.timers = {}
+    if("missile_delay" in live.shared.timers) run.shared.timers.missile_delay <- max(0.0,expect float(live.shared.timers.missile_delay)-Time())
     if ( "pilotReady" in run ) run.pilotReady = FDRL_DurationTable( run.pilotReady, false )
     if ( "pilotActive" in run ) run.pilotActive = {}
     run.monarch = { count = 0, owned = [], scaling = 0 }
@@ -112,7 +112,7 @@ table function FDRL_PlayerCheckpoint( entity player )
     run.moneyAttached = true
     run.reward.active = false
     return { run = run, aegis = FDRL_AegisPlayerState( player ), inventory = FDRL_CapturePurchasedInventory(player),
-        shields = player.GetPlayerNetInt("numHarvesterShieldBoost"), rodeo = player.GetPlayerNetInt("numSuperRodeoGrenades"), inventoryState = FDRL_CaptureInventoryState(player) }
+        shields = player.GetPlayerNetInt("numHarvesterShieldBoost"), rodeo = player.GetPlayerNetInt("numSuperRodeoGrenades"), inventoryState = FDRL_CaptureInventoryState(player), mortar = FDRL_MortarCheckpoint(player,live) }
 }
 
 table function FDRL_CaptureCheckpoint()
@@ -140,7 +140,7 @@ bool function FDRL_CheckpointValid( var data )
         if ( typeof data.wave != "int" || data.wave < 0 || data.wave >= 20 || typeof data.retries != "int" || data.retries < 0 || data.retries > 3 || typeof data.reserve != "int" || data.reserve < 0 || typeof data.players != "table" || data.players.len() < 1 || data.players.len() > 4 ) return false
         foreach ( identity, snapshot in data.players )
         {
-            if ( typeof identity != "string" || identity.len()<1 || identity.len()>80 || typeof snapshot != "table" || snapshot.len()<5 || snapshot.len()>6 || !FDRL_ValidateRunSnapshot( snapshot.run ) || !FDRL_AegisStateValid(snapshot.aegis) ) return false
+            if ( typeof identity != "string" || identity.len()<1 || identity.len()>80 || typeof snapshot != "table" || snapshot.len()<5 || snapshot.len()>7 || !FDRL_ValidateRunSnapshot( snapshot.run ) || !FDRL_AegisStateValid(snapshot.aegis) || !FDRL_MortarCheckpointValid(snapshot,expect string(identity)) ) return false
             if ( "inventoryState" in snapshot && !FDRL_InventoryStateValid(snapshot.inventoryState) ) return false
             if ( "retry" in snapshot.run && !FDRL_RetryDataValid(snapshot.run.retry,expect table(data.players)) ) return false
             if ( typeof snapshot.inventory!="array" || snapshot.inventory.len()>100 || typeof snapshot.shields!="int" || snapshot.shields<0 || snapshot.shields>100 || typeof snapshot.rodeo!="int" || snapshot.rodeo<0 || snapshot.rodeo>100 ) return false
@@ -201,6 +201,7 @@ void function FDRL_ResumePlayerState( entity player )
     if ( "pilotActive" in run ) run.pilotActive = {}
     // A resumed run starts a new Titan life, including old saves with float zero.
     FDRL_MonarchReset( run, false )
+    FDRL_MortarDestroyRun(FDRL_Run(player))
     FDRL_ReplaceRun( player, run, false )
     FDRL_RestoreAegisState(player,expect table(snapshot.aegis))
     SetMoneyForPlayer( player, expect int( run.cash ) )
@@ -214,6 +215,7 @@ void function FDRL_ResumePlayerState( entity player )
     player.SetPlayerNetInt("numSuperRodeoGrenades",expect int(snapshot.rodeo))
     if ( "inventoryState" in snapshot ) waitthread FDRL_RestoreInventoryState(player,expect array(snapshot.inventoryState))
     else waitthread FDRL_RestorePurchasedInventory(player,UntypedArrayToStringArray(expect array(snapshot.inventory)))
+    if("mortar" in snapshot) FDRL_MortarResume(player,expect table(snapshot.mortar))
     FDRL_Message( player, "Resumed wave " + (run.nextWave+1) + ". Fresh Pilot; Titan meter starts at zero." )
 }
 
@@ -252,7 +254,7 @@ bool function FDRL_ResumeIntermission() { return fdrlCheckpoint.resumed && fdrlC
 bool function FDRL_LeaveCommand( entity player, array<string> args )
 {
     if ( args.len() != 1 || ![ "save", "abandon" ].contains( args[0] ) || fdrlCheckpoint.leaving ) return true
-    if ( args[0] == "save" && !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Run saving and resume are paused. Use Leave and abandon to keep permanent progress and exit."); return true }
+    if ( args[0] == "save" && !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Run saving is disabled in settings. Use Leave and abandon to keep permanent progress and exit."); return true }
     if ( !NSIsPlayerLocalPlayer(player) || (args[0]=="save" && GetPlayerArrayOfTeam(TEAM_MILITIA).len()!=1) )
     { FDRL_LeaveFailed(player,"Save/resume currently supports a solo local match."); return true }
     if ( !GetConVarBool("fd_rl_local_progression") ) { FDSolo_EndLocalMatch(); return true }
@@ -270,7 +272,7 @@ void function FDRL_LeaveFailed(entity player, string message)
 void function FDRL_VerifiedLeave( entity player, bool save )
 {
     if ( fdrlCheckpoint.leaving ) return
-    if ( save && !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Run saving and resume are paused. Use Leave and abandon to keep permanent progress and exit."); return }
+    if ( save && !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Run saving is disabled in settings. Use Leave and abandon to keep permanent progress and exit."); return }
     fdrlCheckpoint.leaving = true
     OnThreadEnd( void function() { fdrlCheckpoint.leaving = false } )
     try

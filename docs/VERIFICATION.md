@@ -1,5 +1,146 @@
 # Verification status
 
+**Nine borrowed powers and missile fix, 2026-10-20:** new ownership is capped at
+nine borrowed Titan powers. Native abilities, passives, backup guns and Pilot
+powers remain separate. Usable powers use keys 1, 2, 3... in acquisition order
+without gaps; Shift-number bindings are removed. Older over-cap ownership is
+preserved, with only the first nine acquired borrowed powers active.
+
+`powers-nine-model02` passes native cap, paid/free eligibility, gap-free compatible
+keys, retry gap closure, legacy ownership preservation and the existing native
+missile assets, prices, refund and combat/intermission checkpoint record checks.
+`nine-missile02` passes connected missile use: ten actual new projectiles after
+destroying a fully locked target after shot three; full single/multiple targets,
+infantry/drone targets, partial locks and three shots from partial charge; exact
+three-gun ammo/ordnance return and independent recharge. The committed volley is
+latched at firing start and protected from native fallback burst shortening.
+These checks use copied profiles and do not modify the user's live saves.
+`nine-hud03` (1920x1080) and `nine-hud04` (1280x720) pass the native HUD check, including all nine rows,
+full text bounds, square native icons, ready/active/cooldown/missile/Core states,
+scoreboard hiding, tenth-power rejection and Pilot/Titan/removal transitions.
+Reviewed captures at both sizes clear the minimap and native ability controls.
+The copied profiles are removed, including the earlier interrupted `ability-hud15`
+copy. `nine-hud01` failed on a test-only missing export; `nine-hud02` failed because
+its test wrongly expected Pilot powers to start at key 1 instead of 4. Both were
+corrected in the disposable test harness; their failed results remain recorded.
+Logs, status and captures are under `.fd-preparation/test-results/fd-next-2026-10-18`;
+the combined report is under `.fd-preparation/test-results/fd-nine-powers-2026-10-20`.
+Physical input, combat readability, natural
+target deaths, interruptions, retries, full matches and LAN remain player checks.
+Source verification passes 253 local files and 67 dependency overrides.
+
+**Salvage Drones follow-up, 2026-10-20:** `salvage-five-20261020-03` passes
+native five-unit friendly spawning and 30-second expiry in a fresh copied profile.
+The existing shared-state model checks also pass and startup reports saving=true.
+Source verification passes 251 local files and 67 dependency overrides after the
+two deliberate source changes. That earlier check covered the drone change only.
+All three disposable profiles were removed. Logs, status and cleanup records are
+under `.fd-preparation/test-results/fd-salvage-2026-10-20`. The first two sandbox
+attempts did not complete startup; their process identity checks were unavailable.
+They are failures, not gameplay evidence. The successful run used the normal
+isolated runner outside the sandbox. Actual Titan-death triggers, drone combat,
+balance, retries and Save/Resume with survivors remain player checks. The updated
+five-drone checkpoint fixture has not been rerun in this follow-up.
+
+**Installed revision; verification completed 2026-10-20:** the complete
+[save/Monarch/balance revision](design/FD-Roguelike-Plan.md#save-monarch-and-build-balance-plan-2026-10-19)
+installs 500-coin augments, 200-coin points, fixed Monarch stats without Core health
+healing, buffed tier-3 missiles, the compatible ten-missile Firepower augment, and
+manual Save and Leave/Resume with Mortar Hunter checkpoints. Existing saves,
+permanent XP, actual-paid refunds and normal retries remain supported. Manual
+controls, crowded combat, balance, full matches and LAN combat remain player checks.
+LAN saving and the twenty-wave schedule remain deferred.
+
+`balance-complete-model12` passes native model, disk and asset checks: 41 IDs,
+compatibility for nine chassis, exact timing/radius and six/twelve native capacities,
+ten/partial borrowed projectile budgets, legacy Monarch cleanup, native upgrades,
+fixed capacities, and original-price refunds.
+
+`balance-catalog-native03` passes the full connected suite at 1920x1080: both
+price modes, all five rows/ranks, exact affordability boundaries, duplicate/capped
+purchases, paid-price ledgers, cash/bank rollback and earlier sentry/Arc Trap/carried
+inventory/charge restoration without duplicate refunds or equipment. All 41 native
+shop/reward cards, 500/200/1,000 price displays, category/scroll behavior and 882
+native Aegis button/threshold/tooltip checks across nine Titans pass. Reviewed
+captures show the missile shop/reward text and the expanded Firepower list without
+clipping. The approved layout is retained. Physical input and further resolutions
+remain player checks.
+
+`balance-player14` passes the full connected combat-component suite on 2026-10-20:
+real client-command missile input, ten actual no-lock projectiles, ten single-target
+locks/projectiles against a Titan, Mortar Spectre and rocket drone, ten total shots
+shared across two locked targets, partial locks and three shots from partial charge.
+Three guns return with exact ammo; native ordnance and independent recharge remain.
+Twelve normal native Monarch Cores cover selected and later ID-7 grants, nine unique
+upgrades, exhaustion without custom stat growth or health healing, full normal
+shields, correct charge spending, free half-shield Encore and independent Second Wind.
+The later grant retains Missile Racks and exactly 0.6 charge debt from a Salvo with
+48/120 ammo. Salvo reports a charge windup but its recharge uses ammo; conversion
+now reads the ammo fraction. Charge restoration follows ammo restoration.
+The disposable fixture removes incidental friendly Titan attackers; targets remain
+damageable and the moving drone is tracked. Invulnerable targets are rejected by
+native targeting. Physical held-key/mouse input is a player check.
+
+Three serial fresh-process continuation stages pass: `balance-resume-write03`,
+`balance-resume-combat01` and `balance-resume-intermission01`. They cover verified
+Save and Leave, frontend/manual Resume, failed run/permanent writes, valid backups,
+old Monarch normalization, fresh Pilot/loadout rules, newer permanent XP, purchased
+equipment, combat-start versus intermission state, and once-only cleanup/exit.
+Mortar squad tests restore four at combat start or two damaged units between waves,
+preserve owner/HP/positions and the wave marker, avoid duplicates on repeated
+restoration, and refill only at the next new wave. Live saving was enabled after
+these stages passed; there is no automatic saved-match entry.
+
+Failed iterations retain their logs/status and are not counted as passes.
+`balance-catalog-native01` used an invalid synthetic sentry health value;
+`native02` raced the real first-wave freeze during controlled equipment setup.
+The corrected fixture waits for wave startup, requires its child to complete and
+the runner waits for the final card-presentation marker, not the earlier price
+marker. Earlier player checks exposed unlocked-burst counting, partial-release
+latency, moving targets, incidental executions and invulnerable-target rejection.
+`balance-player11` passed but its zero-charge fixture did not prove partial Salvo
+conversion; `player14` requires the genuine 0.6 debt described above. Test
+copies and their owned processes are removed. Results are under
+`.fd-preparation/test-results/fd-catalog-2026-10-14`, `fd-next-2026-10-18` and
+`fd-resume-2026-10-12`. The final summary and build receipt are in
+`.fd-preparation/test-results/fd-balance-complete-2026-10-19`.
+Source checks pass for 251 local files and 67 unchanged upstream overrides; native
+Armory and weapon-mod limits pass. No upstream source changed.
+
+## Earlier price-only slice: 2026-10-19
+
+This section records the earlier partial implementation. The complete revision
+and later evidence above replace its open implementation status.
+
+The augment default is 500 and all five point rows use 200. Server affordability,
+UI payloads and retry records read the same current prices. A point payment and
+its ledger now use one captured cost. Existing original-price refunds stay in
+place; no old payment is repriced or refunded just because the price changed.
+Mortar Hunter squads remain 1,000 and native Armory prices/effects stay unchanged.
+
+`balance-prices-model02` passes in a fresh native dedicated profile. It verifies
+normal/testing prices, a real disk/JSON checkpoint containing both 750/300 and
+500/200 payments, exact 1,750-coin refund once, unchanged source records, retained
+free claim, semantic backup recovery and finish markers. The wider catalog model
+also passes its pool, category, ordnance, native asset and earlier refund checks.
+The sandboxed `balance-prices-model01` failed during startup with
+`EXCEPTION_INVALID_HANDLE`; its cleanup needed unsandboxed CIM access. That failure
+and the passing retry are retained under
+`.fd-preparation/test-results/fd-catalog-2026-10-14`. Their test copies are removed.
+
+The reusable connected fixture now covers both modes, all five rows/ranks,
+199/200 and 499/500 affordability, duplicate/capped payments, actual-paid ledgers,
+all 40 card price labels, point text/buttons and the unchanged squad boundary.
+`balance-prices-native01` timed out at the hidden frontend before reaching
+connected purchase/menu checks. It is a failed integration run, not a payment or
+UI pass. Its log/status are retained beside the model results; its process and
+temporary profile are removed. Physical purchases, natural retry/bank rollback,
+five-wave balance, full matches and LAN remain player checks.
+
+Source verification passes 249 local files and 67 existing upstream overrides;
+Git allowlist, documentation links, runner fixtures and diff whitespace checks
+pass. The local-source manifest is refreshed. No upstream source changed.
+
 [Recent history](history/README.md) retains newer implementation records.
 On 2026-10-18, archived history documents and raw test/game logs dated through
 2026-10-11 were removed. Older results below are historical summaries; deleted

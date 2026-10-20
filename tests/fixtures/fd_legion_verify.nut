@@ -17,7 +17,7 @@ void function FDLegion_ClientInit()
     })
     AddServerToClientStringCommandCallback("fd_legion_cast",void function(array<string> args)
     {
-        if(args.len()==2 && args[1]=="empty") GetLocalClientPlayer().ClientCommand("fd_ability 18")
+        if(args.len()==2 && args[1]=="empty") GetLocalClientPlayer().ClientCommand("fd_ability 9")
         if(args.len()==2 && args[1]=="down") FDRL_NumberPressed(GetLocalClientPlayer(),args[0].tointeger())
         if(args.len()==2 && args[1]=="up") FDRL_NumberReleased(GetLocalClientPlayer(),args[0].tointeger())
     })

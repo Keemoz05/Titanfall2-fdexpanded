@@ -1,5 +1,7 @@
 untyped
 
+global function FDRL_Check
+
 global function FDRL_Init
 global function FDRL_NewRun
 global function FDRL_BeforeMatch
@@ -120,15 +122,17 @@ table function FDRL_NewRun()
 
 void function FDRL_SyncBuilds( var run )
 {
-    // Derived compatibility views only. Ownership/ranks/keys/timers have one authority.
+    // Ownership order/ranks/timers are shared. Each chassis numbers its usable
+    // borrowed powers in acquisition order without gaps.
+    FDRL_RebuildAbilityKeys(run.shared)
     foreach ( string type in FDRL_TYPES )
     {
         local b = run.builds[type]
         b.augments = []
         foreach ( id in run.shared.augments )
-            if ( FDRL_Usable( id, type, run.shared ) ) b.augments.append( id )
+            if ( FDRL_Usable( id, type, run.shared ) && (!FDRL_IsBorrowedPower(id) || id in run.shared.abilityKeys) ) b.augments.append( id )
         b.ranks = run.shared.ranks
-        b.abilityKeys = run.shared.abilityKeys
+        FDRL_RebuildAbilityKeys(b)
         b.powerReady = run.shared.powerReady
         b.free = run.reward.cards
     }
@@ -511,6 +515,7 @@ bool function FDRL_Usable( var id, var type, var b )
         case "titanless":
         case "emergency_thrusters":
         case "second_wind": return true
+        case "multi_missiles":
         case "backup_xo16": return type != "vanguard"
         case "backup_leadwall": return type != "ronin"
         case "dash_reserve":
@@ -567,6 +572,8 @@ string function FDRL_BuyBlocked( var run, string id )
 {
     if ( !FDRL_POOL.contains(id) ) return "Unknown augment."
     if ( run.shared.augments.contains(id) || run.pilotAugments.contains(id) ) return "Owned"
+    if ( FDRL_IsBorrowedPower(id) && FDRL_BorrowedPowerCount(run.shared)>=FDRL_POWER_LIMIT ) return "9 borrowed powers max."
+    if ( id=="multi_missiles" && run.equipped=="vanguard" ) return "Inactive on Monarch."
     if ( FDRL_IsPilotCombo(id) )
         foreach ( owned in run.pilotAugments ) if ( FDRL_IsPilotCombo(owned) ) return "Pilot combo chosen."
     if ( !FDRL_IsPilotAugment(id) && run.titanless ) return "Unavailable with Titanless."
@@ -577,6 +584,7 @@ string function FDRL_BuyBlocked( var run, string id )
 
 bool function FDRL_OfferEligible( var r, var type, var id )
 {
+    if(FDRL_IsBorrowedPower(id) && FDRL_BorrowedPowerCount(r.shared)>=FDRL_POWER_LIMIT) return false
     if ( FDRL_IsPilotAugment( id ) )
     {
         if ( r.pilotAugments.contains( id ) ) return false
@@ -922,7 +930,7 @@ int function FDRL_ShopPrice( int normalPrice )
 
 int function FDRL_UpgradePrice()
 {
-    return FDRL_ShopPrice( 300 )
+    return FDRL_ShopPrice( 200 )
 }
 
 
@@ -938,6 +946,7 @@ bool function FDRL_Grant( entity player, var id, var type, bool paid = false )
     local r = FDRL_Run( player )
     if ( id == "cash" ) { AddMoneyToPlayer( player, FDRL_CASH_REWARD ); return true }
     local b = r.builds[type]
+    if(id=="multi_missiles" && type=="vanguard") return false
     if ( paid ? FDRL_BuyBlocked(r,expect string(id)) != "" : !FDRL_OfferEligible( r, type, id ) ) return false
     if ( FDRL_IsPilotAugment( id ) )
     {
@@ -1005,6 +1014,7 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
     if ( FDRL_CheckpointBusy() || !IsValidPlayer( player ) || player.GetTeam() != TEAM_MILITIA || FDRL_Run( player ) == null ) return true
     local r = FDRL_Run( player )
     string type = FDRL_Type( player )
+    r.equipped=type
     local b = r.builds[type]
 
     FDRL_RefreshCards( r, type )
@@ -1074,11 +1084,12 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
         bool pilot = args[1] == "pilot"
         string stat = args[2]
         local ranks = r.shared.ranks
-        if ( args[1] == "shared" && FDRL_STATS.contains( stat ) && ( !r.titanless || [ "pilot", "sprint" ].contains( stat ) ) && ranks[stat] < 5 && FDRL_Pay( player, FDRL_UpgradePrice() ) )
+        int cost = FDRL_UpgradePrice()
+        if ( args[1] == "shared" && FDRL_STATS.contains( stat ) && ( !r.titanless || [ "pilot", "sprint" ].contains( stat ) ) && ranks[stat] < 5 && FDRL_Pay( player, cost ) )
         {
             float previousTimeScale = 1.0 - 0.08 * expect int( ranks[stat] )
             ranks[stat]++
-            FDRL_RecordPaid( player, "upgrade", stat, FDRL_UpgradePrice() )
+            FDRL_RecordPaid( player, "upgrade", stat, cost )
             if ( stat == "ability" || stat == "pilot" )
             {
                 float ratio = ( 1.0 - 0.08 * expect int( ranks[stat] ) ) / previousTimeScale
@@ -1307,7 +1318,8 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
     bool player = ent.IsPlayer()
     bool titanless = player && !titan && FDRL_Titanless( ent )
     entity monarchSoul = ent.GetTitanSoul()
-    int monarch = titan && IsValid( monarchSoul ) && "fdrlMonarchScaling" in monarchSoul.s ? expect int( monarchSoul.s.fdrlMonarchScaling ) : 0
+    // Legacy Monarch flags are accepted in saves but never affect stats.
+    int monarch = 0
     int defense = build == null ? 0 : FDRL_CategoryStep( build, "Defense" )
     int mobility = build == null ? 0 : FDRL_CategoryStep( build, "Mobility" )
     int arsenal = build == null ? 0 : FDRL_CategoryStep( build, "Firepower" )
@@ -1332,6 +1344,8 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
     if ( player )
         foreach ( int bit in [1, 2, 4] )
             if ( ( expect int( ranks.sprint ) & bit ) != 0 ) cleanStand.append( "fdrl_pose_sprint_" + bit )
+    bool staleMonarch = false
+    foreach(string mod in settingsMods) if(mod.find("fdrl_monarch_")==0) staleMonarch=true
     bool standChanged = player && EncodeJSON( { items = standMods } ) != EncodeJSON( { items = cleanStand } )
     bool superior = cleanSettings.contains( "core_health_upgrade" ) || ( IsValid( entitySoul ) && "fdrlSuperiorNPC" in entitySoul.s )
     if ( titan && IsValid( entitySoul ) && !( entitySoul in file.soulBaselines ) )
@@ -1355,7 +1369,7 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
     // Sword/Shift cores own their recharge overrides while active.
     if ( player && titan && !TitanCoreInUse( ent ) )
         ent.SetPowerRegenRateScale( ( mobility >= 4 ? 2.0 : mobility >= 2 ? 1.0 / 0.75 : 1.0 ) * ( "dashRatio" in baseline ? FDRL_Number( baseline.dashRatio ) : 1.0 ) )
-    if ( ( baseline.signature != signature || standChanged ) && !ent.ContextAction_IsActive() )
+    if ( ( baseline.signature != signature || standChanged || staleMonarch ) && !ent.ContextAction_IsActive() )
     {
         // SetPlayerSettingsWithMods can refill an entity. Snapshot first, including
         // native Monarch/Aegis health already granted before this custom update.
@@ -1380,7 +1394,6 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
             if ( FDRL_Owns( build, "vector_thrusters" ) ) cleanSettings.append( "fdrl_vector" )
             dodge *= FDRL_Number( dash.powerRatio )
         }
-        if ( player && monarch > 0 ) cleanSettings.append( "fdrl_monarch_" + monarch )
         if ( player && EncodeJSON( { items = settingsMods } ) != EncodeJSON( { items = cleanSettings } ) ) ent.SetPlayerSettingsWithMods( settings, cleanSettings )
         // Standing PoseMods have their own native mask. Global settings
         // markers alone do not change sprint speed. Preserve native pose mods.
@@ -1399,13 +1412,13 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
         if ( player && titan && !TitanCoreInUse( ent ) )
             ent.SetPowerRegenRateScale( ( mobility >= 4 ? 2.0 : mobility >= 2 ? 1.0 / 0.75 : 1.0 ) * FDRL_Number( baseline.dashRatio ) )
         // Augment/rank refreshes must retain the native doomed health pool.
-        int maxHealth = doomed ? previousMaxHealth : int( baseline.health * ( 1.0 + 0.1 * monarch ) * ( titanless ? 2.0 : 1.0 ) )
+        int maxHealth = doomed ? previousMaxHealth : int( baseline.health * ( titanless ? 2.0 : 1.0 ) )
         ent.SetMaxHealth( maxHealth )
         ent.SetHealth( minint( health, maxHealth ) )
         if ( titan && IsValid( ent.GetTitanSoul() ) )
         {
             entity soul = ent.GetTitanSoul()
-            int maxShield = int( baseline.shield * ( 1.0 + 0.1 * monarch ) )
+            int maxShield = expect int( baseline.shield )
             soul.SetShieldHealthMax( maxShield )
             soul.SetShieldHealth( minint( shield, maxShield ) )
         }
@@ -1455,7 +1468,6 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
         array<string> mods
         foreach ( string mod in oldMods ) if ( mod.find( "fdrl_" ) != 0 ) mods.append( mod )
         if ( !titan && ranks.pilot > 0 ) mods.append( "fdrl_reload_" + ranks.pilot )
-        if ( monarch > 0 ) mods.append( "fdrl_monarch_reload_" + monarch )
         if ( titanless ) mods.append( "fdrl_titanless_reload" )
         FDRL_ApplyCapacity( weapon, mods, titan ? expect int( ranks.magazine ) : 0, titan && weapon.GetWeaponClassName() == "mp_titanweapon_meteor", false, titan && FDRL_Owns( build, "combat_strafe" ) )
     }
@@ -1579,11 +1591,12 @@ void function FDRL_TestProgressionAssets( vector origin, vector angles )
     titan.SetHealth( 1234 )
     soul.SetShieldHealth( 123 )
     run.monarch = { count = 9, scaling = 6, owned = [ 1,2,3,4,5,6,7,8,9 ] }
+    soul.s.fdrlMoveEffect <- StatusEffect_AddEndless(soul,eStatusEffect.speed_boost,0.3)
     print( "[FDRL-REWORK] Monarch fixture combined upgrades" )
     FDRL_MonarchRestore( titan, run )
     FDRL_ApplyEntityStats( titan, build.ranks, "", build )
-    FDRL_Check( titan.GetMaxHealth() == int( ( nativeHealth + VANGUARD_CORE8_HEALTH_AMOUNT ) * 1.6 ), "Superior Chassis plus core scaling from baseline" )
-    FDRL_Check( soul.GetShieldHealthMax() == int( nativeShield * 1.6 ), "Monarch shield scaling" )
+    FDRL_Check( titan.GetMaxHealth() == nativeHealth + VANGUARD_CORE8_HEALTH_AMOUNT, "Only native Superior Chassis increases health" )
+    FDRL_Check( soul.GetShieldHealthMax() == nativeShield, "Monarch shields keep native capacity" )
     FDRL_Check( titan.GetHealth() == 1234 && soul.GetShieldHealth() == 123, "Restore/stat scaling does not heal" )
     FDRL_Check( primary.HasMod( "arc_rounds_with_battle_rifle" ) && primary.HasMod( "rapid_reload" ), "Arc Rounds/Battle Rifle compose without duplicates" )
     FDRL_Check( titan.GetOffhandWeapon( OFFHAND_RIGHT ).GetWeaponClassName() == "mp_titanweapon_shoulder_rockets" && titan.GetOffhandWeapon( OFFHAND_RIGHT ).HasMod( "upgradeCore_MissileRack_Vanguard" ), "Multi-target missiles compose with Missile Racks" )
@@ -1599,14 +1612,32 @@ void function FDRL_TestProgressionAssets( vector origin, vector angles )
     FDRL_MonarchRestore( titan, run )
     FDRL_ApplyEntityStats( titan, build.ranks, "", build )
     FDRL_Check( mods == EncodeJSON( { items = primary.GetMods() } ) && maxHealth == titan.GetMaxHealth(), "Repeated restore does not duplicate mods or scale twice" )
-    // Measure custom reload alone, independently of native Rapid Rearm/Battle Rifle.
+    // Inject the legacy reload asset, then verify refresh strips only that custom step.
     print( "[FDRL-REWORK] Monarch fixture seventh reload step" )
     primary.SetMods( [ "fdrl_monarch_reload_7" ] )
     FDRL_Check( fabs( primary.GetWeaponSettingFloat( eWeaponVar.reload_time ) - reload / 1.7 ) < 0.01, "Final Monarch reload step is +70% baseline rate" )
-    primary.SetMods( [] )
+    FDRL_ApplyEntityStats( titan, build.ranks, "", build )
+    FDRL_MonarchRestore(titan,run)
+    FDRL_ApplyEntityStats(titan,build.ranks,"",build)
+    FDRL_Check(!primary.HasMod("fdrl_monarch_reload_7") && fabs(primary.GetWeaponSettingFloat(eWeaponVar.reload_time)-reload*0.75)<0.01,"Refresh removes old custom reload but keeps native Rapid Rearm")
+    FDRL_Check(run.monarch.scaling==0,"Legacy Monarch scaling normalizes to zero")
+    FDRL_Check(!("fdrlMoveEffect" in soul.s) && soul.s.fdrlMoveStep==0,"Legacy movement effect is removed")
+    run.monarch.owned=[]
+    FDRL_MonarchRestore(titan,run)
+    int beforeSeed=expect int(run.seed)
+    FDRL_Check(run.monarch.owned.len()==9 && FDRL_MonarchAdvance(run,0)==0 && run.seed==beforeSeed,"Pre-owned native/Aegis weapon upgrades are detected and never rolled twice")
+    table legacyBody=DecodeJSON(EncodeJSON(FDRL_BodyData(titan)),true)
+    legacyBody.flags.fdrlMonarchScaling <- 6
+    legacyBody.maxHealth=int(float(titan.GetMaxHealth())*1.6)
+    legacyBody.maxShield=int(float(soul.GetShieldHealthMax())*1.6)
+    legacyBody.main[0].mods.append("fdrl_monarch_reload_7")
+    FDRL_Check(FDRL_BodyDataValid(legacyBody),"Old scaled Monarch body record is supported")
+    FDRL_RestoreBodyValues(titan,legacyBody)
+    FDRL_Check(titan.GetMaxHealth()==nativeHealth+VANGUARD_CORE8_HEALTH_AMOUNT && soul.GetShieldHealthMax()==nativeShield && titan.GetHealth()==1234 && soul.GetShieldHealth()==123,"Old body capacities normalize without healing")
+    FDRL_Check(!titan.GetMainWeapons()[0].HasMod("fdrl_monarch_reload_7"),"Old weapon reload scaling never reactivates through body restore")
     FDRL_MonarchReset( run, true )
     FDRL_Check( run.monarch.count == 9, "Cleanup preserves attached run" )
-    print( "[FDRL-VERIFY] MONARCH ASSETS PASS native nine upgrades, combined mods, health/shield/reload scaling and idempotent restore" )
+    print( "[FDRL-VERIFY] MONARCH ASSETS PASS native nine upgrades, combined mods, fixed health/shield stats, native reload and idempotent restore" )
     titan.Destroy()
     // Native pilot weapon/tactical modifiers can be checked without spawning an AI player.
     entity fixture = FDTitanTeam_CreateNPC( "titan_atlas_stickybomb", origin, angles, "Pilot weapon fixture" )
@@ -1686,15 +1717,15 @@ void function FDRL_TestModel()
     r.shared.ranks.magazine = 3
     r.shared.powerReady.ion_flight <- 123.0
     FDRL_SyncBuilds( r )
-    FDRL_Check( r.builds.legion.ranks.magazine == 3 && r.builds.northstar.abilityKeys.ion_flight == r.shared.abilityKeys.ion_flight && r.builds.ion.powerReady.ion_flight == 123.0, "Shared ranks, retained keys and independent timers" )
+    FDRL_Check( r.builds.legion.ranks.magazine == 3 && !("ion_flight" in r.builds.northstar.abilityKeys) && r.builds.northstar.abilityKeys.phase_dash==1 && r.builds.ion.powerReady.ion_flight == 123.0, "Shared ranks/timers and compatible acquisition-order keys without gaps" )
     FDRL_Check( !r.builds.northstar.augments.contains( "ion_flight" ) && !r.builds.northstar.augments.contains( "afterburner" ) && FDRL_CategoryStep( r.builds.northstar, "Mobility" ) == 2, "Northstar accepted two-only Mobility" )
     FDRL_Check( !r.builds.vanguard.augments.contains( "backup_xo16" ) && !r.builds.ronin.augments.contains( "backup_leadwall" ), "Native backup duplicates inactive" )
     FDRL_Check( FDRL_Usable( "ion_flight", "ion", r.shared ) && !FDRL_OfferEligible( r, "ion", "ion_flight" ), "Ownership and active compatibility are separate" )
     FDRL_Check( FDRL_OfferEligible( r, "legion", "field_repair" ), "Shared prerequisite opens later offers" )
-    FDRL_Check( FDRL_POOL.len() == 40 && !FDRL_POOL.contains( "core_reserve" ), "40 IDs without Core Reserve" )
+    FDRL_Check( FDRL_POOL.len() == 41 && !FDRL_POOL.contains( "core_reserve" ), "41 IDs without Core Reserve" )
     table totals = { Defense=0, Mobility=0, Firepower=0, Core=0, Pilot=0 }
     foreach ( string id in FDRL_POOL ) totals[FDRL_IsPilotAugment(id) ? "Pilot" : FDRL_Category(id)]++
-    FDRL_Check(totals.Defense==10 && totals.Mobility==8 && totals.Firepower==10 && totals.Core==8 && totals.Pilot==4,"40 IDs: category totals 10/8/10/8 plus four Pilot")
+    FDRL_Check(totals.Defense==10 && totals.Mobility==8 && totals.Firepower==11 && totals.Core==8 && totals.Pilot==4,"41 IDs: category totals 10/8/11/8 plus four Pilot")
     table other = FDRL_NewRun()
     FDRL_Check( other.shared.augments.len() == 0 && other.shared.ranks.magazine == 0, "New runs and humans are independent" )
     foreach ( string type in FDRL_TYPES )
@@ -1716,11 +1747,11 @@ void function FDRL_TestModel()
                 }
             }
         }
-        int expected = type == "northstar" ? 38 : [ "vanguard", "ronin" ].contains( type ) ? 39 : 40
+        int expected = type == "northstar" ? 39 : type == "vanguard" ? 39 : type == "ronin" ? 40 : 41
         FDRL_Check( reachable.len() == expected, "Eligible pool reachability " + type )
-        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( 40 - reachable.len() ) )
+        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( 41 - reachable.len() ) )
     }
-    FDRL_Check( FDRL_UpgradePrice() == 300, "Shared point price stays normal during testing" )
+    FDRL_Check( FDRL_UpgradePrice() == 200, "Shared point price stays normal during testing" )
     foreach ( int rank in [ 0,1,2,3,4,5 ] )
     {
         FDRL_Check( FDRL_MagazineCapacity( 5, rank ) == [ 5,6,7,8,9,10 ][rank], "Magazine baseline and rounding" )

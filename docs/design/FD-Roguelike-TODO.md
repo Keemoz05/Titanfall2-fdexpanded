@@ -1,10 +1,114 @@
 # Remaining work
 
+## Drone, text and borrowed-ability follow-up: 2026-10-20
+
+- [x] Record simple one-line in-game descriptions and no disabling saving without
+  the user's permission in the working rules and current plan.
+- [x] Increase Salvage Drones from two to five on actual Titan death; keep 30s life
+  and existing ownership/cleanup rules. Update its description and reusable checks.
+- [x] Verify native five-drone spawning/expiry in a fresh copy; record results.
+  `salvage-five-20261020-03` passes; source verification passes. Disposable test
+  profiles were removed; the first two sandbox startup failures remain recorded.
+- [ ] Player-test actual Titan death, drone combat, expiry, retries and Save/Resume
+  with surviving drones. Old partial squads must restore their saved count.
+- [x] Explain the missile source findings before any missile changes: partial
+  charge and a possible mid-volley invalid-target fallback/burst reset.
+- [x] Confirm full-charge/full-lock casts launch all ten missiles after target loss;
+  partial locks/charge still fire fewer. Preserve native fallback and interruptions.
+- [x] Latch the committed missile volley and stop native fallback from shortening
+  it mid-burst; use completion-based carrier cleanup with a bounded timeout.
+- [x] `nine-missile02` passes actual ten-projectile launch after target invalidation
+  on shot three, single/multiple/infantry/drone locks, partial locks, three shots
+  from partial charge, exact gun/ammo return and independent recharge.
+- [x] Record a compact borrowed-ability HUD proposal with stable key order.
+- [x] User approved the compact HUD list on 2026-10-20, with ascending assigned
+  key order and appropriately sized native ability icons.
+- [x] Replace the text block with compact native icon/name/state rows, using the
+  final numbering rules and including Flight/Wall and Pilot 4/5 without duplicate text rows.
+- [x] Confirm nine owned borrowed powers maximum, acquisition-order keys without
+  gaps and no Shift controls; native/Pilot/passive/backup choices remain separate.
+- [x] Preserve older over-cap ownership; activate only the first nine acquired.
+- [x] Native model checks pass for the cap, paid/free guards, key normalization,
+  chassis compatibility, retry gap closure and legacy ownership preservation.
+  Existing prices, saves and checkpoint/refund checks also pass (`powers-nine-model02`).
+- [x] Verify native nine-row states, icon/text bounds, scoreboard hiding and
+  Pilot/Titan/removal behavior at 1080p and 720p in fresh copies. `nine-hud03` and
+  `nine-hud04` pass; reviewed captures fit below the minimap. Menu hiding uses the
+  native menu flags; actual menu navigation remains part of player checks.
+- [ ] Player-test combat visibility, controls, other HUD elements/resolutions,
+  death, replacement Titans, retries and reconnect.
+
+## Save, Monarch and build balance: 2026-10-19
+
+Implementation requested on 2026-10-19 after planning. The
+[new plan](FD-Roguelike-Plan.md#save-monarch-and-build-balance-plan-2026-10-19)
+overrides conflicting instructions below. All requested code paths are installed:
+500/200 prices, fixed Monarch stats/no Core heal, tier-3 missiles and the new
+compatible augment, Mortar Hunter checkpoints, and manual save continuation.
+Earlier 750/300 payments remain refundable at their original amounts. Native
+checks completed on 2026-10-20; evidence is recorded in the verification guide.
+Physical controls, balance and full matches remain player checks. LAN saving and
+the twenty-wave schedule remain deferred.
+
+- [x] Replace the project saving/resume pause rule with approval to restore Save
+  and Leave and continuation; preserve existing saves and permanent progression.
+- [x] Record 500-coin augments and 200-coin upgrade points in normal/testing modes.
+- [x] Plan removal of Monarch Upgrade Core health healing and custom movement,
+  dash, reload and maximum-health/shield scaling, retaining shield refills.
+- [x] Record the missile targets: 1.5x radius, infantry/drone targeting, half
+  cooldown time and half lock-on time, plus a new missile augment.
+- [x] Confirm Save and Leave plus manual Resume; no automatic saved-match entry.
+- [x] Keep native Superior Chassis and all nine native upgrades. Remove only custom
+  scaling and the added Core heal; preserve unrelated Aegis/kit benefits.
+- [x] Confirm the buff targets tier-3 Multi-Target Missile System and the new
+  augment borrows that upgraded version. Base Rocket Salvo stays unchanged.
+- [x] Keep Monarch's native tier-3 Core choice. Offer the new Firepower augment
+  only to other Titans; shared ownership is inactive and does not count on Monarch.
+- [x] Confirm the augment has 10 missiles total at full charge. Native Monarch
+  retains its own capacity/Missile Racks rules and can earn tier-3 missiles through
+  later Core levels even if another tier-3 upgrade was selected.
+- [x] Review Monarch's source abilities and record assumptions about native reload/
+  Rearm/dash benefits, real missile counts, charge, targeting and MP/FD branches.
+- [x] Receive the user's coding request after planning (2026-10-19).
+- [x] Implement 500/200 payments, prices/defaults/UI and actual-paid retry refunds.
+  Keep 1,000-coin drones, native Armory prices and all current upgrade effects.
+  Native model/disk checks pass for mixed old/new price refunds and once-only
+  bookkeeping. Connected payment checks pass; natural retries remain player checks;
+  see [verification](../VERIFICATION.md).
+- [x] Remove Monarch scaling/healing on activation, refresh and checkpoint restore;
+  preserve native upgrades/charge in normal play and retries. Keep fresh-Pilot
+  Resume's existing player-Titan life/Monarch progression/charge reset.
+- [x] Implement missile buff and the compatible Firepower augment; update pools,
+  keys/cooldowns, category counts, native UI text and Missile Racks combinations.
+- [x] Check selected-third-Core and later random ID-7 grants, including pre-owned
+  Aegis/native upgrades. Buff only the earned locking weapon, not the base salvo.
+- [x] Verify 10-missile full augment volleys, single/multiple targets, partial locks,
+  no-lock fallback, charge/HUD limits and independent cooldowns. Keep native six/
+  twelve tier-3 capacities and native Rearm resets; preserve native Rapid Rearm.
+  Native component checks pass, including later ID-7 conversion of 48/120 Salvo
+  ammo into 0.6 charge debt. Physical controls, Rearm sequences and combat balance
+  still need the player checks below.
+- [x] Add/check Mortar Hunter checkpoint ownership, condition and restoration
+  bookkeeping alongside all previously supported equipment before enabling saves.
+- [x] Restore Save and Leave and the agreed continuation entry; verify writes,
+  backups, old-save normalization, fresh-Pilot/wave-start/intermission semantics,
+  permanent XP, purchased equipment and once-only cash/rewards/refunds.
+- [x] Run focused native checks in fresh copies, retain clear evidence, remove
+  temporary copies and update manifests after source changes. No commits/uploads.
+  Full combat components, three-process continuation and the connected 41-card
+  catalog/payment/equipment suite pass. Reviewed native menu captures fit at 1080p.
+- [ ] Player-test payments, Monarch survival/fixed stats, missile locks/radius/
+  cooldowns/animations, physical controls, natural retries, restart continuation,
+  five-wave balance, full matches and LAN combat. Do not claim LAN saving support.
+
+The dated completed entries below are evidence for earlier installed work, not
+proof that this new specification is implemented or tested.
+
 Updated 2026-10-19. The [final plan](FD-Roguelike-Plan.md#final-implementation-plan-shared-upgrades-and-augments)
 contains exact values, file targets and acceptance checks. Shop prices are
-750 per augment and 300 per upgrade point, including testing mode, as requested
-on 2026-10-16. Superseded history documents and raw logs through 2026-10-11 were
-removed in the 2026-10-18 cleanup. Keep test summaries/status files, screenshots,
+now 500 per augment and 200 per upgrade point in installed code, including
+testing mode. Older dated price entries below are historical. Superseded history
+documents and raw logs through 2026-10-11 were removed in the 2026-10-18 cleanup. Keep test summaries/status files, screenshots,
 crash dumps, newer logs and reusable tests.
 
 ## Next work: HUD, Aegis review and mortar hunter squad: 2026-10-18
@@ -34,8 +138,8 @@ These rules replace the earlier container placement and full-wipe-only repair.
   combat, drone repairs/survival, full matches and LAN.
 
 Implementation requested on 2026-10-18. HUD changes, the drone squad and the
-save-pause repair are installed. Native audit results are recorded below. Keep run
-saving and automatic resume paused, and preserve existing save files. The older
+save-pause repair were installed then. The 2026-10-19 revision above replaces
+that pause with manual continuation and preserves existing save files. The older
 sections below describe installed work; the HUD changes here replace their
 placement/display requirements when implementation is requested.
 

@@ -1,6 +1,7 @@
 # Solo Frontier Defense working rules
 
 Use simple English. Explain what changed and what still needs player testing.
+Keep all in-game text descriptions simple and on one line.
 
 Read the [README](README.md), [current plan](docs/design/FD-Roguelike-Plan.md)
 and [remaining work](docs/design/FD-Roguelike-TODO.md). Keep feature details there.
@@ -27,13 +28,19 @@ Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
   bank transfers, but keep earlier cash, purchases, rewards and Titan builds.
   Never grant the same wave reward twice. Keep normal game retries: two on
   Easy-Master and none on Insane, as confirmed on 2026-10-19.
-- Saving and automatic resume are paused. Keep existing save files; do not enable
-  saving without the user's request.
+- Saving and manual run continuation are enabled. Never disable saving without
+  the user's permission first. Preserve existing saves and permanent progression.
+  Use manual Resume Previous Run; do not auto-launch a saved run.
 - The approved rework uses one upgrade/augment collection per player across all
   Titan types, with chassis compatibility controlling active effects and counts.
   Follow the final plan; installed per-type builds remain until it is implemented.
   Keep Pilot augments separate and retain the one-combo limit.
-- Keep normal abilities. Added Titan powers use keys 1–9, then Shift+1–9, and separate cooldowns.
+- Keep normal abilities. Cap new ownership at nine borrowed Titan powers, using
+  keys 1–9 and separate cooldowns; Pilot powers and passives do not count.
+- Keep the ability HUD compact, with matching native icons. Number usable powers
+  1, 2, 3... in acquisition order without gaps. No Shift-number controls.
+- Preserve older over-cap ownership; only its first nine acquired borrowed powers
+  are active. Never remove those saved powers to enforce the new cap.
 - Keep three friendly NPC Titans: one guards the Harvester and two hunt enemies.
   Destroyed friendlies return after 60 seconds; initial and retry drops have no
   added delay. Keep the first retry Titan's one-time health/shield refill.

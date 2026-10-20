@@ -73,21 +73,21 @@ void function FDRL_VerifyCheckpointDrones( entity player )
     FDRL_SalvageDrones( player.GetOrigin() + <0,0,300>, TEAM_MILITIA, { run = run, type = "tone", pilot = false } )
     array saved = []
     foreach ( record in FDRL_CaptureEquipment() ) if ( record.kind == "drone" ) saved.append( record )
-    FDRL_Check( saved.len() == 2, "Both salvage drones carry a durable lifetime and original damage context" )
+    FDRL_Check( saved.len() == 5, "All five salvage drones carry a durable lifetime and original damage context" )
     foreach ( entity drone in GetNPCArrayByClass( "npc_drone" ) ) if ( "fdrlSalvageExpires" in drone.s ) drone.Destroy()
+    foreach ( record in saved ) record.remaining = 1.4
     saved[0].remaining = 0.6
-    saved[1].remaining = 1.4
     saved[0].body.health = saved[0].body.maxHealth - 10
     FDRL_RestoreEquipment( saved )
     array restored = []
     foreach ( record in FDRL_CaptureEquipment() ) if ( record.kind == "drone" ) restored.append( record )
-    FDRL_Check( restored.len() == 2, "Restoring drones creates exactly the saved pair" )
+    FDRL_Check( restored.len() == 5, "Restoring drones creates exactly the five saved units" )
     FDRL_Check( FDRL_JSONEqual( restored[0].body, saved[0].body ) && FDRL_JSONEqual( restored[0].context, saved[0].context ), "Drone health, ammo, position and chassis damage ownership survive" )
     FDRL_Check( restored[0].remaining <= 0.6 && restored[0].remaining > 0.5, "Resume does not grant a new 30-second drone life" )
     wait 0.8
     restored = []
     foreach ( record in FDRL_CaptureEquipment() ) if ( record.kind == "drone" ) restored.append( record )
-    FDRL_Check( restored.len() == 1, "Each restored drone expires independently" )
+    FDRL_Check( restored.len() == 4, "Each restored drone expires independently" )
     wait 0.8
     foreach ( record in FDRL_CaptureEquipment() ) FDRL_Check( record.kind != "drone", "All restored drones expire at their remaining deadline" )
 }

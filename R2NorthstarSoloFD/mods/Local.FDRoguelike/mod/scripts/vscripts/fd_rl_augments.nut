@@ -11,6 +11,7 @@ global function FDRL_AbilityCommand
 global function FDRL_AugmentInit
 global function FDRL_AugmentTest
 global function FDRL_AssignAbilityKey
+global function FDRL_RebuildAbilityKeys
 global function FDRL_ValidAbilityKeys
 global function FDRL_AbilityKey
 global function FDRL_DamageBuild
@@ -48,16 +49,20 @@ void function FDRL_AugmentInit()
 
 bool function FDRL_AddedActive( var id )
 {
-    return id == "ion_flight" || id == "legion_wall" || id == "energy_siphon" || id == "heat_shield" || id == "vortex_shield" || id == "tether_trap" || id == "phase_dash" || id == "arc_wave" || id == "fire_wall" || id == "laser_shot" || id == "cluster_missile" || id == "tripwire"
+    return FDRL_IsBorrowedPower(id)
+}
+
+void function FDRL_RebuildAbilityKeys(var build)
+{
+    build.abilityKeys={}
+    int slot=0
+    foreach(var id in build.augments)
+        if(FDRL_AddedActive(id) && slot<FDRL_POWER_LIMIT) build.abilityKeys[id] <- ++slot
 }
 
 void function FDRL_AssignAbilityKey( var build, var id )
 {
-    if ( !FDRL_AddedActive( id ) || id in build.abilityKeys ) return
-    array used
-    foreach ( key, slot in build.abilityKeys ) used.append( slot )
-    for ( int slot = 1; slot <= 18; slot++ )
-        if ( !used.contains( slot ) ) { build.abilityKeys[id] <- slot; return }
+    if(FDRL_AddedActive(id)) FDRL_RebuildAbilityKeys(build)
 }
 
 bool function FDRL_ValidAbilityKeys( var build )
@@ -66,11 +71,19 @@ bool function FDRL_ValidAbilityKeys( var build )
     array used
     foreach ( id, slot in build.abilityKeys )
     {
-        if ( !FDRL_AddedActive( id ) || !build.augments.contains( id ) || typeof slot != "int" || slot < 1 || slot > 18 || used.contains( slot ) ) return false
+        if ( !FDRL_AddedActive( id ) || !build.augments.contains( id ) || typeof slot != "int" || slot < 1 || slot > FDRL_POWER_LIMIT || used.contains( slot ) ) return false
         used.append( slot )
     }
+    int expected=0
     foreach ( id in build.augments )
-        if ( FDRL_AddedActive( id ) && !( id in build.abilityKeys ) ) return false
+        if ( FDRL_AddedActive( id ) )
+        {
+            if(expected<FDRL_POWER_LIMIT)
+            {
+                if(!(id in build.abilityKeys) || build.abilityKeys[id]!=++expected) return false
+            }
+            else if(id in build.abilityKeys) return false
+        }
     return true
 }
 
@@ -137,7 +150,7 @@ bool function FDRL_AbilityCommand( entity player, array<string> args )
     if ( !IsValidPlayer( player ) || !IsAlive( player ) || FDRL_Run( player ) == null || args.len() < 1 || args.len() > 2 ) return true
     int slot = 0
     try { slot = args[0].tointeger() } catch ( ex ) { return true }
-    if ( slot < 1 || slot > 18 ) return true
+    if ( slot < 1 || slot > FDRL_POWER_LIMIT ) return true
     bool release = args.len() == 2 && args[1] == "up"
     if ( !player.IsTitan() ) { FDRL_PilotPower( player, slot, release ); return true }
     if ( FDRL_Titanless( player ) ) return true

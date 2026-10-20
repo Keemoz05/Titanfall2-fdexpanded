@@ -1,7 +1,42 @@
 # Tests
 
+The 2026-10-19 revision extends `Test-FDCatalog.ps1`. `-ModelOnly` writes and
+reads a checkpoint containing both old 750/300 and new 500/200 payments, then
+checks actual-paid refunds, repeated-refund protection and unchanged source
+records. Normal/testing modes must both report 500/200. The full native run also
+checks real purchases across five rows, exact 199/200 and 499/500 affordability,
+five-point caps, duplicate purchases and paid ledger amounts. The menu fixture
+checks every 500-coin card, 200-coin point text/buttons and the unchanged 1,000-coin
+squad boundary. Equipment setup waits for the real first-wave freeze after the
+reward claim, then constructs its controlled retry case. A child failure must
+block the server pass. The runner waits for the complete 41-card presentation,
+including screenshots of the new missile card, before accepting the UI result.
+Keep failures/timeouts as failures; a model pass does not prove physical input,
+combat retries or full matches.
+
+```powershell
+./tests/runners/Test-FDCatalog.ps1 -GameRoot 'D:\Games\Titanfall2' -Label prices-model -ModelOnly -Port 37024
+./tests/runners/Test-FDCatalog.ps1 -GameRoot 'D:\Games\Titanfall2' -Label prices-native -Interactive -Port 37024
+```
+
 `Test-FDNext.ps1` checks fresh copied profiles in `aegis`, `paused-exit`, `drone`,
-`squad` or `legion` mode. The Aegis mode calls the real private native match-summary
+`squad`, `legion`, `balance`, `missile-volley` or `ability-hud` mode. The `ability-hud` mode checks
+native compact icon rows, text/icon bounds, nine acquisition-order keys without gaps,
+Pilot/Titan/empty states, cooldowns, held shields, missile capacity and scoreboard
+hiding. It captures the actual HUD. Run at 1920x1080 and 1280x720; physical combat
+clarity and controls remain player checks. `missile-volley` checks the missile
+subset, including a stored target destroyed after the third shot and ten actual
+projectiles still launched. Full and partial locks/charge remain separate cases.
+The native model also checks nine-owned-power guards, compatible key compression,
+retry gap closure and preservation of older over-cap ownership. Balance checks native added-key missile
+input, infantry/drone/multiple-target locks, full/partial burst budgets, exact
+borrowed-gun return and normal/Encore Monarch Core behavior. The disposable fixture
+removes incidental friendly Titan attackers and tracks a moving drone. Its targets
+remain damageable, as native SmartAmmo excludes invulnerable targets.
+The later tier-3 grant starts with a partly recharged Rocket Salvo; its ammo fraction
+must become the locking weapon's charge debt. Salvo's windup charge flag alone is
+not its cooldown resource. `-Interactive` gives the disposable test a visible window for
+inspection; default helper runs remain hidden. The Aegis mode calls the real private native match-summary
 function across five difficulties, wins/losses, milestones, retries, boosts,
 composition and 1/5/20-wave counts; `-DoubleXP` changes only the copied playlist.
 It tests real effective health/shield damage, nine chassis, overkill, Auto-Titans,
@@ -20,13 +55,17 @@ natural matches and LAN need players. Results stay under
 `.fd-preparation/test-results/fd-next-2026-10-18`; only test-owned processes and
 their copied profiles are removed.
 
-The user explicitly approved saving in isolated copies on 2026-10-18.
-`Test-FDResume.ps1 -AegisAudit` enables the pause constant only in its copy and
-checks failed permanent writes and newer fractional Aegis across the `write`,
-`read-combat` and `read-intermission` stages. Use one fresh testing Records folder
-for those stages, then remove it. Installed saving remains paused; live saves
-are never copied into these fixtures. Keep native instances serial to avoid
-foreground/startup interference.
+Manual saving and Resume are enabled in the installed source from 2026-10-19.
+`Test-FDResume.ps1 -AegisAudit -SquadCheckpoint -ReviewFixes` checks failed
+permanent writes, newer fractional Aegis, old Monarch fields, native menu/exit
+barriers and real Mortar Hunter bodies across `write`, `read-combat` and
+`read-intermission`. Use one fresh testing Records folder for all three stages,
+then remove it. Combat restores the wave-start squad; intermission preserves
+partial count/health and ownership. Same-wave callbacks cannot add another
+restoration; the next new wave restores four full-health drones once. The
+`paused-exit` regression disables saving only inside its disposable copy.
+Live run saves are never copied into these fixtures. Keep native instances serial
+to avoid foreground/startup interference.
 
 `legion` mode checks seven borrowed attacks/shields while idle, spinning and
 firing the native minigun. `-LegionTransitions` uses the normal client number-key
@@ -247,7 +286,7 @@ the reported Brute4/Turbo Engine/Reserve crash in a fresh copy, then all nine
 Titan settings with/without the mobility kit. It checks one extra capacity,
 charged-amount preservation, refresh/removal, health/shields and null-damage
 soul cleanup. The client invokes the production input handlers for Pilot 1–3,
-Shift+1–3, F1–F3, both wheel directions/MGL, Pilot 4/5 and Titan 1–9/Shift routing
+F1–F3, both wheel directions/MGL, Pilot 4/5 and Titan 1–9 routing
 and release order. It records and forwards real ability commands. It does not
 exercise Save/Leave. Physical keyboard events and full combat remain manual.
 
@@ -355,7 +394,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDAugment
 | Phase | Coverage |
 | --- | --- |
 | `expansion-attacks` | Native Siphon/Arc Wave/Fire Wall/Laser Shot/Cluster on all nine types; actual charge/caps, duration/spending, Encore and Core-only damage. |
-| `expansion-salvage` | Two native friendly drones and 30s expiry. |
+| `expansion-salvage` | Five native friendly drones and 30s expiry. |
 | `expansion-player` | Private listen ports 37017/37019; Pilot actions, Tether/Tripwire, Heat/Vortex, Phase Dash, backups, execution battery deduplication and disembark inventory restoration. Requires its own player marker. |
 | `barrage-stats` with `-NoUI` | Brute primary/Leadwall/active launcher survive periodic shared-magazine/curse modifiers. Does not activate/fire Core. `-ServerSource` overlays proposed source only in the disposable copy. |
 | `barrage-player` with `-Client -DirectClientMap -NoUI` | Real Brute player: fire/end normal, scaled and Encore Barrage; borrowed-shield cleanup, interrupted Fire Wall, Core cast blocking, launcher mods, exact guns/offhands and three-gun disembark. Native callback counts firing; own completion marker required. |

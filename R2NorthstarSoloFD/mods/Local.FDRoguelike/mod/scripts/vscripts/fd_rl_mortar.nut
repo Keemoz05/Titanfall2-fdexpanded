@@ -349,6 +349,25 @@ array function FDRL_MortarSnapshot(var run)
     return result
 }
 
+table function FDRL_MortarCheckpoint(entity player,var run)
+{
+    var squad=FDRL_MortarSquad(run)
+    if(FDRL_MortarOwned(run) && (squad==null || squad.busy)) throw "Mortar Hunter squad is not ready for a checkpoint. Try saving again."
+    return {owner=FDRL_PlayerIdentity(player),units=FDRL_MortarSnapshot(run),refreshedWave=squad==null ? -1 : squad.refreshedWave}
+}
+
+void function FDRL_MortarResume(entity player,table data)
+{
+    var run=FDRL_Run(player)
+    // Repeated restoration replaces the previous bodies rather than duplicating them.
+    FDRL_MortarDestroyRun(run)
+    if(!FDRL_MortarOwned(run)) return
+    if(data.owner!=FDRL_PlayerIdentity(player)) throw "Mortar Hunter checkpoint belongs to another player"
+    table squad=FDRL_MortarCreate(player,player.GetOrigin(),expect array(data.units))
+    squad.refreshedWave=expect int(data.refreshedWave)
+    FDRL_MortarAttach(player,squad)
+}
+
 void function FDRL_MortarDestroyRun(var run)
 {
     if(!(run in fdrlMortarSquads)) return

@@ -204,11 +204,11 @@ void function FDSelectionVerify_Run()
         WaitFrame()
         array<entity> drones
         foreach ( entity drone in GetEntArrayByClass_Expensive( "npc_drone" ) ) if ( !before.contains( drone ) ) drones.append( drone )
-        FDSelectionCheck( drones.len() == 2, "Salvage spawns two native combat drones" )
+        FDSelectionCheck( drones.len() == 5, "Salvage spawns five native combat drones" )
         foreach ( entity drone in drones ) FDSelectionCheck( IsAlive( drone ) && drone.GetTeam() == TEAM_MILITIA, "Friendly salvage drone" )
         wait 30.6
         foreach ( entity drone in drones ) FDSelectionCheck( !IsValid( drone ), "Salvage drones expire after thirty seconds" )
-        print( "[FDEXP-VERIFY] PASS two friendly native rocket drones; thirty-second expiry" )
+        print( "[FDEXP-VERIFY] PASS five friendly native rocket drones; thirty-second expiry" )
         print( "[FDSELECT-VERIFY] FINISHED" )
         ServerCommand( "quit" )
         return

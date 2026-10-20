@@ -12,6 +12,9 @@
 ## Current decisions and content
 
 - [Run plan](design/FD-Roguelike-Plan.md) and [remaining work](design/FD-Roguelike-TODO.md).
+- [Installed save/Monarch/missile revision](design/FD-Roguelike-TODO.md#save-monarch-and-build-balance-2026-10-19):
+  manual solo continuation with drone checkpoints, fixed Monarch stats, buffed
+  tier-3 missiles, the 41st augment and 500/200 prices. Player checks remain.
 - [Four-part implementation checklist](design/FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18):
   Teammates position/toggle, menu-only Aegis progress, Aegis accounting audit and
   the four-drone Mortar Hunter squad. The HUD and squad changes are installed;

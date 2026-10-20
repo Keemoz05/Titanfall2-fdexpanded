@@ -2,11 +2,12 @@ param(
     [Parameter(Mandatory=$true)][string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37022,
-    [ValidateSet("aegis","drone","squad","paused-exit","legion")][string]$Mode="aegis",
+    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley")][string]$Mode="aegis",
     [ValidateRange(1024,2560)][int]$Width=1920,
     [ValidateRange(720,1440)][int]$Height=1080,
     [switch]$DoubleXP,
-    [switch]$LegionTransitions
+    [switch]$LegionTransitions,
+    [switch]$Interactive
 )
 $ErrorActionPreference='Stop'
 if($LegionTransitions -and $Mode -ne 'legion'){throw 'LegionTransitions requires legion mode'}
@@ -26,15 +27,35 @@ try {
         Copy-Item -LiteralPath (Join-Path $fdRoot ('R2NorthstarSoloFD/mods/'+$fdName)) -Destination (Join-Path $fdProfile 'mods') -Recurse
     }
     $fdMod=Join-Path $fdProfile 'mods/Local.FDRoguelike'
+    $fdAbilityPath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_ability_hud.nut'
+    [IO.File]::AppendAllText($fdAbilityPath,"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_ability_hud_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
+    if($Mode -eq 'ability-hud'){
+        $fdAbilitySource=[IO.File]::ReadAllText($fdAbilityPath).Replace('AddServerToClientStringCommandCallback("fd_rl_ability_frame",FDRL_AbilityFrameCommand)','AddServerToClientStringCommandCallback("fd_ability_verify",FDAbility_VerifyCommand); AddServerToClientStringCommandCallback("fd_rl_ability_frame",FDRL_AbilityFrameCommand)')
+        [IO.File]::WriteAllText($fdAbilityPath,$fdAbilitySource,[Text.UTF8Encoding]::new($false))
+    }
+    if($Mode -eq 'paused-exit'){
+        # Regression coverage of the disabled-setting branch only in this copy.
+        $fdShared=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
+        [IO.File]::WriteAllText($fdShared,(Get-Content -LiteralPath $fdShared -Raw).Replace('const bool FDRL_RUN_SAVING_ENABLED = true','const bool FDRL_RUN_SAVING_ENABLED = false'),[Text.UTF8Encoding]::new($false))
+    }
     $fdServerPath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_server.nut'
-    [IO.File]::WriteAllText($fdServerPath,(Get-Content -LiteralPath $fdServerPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_Command`nglobal function FDRL_PushUI"),[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText($fdServerPath,(Get-Content -LiteralPath $fdServerPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_Command`nglobal function FDRL_PushUI`nglobal function FDRL_Grant"),[Text.UTF8Encoding]::new($false))
     $fdPlaylistPath=Join-Path $fdProfile 'mods/Northstar.CustomServers/keyvalues/playlists_v2.txt'
     [IO.File]::WriteAllText($fdPlaylistPath,(Get-Content -LiteralPath $fdPlaylistPath -Raw).Replace('player_force_respawn 15',('player_force_respawn 15'+"`n"+'                double_xp_enabled '+[int][bool]$DoubleXP)),[Text.UTF8Encoding]::new($false))
     $fdDronePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_mortar.nut'
+    if($Mode -eq 'balance'){
+        $fdMissilePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_missiles.nut'
+        $fdMissileText=(Get-Content -LiteralPath $fdMissilePath -Raw).Replace('    return OnWeaponChargeBegin_titanweapon_shoulder_rockets(weapon)','    print("[FD-NEXT] missile charge begin "+Time()); return OnWeaponChargeBegin_titanweapon_shoulder_rockets(weapon)').Replace('    var fired=OnWeaponPrimaryAttack_titanweapon_shoulder_rockets(weapon,attack)','    if(attack.burstIndex==0) print("[FD-NEXT] missile first shot "+Time()+" enabled="+weapon.SmartAmmo_IsEnabled()); var fired=OnWeaponPrimaryAttack_titanweapon_shoulder_rockets(weapon,attack)')
+        [IO.File]::WriteAllText($fdMissilePath,$fdMissileText,[Text.UTF8Encoding]::new($false))
+    }
     [IO.File]::WriteAllText($fdDronePath,(Get-Content -LiteralPath $fdDronePath -Raw).Replace('entity missile=weapon.FireWeaponMissile(', 'drone.s.fdNextShots <- ("fdNextShots" in drone.s ? drone.s.fdNextShots : 0)+1; entity missile=weapon.FireWeaponMissile('),[Text.UTF8Encoding]::new($false))
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_next_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_next_verify.nut')
     $fdMenuPath=Join-Path $fdMod 'mod/scripts/vscripts/ui/fd_rl_menu.nut'
     $fdMenuSource=(Get-Content -LiteralPath $fdMenuPath -Raw).Replace('untyped',"untyped`nglobal function FDNext_ShopUI")
+    if($Mode -eq 'ability-hud'){
+        $fdMenuSource=$fdMenuSource.Replace('global function FDNext_ShopUI',"global function FDNext_ShopUI`nglobal function FDAbility_CloseMenus")
+        $fdMenuSource+="`nvoid function FDAbility_CloseMenus() { if(GetTopNonDialogMenu()==GetMenu(""FDRLRewardMenu"")) FDRL_RewardBack(); CloseAllInGameMenus() }`n"
+    }
     [IO.File]::WriteAllText($fdMenuPath,($fdMenuSource+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_next_shop_verify.nut') -Raw)),[Text.UTF8Encoding]::new($false))
     $fdProfilePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_profile.nut'
     [IO.File]::AppendAllText($fdProfilePath,"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_aegis_profile_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
@@ -51,8 +72,11 @@ try {
     }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_legion_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_legion_verify.nut')
     $fdMeta.Scripts+=@{Path='fd_legion_verify.nut';RunOn='MP';ClientCallback=@{After='FDLegion_ClientInit'}}
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_balance_player_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_balance_player_verify.nut')
+    $fdMeta.Scripts+=@{Path='fd_balance_player_verify.nut';RunOn='MP';ClientCallback=@{After='FDBalance_ClientInit'}}
     $fdMeta.ConVars+=@{Name='fd_next_port';DefaultValue=[string]$Port},@{Name='fd_next_label';DefaultValue=$Label},@{Name='fd_next_mode';DefaultValue=$Mode}
     $fdMeta.ConVars+=@{Name='fd_next_done';DefaultValue='0'}
+    $fdMeta.ConVars+=@{Name='fd_ability_stage';DefaultValue='0'}
     $fdMeta.ConVars+=@{Name='fd_legion_transitions';DefaultValue=[string][int][bool]$LegionTransitions}
     $fdMeta.ConVars+=@{Name='fd_next_shop';DefaultValue='0'}
     $fdMeta.ConVars+=@{Name='fd_next_leaving';DefaultValue='0'},@{Name='fd_next_fail_profile';DefaultValue='0'}
@@ -66,7 +90,7 @@ try {
     }
     [IO.File]::WriteAllText($fdMetaPath,($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
     $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w',"$Width",'-h',"$Height",'-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0')
-    $fdWindowStyle='Hidden'
+    $fdWindowStyle=if($Interactive){'Normal'}else{'Hidden'}
     $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle $fdWindowStyle -PassThru
     Write-Output "Started test-owned PID $($fdProcess.Id)"
     $fdDeadline=(Get-Date).AddSeconds(360)
@@ -95,12 +119,13 @@ try {
         if($fdRunFiles.Count -ne 1 -or [IO.File]::ReadAllText((Join-Path $fdSaveFolder 'fd_run_v1.head.json')) -ne '{"fdAuditSentinel":"preserve existing saves"}'){$fdPass=$false; Write-Output 'FAIL: paused exit modified the run-record sentinel'}
     }
     foreach($fdImage in Get-ChildItem -LiteralPath (Join-Path $fdRoot 'r2/screenshots') -Filter ('fd_next_'+$Label+'-*.jpg') -File -ErrorAction SilentlyContinue){Move-Item -LiteralPath $fdImage.FullName -Destination (Join-Path $fdReport $fdImage.Name)}
+    foreach($fdImage in Get-ChildItem -LiteralPath (Join-Path $fdRoot 'r2/screenshots') -Filter ('fd_ability_'+$Label+'-*.jpg') -File -ErrorAction SilentlyContinue){Move-Item -LiteralPath $fdImage.FullName -Destination (Join-Path $fdReport $fdImage.Name)}
     if(Test-Path -LiteralPath $fdProfile){
         $fdResolved=(Resolve-Path -LiteralPath $fdProfile).Path
         if(-not $fdResolved.StartsWith($fdTesting+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Refusing cleanup outside testing directory'}
         Remove-Item -LiteralPath $fdResolved -Recurse -Force
     }
-    @{label=$Label;pass=$fdPass;mode=$Mode;scope='Native Aegis audit/drone combat prototype; gameplay and LAN remain player checks';width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
+    @{label=$Label;pass=$fdPass;mode=$Mode;scope='Native connected component checks; physical controls, full matches and LAN remain player checks';width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
 }
 $fdText -split "`n"|Where-Object {$_ -match '\[FD-NEXT\]|COMPILE ERROR|SCRIPT ERROR' -and $_ -notmatch '\] flush'}|Select-Object -Last 25
 if(-not $fdPass){throw 'Native next-work checks failed; see retained diagnostics'}

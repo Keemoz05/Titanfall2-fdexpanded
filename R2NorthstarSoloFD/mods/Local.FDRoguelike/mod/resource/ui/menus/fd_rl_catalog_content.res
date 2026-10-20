@@ -1422,4 +1422,146 @@ controlSettingsFile "resource/ui/menus/fd_rl_styled_text.res"
 mouseInputEnabled 0
 zpos 5
 }
+CatalogBorder10
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 360
+tall 213
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+zpos 0
+mouseInputEnabled 0
+}
+CatalogFill10
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 356
+tall 209
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+zpos 1
+mouseInputEnabled 0
+}
+CatalogIcon10
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 28
+tall 28
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+zpos 3
+mouseInputEnabled 0
+}
+CatalogTitle10
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 297
+tall 47
+visible 0
+enabled 1
+font Default_28
+labelText ""
+textAlignment north-west
+wrap 1
+fgcolor "244 245 244 255"
+zpos 5
+mouseInputEnabled 0
+}
+CatalogDescription10
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 334
+tall 70
+visible 0
+enabled 1
+font Default_24
+labelText ""
+textAlignment north-west
+wrap 1
+fgcolor "225 236 240 255"
+zpos 5
+mouseInputEnabled 0
+}
+CatalogDetails10
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 334
+tall 43
+visible 0
+enabled 1
+font Default_24
+labelText ""
+textAlignment north-west
+wrap 1
+fgcolor "181 191 197 255"
+zpos 5
+mouseInputEnabled 0
+}
+CatalogState10
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 334
+tall 33
+visible 0
+enabled 1
+font Default_24
+labelText ""
+textAlignment north-west
+wrap 1
+fgcolor "244 245 244 255"
+zpos 5
+mouseInputEnabled 0
+}
+Catalog10
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 360
+tall 213
+visible 0
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 7
+
+}
+CatalogDescription10Styled
+{
+ControlName CNestedPanel
+xpos 0
+ypos 0
+wide 400
+tall 200
+visible 0
+enabled 1
+clip 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+controlSettingsFile "resource/ui/menus/fd_rl_styled_text.res"
+mouseInputEnabled 0
+zpos 5
+}
 }

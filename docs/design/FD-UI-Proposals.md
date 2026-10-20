@@ -1,7 +1,43 @@
 # FD interface layouts
 
-Updated 2026-10-18. Reuse native fonts, icons, menus and input. Category Sidebar is
+Updated 2026-10-20. Reuse native fonts, icons, menus and input. Category Sidebar is
 selected for the shop rework. Layout approval does not authorize implementation.
+
+## Borrowed-ability HUD proposal: 2026-10-20
+
+The user selected the compact list and requested implementation on 2026-10-20,
+including ascending key order and appropriately sized native ability images.
+The original screenshot shows large cyan rows in key order 4, 5, 1, 3. The old
+text HUD read an unordered table and repeated donor Titan names on every row.
+
+Selected: a narrow vertical list at the left HUD edge, clear of the minimap,
+wave bar, aiming area and native controls. Use the game's fonts and existing
+ability icons. Each row has a fixed key badge, icon, short name and small state:
+`[1] Cluster Missile  Ready`. Show cooldown seconds and a small refill indicator;
+show Active while held. A ready icon stays bright; cooldown stays dim with a
+readable number. Keep text as well as color. Avoid a large panel or title.
+Use square 24x24 native HUD units for the ability image, 28-unit row spacing,
+native 20-unit names and 18-unit key/status fonts, scaled by the game HUD.
+Hide the list during native menus, dialogs and the scoreboard; show it again in
+normal play. Preserve Encore/Core charge in a short footer beneath the list.
+
+The final user clarification replaces the first stable/gapped-key proposal:
+cap new ownership at nine borrowed Titan powers and use **1, 2, 3... in acquisition
+order without gaps**. Native abilities, passives, backup guns and Pilot powers do
+not count. Rebuild the compatible list's numbering after chassis changes or retry
+removals; remove Shift-number controls. Preserve older over-cap ownership, with
+only its first nine acquired borrowed powers active. Keep donor names and full effects
+in Tab/shop details. Missiles must show available count separately from lock state
+and recharge, for example `7/10`, so a lock is not mistaken for a full charge.
+Include Flight/Wall and Pilot 4/5 without duplicating their existing displays;
+preserve native ability controls and separate cooldowns. Avoid teammate/buff HUD
+overlap and test at the player's resolution before selecting a final position.
+
+Alternative: a compact horizontal strip above the native ability HUD, using icons,
+key badges and cooldown numbers. It saves vertical space, but many owned powers
+need a second row. The vertical list keeps short labels visible and handles the
+full key range more clearly. The conversation mockup uses placeholder symbols;
+implementation must use the actual native ability icons.
 
 ## Planned HUD and drone controls, 2026-10-18
 
@@ -134,17 +170,22 @@ The read-only list occupies the marked upper-left area over the background minim
 above the map/wave bar; native scoreboard stays right. Native Tab callbacks show/hide
 both. Do not pause, intercept movement/aiming or change scoreboard data/sorting.
 
-Show active Titan label, all shared owned augments, icons, short effects and stable
+Show active Titan label, all shared owned augments, icons, short effects and current
 keys. Mark incompatible entries inactive. Pilot ownership is separate; Titanless
 marks Titan effects inactive. Preserve the approved
-three-column/three-row area and Up/Down scrolling. Do not cap ownership. Check long/
-empty lists, Pilot/Titan/Titanless states and screen sizes. Tab live cooldowns and
-native HUD icon polish remain future work; the gameplay text HUD shows state/keys.
+three-column/three-row area and Up/Down scrolling. Apply the nine borrowed-power
+ownership cap above; passive augments remain uncapped. Check long/
+empty lists, Pilot/Titan/Titanless states and screen sizes. Tab live cooldowns
+remain future work; the compact gameplay ability list now uses
+native icons, short names, ascending assigned keys and state/cooldown indicators.
 
 ## Resume and checks
 
-Saving/loading and auto-resume are paused; retries retain live state. Save design
-is historical. Added Titan powers use 1–9 then Shift+1–9, independent cooldowns and
+The 2026-10-19 plan replaces the saving/resume pause: restore Save and Leave and
+manual Resume Previous Run in the existing layout. Do not auto-launch saved runs.
+The live code is still paused until implementation; preserve existing saves.
+See the [current plan](FD-Roguelike-Plan.md#save-monarch-and-build-balance-plan-2026-10-19).
+Added Titan powers use 1–9 in acquisition order without gaps, independent cooldowns and
 native inputs. Native ability duplicates are allowed; Flight excludes Northstar.
 One held shield at a time. Backups use normal weapon switching.
 

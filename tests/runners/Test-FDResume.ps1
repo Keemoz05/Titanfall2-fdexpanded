@@ -7,7 +7,9 @@ param(
  [switch]$ProfileBatching,
  [switch]$ProgressionMenus,
  [switch]$ReviewFixes,
- [switch]$AegisAudit
+ [switch]$AegisAudit,
+ [switch]$SquadCheckpoint,
+ [switch]$Interactive
 )
 $ErrorActionPreference='Stop'
 $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
@@ -38,10 +40,56 @@ if($Stage -ne 'write'){
  }
 }
 $fdMod=Join-Path $fdProfile 'mods\Local.FDRoguelike'
-# Explicit isolated-copy opt-in. The installed source remains paused.
+# Keep the save-enabled fixture explicit; current installed source also enables manual saving.
 $fdSharedPath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
 [IO.File]::WriteAllText($fdSharedPath,(Get-Content -LiteralPath $fdSharedPath -Raw).Replace('const bool FDRL_RUN_SAVING_ENABLED = false','const bool FDRL_RUN_SAVING_ENABLED = true'),[Text.UTF8Encoding]::new($false))
 $fdFixture=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_resume_verify.nut') -Raw
+if($SquadCheckpoint){
+ $fdFixture=$fdFixture.Replace('            SetMoneyForPlayer(player,301)',@'
+            run.mortarHunter <- true
+            FDRL_MortarAttach(player,FDRL_MortarCreate(player,player.GetOrigin()))
+            run.retry.mortarOwned <- true
+            SetMoneyForPlayer(player,301)
+'@)
+ $fdFixture=$fdFixture.Replace('            SetMoneyForPlayer(player,9)',@'
+            array<entity> liveSquad=FDRL_MortarLiving(expect table(FDRL_MortarSquad(run)))
+            liveSquad[0].SetHealth(87)
+            for(int i=1;i<liveSquad.len();i++) liveSquad[i].Destroy()
+            FDResume_Check(FDRL_MortarCount(run)==1,"Combat squad damage seeded after starting checkpoint")
+            print("[FD-RESUME-SQUAD] PASS write wave-start four drones; later damage rolls back")
+            SetMoneyForPlayer(player,9)
+'@)
+ $fdFixture=$fdFixture.Replace('            if(stage=="read-combat")',@'
+            FDResume_Check(FDRL_MortarOwned(run) && "mortar" in snapshot && FDRL_MortarCount(run)==snapshot.mortar.units.len(),"Owned squad restored with saved surviving count")
+            array<entity> restoredSquad=FDRL_MortarLiving(expect table(FDRL_MortarSquad(run)))
+            for(int i=0;i<restoredSquad.len();i++) FDResume_Check(restoredSquad[i].GetOwner()==player && restoredSquad[i].GetHealth()==snapshot.mortar.units[i].health,"Squad owner and saved health restored")
+            FDResume_Check((expect table(FDRL_MortarSquad(run))).refreshedWave==snapshot.mortar.refreshedWave,"Squad wave restoration marker retained")
+            if(stage=="read-combat")
+'@)
+ $fdFixture=$fdFixture.Replace('                FDRL_WaveEnd(0,false)',@'
+                FDResume_Check(restoredSquad.len()==4,"Combat Resume rewinds drone losses to wave start")
+                restoredSquad[0].SetHealth(87)
+                restoredSquad[2].Destroy()
+                restoredSquad[3].Destroy()
+                FDRL_MortarStartWave(player,0)
+                FDResume_Check(FDRL_MortarCount(run)==2 && restoredSquad[0].GetHealth()==87,"Same-wave Resume cannot add a full restoration")
+                print("[FD-RESUME-SQUAD] PASS combat restore, owners, no same-wave refill and partial intermission seed")
+                FDRL_WaveEnd(0,false)
+'@)
+ $fdFixture=$fdFixture.Replace('                FDRL_WaveEnd(WaveSpawnEvents.len()-1,true)',@'
+                FDResume_Check(restoredSquad.len()==2 && restoredSquad[0].GetHealth()==87,"Intermission Resume keeps partial squad health/count")
+                FDRL_MortarResume(player,expect table(snapshot.mortar))
+                FDResume_Check(FDRL_MortarCount(run)==2 && !IsValid(restoredSquad[0]),"Repeated restoration replaces old drone bodies")
+                FDRL_MortarStartWave(player,1)
+                FDResume_Check(FDRL_MortarCount(run)==4,"Next new wave restores four drones")
+                entity firstDrone=FDRL_MortarLiving(expect table(FDRL_MortarSquad(run)))[0]
+                firstDrone.SetHealth(87)
+                FDRL_MortarStartWave(player,1)
+                FDResume_Check(firstDrone.GetHealth()==87,"Repeated new-wave callback cannot heal again")
+                print("[FD-RESUME-SQUAD] PASS intermission partial restore, repeated replace and once-only new-wave refresh")
+                FDRL_WaveEnd(WaveSpawnEvents.len()-1,true)
+'@)
+}
 if($AegisAudit){
  $fdProfileScript=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_profile.nut'
  [IO.File]::AppendAllText($fdProfileScript,"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_aegis_exit_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
@@ -106,7 +154,8 @@ $fdSolo=Join-Path $fdProfile 'mods\Local.FDSolo\mod\scripts\vscripts\fd_solo.nut
 $fdProcess=$null; $fdLog=$null; $fdText=''; $fdPass=$false; $fdStarted=Get-Date
 try {
  $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w','1280','-h','900','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0')
- $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle Hidden -PassThru
+ $fdWindowStyle=if($Interactive){'Normal'}else{'Hidden'}
+ $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle $fdWindowStyle -PassThru
  Write-Output "Started test-owned PID $($fdProcess.Id)"
  $fdDeadline=(Get-Date).AddSeconds($(if($ProfileBatching){360}else{260}))
  do {
@@ -119,6 +168,7 @@ try {
   }
  }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
  $fdPass=$fdText -match '\[FD-RESUME\] PASS UI save/leave' -and $fdText -notmatch '\[FD-RESUME\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError'
+ if($SquadCheckpoint){$fdPass=$fdPass -and $fdText -match '\[FD-RESUME-SQUAD\] PASS'}
  if($AegisAudit){$fdPass=$fdPass -and $fdText -match '\[FD-AEGIS-EXIT\] PASS' -and $fdText -notmatch '\[FD-AEGIS-EXIT\] FAIL'}
  if($ProfileBatching){$fdPass=$fdPass -and $fdText -match '\[FD-PROFILE-BATCH\] PASS failed-write baseline' -and $fdText -notmatch '\[FD-PROFILE-BATCH\] FAIL'}
  if($ProgressionMenus){$fdPass=$fdPass -and $fdText -match '\[FD-PROGRESSION\] PASS exit SMR menu' -and $fdText -notmatch '\[FD-PROGRESSION\] FAIL'; if($Stage -eq 'write'){$fdPass=$fdPass -and $fdText -match '\[FD-PROGRESSION\] PASS immediate XP credits'}}

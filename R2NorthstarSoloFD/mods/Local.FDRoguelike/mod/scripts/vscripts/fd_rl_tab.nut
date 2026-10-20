@@ -89,6 +89,7 @@ string function FDRL_TabDescription( string id )
 {
     switch ( id )
     {
+        case "multi_missiles": return "10 missiles; 9s recharge + 1s delay."
         case "ion_flight": return "Fly 6s. Base cooldown 18s."
         case "legion_wall": return "Wall 6s. Base cooldown 10s."
         case "field_repair": return "New Wall: +50% max shield."

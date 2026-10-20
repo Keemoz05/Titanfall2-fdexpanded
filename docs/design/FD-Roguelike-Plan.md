@@ -1,9 +1,290 @@
 # Current run plan
 
-Updated 2026-10-19. [README](../../README.md) describes installed behavior;
+Updated 2026-10-20. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
 Superseded history through 2026-10-11 was removed in the 2026-10-18 cleanup;
 [recent history](../history/README.md) and current guides remain.
+
+## Drone, text and borrowed-ability follow-up: 2026-10-20
+
+**Final clarification:** cap new ownership at **nine borrowed Titan powers**.
+Native abilities, passive augments, backup guns and Pilot powers do not count.
+Block a tenth borrowed power in purchases, offers, rerolls and claims. Number the
+compatible powers **1, 2, 3... in acquisition order without gaps**, including after
+chassis changes or retry removals. Remove Shift-number controls. This replaces the
+earlier stable/gapped-key and 18-slot proposal below. Shared ownership remains;
+only the compatible list's numbering changes with the chassis. Preserve older
+over-cap ownership as requested; activate its first nine acquired borrowed powers
+only and keep the remaining owned powers inactive. Do not delete saved ownership.
+
+**Approved missile behavior:** a fully charged, fully locked borrowed missile cast
+launches all ten missiles even if a stored target disappears during the volley.
+Preserve native targeting/fallback, collision and interruptions on death/body
+changes. Latch the volley size at its start and prevent the native mid-volley
+fallback from shortening that total. Partial charge or completed partial locks
+still fire fewer; keep unused charge and independent recharge. Native Monarch
+retains its own six/twelve capacities. `nine-missile02` passes all ten actual
+projectiles after removing the target on shot three, plus full/partial, infantry,
+drone, multi-target, gun/ammo-return and recharge cases. Native cap/save/refund
+model checks pass in `powers-nine-model02`; the final nine-row HUD passes at
+1920x1080 in `nine-hud03` and 1280x720 in `nine-hud04`. Reviewed captures show the
+list below the minimap, clear of native ability controls, with no clipped labels.
+
+- Standing rule: keep all in-game descriptions simple and on one line. Put full
+  feature details in documentation; preserve useful values and controls.
+- Standing rule: never disable saving without the user's permission first.
+  Saving and manual Resume remain enabled; preserve saves and permanent progress.
+- Implemented count change: Salvage Drones spawns **five** friendly rocket drones
+  on actual Titan death. Keep the 30-second lifetime, damage ownership and existing
+  cleanup/retry guards. Saved equipment restores its recorded count, including
+  older partial squads; do not refill it to five on restore.
+- Investigate the player's fully locked short missile volley before changing it.
+  A lock and full recharge are separate conditions. The native SmartAmmo controller
+  returns zero for an invalid stored target; shoulder rockets then enter unlocked
+  fallback and reset the burst length using current charge. The borrowed wrapper
+  corrects that length only when the first shot is unlocked, so a mid-volley
+  fallback can shorten the burst. It also removes the temporary launcher after
+  three seconds or an interrupt. These are source findings, not a reproduction of
+  the player's exact incident. Earlier full-volley tests used high-health targets.
+  Reproduce a full-charge/full-lock target dying or becoming invalid during fire,
+  and record projectile counts, burst indexes, target validity and charge before
+  selecting a fix. The approved correction above now replaces the investigation-only step.
+- The user approved implementing the compact list on 2026-10-20 and explicitly
+  required ascending key order, appropriate native ability images and compact
+  icon sizes. The [selected layout](FD-UI-Proposals.md#borrowed-ability-hud-proposal-2026-10-20)
+  uses square 24-unit icons, short names, aligned keys/status and thin cooldown
+  indicators. Use the final nine-power/acquisition-order rules above. Include
+  compatible Flight/Wall and Pilot 4/5 in the same list.
+  Keep normal abilities, independent cooldowns, full details in Tab/shop and
+  separate missile capacity. Hide during scoreboard, death or a different view;
+  clear stale or previous-body rows. Hide during native menus as well, so the
+  list does not show through reward/shop panels. Native HUD checks pass at both
+  sizes; crowded combat, physical controls and further resolutions need player testing.
+
+## Save, Monarch and build balance plan: 2026-10-19
+
+This section is the current approved direction and overrides conflicting save
+pause, price and Monarch scaling rules below. Planning came first; the user
+requested implementation on 2026-10-19 and then asked to continue until finished.
+The revision is coded: 500/200 prices, fixed Monarch stats/no Core heal, buffed
+tier-3 missiles and a ten-missile augment, Mortar Hunter checkpoint records, and
+manual Save and Leave/Resume. Existing saves and original-price refunds remain
+supported. Focused native verification completed on 2026-10-20; results and
+remaining player checks are tracked in the TODO and verification guide.
+Twenty waves and LAN saving remain separate future work.
+
+### Save and Leave and continuation
+
+- Replace the earlier instruction to keep saving and automatic resume paused.
+  Re-enable **Save and leave game** and supported run continuation in the planned
+  implementation. Keep **Leave and abandon** and Cancel with their existing layout.
+- Preserve existing run saves, valid backups and separate permanent progression.
+  Verify run and permanent records before leaving; failed writes keep the player
+  in the match with a clear error. Do not roll back newer permanent XP on Resume.
+- Retain the approved checkpoint rules: combat saves restart the wave from its
+  starting checkpoint; intermission saves retain current choices. Resume creates
+  a fresh Pilot with the selected loadout, skips the intro and starts Titan meter
+  at zero. Do not promise restoration of an active player body or combat moment.
+- Keep once-only free rewards, failed-attempt cash rollback, real paid-price
+  refunds, bank transfers and normal retries: two on Easy-Master, none on Insane.
+- Check all current purchased equipment before enabling continuation, including
+  the newer Mortar Hunter squad. Plan checkpoint support for its purchase, owner,
+  surviving count/health and wave/retry restoration state. Resume must neither
+  lose an owned squad nor duplicate it or grant an extra same-wave restoration.
+  Match the existing combat-start/intermission checkpoint semantics.
+- Keep the existing solo local-host scope. LAN saving/join/reconnect support and
+  reconstruction of other deferred temporary effects remain separate work.
+- **Confirmed:** use manual **Resume Previous Run** selection. Do not automatically
+  launch a saved run. Show Resume only for a supported unfinished run, with read
+  failures handled separately. This replaces the old blanket pause rule without
+  enabling automatic match entry.
+
+### Monarch Upgrade Core without health or stat growth
+
+- Remove the custom 8%-maximum-health heal from every Upgrade Core activation.
+- Remove all custom post-core movement, dash-speed, reload-rate, maximum-health
+  and maximum-shield scaling. No replacement damage or stat bonus is requested.
+  Stop applying old modifiers on restore/refresh as well as on new activations.
+- Every successful normal charge-spending Upgrade Core activation fully refills
+  shields, including uses after the upgrade pool is exhausted. Refilling shields
+  must not increase shield capacity or heal health.
+- Retain the first three selected native upgrades and later random unowned native
+  upgrades, including Superior Chassis as confirmed below. Once no upgrades remain,
+  activations give the shield refill only. No stat-only progression steps remain.
+- Multi-Target Missile System remains native upgrade ID 7. If selected for tier 3,
+  the third normal Core activation grants it. If another tier-3 upgrade was selected,
+  later normal Core levels can grant it from the unowned upgrade pool. Keep that
+  progression route; it must not require a shop purchase or free augment reward.
+  Detect already-owned native/Aegis upgrades so later rolls do not duplicate them.
+- Preserve native upgrade combinations, Missile Racks compatibility, actual-death
+  reset and retry preservation. Preserve unrelated kit/Aegis/augment effects and
+  the first retry Titan's one-time refill; this change targets Upgrade Core effects.
+- Keep Encore's existing exception: add 50% maximum shields, capped at full,
+  without health healing or upgrade progression. Second Wind remains an independent
+  full-shield effect. Stored charge still spends 100% per normal Monarch use.
+- Preserve existing save files and accept supported old Monarch fields when reading
+  them; old scaling must never become active again. Remove stale modifiers without
+  converting excess capacity into healing. Preserve valid native upgrades and
+  charge during ordinary play and retry restoration. Explicit Resume still follows
+  the existing fresh-Pilot rule: player Titan life, Monarch life upgrades, stored
+  Core charge and Encore reset. Do not introduce player-Titan restoration here.
+- **Confirmed:** keep native **Superior Chassis**, including selections, random
+  grants and restored ownership. Its native maximum-health increase is the explicit
+  exception; remove only the custom scaling and added 8% Core heal. Retain all nine
+  native upgrade IDs and unrelated Aegis/kit benefits. Do not add healing when
+  applying or restoring the retained upgrade. The old tenth stat step is removed;
+  once all upgrades are owned, further normal cores refill shields only.
+
+### Build prices
+
+- Augments cost **500 run coins**; each of the five upgrade rows costs **200 run
+  coins per point**, with five points per row. Use these prices in normal and
+  testing modes. A full row costs 1,000 coins; two bought augments cost 1,000.
+- Keep all existing effects, rank caps, compatibility/category bonuses and free
+  reward rules. Keep Arc Trap and other native Armory prices and behavior. Keep
+  the separate Mortar Hunter squad at 1,000 coins. No trap nerf is approved here.
+- Update server payment, defaults, displayed prices, affordability and retry
+  records together. Refund the actual amount originally paid, including older
+  750/300 purchases restored from a valid save; do not recompute old refunds from
+  the new price. Do not retroactively refund existing purchases.
+
+### Multi-Target Missile System buff and new augment
+
+Confirmed targets: **1.5x explosion radius**, targets include hostile infantry
+and drones as well as Titans, **half cooldown time**, and **half lock-on time**.
+These are multipliers against the applicable native Multi-Target Missile System
+baseline, not against the previous result of applying the buff.
+
+The user clarified that this is the **tier-3 Multi-Target Missile System**, not
+Monarch's base Rocket Salvo. Leave the base salvo unchanged. Buff the
+tier-3 version and use that upgraded version for the new borrowed augment.
+
+- **Confirmed:** keep Multi-Target Missile System as Monarch's normal tier-3 Core
+  choice and offer the **Firepower** augment to other Titans only. It does not
+  replace a Core choice. Monarch cannot buy, receive or activate a second copy
+  through the augment. Shared ownership can remain while switching to Monarch,
+  but the augment is inactive and adds no compatible Firepower count on Monarch.
+- Installed augment: **Monarch's Multi-Target Missiles**, price 500, one distinct
+  Firepower ID in the shared collection. Offer through paid and free pools only
+  when compatible. It retains normal chassis abilities, uses the next free added
+  Titan key (1-9, then Shift+1-9), and has its own cooldown under borrowed-power
+  rules. Do not grant other Monarch upgrades to the borrowed copy.
+- **Confirmed 10-missile augment:** a full charge holds **10 missiles total** for
+  one full volley, allocated among locked enemies; this is not 10 per target or
+  10 distinct targets. Align full-volley budget, per-target lock ceiling, actual
+  projectile spawning, charge consumption and HUD so one target can receive all
+  10 and multiple targets share the same 10. Retain native partial-lock/partial-
+  charge firing behavior; an incomplete use may fire fewer. Do not infer capacity
+  from the 400 raw ammo units in the native shoulder-rocket file.
+- Keep Monarch's native missile capacities unchanged by this 10-missile request:
+  the source tier-3 system uses six without Missile Racks and twelve with it.
+  The borrowed augment has a fixed 10-missile capacity, without requiring or
+  inheriting Missile Racks, Monarch Core levels or other Monarch upgrades.
+- Start with native per-missile damage, range, flight speed and distinct-target
+  limits. The new augment's count is the explicit exception. Increase radius;
+  do not also increase direct or splash damage per missile. Preserve
+  normal collision, shields, hostile-only targeting and line-of-sight restrictions.
+  Drones means hostile NPC drones, not friendly Mortar Hunter/Salvage Drones or
+  interception of arbitrary projectiles. Check supported drone classes explicitly.
+- Audit effective FD weapon mods before choosing exact constants. The source has
+  120/200-unit radius branches, 18-second recharge and a 2-second delay, plus
+  native upgrade variants and lock/new-target delays. Use the active FD variant;
+  do not treat an unused branch as the gameplay baseline. Apply the radius,
+  cooldown and lock multipliers to both tier-3 variants, with and without Missile
+  Racks. Do not apply them to base Rocket Salvo without tier 3.
+- Timing interpretation: halve both recharge and post-fire recharge
+  delay, and halve each acquisition/new-target delay once. Retain native firing
+  and cooldown-start behavior. Apply the existing ability shop time multiplier
+  afterwards: baseline T becomes 0.5T without ranks and 0.3T at rank five. This
+  interprets "2x faster" as half time, retaining existing shop cooldown stacking.
+- Use native missile fonts, icons, lock feedback and animations in the approved
+  menus. Update the catalog, category/pool totals, Tab text, cooldown handling and
+  source manifests. The installed catalog has 41 augments, with 11 Firepower IDs.
+  Guard temporary weapon return,
+  held-shield/Core restrictions, ammo,
+  failed casts and cooldown cleanup on death, disembark and retries.
+
+### Monarch source audit and corrected assumptions: 2026-10-19
+
+This is a read-only source review for planning, not a native gameplay pass. Checked
+the live `fd_rl_monarch.nut`, managed/native `mp_titancore_upgrade.nut`, Monarch
+weapon/settings files and the available native missile/Rearm/Siphon controller
+copies. Verify effective values in a fresh native test copy during implementation.
+
+| Part | Existing role and what this revision must preserve |
+| --- | --- |
+| Base kit | XO-16, Rocket Salvo, Energy Siphon, Rearm and Upgrade Core. The missile augment does not grant this whole kit. |
+| Tier 1 | Arc Rounds changes the XO-16 and magazine; Missile Racks increases missile capacity; Energy Transfer lets Siphon restore friendly Titan shields. |
+| Tier 2 | Rearm and Reload (Rapid Rearm) improves Rearm activation and XO-16 reload; Maelstrom upgrades smoke; Energy Field gives Siphon an area effect. |
+| Tier 3 | Multi-Target Missile System replaces the ordinary salvo with the locking weapon; Superior Chassis increases native health capacity and prevents critical hits; XO-16 Accelerator changes the gun's damage/firing behavior. |
+| Later Core levels | The solo mod rolls unowned upgrades across all nine IDs after the first three selected uses, including tier-3 missiles. Core category storage and shop meter gain affect charge, not ownership of these native upgrades. |
+
+Corrections and implementation checks:
+
+- **Names do not establish missile counts.** Earlier conversation called the base
+  weapon "quad missiles". Its live multiplayer Rocket Salvo definition specifies
+  a six-shot burst and Missile Racks specifies twelve; do not change the base
+  weapon to four to match that wording. The tier-3 locking weapon is a separate
+  class. Its no-Racks mod sets six total/heavy-target locks; its Racks variant
+  inherits twelve. NPC burst settings of three/six are not the player capacity.
+- **Native benefits are not the removed custom scaling.** Keep Rapid Rearm's native
+  reload-time multiplier of 0.75, normal Rearm resetting missile/Siphon resources
+  and dash charge, and Superior Chassis's native +5,000 maximum health/critical-hit
+  protection. The request removes repeated custom stat steps and the custom 8%
+  health heal, not these native upgrades, Siphon shield recovery or batteries.
+- **Rearm changes practical missile uptime.** Test a native tier-3 volley, Rearm,
+  another volley and natural recharge, with ability ranks and Missile Racks.
+  The borrowed augment gets its independent timer; no new ability reset by
+  another chassis's tactical, battery or Core is implied by borrowing missiles.
+- **Cooldown is resource-based.** Shoulder rockets spend charge in fractions tied
+  to the total missile budget. The source has 18-second recharge plus 2-second
+  delay; the planned multipliers give 9+1 before other legitimate modifiers and
+  5.4+0.6 at ability rank five. Launch time, partial charge and Rearm affect actual
+  time between volleys, so a single tooltip number is not proof of full recovery.
+  Match the augment's full-capacity recharge duration to this buffed native basis;
+  do not recharge 10 missiles at a rate accidentally inherited from a six-shot copy.
+- **Salvo conversion uses ammo.** Rocket Salvo reports a charge weapon because of
+  its firing windup, but its cooldown resource is regenerating ammo. When ID 7
+  replaces it with the locking weapon, convert remaining clip/max-clip into
+  available charge. Do not treat a zero windup-charge reading as a full refill.
+- **Locks have multiple limits.** The source has eight distinct targets, separate
+  total/heavy-target lock budgets, 0.3-second acquisition settings and a separate
+  0.3-second new-target delay. Halving those acquisition delays does not mean all
+  ten missiles lock in 0.15 seconds. Keep lock retention/debounce separate from
+  faster acquisition; do not shorten retention without a reason. Replace the
+  tier-3 large-target-only filter so enemy infantry and NPC drones really qualify.
+- **Use multiplayer/FD values.** The source MP explosion radius is 120, so the
+  expected target is 180; the 200-unit SP branch is not the solo FD baseline.
+  Preserve the native FD per-missile damage modifier and apply legitimate owned
+  Firepower damage once. Confirm effective loaded values before claiming results.
+- **Capacity and balance need separate checks.** Ten missiles is more than the
+  six-shot native tier-3 no-Racks capacity and less than its twelve-shot Racks
+  capacity. Test single-target and multi-target volleys, partial locks, drones,
+  no-lock fallback and exactly 10 maximum projectiles per full augment volley.
+  Do not compensate with an unrequested per-missile damage change.
+
+### Implementation order and acceptance
+
+1. Planning decisions are confirmed: manual Resume, retained Superior Chassis,
+   buffed native tier-3 missiles and a borrowed augment for other Titans only.
+2. After a separate coding request, implement new prices and Monarch state cleanup.
+3. Implement and verify the native missile buff and borrowed copy with shared
+   collection/offer/key/cooldown integration, without replacing normal abilities.
+4. Complete checkpoint compatibility for the changed Monarch state and current
+   equipment; verify save/leave/restart/continuation before removing live pause gates.
+5. Use fresh test copies, preserve evidence and remove temporary copies. Update
+   local/upstream manifests only when game source changes. No commits or uploads.
+
+Native checks must cover actual payments, old/new-price refunds, all nine chassis,
+Monarch health unchanged on Core use, capacities unchanged except for retained
+native upgrades such as Superior Chassis, fixed movement/reload scaling, shield
+refills after exhaustion, Encore/Second Wind, old saves and failed writes. Check
+missile infantry/drone locks, unchanged base Rocket Salvo, obstruction/shields,
+both tier-3 upgrade variants,
+radius and timing ratios, Firepower ownership and exactly-once modifiers. Player
+checks remain for physical lock/release input and animations, crowded combat,
+Monarch survival, equipment/reward/retry continuation, full matches and LAN combat.
+Measure balance on current five-wave maps; twenty waves remain planned.
 
 ## Next work: HUD, Aegis review and mortar hunter squad: 2026-10-18
 
@@ -47,8 +328,9 @@ of live Aegis HUD work are installed; native verification and player checks are
 tracked in the TODO. The drone squad and save-pause repair are installed;
 native audit results and remaining player checks are in verification.
 This section replaces the older HUD placement requirements below.
-Keep run saving/automatic resume paused and keep
-existing saves. The [four-part checklist](FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
+The later 2026-10-19 revision above replaces this section's original save pause
+and full-wipe repair rules. Manual continuation and partial squad repairs are now
+installed. The [four-part checklist](FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
 tracks implementation, verification and player checks.
 
 1. **Teammates:** place the existing three-Titan panel near the right edge, below
@@ -103,10 +385,10 @@ position; native missiles handle hits and shield absorption. Each
 volley captures its owner's current living Titan/Auto-Titan, or selected next
 Titan when none is alive. Native attacks use that captured player/run/chassis
 context and the existing Aegis ledger. The six-row Upgrades list keeps its five
-upgrade rows. A hidden sentry-style terminal becomes usable only after a full wipe.
-Retry restores exact earlier count, health and positions, including an empty squad.
-Stale terminal callbacks cannot rebuild a replaced squad. Drone checkpoints are
-deliberately unsupported while run saving remains paused.
+upgrade rows. The native use screen prompt repairs damaged or missing drones near
+the Harvester. Retry restores exact earlier count, health and positions, including
+an empty squad. Stale callbacks cannot repair a replaced squad. Drone checkpoints
+now preserve owner, condition and the wave-restoration marker.
 
 The Aegis audit keeps the native formula: remaining retries + completed waves +
 attempted-wave milestones + composition + applicable victory/boost bonuses.
@@ -118,11 +400,11 @@ Native rank 20 needs 340 XP, rank 24 starts at 420 XP, and stored XP caps at 440
 On 2026-10-19 the user confirmed normal game retries: two on Easy-Master and zero
 on Insane. This replaces the earlier three-retry requirement; no retry change is needed.
 
-Run storage now checks an explicit false pause constant in both UI and server.
-Abandon and final-match exit verify permanent progression even while run storage
-is paused; failed verification keeps the player connected. Existing run records
-are preserved. Save and Leave is hidden/rejected while paused. Only disposable
-test copies may enable saving, as explicitly approved by the user on 2026-10-18.
+The original audit used a false pause constant in UI/server and enabled saving
+only in disposable copies. The 2026-10-19 revision above enables explicit solo
+saving and manual Resume after checkpoint checks. Abandon and final-match exit
+verify permanent progression; failed verification keeps the player connected.
+Existing run records are preserved.
 
 ## Aegis numbers and EntityStatus: 2026-10-17
 
@@ -1068,9 +1350,10 @@ paid offer rerolls and curses with their existing rules/prices. Remove the old
 shop health, shield, dash speed, dash recharge and Titan reload purchases; native
 kit/Aegis/Monarch/augment effects remain.
 
-Each row has five points maximum, with a normal balance price of **300 coins per
-point**, and stops taking payment when full. One click buys one point. The 2026-10-16 request removed the testing discount: both testing and normal
-play use 300 per point and the 750 default in `fd_rl_augment_price`. The legacy
+Each row has five points maximum, with a normal balance price of **200 coins per
+point**, and stops taking payment when full. One click buys one point. The 2026-10-19
+price slice applies to both testing and normal play: 200 per point and the 500
+default in `fd_rl_augment_price`. Refunds retain actual older payments. The legacy
 `fd_rl_test_prices` setting defaults to 0 and no longer changes payment. Curses and paid offer rerolls were removed on 2026-10-14.
 Validate cash/rank/row on the server and
 apply the change immediately under the existing purchase restrictions.
@@ -1288,7 +1571,7 @@ local mods, pinned upstream dependencies and current Barrage/control fixes.
 | Step | Work | Main files/areas |
 | --- | --- | --- |
 | 1 | Shared ownership/ranks, active compatibility, keys/cooldowns, once-only wave rewards | `Local.FDRoguelike/.../fd_rl_server.nut`, `fd_rl_shared.nut`, `fd_rl_augments.nut`, all callers of per-type builds |
-| 2 | Five 300-coin point rows, rounding, sprint and timed cooldowns | `fd_rl_server.nut`, `fd_rl_powers.nut`, `Local.FDPowers/.../fd_powers.nut`, native weapon/settings modifiers |
+| 2 | Five 200-coin point rows, rounding, sprint and timed cooldowns | `fd_rl_server.nut`, `fd_rl_powers.nut`, `Local.FDPowers/.../fd_powers.nut`, native weapon/settings modifiers |
 | 3 | Fixed meter baseline and one gain multiplier per path | `Northstar.Custom/.../gamemodes/_gamemode_fd.nut`, `Northstar.CustomServers/.../earn_meter/sv_earn_meter.gnut`, `mp/_codecallbacks.gnut`, `mp/_score.nut`, `titan/_titan_health.gnut`, battery/rodeo grant paths |
 | 4 | Defense/Firepower/Mobility tiers and ownership of spawned damage | `fd_rl_augments.nut`, `fd_rl_cores.nut`, `fd_rl_lifelines.nut`, native damage callbacks |
 | 5 | 200%/400% storage, Core Reserve retirement, retained Encore/Monarch behavior | `fd_rl_cores.nut`, `fd_rl_monarch.nut`, `fd_rl_server.nut`, `fd_rl_shared.nut`, client Core HUD/readiness |
@@ -1311,7 +1594,7 @@ launch the user's game for documentation work or stop their processes.
   New Starts; earlier cash/ranks/ownership retained on retry/reconnect; failed-
   attempt cash removed once, including bank transfers/disconnected players; no duplicate grants.
   Buying through another type must not buy the same augment twice or reset keys.
-- Shop/native: all five points and 300-coin costs, caps, kit/Aegis baselines,
+- Shop/native: all five points and 200-coin costs, caps, kit/Aegis baselines,
   nearest-whole rounding, Scorch milestones, ordnance ammo-per-throw, no free refill
   on refresh, sprint-only behavior and native/borrowed/Pilot cooldowns.
 - Compatibility/categories: usable IDs/counts on all chassis, inactive ownership
@@ -1363,8 +1646,8 @@ The detailed shared rules above are installed, with these lifecycle rules:
   Compatibility controls active effects. Selected next type does not change a
   living Titan/Auto-Titan kit. Pilot augment ownership remains separate. Native and custom selection share the validated
   command queue; custom indices cannot enter native slots.
-- **Shop:** five shared rows, five points each, at **300 coins per point**.
-  Augments cost **750 coins**, including testing mode. The native Armory keeps
+- **Shop:** five shared rows, five points each, at **200 coins per point**.
+  Augments cost **500 coins**, including testing mode (2026-10-19 price slice). The native Armory keeps
   its existing equipment prices. Paid offer rerolls and curses remain removed.
 - **Categories:** two/four compatible IDs give 15%/30% Defense or Firepower,
   25%/50% shorter dash recharge, or 200%/400% Core storage. Core Reserve is removed.

@@ -8,6 +8,7 @@ global function FDRL_PilotApply
 global function FDRL_NativeCarrier
 global function FDRL_NativeAttack
 global function FDRL_NativeDefense
+global function FDRL_RemoveCarrier
 global function FDRL_StopCarriers
 global function FDRL_CycleWeapon
 global function FDRL_PowerBlocked
@@ -27,6 +28,8 @@ void function FDRL_PowerBlocked(entity player,string id,string reason)
 
 void function FDRL_ExpansionInit()
 {
+    PrecacheWeapon("mp_titanweapon_fdrl_multi_missiles")
+    RegisterWeaponDamageSources({mp_titanweapon_fdrl_multi_missiles="Multi-Target Missiles"})
     AddClientCommandCallback( "fd_rl_cycle", FDRL_CycleWeapon )
     RegisterSignal( "FDRL_ReleaseShield" )
     foreach ( string name in [ "mp_titanweapon_fdrl_stun_laser", "mp_titanweapon_fdrl_laser_lite", "mp_titanweapon_fdrl_arc_wave", "mp_titanweapon_fdrl_dumbfire_rockets", "mp_weapon_fdrl_grenade_sonar", "mp_weapon_fdrl_spectre_mortar" ] ) PrecacheWeapon( name )
@@ -171,6 +174,7 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
 {
     if ( release )
     {
+        if ( id=="multi_missiles" ) FDRL_MissileRelease(player)
         if ( ( id == "heat_shield" || id == "vortex_shield" ) && "fdrlHeldShield" in player.s && player.s.fdrlHeldShield == id ) player.Signal( "FDRL_ReleaseShield" )
         return
     }
@@ -178,7 +182,7 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
     if ( FDRL_CoreControlsWeapons( player ) ) { FDRL_PowerBlocked(player,id,"Core weapon lock"); return }
     local build = FDRL_Run( player ).builds[FDRL_TitanType( player )]
     if ( !( "powerReady" in build ) ) build.powerReady <- {}
-    if ( id in build.powerReady && build.powerReady[id] > Time() ) { FDRL_PowerBlocked(player,id,"cooldown "+(build.powerReady[id]-Time())); return }
+    if ( id!="multi_missiles" && id in build.powerReady && build.powerReady[id] > Time() ) { FDRL_PowerBlocked(player,id,"cooldown "+(build.powerReady[id]-Time())); return }
     bool held = id == "heat_shield" || id == "vortex_shield"
     if ( "fdrlHeldShield" in player.s || IsVortexing( player ) ) { FDRL_PowerBlocked(player,id,"native/borrowed shield active"); return }
     // One borrowed carrier may lend an inventory slot at a time. A second cast
@@ -186,6 +190,12 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
     foreach ( entity carried in player.GetMainWeapons() ) if ( "fdrlCarrier" in carried.s ) { FDRL_PowerBlocked(player,id,"carrier still present: "+carried.GetWeaponClassName()); return }
     entity active = player.GetActiveWeapon()
     if ( IsValid( active ) && active.IsWeaponOffhand() ) { FDRL_PowerBlocked(player,id,"native offhand active"); return }
+    if(id=="multi_missiles")
+    {
+        if(FDRL_TitanType(player)=="vanguard" || FDRL_MissileCapacity(FDRL_MissileDebt(FDRL_Run(player).shared))<1) return
+        thread FDRL_MissileCast(player,active)
+        return
+    }
     float cooldown = ( id == "arc_wave" || id == "fire_wall" || id == "laser_shot" ) ? 10.0 : 12.0
     cooldown *= 1.0 - 0.08 * expect int( build.ranks.ability )
     build.powerReady[id] <- Time() + cooldown
@@ -514,49 +524,7 @@ void function FDRL_ExpansionHUD()
 {
     while ( true )
     {
-        foreach ( entity player in GetPlayerArray() )
-        {
-            if ( !IsAlive( player ) ) continue
-            local run = FDRL_Run( player )
-            if ( run == null ) continue
-            string text = ""
-            if ( player.IsTitan() && !run.titanless )
-            {
-                text = FDPowers_HUDText( player )
-                if ( text != "" ) text += "\n"
-                local build = run.builds[FDRL_TitanType( player )]
-                if ( build.encoreReady ) text += "Core: ENCORE READY\n"
-                foreach ( id, key in build.abilityKeys )
-                {
-                    if ( !build.augments.contains( id ) ) continue
-                    if ( id == "ion_flight" || id == "legion_wall" ) continue
-                    float remaining = "powerReady" in build && id in build.powerReady ? max( 0.0, expect float( build.powerReady[id] ) - Time() ) : 0.0
-                    string status = remaining > 0 ? string( int( ceil( remaining ) ) ) + "s" : "READY"
-                    if ( "fdrlHeldShield" in player.s && player.s.fdrlHeldShield == id ) status = "ACTIVE"
-                    text += FDRL_KeyLabel( expect int( key ) ) + " " + FDRL_Name( id ) + ": " + status + "\n"
-                }
-                if ( FDRL_CategoryStep( build, "Core" ) >= 2 )
-                    text += "Core charge: " + int( player.GetTitanSoul().GetNextCoreChargeAvailable() * 100 ) + "%\n"
-            }
-            if ( !player.IsTitan() ) foreach ( id in run.pilotAugments )
-            {
-                if ( !FDRL_IsPilotCombo( id ) ) continue
-                array<string> names = id == "movement_demon" ? [ "Stim", "Grapple" ] : id == "cloak_phase" ? [ "Cloak", "Phase Shift" ] : [ "Pulse Blade", "Holo Pilot" ]
-                for ( int slot = 4; slot <= 5; slot++ )
-                {
-                    string slotKey = string( slot )
-                    float remaining = "pilotReady" in run && slotKey in run.pilotReady ? max( 0.0, expect float( run.pilotReady[slotKey] ) - Time() ) : 0.0
-                    bool active = "pilotActive" in run && slotKey in run.pilotActive && run.pilotActive[slotKey] > Time()
-                    if ( id == "movement_demon" && slot == 4 ) active = active && StatusEffect_Get( player, eStatusEffect.speed_boost ) > 0.0
-                    if ( id == "movement_demon" && slot == 5 ) active = "fdrlAddedGrapple" in player.s
-                    if ( id == "cloak_phase" && slot == 4 ) active = IsCloaked( player )
-                    if ( id == "cloak_phase" && slot == 5 ) active = player.IsPhaseShifted()
-                    if ( id == "pulse_holo" && slot == 5 ) active = GetDecoyActiveCountForPlayer( player ) > 0
-                    text += slot + " " + names[slot - 4] + ": " + ( active ? "ACTIVE" : remaining > 0 ? string( int( ceil( remaining ) ) ) + "s" : "READY" ) + "\n"
-                }
-            }
-            if ( text != "" ) SendHudMessage( player, text, 0.03, 0.42, 110, 225, 255, 255, 0.0, 0.6, 0.0 )
-        }
-        wait 0.5
+        foreach ( entity player in GetPlayerArray() ) FDRL_SendAbilityHUD( player )
+        wait 0.25
     }
 }

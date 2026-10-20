@@ -7,11 +7,10 @@ global function FDRL_NumberReleased
 
 struct
 {
+    int missileReleased = -1
     int serial = -1
     int total = 0
     table<int, string> chunks
-    bool leftShift = false
-    bool rightShift = false
     table<int, int> heldKeys
     float coreMinimum = 1.0
 } file
@@ -26,8 +25,12 @@ void function FDRL_ClientInit()
     AddServerToClientStringCommandCallback( "fd_rl_select_gun", FDRL_SelectGunCommand )
     FDRL_TabInit()
     FDRL_BuffClientInit()
+    FDRL_AbilityClientInit()
     AddServerToClientStringCommandCallback( "fd_rl_animation", FDRL_AnimationCommand )
     AddServerToClientStringCommandCallback( "fd_rl_animation_stop", FDRL_AnimationStopCommand )
+    AddServerToClientStringCommandCallback("fd_rl_missile_hold",FDRL_MissileHoldCommand)
+    AddServerToClientStringCommandCallback("fd_rl_missile_release",FDRL_MissileReleaseCommand)
+    RegisterSignal("FDRL_StopMissileInput")
     RegisterSignal( "FDRL_StopBorrowedAnimation" )
     RegisterSignal( "FDRL_StopGateHUD" )
     AddServerToClientStringCommandCallback( "fd_rl_gate", FDRL_GateCommand )
@@ -41,10 +44,6 @@ void function FDRL_ClientInit()
         { FDRL_DirectWeapon(player,index) } )
     #endif
     array<int> keys = [ KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9 ]
-    RegisterButtonPressedCallback( KEY_LSHIFT, void function( entity player ) { file.leftShift = true } )
-    RegisterButtonReleasedCallback( KEY_LSHIFT, void function( entity player ) { file.leftShift = false } )
-    RegisterButtonPressedCallback( KEY_RSHIFT, void function( entity player ) { file.rightShift = true } )
-    RegisterButtonReleasedCallback( KEY_RSHIFT, void function( entity player ) { file.rightShift = false } )
     for ( int i = 0; i < keys.len(); i++ )
     {
         int slot = i + 1
@@ -67,7 +66,7 @@ void function FDRL_NumberPressed( entity player, int slot )
         FDRL_DirectWeapon( player, slot - 1 )
         return
     }
-    int assigned = player.IsTitan() && ( file.leftShift || file.rightShift ) ? slot + 9 : slot
+    int assigned = slot
     if(player.IsTitan() && FDFW_Type(GetTitanCharacterName(player))=="legion")
         print("[FDRL-POWER] Legion client key slot="+assigned+"; active="+player.GetActiveWeapon()+"; zoom="+player.GetZoomFrac())
     file.heldKeys[slot] <- assigned
@@ -177,6 +176,41 @@ void function FDRL_BorrowedAnimation( entity player, string name, string sequenc
             }
             while ( IsValid( weapon ) && IsValid( viewModel ) && player.IsTitan() != pilot && player.GetActiveWeapon() == weapon && viewModel.GetModelName() == weapon.GetWeaponInfoFileKeyFieldAsset( "viewmodel" ) )
                 WaitFrame()
+            return
+        }
+        WaitFrame()
+    }
+}
+
+void function FDRL_MissileReleaseCommand(array<string> args)
+{
+    if(args.len()==1) file.missileReleased=maxint(file.missileReleased,args[0].tointeger())
+}
+
+void function FDRL_MissileHoldCommand(array<string> args)
+{
+    entity player=GetLocalClientPlayer()
+    if(args.len()!=1 || !IsValid(player) || !IsAlive(player) || !player.IsTitan()) return
+    player.Signal("FDRL_StopMissileInput")
+    thread FDRL_MissileInput(player,args[0].tointeger())
+}
+
+void function FDRL_MissileInput(entity player,int serial)
+{
+    player.EndSignal("OnDestroy")
+    player.EndSignal("OnDeath")
+    player.EndSignal("FDRL_StopMissileInput")
+    OnThreadEnd(void function() : (player) { if(IsValid(player)) player.ClientCommand("-attack -3") })
+    float deadline=Time()+1.5
+    while(Time()<deadline)
+    {
+        entity weapon=player.GetActiveWeapon()
+        if(IsValid(weapon) && weapon.GetWeaponClassName()=="mp_titanweapon_fdrl_multi_missiles")
+        {
+            player.ClientCommand("+attack -3")
+            // Even a tap that arrived before deployment gets one native input edge.
+            WaitFrame()
+            while(file.missileReleased<serial && player.GetActiveWeapon()==weapon && player.IsTitan()) WaitFrame()
             return
         }
         WaitFrame()

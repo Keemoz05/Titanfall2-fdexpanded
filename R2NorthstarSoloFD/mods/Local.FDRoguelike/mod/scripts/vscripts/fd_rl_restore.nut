@@ -100,6 +100,9 @@ bool function FDRL_BodyDataValid( var value )
         if(!value.titan) return true
         if(!FDRL_LoadoutDataValid(value.loadout) || typeof value.setFileMods!="array" || value.setFileMods.len()>29 || typeof value.statBaseline!="table") return false
         foreach(mod in value.setFileMods) if(typeof mod!="string" || mod.len()>100) return false
+        var baseline=value.statBaseline
+        if(typeof baseline.health!="int" || baseline.health<1 || baseline.health>524287 || typeof baseline.shield!="int" || baseline.shield<0 || baseline.shield>524287 || typeof baseline.superior!="bool") return false
+        if("fdrlMonarchScaling" in value.flags && (typeof value.flags.fdrlMonarchScaling!="int" || value.flags.fdrlMonarchScaling<0 || value.flags.fdrlMonarchScaling>7)) return false
         if(typeof value.aegisRank!="int" || value.aegisRank<1 || value.aegisRank>20 || typeof value.doomed!="bool" || typeof value.shield!="int" || typeof value.maxShield!="int" || value.shield<0 || value.shield>value.maxShield || value.maxShield>524287) return false
         if(typeof value.energy!="int" || value.energy<0 || value.energy>100000 || !FDRL_SnapshotNumber(value.core,0.0,4.0) || !FDRL_SnapshotNumber(value.dodge,0.0,100.0) || typeof value.passives!="array" || value.passives.len()>100) return false
         foreach(passive in value.passives) if(typeof passive!="int" || passive<0 || passive>=ePassives.PAS_NUMBER) return false
@@ -190,6 +193,8 @@ bool function FDRL_ValidateRunSnapshot( var run )
         foreach(revision in run.reward.revisions) if(typeof revision!="int" || revision<0) return false
         foreach(key,value in model.shared) if(!(key in run.shared) || typeof value!=typeof run.shared[key]) return false
         foreach(key,value in run.shared.notified) if(typeof key!="string" || key.len()>100 || typeof value!="bool") return false
+        // Read old 18-slot records without deleting saves; SyncBuilds replaces
+        // their keys with the current nine-power acquisition-order layout.
         foreach(key,value in run.shared.abilityKeys) if(typeof key!="string" || !FDRL_POOL.contains(expect string(key)) || typeof value!="int" || value<1 || value>18) return false
         foreach ( string type in FDRL_TYPES )
         {
@@ -238,7 +243,7 @@ void function FDRL_RestoreWeapon( entity weapon, table data )
 array<string> function FDRL_CleanRestoredMods( array data )
 {
     array<string> clean
-    foreach ( mod in data ) if ( (expect string(mod)).find("fdrl_curse_")!=0 ) clean.append(expect string(mod))
+    foreach ( mod in data ) if ( (expect string(mod)).find("fdrl_curse_")!=0 && (expect string(mod)).find("fdrl_monarch_")!=0 ) clean.append(expect string(mod))
     return clean
 }
 
@@ -280,7 +285,7 @@ void function FDRL_RestoreBodyValues( entity body, table data )
     entity soul = body.GetTitanSoul()
     foreach ( passive, owned in clone soul.passives ) if ( owned ) TakePassive(soul,expect int(passive))
     foreach ( passive in data.passives ) GivePassive(soul,expect int(passive))
-    foreach ( key, value in data.flags ) soul.s[key] <- value
+    foreach ( key, value in data.flags ) if(key!="fdrlMonarchScaling") soul.s[key] <- value
     foreach ( key, value in data.remaining ) soul.s[key] <- Time()+FDRL_Number(value)
     soul.SetShieldHealthMax(expect int(data.maxShield))
     soul.SetShieldHealth(expect int(data.shield))
@@ -294,6 +299,16 @@ void function FDRL_RestoreBodyValues( entity body, table data )
     else if ( difference < 0 ) body.TakeSharedEnergy(-difference)
     SoulTitanCore_SetNextAvailableTime(soul,FDRL_Number(data.core))
     if ( body.IsPlayer() ) body.Server_SetDodgePower(FDRL_Number(data.dodge))
+    if ( "fdrlMonarchScaling" in data.flags && data.flags.fdrlMonarchScaling > 0 )
+    {
+        // Old body records contain enlarged capacities. Keep native baselines and
+        // clamp existing resources, without converting removed capacity to healing.
+        if ( !data.doomed ) body.SetMaxHealth(expect int(data.statBaseline.health))
+        body.SetHealth(minint(body.GetHealth(),body.GetMaxHealth()))
+        soul.SetShieldHealthMax(expect int(data.statBaseline.shield))
+        soul.SetShieldHealth(minint(expect int(data.shield),soul.GetShieldHealthMax()))
+        soul.s.fdrlMonarchScaling <- 0
+    }
 }
 
 void function FDRL_RestorePlayerBody( entity player, table snapshot )

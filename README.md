@@ -3,6 +3,40 @@
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
 
+**Drone and text follow-up, 2026-10-20.** Salvage Drones now spawns five friendly
+rocket drones on Titan death for 30 seconds. In-game descriptions must stay simple
+and on one line. Saving must never be disabled without the user's permission first.
+The compact borrowed-ability HUD uses native icons and short names. New runs can
+own at most nine borrowed Titan powers. Usable powers take keys 1, 2, 3... in
+acquisition order without gaps; Shift-number controls are removed. Older over-cap
+ownership is preserved, with only its first nine powers active. The missile fix
+keeps all ten shots from a full-charge/full-lock cast after a target disappears;
+partial charge or locks still fire fewer. These changes are recorded in the
+[interface plan](docs/design/FD-UI-Proposals.md#borrowed-ability-hud-proposal-2026-10-20).
+Flight, Wall and Pilot powers share the list. See [verification](docs/VERIFICATION.md)
+for checks and remaining player testing.
+
+**Save, Monarch and missiles revision, 2026-10-19.** Save and Leave and manual
+Resume Previous Run are enabled. Combat saves restart from the wave checkpoint;
+intermission saves keep current choices. Resume gives a fresh Pilot with zero
+Titan meter. Mortar Hunter ownership, surviving count/health and wave/retry state
+now survive supported checkpoints. Existing saves and permanent progress stay.
+
+Augments cost 500 run coins and upgrade points cost 200 in both modes. Retry
+refunds keep actual older payments. Drone squads remain 1,000; Armory prices stay.
+Monarch keeps all nine native upgrades and shield refills, including Superior
+Chassis, without custom Core healing or stat growth. Tier-3 Multi-Target Missiles
+have 1.5x radius, infantry/drone targeting and half recharge/lock time. Other Titans
+can get the new **Monarch's Multi-Target Missiles** augment: hold its added key to
+lock and release to fire, with ten missiles per full charge and independent
+recharge. Native Monarch retains six/twelve missiles and its tier-3 Core choice.
+There are now 41 augments. See [verification](docs/VERIFICATION.md), the
+[current specification](docs/design/FD-Roguelike-Plan.md#save-monarch-and-build-balance-plan-2026-10-19)
+and [implementation checklist](docs/design/FD-Roguelike-TODO.md#save-monarch-and-build-balance-2026-10-19).
+Native revision checks completed on 2026-10-20. Physical inputs, combat balance,
+full matches and LAN still need player testing.
+Older dated entries below describe previous installed versions.
+
 **HUD and drone follow-up, 2026-10-19.** Friendly Titan stats no longer have a
 Teammates heading or background. Their default sits near the right edge, level
 with the information tooltip. Overlapping rows temporarily yield to the native card
@@ -25,9 +59,9 @@ count and health on retry. Native combat, shop and lifecycle checks are tracked 
 matches and LAN still need player testing.
 
 The audit confirmed the native XP formula and 340/420/440 XP thresholds. It also
-found and fixed a missing pause guard in the newer run-save path. Run saving and
-resume stay paused; Abandon verifies permanent XP and preserves existing run-save
-files. The user approved saving only in disposable audit copies. Retry settings
+found and fixed a missing pause guard in the newer run-save path. That audit kept
+saving/resume paused until the completed 2026-10-19 revision above. Abandon verifies
+permanent XP and preserves existing run-save files. Retry settings
 keep the normal game values: two retries on Easy-Master and zero on Insane,
 confirmed by the user on 2026-10-19.
 
@@ -40,7 +74,7 @@ positions move automatically; custom positions stay. In Titan view the default
 panel clears the native health bar and aiming reticle. The added Aegis progress
 block is removed; its existing menus still show progress. Native checks and player checks are tracked in
 [verification](docs/VERIFICATION.md). Drones use player-owned Aegis credit;
-run saving/resume remains paused. See the
+the later revision above adds their checkpoint support and manual continuation. See the
 [current plan](docs/design/FD-Roguelike-Plan.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
 and [four-part checklist](docs/design/FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18).
 
@@ -232,7 +266,7 @@ Open **NorthstarLauncher.exe → Solo Frontier Defense**, choose a map and
 difficulty, then **Start New Run**. Titan selection changes the next drop;
 a living Titan keeps its kit.
 
-- Added Titan powers: **1–9**, then **Shift+1–9**.
+- Added Titan powers: **1–9**, in acquisition order, without gaps; nine owned maximum.
 - Added Pilot powers: **4/5**, alongside the normal tactical.
 - Pilot weapons: **1/2/3**, mouse wheel or **F1/F2/F3**.
 - Titan weapons: mouse wheel or **F1/F2/F3**. F1 replaces the loadout shortcut.

@@ -2,6 +2,9 @@ global const array<string> FDRL_TYPES = [ "ion", "scorch", "northstar", "ronin",
 global function FDRL_IsPilotCombo
 global function FDRL_IsPilotAugment
 global function FDRL_KeyLabel
+global function FDRL_IsBorrowedPower
+global function FDRL_BorrowedPowerCount
+global const int FDRL_POWER_LIMIT = 9
 global function FDRL_CategoryColor
 global function FDRL_CategoryIconPath
 global function FDRL_Name
@@ -16,11 +19,43 @@ global function FDRL_CategoryBonusText
 global function FDRL_AugmentDetails
 global function FDRL_SoloItemUnlocked
 global function FDRL_ClearRetiredRunState
-global const array<string> FDRL_POOL = [ "melee_repair", "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
+global function FDRL_MortarCheckpointValid
+global const array<string> FDRL_POOL = [ "multi_missiles", "melee_repair", "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
 
-// Run saves/resume are paused. Permanent progression has its own verified store.
-const bool FDRL_RUN_SAVING_ENABLED = false
+// Explicit solo checkpoints and manual Resume. Permanent progression stays separate.
+const bool FDRL_RUN_SAVING_ENABLED = true
 bool function FDRL_RunStorageAvailable() { return FDRL_RUN_SAVING_ENABLED && GetConVarBool("fd_rl_saving") && GetConVarBool("fd_rl_local_progression") }
+
+// Shared by frontend metadata checks and the server's full checkpoint validator.
+// Legacy records have no squad field because those versions could not save one.
+bool function FDRL_MortarCheckpointValid(var value,string identity)
+{
+    try
+    {
+        if(typeof value!="table") return false
+        table entry=expect table(value)
+        table run=expect table(entry.run)
+        bool owned="mortarHunter" in run && expect bool(run.mortarHunter)
+        if("mortarHunter" in run && typeof run.mortarHunter!="bool") return false
+        if(!("mortar" in entry)) return !owned
+        if(typeof entry.mortar!="table") return false
+        table data=expect table(entry.mortar)
+        if(typeof data!="table" || data.len()!=3 || typeof data.owner!="string" || data.owner!=identity ||
+            typeof data.refreshedWave!="int" || data.refreshedWave < -1 || data.refreshedWave>20 ||
+            typeof data.units!="array" || (expect array(data.units)).len()>4 || (!owned && (expect array(data.units)).len()>0)) return false
+        foreach(var item in expect array(data.units))
+        {
+            if(typeof item!="table") return false
+            table unit=expect table(item)
+            if(typeof unit!="table" || unit.len()!=2 || typeof unit.health!="int" || unit.health<1 || unit.health>250 ||
+                typeof unit.origin!="array" || (expect array(unit.origin)).len()!=3) return false
+            foreach(var number in expect array(unit.origin))
+                if(!["int","float"].contains(typeof number) || !(number>= -100000.0 && number<=100000.0)) return false
+        }
+        return true
+    }
+    catch(ex) { return false }
+}
 
 void function FDRL_ClearRetiredRunState( table run )
 {
@@ -66,6 +101,8 @@ string function FDRL_AugmentDetails( string id )
 {
     switch ( id )
     {
+
+        case "multi_missiles": return "Hold/release; 9s recharge + 1s delay."
         case "melee_repair": return "Works with sword attacks and Auto-Titan melee, including while doomed. Healing keeps doom active."
         case "field_repair": return "Requires Tone's Particle Wall."
         case "afterburner": return "Requires Northstar's Flight. Inactive on Northstar."
@@ -107,12 +144,13 @@ bool function FDRL_RunMetadataValid( var data )
         int retries = expect int(snapshot.retries)
         table players = expect table(snapshot.players)
         if ( typeof snapshot.reserve!="int" || snapshot.reserve<0 || typeof snapshot.harvester!="table" || typeof snapshot.friendlies!="table" || typeof snapshot.equipment!="array" ) return false
-        foreach ( var value in players )
+        foreach ( identity, value in players )
         {
             if ( typeof value!="table" ) return false
             table entry=expect table(value)
             if ( !("run" in entry) || typeof entry.run!="table" || typeof entry.inventory!="array" || typeof entry.shields!="int" || typeof entry.rodeo!="int" || typeof entry.aegis!="table" ) return false
             table run=expect table(entry.run)
+            if(typeof identity!="string" || !FDRL_MortarCheckpointValid(entry,expect string(identity))) return false
             if ( typeof run.shared!="table" || typeof run.builds!="table" || typeof run.pilotAugments!="array" || typeof run.reward!="table" || typeof run.cash!="int" || run.cash<0 || run.cash>5000 ||
                 run.nextWave!=wave || run.completed!=wave || typeof run.unfinished!="bool" || !run.unfinished ) return false
             table shared=expect table(run.shared)
@@ -163,6 +201,8 @@ string function FDRL_Name( var id )
 {
     switch ( id )
     {
+
+        case "multi_missiles": return "Monarch's Multi-Target Missiles"
         case "dash_reserve": return "Dash Reserve"
         case "combat_strafe": return "Combat Strafe"
         case "slipstream": return "Slipstream"
@@ -212,6 +252,8 @@ string function FDRL_Description( var id )
 {
     switch ( id )
     {
+
+        case "multi_missiles": return "Fire up to 10 guided missiles."
         case "dash_reserve": return "Carry one extra dash charge."
         case "combat_strafe": return "Reduce movement penalties while aiming or firing by 50%."
         case "slipstream": return "After a dash, sprint 50% faster for 3 seconds."
@@ -234,7 +276,7 @@ string function FDRL_Description( var id )
         case "laser_shot": return "Use Ion's Laser Shot as an additional ability."
         case "cluster_missile": return "Use Northstar's Cluster Missile as an additional ability."
         case "tripwire": return "Use Ion's Tripwire as an additional ability."
-        case "salvage_drones": return "When your Titan is destroyed, two friendly rocket drones fight for you for 30 seconds."
+        case "salvage_drones": return "Titan death spawns 5 friendly rocket drones for 30s."
         case "battery_thief": return "Completing a Titan execution gives your Titan the benefits of one battery."
         case "overdrive": return "Your Core deals 50% more damage and lasts 25% less time."
         case "extended_operation": return "Your Core lasts 50% longer and deals 25% less damage."
@@ -261,6 +303,8 @@ string function FDRL_Category( var id )
 {
     switch ( id )
     {
+
+        case "multi_missiles": return "Firepower"
         case "dash_reserve":
         case "combat_strafe":
         case "slipstream":
@@ -343,5 +387,19 @@ bool function FDRL_IsPilotAugment( var id )
 }
 string function FDRL_KeyLabel( int slot )
 {
-    return slot > 9 ? "Shift+" + ( slot - 9 ) : "" + slot
+    return "" + slot
+}
+
+bool function FDRL_IsBorrowedPower(var id)
+{
+    if(typeof id!="string") return false
+    return ["multi_missiles","ion_flight","legion_wall","energy_siphon","heat_shield","vortex_shield","tether_trap","phase_dash","arc_wave","fire_wall","laser_shot","cluster_missile","tripwire"].contains(expect string(id))
+}
+
+int function FDRL_BorrowedPowerCount(var build)
+{
+    int count=0
+    table collection=expect table(build)
+    foreach(var id in expect array(collection.augments)) if(FDRL_IsBorrowedPower(id)) count++
+    return count
 }

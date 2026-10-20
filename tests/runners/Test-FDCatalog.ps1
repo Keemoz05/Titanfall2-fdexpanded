@@ -9,7 +9,8 @@ param(
     [switch]$MenuOnly,
     [switch]$TraceText,
     [switch]$PlainTextProbe,
-    [switch]$ComponentOnly
+    [switch]$ComponentOnly,
+    [switch]$Interactive
 )
 $ErrorActionPreference='Stop'
 if($ComponentOnly -and (-not $MenuOnly -or $DirectLaunch)){throw 'ComponentOnly requires MenuOnly without DirectLaunch; it does not test rendered frames'}
@@ -53,6 +54,7 @@ try {
     $fdGameScript=Join-Path $fdProfile 'mods\Northstar.Custom\mod\scripts\vscripts\gamemodes\_gamemode_fd.nut'
     $fdGameSource=(Get-Content -LiteralPath $fdGameScript -Raw).Replace('untyped',"untyped`nglobal function FDRate_Verify")
     [IO.File]::WriteAllText($fdGameScript,$fdGameSource+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_aegis_rate_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
+    [IO.File]::AppendAllText((Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_server.nut'),"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_balance_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
     $fdFixture=(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_catalog_verify.nut') -Raw).Replace('FDRL_UIState(', 'FDCatalog_RenderUIState(')
     if($ComponentOnly){
         $fdFixture=$fdFixture.Replace('wait 0.05','').Replace('wait 0.5','')
@@ -92,7 +94,8 @@ try {
     $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w',"$Width",'-h',"$Height",'-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0')
     if($DirectLaunch){$fdArgs+=@('+fd_solo_active','1','+setplaylist','fd_easy','+mp_gamemode','fd','+map','mp_homestead')}
     if($ModelOnly){$fdArgs=@('-dedicated','-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+sv_hibernate_when_empty','0','+ns_report_server_to_masterserver','0','+setplaylist','fd_easy','+mp_gamemode','fd','+map','mp_homestead')}
-    $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle Hidden -PassThru
+    $fdWindowStyle=if($Interactive){'Normal'}else{'Hidden'}
+    $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle $fdWindowStyle -PassThru
     Write-Output "Started test-owned PID $($fdProcess.Id)"
     $fdDeadline=(Get-Date).AddSeconds(240)
     do {
@@ -103,8 +106,8 @@ try {
             if($fdCandidate){$fdLog=$fdCandidate.FullName;$fdText=Get-Content -LiteralPath $fdLog -Raw}
             if($fdText -match '\[FD-CATALOG\] FAIL|\[FD-AEGIS-RATE\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){break}
             $fdRatePassed=(-not($MenuOnly -and $DirectLaunch)) -or $fdText -match '\[FD-AEGIS-RATE\] PASS'
-            $fdMenuPassed=if($ComponentOnly){$fdText -match '\[FD-CATALOG\] PASS COMPONENT'}else{$fdText -match '\[FD-CATALOG\] PASS UI'}
-            if($fdRatePassed -and (($ModelOnly -and $fdText -match '\[FD-CATALOG\] PASS MODEL') -or ($MenuOnly -and $fdMenuPassed) -or ($fdText -match '\[FD-CATALOG\] PASS SERVER' -and $fdText -match '\[FD-CATALOG\] PASS UI'))){ $fdPass=$true;break }
+            $fdMenuPassed=if($ComponentOnly){$fdText -match '\[FD-CATALOG\] PASS COMPONENT'}else{$fdText -match '\[FD-CATALOG\] PASS UI all 41 native cards'}
+            if($fdRatePassed -and (($ModelOnly -and $fdText -match '\[FD-CATALOG\] PASS MODEL') -or ($MenuOnly -and $fdMenuPassed) -or ($fdText -match '\[FD-CATALOG\] PASS SERVER' -and $fdMenuPassed))){ $fdPass=$true;break }
         }
     }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
 } finally {
@@ -124,7 +127,11 @@ try {
             $fdProcess.WaitForExit(5000)|Out-Null
         }
     }
-    if($fdLog){Copy-Item -LiteralPath $fdLog -Destination (Join-Path $fdReport ($Label+'-native.log'))}
+    if($fdLog){
+        $fdText=Get-Content -LiteralPath $fdLog -Raw
+        Copy-Item -LiteralPath $fdLog -Destination (Join-Path $fdReport ($Label+'-native.log'))
+        if($fdText -match '\[FD-CATALOG\] FAIL|\[FD-AEGIS-RATE\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){$fdPass=$false}
+    }
     foreach($fdImage in Get-ChildItem -LiteralPath (Join-Path $fdRoot 'r2\screenshots') -Filter ('fd_presentation_'+$Label+'-*.jpg') -File -ErrorAction SilentlyContinue){
         Copy-Item -LiteralPath $fdImage.FullName -Destination (Join-Path $fdReport $fdImage.Name)
         Remove-Item -LiteralPath $fdImage.FullName

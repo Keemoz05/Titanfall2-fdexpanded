@@ -1,5 +1,64 @@
 # Manual player checks
 
+## Compact borrowed-ability list: 2026-10-20
+
+- Acquire borrowed Titan powers in a mixed order. Read keys 1, 2, 3... in
+  acquisition order without gaps. Check renumbering after Titan compatibility
+  changes, retry removals and Resume. No Shift-number powers remain.
+- Own nine borrowed Titan powers, then try buying, claiming or rerolling a tenth.
+  Keep passive, backup-gun, native ability and Pilot choices available. Older
+  over-cap saves must preserve all ownership but activate only the first nine.
+  Check the correct native icon beside each short name.
+- Check icon size, name/status alignment and one-line text at your resolution.
+  Avoid the minimap, wave bar, aiming area, native abilities and teammate/buff HUD.
+- Use ready, held/active and cooling powers, including Flight, Wall, shields and
+  Pilot 4/5. Check countdown/refill indicators and native controls. For missiles,
+  check the available count out of ten separately from locks and full recharge.
+- Open/close Tab, die/eject, embark/disembark and replace Titans. The list should
+  hide or switch to current compatible powers without stale or duplicate text.
+- Fully charge and lock all ten borrowed missiles. Let the target die or disappear
+  after firing starts: all ten must still launch. Partial locks/charge fire fewer
+  and retain unused charge. Keep native shields, collision and normal cleanup.
+
+## Save, Monarch and price revision: installed 2026-10-19
+
+The full revision is installed and ready for player checks. Follow the
+[new plan](design/FD-Roguelike-Plan.md#save-monarch-and-build-balance-plan-2026-10-19).
+These expectations replace conflicting older checks.
+
+- Buy augments for 500 and upgrade points for 200 in normal/testing modes. Check
+  displayed/current prices, insufficient cash, full ranks and stale clicks. Refund
+  actual paid prices on retry, including old-save purchases at 750/300. Keep native
+  Armory prices, the 1,000-coin drone squad and free reward rules.
+- Use Monarch Cores before/after three upgrades and after exhaustion. Each normal
+  use refills shields without custom health healing, stat or capacity scaling.
+  Superior Chassis still grants its native benefit. Verify movement, dash, reload,
+  health/shield capacity and health before/after uses, refresh, actual death, retry
+  and old-save Resume. Encore adds half max shields; Second Wind remains separate.
+- Check missile explosion radius at 1.5x baseline, hostile infantry/drone/Titan locks,
+  half lock/cooldown times, normal obstruction and shields, and ability-rank stacking.
+  Check ordinary/Missile Racks variants, borrowed keys, native ability retention,
+  animations, gun/ammo return, failed casts and no duplicate modifiers. Monarch
+  retains its tier-3 choice and cannot acquire a second copy. Offer the augment to
+  other Titans only; ownership is inactive and does not count on Monarch after
+  switching. Buff only tier 3 and its borrowed copy; base Rocket Salvo stays unchanged.
+- Gain Monarch's missiles through the selected third Core and through a later
+  unowned-upgrade roll after choosing a different tier-3 upgrade. Preserve native
+  Rapid Rearm reload and Rearm missile/Siphon/dash restoration. Count 10 missiles
+  per full augment volley on one/multiple enemies, fewer on partial use, and no
+  accidental six/twelve-shot or per-target 10-shot augment. Keep native Monarch
+  tier-3 capacities without/with Missile Racks. Check charge, HUD, real full-recharge
+  time and no-lock fallback; ten missiles does not mean ten distinct targets.
+- Check Save and Leave during combat and intermission, failed writes, valid backups,
+  restart and manual Resume. No automatic match entry. Preserve old saves/newer
+  permanent XP; retain wave-start rollback, free rewards, paid refunds and all owned
+  equipment, including the newer Mortar Hunter squad without duplicate restoration.
+- Play full matches and natural retries with trap, build and mixed spending. Test
+  other maps/difficulties and LAN combat separately; LAN saving remains deferred.
+
+Older pause checks below describe the previous guard. The installed revision
+replaces that pause with explicit solo saving and manual continuation.
+
 ## HUD, Aegis audit and drone checks, 2026-10-18
 
 The HUD changes, four-drone squad and save-pause guard are installed. Native
@@ -19,8 +78,7 @@ checks still need players. Follow the [four-part checklist](design/FD-Roguelike-
   defeat. Earned XP must survive while summary/milestone events pay only once.
   Abandon must keep earned XP without adding victory or completion XP. Verify
   disk and fresh-process values as well as the visible menu. Save and Leave/Resume
-  gameplay checks remain deferred while live saving is paused; test those paths
-  in isolated copies without changing live settings or existing saves.
+  are now enabled; test the fresh-Pilot and checkpoint rules listed above.
 - Buy the four-drone squad in Upgrades for 1,000 coins. Reject duplicate buying.
   Check mortar priority, rooftop routes, shield flanking, nearby Harvester support,
   player-owned Aegis credit and the 6-10-second ordinary Spectre-squad target.
@@ -284,9 +342,9 @@ Black Water Canal/Hard.
 
 Check Pilot 1/2/3 weapon selection, including holding Shift and returning from a
 Titan. Wheel and F1/F2/F3 also select Pilot guns. In a Titan, wheel/F1/F2/F3 select
-guns, while 1-9 and Shift+1-9 activate added abilities.
-F1 now selects a gun; choose Titans through the loadout menu. Check Shift release
-order, held shield release and Fire Wall while switching between Leadwall and
+guns, while 1-9 activate acquired borrowed powers without Shift-number bindings.
+F1 now selects a gun; choose Titans through the loadout menu. Check matching key
+release, held shield release and Fire Wall while switching between Leadwall and
 Brute4's primary. With magazine upgrades and both backup guns, activate/fire/end
 Barrage; repeat with scaled duration and Encore, with no backups, one backup and
 both backups. Confirm the normal gun visibly returns and can fire, and native
@@ -338,7 +396,7 @@ Repeat on Homestead/Easy and Black Water Canal/Hard; full matches/LAN remain ope
    several waves. Check all cards/controller selection: one grant, prompt close, no hover/update disruption. Dismiss with Back, reopen through Armory and
    confirm the same offers. The next wave must still require a valid choice.
 5. Buy an upgrade/augment as a pilot, then call a Titan. Check immediate stats,
-   shared ownership, compatibility, type switching, stable keys and independent cooldowns
+   shared ownership, compatibility, type switching, acquisition-order keys without gaps and independent cooldowns
    and preserved native abilities. Check the Tab strip and native scoreboard.
 6. Confirm Core Reserve/Emergency Reserve never appear and normal damage can enter doom. Check
    Gate's 80% reduction/3-second indicator, Thrusters on doomed entry, Flight/Afterburner
@@ -372,8 +430,8 @@ steps, expected/actual behavior and useful log excerpts when reporting an issue.
 
 ## Shared rework and augment expansion (0.7.0)
 
-- Acquire more than nine added powers. Use 1–9 and Shift+1–9; test left/right Shift,
-  releasing Shift before the number, and pilot 4/5 after ejecting. Scroll Tab with
+- Acquire up to nine borrowed Titan powers. Use consecutive keys 1–9 in acquisition
+  order; verify a tenth is blocked and Pilot 4/5 returns after ejecting. Scroll Tab with
   Up/Down; inspect every owned augment without changing the scoreboard layout.
 - Hold Heat/Vortex, release early and hold until timeout. Catch/refire shots,
   check the native arm animation and first-person/world shield effects;
@@ -395,7 +453,7 @@ steps, expected/actual behavior and useful log excerpts when reporting an issue.
   Actual Titan death rearms it. Executions/forced death must still destroy the Titan.
 - Execute with Cover/Thief, including Monarch's battery execution: one battery
   benefit, native smoke at the finish spot; interrupted executions give neither.
-  Actual Titan destruction releases two rocket drones for 30s, never on retry cleanup.
+  Actual Titan destruction releases five rocket drones for 30s, never on retry cleanup.
 - Earn 200% with two and 400% with four distinct Core augments. Activate
   duration cores at 100/200/400%, and instant/Monarch cores repeatedly while retaining
   remaining charge. Test Emergency at 50%, Overdrive/Extended damage and duration,
@@ -430,7 +488,7 @@ steps, expected/actual behavior and useful log excerpts when reporting an issue.
   other modifiers; Encore then lasts half normal, spends no charge and cannot chain.
   Paid instant/Monarch use 100% and keep 300%. Free Encore retains that charge;
   Monarch gets half maximum shields and no health heal or progression.
-  Check Tab's inactive ownership and stable keys across all nine types.
+  Check Tab's inactive ownership and acquisition-order keys without gaps across all nine types.
 
 ## Local save and resume
 

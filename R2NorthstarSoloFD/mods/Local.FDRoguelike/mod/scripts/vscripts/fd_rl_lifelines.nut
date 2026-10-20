@@ -67,7 +67,7 @@ void function FDRL_LifelinesDeath( entity soul, var damageInfo )
 
 void function FDRL_SalvageDrones( vector origin, int team, var context = null )
 {
-    foreach ( vector offset in [ <80,0,100>, < -80,0,100> ] )
+    foreach ( vector offset in [ <100,0,100>, <31,95,100>, < -81,59,100>, < -81, -59,100>, <31, -95,100> ] )
     {
         entity drone = CreateRocketDrone( team, origin + offset, <0,0,0> )
         if ( context != null ) drone.s.fdrlDamageContext <- context

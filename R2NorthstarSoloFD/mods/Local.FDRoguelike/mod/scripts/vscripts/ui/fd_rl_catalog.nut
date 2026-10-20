@@ -1,7 +1,7 @@
 untyped
 globalize_all_functions
 
-const int FDRL_CATALOG_SLOTS = 10
+const int FDRL_CATALOG_SLOTS = 11
 
 struct
 {

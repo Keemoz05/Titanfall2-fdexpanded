@@ -3,6 +3,8 @@
 Read [README](README.md), the [current plan](docs/design/FD-Roguelike-Plan.md) and
 [remaining work](docs/design/FD-Roguelike-TODO.md). Use your own commit name/email.
 Do not add automated assistants as named contributors or commit co-authors.
+Keep in-game descriptions simple and on one line. Never disable saving without
+the user's permission first; preserve existing saves and permanent progression.
 
 ## Development
 
@@ -49,6 +51,12 @@ Keep game files, binaries, community asset bundles, saves, preferences, logs,
 copied test environments, backups and credentials out of Git. Use explicit failures
 in engine tests because release `Assert` calls can be omitted.
 
-Checkpoint saving/resume is paused. The 20-wave schedule and other roadmap entries
+The 2026-10-19 plan approves restoring Save and Leave and manual Resume, replacing
+the old pause instruction. Implementation was requested on 2026-10-19. Run saving
+is enabled with supported equipment, including Mortar Hunter squads; the complete
+revision is installed. Preserve existing saves; do not auto-launch a saved match.
+Follow the
+[current plan](docs/design/FD-Roguelike-Plan.md#save-monarch-and-build-balance-plan-2026-10-19)
+for new prices, Monarch and missiles. The 20-wave schedule and other roadmap entries
 are planned; do not present them as implemented. Use the native visual
 style and keep settled gameplay choices unless the user requests a change.
