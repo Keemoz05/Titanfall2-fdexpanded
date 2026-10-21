@@ -70,6 +70,7 @@ void function FDRL_RetryFreeze()
 int function FDRL_RetryRefundRun( var run )
 {
     if ( !("retry" in run) || run.retry.refunded ) return 0
+    FDRL_SyncBuilds(run)
     var retry = run.retry
     retry.refunded = true
     int refund = 0
@@ -96,7 +97,7 @@ int function FDRL_RetryRefundRun( var run )
     retry.paid = []
     retry.newShields = 0
     retry.newRodeo = 0
-    run.titanless = run.shared.augments.contains("titanless")
+    run.titanless = run.pilotAugments.contains("titanless") || run.shared.augments.contains("titanless")
     FDRL_SyncBuilds(run)
     return refund
 }
@@ -140,7 +141,7 @@ bool function FDRL_RetryDataValid( var retry, var players = null )
         {
             if ( typeof record != "table" || !["augment","upgrade","armory","squad"].contains(expect string(record.kind)) ||
                 typeof record.ref != "string" || typeof record.cost != "int" || record.cost < 1 || record.cost > 5000 ) return false
-            if ( record.kind == "augment" && !FDRL_POOL.contains(expect string(record.ref)) ) return false
+            if ( record.kind == "augment" && !FDRL_POOL.contains(expect string(record.ref)) && !FDRL_IsRetiredAugment(record.ref) ) return false
             if ( record.kind == "upgrade" && !FDRL_STATS.contains(expect string(record.ref)) ) return false
             if ( record.kind == "squad" && (record.ref!="mortar_hunter" || record.cost!=FDRL_MORTAR_PRICE) ) return false
             if ( record.kind == "armory" && BurnReward_GetByRef(expect string(record.ref)).ref != record.ref ) return false

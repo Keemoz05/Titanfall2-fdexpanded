@@ -1,7 +1,38 @@
 # Titanfall 2: Solo Frontier Defense
 
+**Wave payout balance, 2026-10-21.** The base between-wave payout now scales with
+human defenders: x4 for one, x2 for two, x4/3 for three and normal for four.
+For a 600-coin base, that is 2,400 / 1,200 / 800 / 600 coins each. The actual base
+comes from the current playlist. NPC Titans and bots do not reduce the multiplier.
+Kill/damage income,
+achievement bonuses and all shop prices stay the same. The 5,000-coin wallet cap
+still applies. Natural matches and LAN balance need player testing.
+
+**Arc Trap Resume fix, 2026-10-21.** Restoring deployed Arc Traps now reuses an
+already equipped Arc Trap instead of giving the same weapon in another slot.
+Carried items and existing save records stay intact. Natural Resume, trap use and
+retries still need player testing; see [verification](docs/VERIFICATION.md).
+
+**Augment revision, 2026-10-21.** The live pool now has **38 augments**: Defense 9,
+Mobility 7, Firepower 10, Core 7 and Pilot 5. Field Repair, Emergency Thrusters and
+Emergency Activation are removed from offers and purchases. Older saved ownership
+remains readable but inactive. Last Stand refills shields on the first doom entry
+and reduces ordinary damage by 30% while doomed. Combat Strafe removes 70% of the
+movement penalty. Titanless is a Pilot augment, separate from the one-combo limit
+and Battery Raider, with no Firepower count. Core Conduit multiplies positive Core
+gains by 1.5; it does not add charge over time or raise storage. See the
+[full augment list](docs/design/FD-Augment-Catalog.md). Combat balance, natural
+retries/Resume, full matches and LAN still need player testing.
+
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an
 in-game map/difficulty menu.
+
+**Monarch missile volley follow-up, 2026-10-21.** Monarch's own Multi-Target
+Missiles now preserves the shot count chosen at the start of each volley, using
+its native six/twelve capacity. Partial locks and partial recharge remain. The
+borrowed power keeps ten missiles. Native six/twelve firing and recharge checks
+pass, including surviving targets and partial volleys; see
+[verification](docs/VERIFICATION.md).
 
 **Drone and text follow-up, 2026-10-20.** Salvage Drones now spawns five friendly
 rocket drones on Titan death for 30 seconds. In-game descriptions must stay simple

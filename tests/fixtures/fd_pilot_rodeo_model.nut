@@ -4,10 +4,11 @@ void function FDRL_TestPilotRodeo()
     foreach ( string type in FDRL_TYPES )
         if ( !FDRL_Eligible( r, type ).contains( "battery_raider" ) ) throw "Missing Pilot offer " + type
     r.titanless = true
+    r.pilotAugments = [ "titanless" ]
     r.reward.cards = [ "battery_raider", "shield_gate", "cash" ]
     r.reward.revisions = [ 1,1,1 ]
     if ( !FDRL_GrantPilotAugment( r, "battery_raider" ) || FDRL_GrantPilotAugment( r, "battery_raider" ) ) throw "Pilot passive duplicate guard"
-    if ( r.reward.cards[0] != "cash" || r.reward.cards[1] != "shield_gate" || r.reward.revisions[0] != 2 ) throw "Only invalid Pilot card replaced with revision"
+    if ( r.reward.cards[0] != "cash" || r.reward.cards[1] != "cash" || r.reward.revisions[0] != 2 ) throw "Invalid owned/Titanless cards replaced with revision"
     foreach ( string type in FDRL_TYPES )
         if ( FDRL_OfferEligible( r, type, "battery_raider" ) || FDRL_CategoryStep( r.builds[type], "Firepower" ) != 0 ) throw "Passive ownership/count separation"
     if ( FDRL_Eligible( r, "ion" ).len() != 3 ) throw "Titanless still offers three Pilot combos"

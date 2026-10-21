@@ -122,6 +122,14 @@ table function FDRL_NewRun()
 
 void function FDRL_SyncBuilds( var run )
 {
+    // Move legacy Titanless ownership without changing saves on disk or paid records.
+    int legacyTitanless = expect int( run.shared.augments.find( "titanless" ) )
+    if ( legacyTitanless >= 0 )
+    {
+        run.shared.augments.remove( legacyTitanless )
+        if ( !run.pilotAugments.contains( "titanless" ) ) run.pilotAugments.append( "titanless" )
+        run.titanless = true
+    }
     // Ownership order/ranks/timers are shared. Each chassis numbers its usable
     // borrowed powers in acquisition order without gaps.
     FDRL_RebuildAbilityKeys(run.shared)
@@ -505,15 +513,13 @@ string function FDRL_DefenderType()
 
 bool function FDRL_Usable( var id, var type, var b )
 {
+    if ( FDRL_IsRetiredAugment(id) || FDRL_IsPilotAugment(id) ) return false
     switch ( id )
     {
         case "ion_flight": return type != "northstar"
         case "legion_wall": return true
-        case "field_repair": return expect bool( b.augments.contains( "legion_wall" ) )
         case "afterburner": return type != "northstar" && expect bool( b.augments.contains( "ion_flight" ) )
         case "shield_gate":
-        case "titanless":
-        case "emergency_thrusters":
         case "second_wind": return true
         case "multi_missiles":
         case "backup_xo16": return type != "vanguard"
@@ -542,7 +548,6 @@ bool function FDRL_Usable( var id, var type, var b )
         case "battery_thief":
         case "overdrive":
         case "extended_operation":
-        case "emergency_activation":
         case "encore":
             return true
         case "cash": return true
@@ -577,13 +582,13 @@ string function FDRL_BuyBlocked( var run, string id )
     if ( FDRL_IsPilotCombo(id) )
         foreach ( owned in run.pilotAugments ) if ( FDRL_IsPilotCombo(owned) ) return "Pilot combo chosen."
     if ( !FDRL_IsPilotAugment(id) && run.titanless ) return "Unavailable with Titanless."
-    if ( id == "field_repair" && !run.shared.augments.contains("legion_wall") ) return "Requires Tone's Particle Wall."
     if ( id == "afterburner" && !run.shared.augments.contains("ion_flight") ) return "Requires Northstar's Flight."
     return ""
 }
 
 bool function FDRL_OfferEligible( var r, var type, var id )
 {
+    if ( !FDRL_POOL.contains(expect string(id)) ) return false
     if(FDRL_IsBorrowedPower(id) && FDRL_BorrowedPowerCount(r.shared)>=FDRL_POWER_LIMIT) return false
     if ( FDRL_IsPilotAugment( id ) )
     {
@@ -853,7 +858,7 @@ void function FDRL_Defeat()
 int function FDRL_CategoryStep( var b, string category )
 {
     int count = 0
-    foreach ( id in b.augments ) if ( FDRL_Category( id ) == category ) count++
+    foreach ( id in b.augments ) if ( !FDRL_IsRetiredAugment(id) && !FDRL_IsPilotAugment(id) && FDRL_Category( id ) == category ) count++
     return count >= 4 ? 4 : ( count >= 2 ? 2 : 0 )
 }
 
@@ -957,7 +962,6 @@ bool function FDRL_Grant( entity player, var id, var type, bool paid = false )
     r.shared.augments.append( id )
     FDRL_AssignAbilityKey( r.shared, id )
     FDRL_SyncBuilds( r )
-    if ( id == "titanless" ) r.titanless = true
     FDRL_Apply( player )
     return true
 }
@@ -966,9 +970,11 @@ bool function FDRL_GrantPilotAugment( var run, var id )
 {
     if ( !FDRL_IsPilotAugment( id ) || !FDRL_OfferEligible( run, run.equipped, id ) ) return false
     run.pilotAugments.append( id )
+    if ( id == "titanless" ) run.titanless = true
+    FDRL_SyncBuilds( run )
     // Replace now-ineligible shared cards in place and invalidate old commands.
     for ( int i = 0; i < run.reward.cards.len(); i++ )
-        if ( FDRL_IsPilotAugment( run.reward.cards[i] ) && !FDRL_OfferEligible( run, run.equipped, run.reward.cards[i] ) )
+        if ( !FDRL_OfferEligible( run, run.equipped, run.reward.cards[i] ) )
         { run.reward.cards[i] = "cash"; run.reward.revisions[i]++ }
     return true
 }
@@ -1164,11 +1170,11 @@ void function FDRL_PushUI( entity player, var action )
     if ( !FDRL_PendingChoice( r ) && action == "reward" ) action = "update"
     table payload = { action = action, wave = r.prepared, total = WaveSpawnEvents.len(), type = type, cash = GetPlayerMoney( player ),
         augments = b.augments, pilotAugments = r.pilotAugments, abilityKeys = b.abilityKeys,
-        coreMinimum = b.encoreReady ? 0.0 : b.augments.contains( "emergency_activation" ) && [ "ion", "northstar", "ronin", "legion", "brute4" ].contains( type ) ? 0.5 : 1.0,
+        coreMinimum = b.encoreReady ? 0.0 : 1.0,
         offers = b.free, claimed = r.claimed == r.prepared, mustChoose = mustChoose, ranks = b.ranks, ownedAugments = r.shared.augments, opening = r.reward.opening, rewardActive = r.reward.active, revisions = r.reward.revisions, cardReroll = canCardReroll, counts = counts,
         catalog = catalog, titanless = r.titanless, mortarOwned = FDRL_MortarOwned(r), message = "fdrlShopMessage" in player.s ? player.s.fdrlShopMessage : "",
         magazineText = FDRL_MagazineText( player, r ), upgradePrice = FDRL_UpgradePrice(), augmentPrice = FDRL_ShopPrice( GetConVarInt( "fd_rl_augment_price" ) ), canBuy = FDRL_CanBuy( player ) }
-    if ( r.titanless ) { payload.augments = [ "titanless" ]; payload.abilityKeys = {} }
+    if ( r.titanless ) { payload.augments = []; payload.abilityKeys = {} }
     // Native remote calls use fixed scalar arguments. Use Northstar's existing
     // string-command bridge for JSON, with short hex chunks that survive token splitting.
     FDRL_SendPayload( player, payload )
@@ -1261,7 +1267,7 @@ void function FDRL_Apply( entity player )
     string type = FDRL_Type( player )
     FDRL_SyncBuilds( r )
     local b = r.builds[type]
-    FDPowers_SetBuild( player, !r.titanless && expect bool( b.augments.contains( "legion_wall" ) ), !r.titanless && expect bool( b.augments.contains( "field_repair" ) ), !r.titanless && expect bool( b.augments.contains( "ion_flight" ) ) )
+    FDPowers_SetBuild( player, !r.titanless && expect bool( b.augments.contains( "legion_wall" ) ), false, !r.titanless && expect bool( b.augments.contains( "ion_flight" ) ) )
     if ( player.IsTitan() )
     {
         FDRL_MonarchRestore( player, r )
@@ -1712,7 +1718,7 @@ void function FDRL_TestModel()
     FDRL_Prepare( r, 0 )
     FDRL_Check( before == EncodeJSON( r ), "Retry retains cards, seed, ranks and claims" )
     FDRL_Check( r.reward.cards.len() == 3 && !r.reward.cards.contains( "cash" ), "Three eligible first cards" )
-    r.shared.augments = [ "ion_flight", "afterburner", "phase_dash", "emergency_thrusters", "backup_xo16", "backup_leadwall", "legion_wall" ]
+    r.shared.augments = [ "ion_flight", "afterburner", "phase_dash", "dash_reserve", "backup_xo16", "backup_leadwall", "legion_wall" ]
     foreach ( id in r.shared.augments ) FDRL_AssignAbilityKey( r.shared, id )
     r.shared.ranks.magazine = 3
     r.shared.powerReady.ion_flight <- 123.0
@@ -1721,11 +1727,11 @@ void function FDRL_TestModel()
     FDRL_Check( !r.builds.northstar.augments.contains( "ion_flight" ) && !r.builds.northstar.augments.contains( "afterburner" ) && FDRL_CategoryStep( r.builds.northstar, "Mobility" ) == 2, "Northstar accepted two-only Mobility" )
     FDRL_Check( !r.builds.vanguard.augments.contains( "backup_xo16" ) && !r.builds.ronin.augments.contains( "backup_leadwall" ), "Native backup duplicates inactive" )
     FDRL_Check( FDRL_Usable( "ion_flight", "ion", r.shared ) && !FDRL_OfferEligible( r, "ion", "ion_flight" ), "Ownership and active compatibility are separate" )
-    FDRL_Check( FDRL_OfferEligible( r, "legion", "field_repair" ), "Shared prerequisite opens later offers" )
-    FDRL_Check( FDRL_POOL.len() == 41 && !FDRL_POOL.contains( "core_reserve" ), "41 IDs without Core Reserve" )
+    FDRL_Check( FDRL_OfferEligible( r, "legion", "last_stand" ), "Shared ownership leaves other Defense offers open" )
+    FDRL_Check( FDRL_POOL.len() == 38 && !FDRL_POOL.contains( "core_reserve" ), "38 current augment IDs" )
     table totals = { Defense=0, Mobility=0, Firepower=0, Core=0, Pilot=0 }
     foreach ( string id in FDRL_POOL ) totals[FDRL_IsPilotAugment(id) ? "Pilot" : FDRL_Category(id)]++
-    FDRL_Check(totals.Defense==10 && totals.Mobility==8 && totals.Firepower==11 && totals.Core==8 && totals.Pilot==4,"41 IDs: category totals 10/8/11/8 plus four Pilot")
+    FDRL_Check(totals.Defense==9 && totals.Mobility==7 && totals.Firepower==10 && totals.Core==7 && totals.Pilot==5,"38 IDs: category totals 9/7/10/7 plus five Pilot")
     table other = FDRL_NewRun()
     FDRL_Check( other.shared.augments.len() == 0 && other.shared.ranks.magazine == 0, "New runs and humans are independent" )
     foreach ( string type in FDRL_TYPES )
@@ -1747,9 +1753,9 @@ void function FDRL_TestModel()
                 }
             }
         }
-        int expected = type == "northstar" ? 39 : type == "vanguard" ? 39 : type == "ronin" ? 40 : 41
+        int expected = type == "northstar" ? 36 : type == "vanguard" ? 36 : type == "ronin" ? 37 : 38
         FDRL_Check( reachable.len() == expected, "Eligible pool reachability " + type )
-        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( 41 - reachable.len() ) )
+        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( 38 - reachable.len() ) )
     }
     FDRL_Check( FDRL_UpgradePrice() == 200, "Shared point price stays normal during testing" )
     foreach ( int rank in [ 0,1,2,3,4,5 ] )

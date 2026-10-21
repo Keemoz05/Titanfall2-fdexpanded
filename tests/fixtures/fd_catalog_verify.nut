@@ -1,4 +1,41 @@
 #if SERVER
+void function FDCatalog_AugmentRevision()
+{
+    table run=FDRL_NewRun()
+    FDRL_Prepare(run,0)
+    run.defender="ion"
+    run.reward.used=[0,0,0]
+    run.reward.cards=["field_repair","emergency_thrusters","emergency_activation"]
+    run.shared.augments=["field_repair","emergency_thrusters","emergency_activation","titanless"]
+    run.pilotAugments=["pulse_holo","battery_raider"]
+    run.titanless=true
+    run.retry <- FDRL_NewRetryRecord(0)
+    run.retry.paid=[{kind="augment",ref="titanless",cost=750},{kind="augment",ref="field_repair",cost=500},
+        {kind="augment",ref="emergency_thrusters",cost=500},{kind="augment",ref="emergency_activation",cost=500}]
+    FDRL_Check(FDRL_ValidateRunSnapshot(run),"Legacy removed IDs/cards and shared Titanless still validate")
+    FDRL_SyncBuilds(run)
+    FDRL_Check(FDRL_ValidateRunSnapshot(run) && run.pilotAugments.contains("titanless") && !run.shared.augments.contains("titanless"),"Legacy Titanless moves to Pilot and validates")
+    foreach(string type in FDRL_TYPES)
+        FDRL_Check(run.builds[type].augments.len()==0 && FDRL_CategoryStep(run.builds[type],"Firepower")==0,"Retired effects/counts inactive on "+type)
+    foreach(string id in ["field_repair","emergency_thrusters","emergency_activation"])
+        FDRL_Check(FDRL_BuyBlocked(run,id)!="" && !FDRL_OfferEligible(run,"ion",id),"Retired paid/free/stale claims blocked: "+id)
+    FDRL_RefreshCards(run,"ion")
+    FDRL_Check(!run.reward.cards.contains("field_repair") && !run.reward.cards.contains("emergency_activation"),"Old removed reward cards refresh")
+    FDRL_Check(FDRL_RetryRefundRun(run)==2250 && run.shared.augments.len()==0 && !run.titanless && !run.pilotAugments.contains("titanless") && run.pilotAugments.contains("pulse_holo") && run.pilotAugments.contains("battery_raider"),"Old Titanless and retired payments refund once without removing combo/passive")
+    FDRL_Check(FDRL_RetryRefundRun(run)==0,"Titanless refund cannot repeat")
+    foreach(bool titanlessFirst in [false,true])
+    {
+        table fresh=FDRL_NewRun()
+        foreach(string id in (titanlessFirst ? ["titanless","movement_demon","battery_raider"] : ["movement_demon","battery_raider","titanless"]))
+            FDRL_Check(FDRL_BuyBlocked(fresh,id)=="" && FDRL_GrantPilotAugment(fresh,id),"Pilot ownership order allows "+id)
+        FDRL_Check(fresh.titanless && fresh.pilotAugments.len()==3 && FDRL_BuyBlocked(fresh,"cloak_phase")!="","Titanless coexists with exactly one combo and Battery Raider")
+        fresh.retry <- FDRL_NewRetryRecord(1)
+        FDRL_RetryRefundRun(fresh)
+        FDRL_Check(fresh.titanless && fresh.pilotAugments.len()==3,"Earlier Titanless/combo/passive survive retry")
+    }
+    print("[FD-CATALOG] PASS augment revision: 38 IDs, retired save compatibility, Titanless Pilot migration/order/limits and actual-price retry refunds")
+}
+
 void function FDCatalog_ServerInit()
 {
     FDRL_Init()
@@ -12,6 +49,7 @@ void function FDCatalog_Model()
     try
     {
         FDRL_TestModel()
+        FDCatalog_AugmentRevision()
         FDBalance_Model()
         FDCatalog_PilotOrdnance()
         FDRL_TestAssets()
@@ -22,7 +60,7 @@ void function FDCatalog_Model()
         FDRL_Check(!("curse" in run) && !("activeCurse" in run) && !("sale" in run.builds.ion),"Retired rules have no new stored state")
         FDRL_Check(FDRL_BuyBlocked(run,"field_repair")!="" && FDRL_BuyBlocked(run,"afterburner")!="","Paid prerequisites block")
         run.shared.augments=["legion_wall","ion_flight"]
-        FDRL_Check(FDRL_BuyBlocked(run,"field_repair")=="" && FDRL_BuyBlocked(run,"afterburner")=="","Paid prerequisites allow")
+        FDRL_Check(FDRL_BuyBlocked(run,"field_repair")!="" && FDRL_BuyBlocked(run,"afterburner")=="","Paid prerequisites allow")
         foreach(string type in FDRL_TYPES)
         {
             FDRL_Check(FDRL_BuyBlocked(run,"ion_flight")=="Owned" && !FDRL_OfferEligible(run,type,"ion_flight"),"Owned global augment excluded on "+type)
@@ -53,7 +91,7 @@ void function FDCatalog_Model()
         FDRL_Check(!pick.reward.cards.contains(card) && !FDRL_RewardToken(pick,oldClick,"ion"),"Ready owned card is replaced and old click rejected")
         pick.shared.augments=[]
         foreach(string id in FDRL_POOL) if(!FDRL_IsPilotAugment(id)) pick.shared.augments.append(id)
-        pick.pilotAugments=["battery_raider","pulse_holo"]
+        pick.pilotAugments=["titanless","battery_raider","pulse_holo"]
         FDRL_RefreshCards(pick,"ion")
         FDRL_Check(FDRL_JSONEqual(pick.reward.cards,["cash","cash","cash"]),"Exhausted free cards fall back to cash")
         run.retry=FDRL_NewRetryRecord(0)
@@ -149,7 +187,7 @@ void function FDCatalog_NativeStrafe()
                 if(clip>0) gun.SetWeaponPrimaryClipCount(clip)
                 else clip=gun.GetWeaponPrimaryClipCount()
                 FDRL_ApplyCapacity(gun,clone mods,0,type=="scorch",false,true)
-                FDRL_Check(fabs(gun.GetWeaponSettingFloat(eWeaponVar.ads_move_speed_scale)-(native<1.0 ? 0.5+0.5*native : native))<0.001,"Combat Strafe halves native penalty: "+type+" rank="+rank+" kit="+kit)
+                FDRL_Check(fabs(gun.GetWeaponSettingFloat(eWeaponVar.ads_move_speed_scale)-(native<1.0 ? 0.7+0.3*native : native))<0.001,"Combat Strafe removes 70% of native penalty: "+type+" rank="+rank+" kit="+kit)
                 FDRL_Check(gun.GetWeaponPrimaryClipCount()==clip && fabs(gun.GetWeaponSettingFloat(eWeaponVar.fire_rate)-rate)<0.001,"Strafe preserves ammo/fire rate: "+type)
                 table legacy=FDRL_WeaponData(gun)
                 legacy.mods.append("fdrl_curse_reload")
@@ -323,7 +361,7 @@ void function FDCatalog_Server()
                 FDRL_Check(FDRL_BuyBlocked(run,id)=="Owned" && GetPlayerMoney(player)==1500,"Catalog normal-price purchase "+id)
                 bought++
             }
-        FDRL_Check(bought==38,"All non-exclusive non-Titanless augments buy without a wave cap")
+        FDRL_Check(bought==35,"All non-exclusive non-Titanless augments buy without a wave cap")
         foreach ( string chassis in FDRL_TYPES )
         {
             FDRL_Check(!FDRL_OfferEligible(run,chassis,"ion_flight"),"Inactive global ownership excluded: "+chassis)
@@ -574,7 +612,7 @@ void function FDCatalog_MenuModel()
             if(Hud_IsVisible(Hud_GetChild(menu,"CatalogScrollCapture"))!=(catalogUI.maxScroll>0)) throw "Scrollbar overflow visibility"
             seen+=ids.len()
         }
-        if(seen!=41) throw "Catalog missing IDs"
+        if(seen!=38) throw "Catalog missing IDs"
         catalogUI.category=0
         state.cash=499
         FDRL_DrawCatalog(menu,state,true)
@@ -595,7 +633,7 @@ void function FDCatalog_MenuModel()
         state.cash=2000
         FDRL_UIState(EncodeJSON(state))
         FDRL_SetShopSection(2)
-        print("[FD-CATALOG] PASS UI prices: 41 cards at 500, five rows at 200, squad at 1000, exact affordability boundaries")
+        print("[FD-CATALOG] PASS UI prices: 38 cards at 500, five rows at 200, squad at 1000, exact affordability boundaries")
         catalogUI.category=2
         catalogUI.scroll=200.0
         FDRL_DrawCatalog(menu,state,true)
@@ -629,8 +667,8 @@ void function FDCatalog_MenuModel()
         FDRL_DrawCatalog(menu,state,true)
         if(Hud_GetUTF8Text(Hud_GetChild(menu,"CategoryBonus0"))!="Take 30% less damage.") throw "Four-augment category bonus text"
         waitthread FDCatalog_Presentation(state)
-        if(GetConVarBool("fd_catalog_component")) print("[FD-CATALOG] PASS COMPONENT all 41 cards, relative layout, native glyphs and retained scroll; no graphics-frame, physical-input or screenshot verification")
-        else print("[FD-CATALOG] PASS UI all 41 native cards, bounds, categories, owned input, retained scroll and current bonus")
+        if(GetConVarBool("fd_catalog_component")) print("[FD-CATALOG] PASS COMPONENT all 38 cards, relative layout, native glyphs and retained scroll; no graphics-frame, physical-input or screenshot verification")
+        else print("[FD-CATALOG] PASS UI all 38 native cards, bounds, categories, owned input, retained scroll and current bonus")
         SetConVarInt("fd_catalog_presentation_done",1)
         for(int i=0;i<250;i++) print("[FD-CATALOG] UI flush "+i)
         if(GetConVarBool("fd_catalog_menu_only")) ClientCommand("quit")

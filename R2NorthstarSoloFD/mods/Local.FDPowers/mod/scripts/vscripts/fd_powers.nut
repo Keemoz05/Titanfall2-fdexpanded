@@ -138,7 +138,6 @@ void function FDPowers_OnWallCreated( entity owner, entity wall, float duration 
 {
     if ( !FDPowers_Allowed( owner ) || !IsValid( wall ) || !owner.IsTitan() )
         return
-    bool repair = FDRL_HasAugment( owner, "field_repair" ) && !FDPowers_State(owner).restoringWall
     if ( !( owner in file.players ) )
         return
     foreach ( record in file.walls )
@@ -149,11 +148,6 @@ void function FDPowers_OnWallCreated( entity owner, entity wall, float duration 
     record.wall = wall
     record.expires = Time()+duration
     file.walls.append( record )
-    if ( repair )
-    {
-        int restored = FDPowers_RepairShield( owner )
-        FDPowers_Message( owner, "Field Repair: +" + restored + " shield" )
-    }
 }
 
 // The roguelike manager supplies only the equipped type's build. These are session flags,

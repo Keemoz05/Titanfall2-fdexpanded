@@ -24,7 +24,7 @@ WeaponData
 
 	"OnWeaponAttemptOffhandSwitch"					"OnWeaponAttemptOffhandSwitch_titanweapon_shoulder_rockets"
 	"OnWeaponOwnerChanged"							"OnWeaponOwnerChanged_titanweapon_shoulder_rockets"
-	"OnWeaponPrimaryAttack"							"OnWeaponPrimaryAttack_titanweapon_shoulder_rockets"
+	"OnWeaponPrimaryAttack"							"OnWeaponPrimaryAttack_fdrl_monarch_missiles"
 	"OnWeaponChargeBegin"							"OnWeaponChargeBegin_titanweapon_shoulder_rockets"
 	"OnWeaponNpcPrimaryAttack"						"OnWeaponNpcPrimaryAttack_titanweapon_shoulder_rockets"
 

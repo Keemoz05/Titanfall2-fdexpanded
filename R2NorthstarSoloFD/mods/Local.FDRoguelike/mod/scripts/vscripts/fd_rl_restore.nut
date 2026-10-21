@@ -207,7 +207,7 @@ bool function FDRL_ValidateRunSnapshot( var run )
         array<string> owned
         foreach ( id in run.shared.augments )
         {
-            if ( typeof id != "string" || !FDRL_POOL.contains(expect string(id)) || FDRL_IsPilotAugment(id) || owned.contains(expect string(id)) ) return false
+            if ( typeof id != "string" || (!FDRL_POOL.contains(expect string(id)) && !FDRL_IsRetiredAugment(id)) || (FDRL_IsPilotAugment(id) && id!="titanless") || owned.contains(expect string(id)) ) return false
             owned.append(expect string(id))
         }
         int combos=0
@@ -222,7 +222,7 @@ bool function FDRL_ValidateRunSnapshot( var run )
         if ( run.reward.used.len() != 3 || run.reward.revisions.len() != 3 ) return false
         foreach ( value in run.reward.used ) if ( typeof value != "int" || (value != 0 && value != 1) ) return false
         foreach ( string type in FDRL_TYPES ) if ( !(type in run.builds) || typeof run.builds[type].lastStandUsed != "bool" || typeof run.builds[type].encoreReady != "bool" ) return false
-        foreach(id in run.reward.cards) if(typeof id!="string" || (!FDRL_POOL.contains(expect string(id)) && id!="cash")) return false
+        foreach(id in run.reward.cards) if(typeof id!="string" || (!FDRL_POOL.contains(expect string(id)) && !FDRL_IsRetiredAugment(id) && id!="cash")) return false
         if(!FDRL_SnapshotTimersValid(run.shared.powerReady) || !FDRL_SnapshotTimersValid(run.shared.timers)) return false
         if("pilotReady" in run && !FDRL_SnapshotTimersValid(run.pilotReady)) return false
         if("pilotActive" in run && !FDRL_SnapshotTimersValid(run.pilotActive)) return false

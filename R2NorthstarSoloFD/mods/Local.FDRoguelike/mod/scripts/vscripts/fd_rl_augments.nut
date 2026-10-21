@@ -44,7 +44,6 @@ void function FDRL_AugmentInit()
 {
     AddClientCommandCallback( "fd_ability", FDRL_AbilityCommand )
     AddSoulDeathCallback( FDRL_MonarchSoulDied )
-    AddCallback_OnTitanDoomed( FDRL_ThrustersDoomed )
 }
 
 bool function FDRL_AddedActive( var id )
@@ -93,41 +92,6 @@ int function FDRL_AbilityKey( entity player, string id )
     if ( run == null ) return 0
     local keys = run.builds[FDRL_Type( player )].abilityKeys
     return id in keys ? expect int( keys[id] ) : 0
-}
-
-bool function FDRL_ThrustersTrigger( var state, bool owned )
-{
-    if ( !owned || "fdrlThrustersTriggered" in state ) return false
-    state.fdrlThrustersTriggered <- true
-    return true
-}
-
-void function FDRL_ThrustersDoomed( entity titan, var damageInfo )
-{
-    local data = FDRL_DamageBuild( titan )
-    entity soul = titan.GetTitanSoul()
-    if ( data == null || !IsValid( soul ) || !FDRL_ThrustersTrigger( soul.s, expect bool( data.build.augments.contains( "emergency_thrusters" ) ) ) ) return
-    StatusEffect_AddTimed( soul, eStatusEffect.speed_boost, 0.5, 3.0, 0.0 )
-    soul.s.fdrlThrustersUntil <- Time()+3.0
-    thread FDRL_ThrustersReset( titan, soul )
-}
-
-void function FDRL_ThrustersReset( entity titan, entity soul )
-{
-    soul.EndSignal( "OnDestroy" )
-    soul.EndSignal( "OnTitanDeath" )
-    // The native doom callback runs before SetDoomed. Follow the soul across embark,
-    // and only rearm after an actual later undoom transition.
-    while ( true )
-    {
-        WaitFrame()
-        entity owner = soul.GetTitan()
-        if ( IsValid( owner ) && IsAlive( owner ) && owner.IsTitan() && !GetDoomedState( owner ) )
-        {
-            if ( "fdrlThrustersTriggered" in soul.s ) delete soul.s.fdrlThrustersTriggered
-            return
-        }
-    }
 }
 
 entity function FDRL_TitanOwner( entity titan )
@@ -249,6 +213,7 @@ void function FDRL_BeforeTitanDamage( entity titan, var damageInfo )
     local data = FDRL_DamageBuild( titan )
     if ( data == null || DamageInfo_GetForceKill( damageInfo ) || IsInstantDeath( damageInfo ) ) return
     if ( DamageInfo_GetCustomDamageType( damageInfo ) & ( DF_SKIPS_DOOMED_STATE | DF_DOOMED_HEALTH_LOSS ) ) return
+    if ( GetDoomedState( titan ) && data.build.augments.contains( "last_stand" ) ) DamageInfo_ScaleDamage( damageInfo, 0.70 )
     int tier = FDRL_CategoryStep( data.build, "Defense" )
     DamageInfo_ScaleDamage( damageInfo, tier >= 4 ? 0.70 : tier >= 2 ? 0.85 : 1.0 )
     entity guardSoul = titan.GetTitanSoul()
@@ -290,9 +255,7 @@ void function FDRL_AugmentTest()
     FDRL_AugmentCheck( !FDRL_GateBreak( gate, 50, 0, 20.0 ), "Partial shield recharge cannot rearm Gate" )
     gate.fdrlGateArmed = true
     FDRL_AugmentCheck( FDRL_GateBreak( gate, 100, 0, 20.0 ), "Full shield recharge rearms Gate" )
-    table thrusters = {}
-    FDRL_AugmentCheck( !FDRL_ThrustersTrigger( thrusters, false ) && FDRL_ThrustersTrigger( thrusters, true ) && !FDRL_ThrustersTrigger( thrusters, true ), "Thrusters requires ownership and triggers once per transition" )
-    print( "[FDAUG-VERIFY] PASS Gate break/rearm; Thrusters deduplication" )
+    print( "[FDAUG-VERIFY] PASS Gate break/rearm" )
 }
 
 void function FDRL_AugmentCheck( var condition, string message )

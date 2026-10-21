@@ -1,9 +1,125 @@
 # Current run plan
 
-Updated 2026-10-20. [README](../../README.md) describes installed behavior;
+## Wave payout balance: 2026-10-21
+
+The user approved increasing the base wave payout according to human player
+count. Scale only the normal between-wave `fd_money_per_round` payout by
+`4 / human defenders`. A 600-coin base becomes 2,400 / 1,200 / 800 / 600
+per human with one / two / three / four humans. Use exact 4/3 for three humans;
+round down to whole coins for other configured bases. Clamp the divisor to 1–4.
+Read the current playlist's actual base rather than replacing it with the script's
+600-coin fallback.
+
+Count human Militia players once when the base payout is issued, including dead
+humans. Exclude player bots, friendly NPC Titans and enemies from the count. Use
+that same roster and amount throughout the base payment. Bots keep their native
+base payment; native late-join catch-up stays unscaled so it does not accumulate
+historic solo multipliers. The existing final-wave finish path is unchanged.
+
+Keep combat earnings, MVP/no-death/flawless bonuses, free reward choices, prices,
+refunds, bank transfers, saves, permanent progression and native retry rules.
+Restored money must not receive another multiplier or replay a completed payout.
+The wallet remains capped at 5,000; this first balance change does not increase
+the cap or automatically bank overflow. Do not rebalance NPC kill credit here.
+
+Check native solo payments and unchanged bonuses, 1–4-player calculations,
+NPC exclusion, failed-attempt bank rollback and durable checkpoint balances in a
+fresh copy. Natural matches, cap pressure and real LAN population changes remain
+player checks before further economy tuning.
+
+## Arc Trap Resume crash: 2026-10-21
+
+The Homestead wave-5 Resume failed twice because carried inventory already held
+`mp_weapon_arc_trap`, while deployed-trap reconstruction tried to give another
+copy in `OFFHAND_EQUIPMENT`. The engine rejects that second slot. Reuse an
+existing offhand Arc Trap for projectile creation without changing its entity,
+mods, ammo, carried inventory or metadata. Use the existing temporary-launcher
+path only when no Arc Trap is equipped, and clean it up on success or failure.
+
+Preserve existing saves, including carried/deployed records with matching IDs.
+The overlap alone does not establish which record should be removed. Keep world
+restoration idempotent by deployed ID; never consume a carried item just to rebuild
+the world. Verify copied-profile component checks and combat/intermission Resume
+across fresh processes. Physical trap use, natural retries and full matches remain
+player checks.
+
+## Augment revision: 2026-10-21
+
+Approved implementation: remove Field Repair, Emergency Thrusters and Emergency
+Activation. The 38-ID pool has Defense 9, Mobility 7, Firepower 10, Core 7 and
+Pilot 5. Block retired IDs in paid/free/reroll/claim paths and active builds.
+Accept older checkpoint ownership, cards and actual-price payment records;
+keep retired ownership inactive and refresh stale cards. Preserve saves,
+permanent progress, once-only rewards and normal retry rules.
+
+- Last Stand: refill shields once at first native doom entry per actual Titan
+  life; take 30% less ordinary damage throughout doom. Multiply this with Defense,
+  Shield Gate and Core Guard. Preserve native doom drain, executions, instant
+  destruction and forced kills. Melee Repair still heals without removing doom.
+- Combat Strafe: remove 70% of the aiming/firing movement penalty. For native
+  movement scale `s < 1`, use `0.7 + 0.3*s`; preserve ammo/fire rate and refresh.
+- Titanless: Pilot ownership, separate from the one-combo limit and Battery
+  Raider. Keep its effects and Titan restrictions. Migrate legacy shared Titanless
+  into Pilot ownership in memory; retain original paid cost and refund it once
+  on a failed-attempt retry. Earlier Titanless ownership survives retry. It adds
+  no Firepower or other Titan category count.
+- Core Conduit: multiply positive Core charge gains once by 1.5. A gain of 10
+  percentage points becomes 15 before other independent gain modifiers. No passive
+  generation, extra storage or multiplication of restores/transfers/spending.
+  In-game description: `Gain a 1.5x core multiplier .`
+- Without Emergency Activation, normal Core activation requires 100%; preserve
+  the separate free Encore path and 200%/400% category storage.
+
+Keep native menus and one-line descriptions. Check components on fresh test
+copies; the player still tests combat balance, especially Last Stand with Defense
+and Melee Repair, physical controls, natural retry/Resume, full matches and LAN.
+
+Updated 2026-10-21. [README](../../README.md) describes installed behavior;
 [remaining work](FD-Roguelike-TODO.md) separates future work and manual checks.
 Superseded history through 2026-10-11 was removed in the 2026-10-18 cleanup;
 [recent history](../history/README.md) and current guides remain.
+
+## Monarch native missile volleys: 2026-10-21
+
+The user reports shortened fully locked volleys on Monarch even while the target
+stays alive, and approves extending the borrowed-power fix to its native launcher.
+Keep partial locks, partial recharge, native six/twelve capacities, damage, recharge
+and normal death/body/Core interruptions. Do not force every cast to a full volley.
+
+The local shoulder-launcher weapon definition now calls a small MP wrapper. In
+Frontier Defense, player Monarch casts snapshot available charge and completed
+locks on the first shot and restore that committed total after every native firing
+callback. Reset the snapshot at each new burst because the native offhand persists
+between casts. Native projectile targeting/fallback stays in use; other owners
+and game modes pass through unchanged. Both launchers share the budget calculation;
+the borrowed launcher retains its ten-shot capacity and one-volley carrier limit.
+
+Native input reproduced six completed locks but only five actual missiles against
+a surviving target. Preserve the burst budget on the client as well as the server,
+even when the native client callback skips predicted projectile spawning. That
+native early return must not skip the wrapper's burst state. Keep native charge
+accounting and the entry check unchanged. Test traces and failed diagnostic
+experiments belong in the local verification report, not the feature rules.
+
+Burst protection alone still reproduces the short volley. A bounded server
+continuation now uses the native firing callback for only missing committed shot
+indexes if the offhand controller stalls. It cancels on death/body changes,
+offhand replacement, phase/context actions, weapon-controlling Cores, cleanup or
+an external refill. Each cast has a serial and three-second limit; duplicate shot
+indexes cannot spend charge or spawn another missile. Normal offhand-to-primary
+animation transitions must not cancel this continuation. After detecting a 0.2s
+stall, recover remaining shots at the weapon's native fire interval. Prepare the
+native burst count before recovered shots so final target cleanup works, then
+clear pending state when recovery completes. Native charge accounting is unchanged.
+
+Test real native offhand input for both capacities: surviving targets, repeated
+casts, aim turned away mid-volley, target removal mid-volley, partial locks, partial
+charge and unguided shots. Count actual new projectiles and check native offhand,
+primary gun/ammo and saving remain. `monarch-missiles-native10` passes all fourteen
+firing cases, empty pending state and recharge checks. Local evidence records the
+original five-of-six reproduction and failed diagnostic experiments. The borrowed
+ten-shot regression passes in `monarch-borrowed-regression01`. Physical input, recovery presentation, Rearm,
+interruptions and natural combat remain player checks.
 
 ## Drone, text and borrowed-ability follow-up: 2026-10-20
 

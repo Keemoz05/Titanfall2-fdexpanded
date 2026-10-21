@@ -597,7 +597,7 @@ fdrl_clip_8
 // FD strafe BEGIN
 fdrl_strafe_50
 {
-ads_move_speed_scale "0.750000000"
+ads_move_speed_scale "0.850000000"
 }
 // FD strafe END
 }

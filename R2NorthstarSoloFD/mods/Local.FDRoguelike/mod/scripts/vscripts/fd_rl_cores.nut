@@ -62,7 +62,6 @@ float function FDRL_CoreMinimum( entity titan )
 {
     local build = FDRL_CoreBuild( titan )
     if ( build != null && build.encoreReady ) return 0.0
-    if ( build != null && build.augments.contains( "emergency_activation" ) && FDRL_DurationCore( titan ) ) return 0.5
     return 1.0
 }
 
@@ -184,7 +183,7 @@ float function FDRL_CoreGainRate( entity titan )
     entity player = FDRL_TitanOwner( titan )
     float rate = IsValidPlayer( player ) ? FDRL_CoreRate( player ) : 1.0
     local build = FDRL_CoreBuild( titan )
-    return rate * ( build != null && build.augments.contains( "core_conduit" ) ? 1.1 : 1.0 )
+    return rate * ( build != null && build.augments.contains( "core_conduit" ) ? 1.5 : 1.0 )
 }
 
 void function FDRL_Aftershock( entity titan )

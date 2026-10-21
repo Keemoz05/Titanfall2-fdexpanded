@@ -1,5 +1,60 @@
 # Tests
 
+`Test-FDNext.ps1 -Mode economy` checks the native between-wave payout in a fresh
+Solo match. It verifies 1–4-human payout calculations and custom-base rounding,
+NPC exclusion, real solo base/achievement payments, unchanged ordinary/combat cash
+and prices, the 5,000 cap, failed-attempt bank rollback and verified checkpoint
+cash without a second payment. It does not simulate real multi-human LAN joins.
+
+```powershell
+./tests/runners/Test-FDNext.ps1 -GameRoot 'D:\Games\Titanfall2' -Label wave-payout -Mode economy -Port 37027
+```
+
+The Arc Trap Resume regression uses three fresh native processes and synthetic
+save records. It checks temporary launchers with empty/occupied equipment slots,
+reuse of a carried Arc Trap with spent ammo, failure cleanup, matching carried/
+deployed IDs, multiple deployed traps, repeated JSON restoration and mixed carried
+inventory. Saving stays enabled and live saves are not copied into the fixture.
+Read stages move the synthetic carried Arc Trap to the top of its saved inventory
+before launch, so world restoration runs with that weapon already equipped.
+
+```powershell
+./tests/runners/Test-FDResume.ps1 -GameRoot 'D:\Games\Titanfall2' -Label arc-write -Stage write -Records '.fd-preparation/testing/arc-records' -ArcTrapCheckpoint -Port 37027
+./tests/runners/Test-FDResume.ps1 -GameRoot 'D:\Games\Titanfall2' -Label arc-combat -Stage read-combat -Records '.fd-preparation/testing/arc-records' -ArcTrapCheckpoint -Port 37027
+./tests/runners/Test-FDResume.ps1 -GameRoot 'D:\Games\Titanfall2' -Label arc-intermission -Stage read-intermission -Records '.fd-preparation/testing/arc-records' -ArcTrapCheckpoint -Port 37027
+```
+
+Add `-ArcTrapBaseline` to the write stage only to reproduce the old duplicate-slot
+give in the disposable copy. It must fail with the reported native error; that is
+diagnostic evidence, never a passing acceptance run. Remove the test Records
+folder after collecting evidence. Physical input, natural retries and full matches
+remain player checks.
+
+The 2026-10-21 augment revision has 38 current IDs. Use fresh labels:
+
+```powershell
+./tests/runners/Test-FDCatalog.ps1 -GameRoot 'D:\Games\Titanfall2' -Label augments-model -ModelOnly -Port 37021
+./tests/runners/Test-FDCatalog.ps1 -GameRoot 'D:\Games\Titanfall2' -Label augments-menu -MenuOnly -ComponentOnly -Port 37022
+./tests/runners/Test-FDAugments.ps1 -GameRoot 'D:\Games\Titanfall2' -Label augments-native -NoUI
+./tests/runners/Test-FDSharedUpgrades.ps1 -GameRoot 'D:\Games\Titanfall2' -Label augments-player -Listen -NextOnly -AugmentRevision -Port 37023
+```
+
+The catalog model checks removed-ID save/card compatibility, inactive builds,
+Titanless migration to Pilot, acquisition in either order with a combo/Battery
+Raider, duplicate combo rejection, old actual-price refunds and earlier ownership
+surviving retry. It also checks 70% Combat Strafe on nine chassis at base/max Aegis
+and with/without the mobility kit, retaining ammo and fire rate.
+The native augment fixture checks Last Stand's first-doom shield refill,
+deduplication, 30% ordinary shield/HP protection, multiplicative Defense and native
+doom drain bypass. Native Archon/Brute4 NPCs auto-eject/die; those checks confirm no
+resurrection, and their player doom behavior remains manual. The old direct Repair
+helper probe is retained, but Field Repair no longer runs from wall creation.
+Menu component checks cover all 38 cards/text/categories without graphics-frame
+verification. `-AugmentRevision` runs the existing player mobility/Conduit/Core
+fixture after the real Solo launch, separately from the legacy menu-navigation
+fixture. It skips unrelated permanent-profile probes; live saving stays enabled.
+Physical controls, balance, natural retry/Resume, full matches and LAN need players.
+
 The 2026-10-19 revision extends `Test-FDCatalog.ps1`. `-ModelOnly` writes and
 reads a checkpoint containing both old 750/300 and new 500/200 payments, then
 checks actual-paid refunds, repeated-refund protection and unchanged source
@@ -9,7 +64,7 @@ five-point caps, duplicate purchases and paid ledger amounts. The menu fixture
 checks every 500-coin card, 200-coin point text/buttons and the unchanged 1,000-coin
 squad boundary. Equipment setup waits for the real first-wave freeze after the
 reward claim, then constructs its controlled retry case. A child failure must
-block the server pass. The runner waits for the complete 41-card presentation,
+block the server pass. The runner waits for the complete 38-card presentation,
 including screenshots of the new missile card, before accepting the UI result.
 Keep failures/timeouts as failures; a model pass does not prove physical input,
 combat retries or full matches.
@@ -20,13 +75,21 @@ combat retries or full matches.
 ```
 
 `Test-FDNext.ps1` checks fresh copied profiles in `aegis`, `paused-exit`, `drone`,
-`squad`, `legion`, `balance`, `missile-volley` or `ability-hud` mode. The `ability-hud` mode checks
+`squad`, `legion`, `balance`, `missile-volley`, `monarch-missiles` or `ability-hud` mode. The `ability-hud` mode checks
 native compact icon rows, text/icon bounds, nine acquisition-order keys without gaps,
 Pilot/Titan/empty states, cooldowns, held shields, missile capacity and scoreboard
 hiding. It captures the actual HUD. Run at 1920x1080 and 1280x720; physical combat
 clarity and controls remain player checks. `missile-volley` checks the missile
 subset, including a stored target destroyed after the third shot and ten actual
 projectiles still launched. Full and partial locks/charge remain separate cases.
+`monarch-missiles` uses real native ordnance press/release input on Monarch's
+persistent offhand. It counts actual new projectiles at both six/twelve capacities,
+with surviving targets, repeated casts, mid-volley aim/target changes and partial
+locks/charge plus unguided fire. It checks primary ammo and the offhand identity.
+It also checks that completed volleys leave no pending shots and start recharge.
+`-MonarchMissileBaseline` removes burst-total restoration and stalled-volley
+continuation only in the disposable copy, to measure native failures; a failing
+baseline is not an acceptance pass.
 The native model also checks nine-owned-power guards, compatible key compression,
 retry gap closure and preservation of older over-cap ownership. Balance checks native added-key missile
 input, infantry/drone/multiple-target locks, full/partial burst budgets, exact
@@ -180,7 +243,7 @@ stages. Failures/timeouts remain failures. Natural crash recovery and physical
 menu input remain player checks.
 
 `Test-FDCatalog.ps1 -MenuOnly` also checks the enlarged responsive shop and
-three-card reward menu. It reveals all 40 entries inside the native pane, checks
+three-card reward menu. It reveals all 38 entries inside the native pane, checks
 wheel/drag limits and overflow visibility, category/tab/refresh position and
 cancellation of a pending mouse purchase on scroll. Screenshots include the top,
 middle and bottom of the shop and long reward descriptions. Rendered review must
@@ -192,7 +255,7 @@ Menu-only tests
 quit their own process after flushing their completion marker.
 
 `Test-FDCatalog.ps1 -MenuOnly -DirectLaunch` waits for a real native player to
-finish the intro, then checks all 40 reward descriptions against shop text and
+finish the intro, then checks all 38 reward descriptions against shop text and
 882 Aegis lock/rank/detail states across nine Titans. It captures shop, reward and
 locked/earned Brute4 screenshots under the catalog results folder. Only the test
 copy isolates synthetic UI packets from ordinary server repaint packets.
@@ -376,8 +439,8 @@ Review live source before copying. Older specialized fixtures have been adapted
 to shared ranks and 200%/400% storage. The paused-saving/selection test and full
 three-gun Barrage test were rerun for this rework. Other specialized phases are
 retained; they are not new gameplay passes. Use the shared runner above for the
-current rework acceptance checks. The default augment checks also cover Field
-Repair, Second Wind, Gate/Thrusters and native doom:
+current rework acceptance checks. The default augment checks also cover the legacy repair helper, Second Wind,
+Shield Gate, retired Thrusters and Last Stand on native doom:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDAugments.ps1 -GameRoot 'D:\Games\Titanfall2' -Label my-augment-balance-01 -NoUI
@@ -515,7 +578,7 @@ modifier; Arc Grenades need bit 8 at Pilot ranks 4/5.
 Model checks also cover refunds, spent earnings, bank/cash caps, old reward
 tokens, ownership, prerequisites, nine chassis, normal/test prices, checkpoint
 records, semantic backup recovery and legacy cleanup. Menu-only checks run
-during native UI initialization and cover all 40 card controls, bounds, scroll,
+during native UI initialization and cover all 38 card controls, bounds, scroll,
 bonus text and frontend availability. Neither proves physical input or a match.
 
 Without either switch, the retained live fixture starts through Solo FD and
@@ -534,7 +597,7 @@ allows only the two added heading buttons and their labels; every original
 Armory control/property must match the game.
 
 `Test-FDCatalog.ps1 -MenuOnly -ComponentOnly` runs synchronous native glyph,
-all-40 text, relative layout, style and scrolling checks without waiting on a
+all-38 text, relative layout, style and scrolling checks without waiting on a
 graphics frame or taking screenshots. It must not be combined with DirectLaunch.
 Its PASS COMPONENT marker and status distinguish it from a rendered UI pass.
 ModelOnly checks normal 750/300 prices even when the legacy test switch is 1.

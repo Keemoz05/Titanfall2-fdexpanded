@@ -20,7 +20,7 @@ def insert(text, spans, payload):
     return text
 
 for path in [*(ROOT / 'players/mp').glob('titan*.set'), ROOT / 'players/mp/pilot_mp.set']:
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8-sig")
     text = re.sub(r'\nfdrl_curse_dash\s*\{[^{}]*\}', '', text)
     # Remove only this generator's definitions, allowing repeatable refreshes.
     text = re.sub(r'\n// FD added movement BEGIN.*?// FD added movement END\n', '', text, flags=re.S)
@@ -67,23 +67,23 @@ for path in [*(ROOT / 'players/mp').glob('titan*.set'), ROOT / 'players/mp/pilot
         count = len(re.findall(r'(?m)^\s*\w+\s*\{', text[a:b]))
         if count > 4:
             raise RuntimeError(f'{path.name}: {count} pose modifiers exceed the native four-entry limit')
-    path.write_text(text, newline='\n')
+    path.write_text(text, encoding='utf-8', newline='\n')
 
 for path in (ROOT / 'weapons').glob('mp_titanweapon*.txt'):
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8-sig")
     text = re.sub(r'\n// FD strafe BEGIN.*?// FD strafe END\n', '', text, flags=re.S)
     if path.stem not in ['mp_titanweapon_xo16', 'mp_titanweapon_xo16_vanguard', 'mp_titanweapon_particle_accelerator', 'mp_titanweapon_leadwall', 'mp_titanweapon_predator_cannon', 'mp_titanweapon_sniper', 'mp_titanweapon_meteor', 'mp_titanweapon_sticky_40mm', 'mp_titanweapon_brute4_quad_rocket', 'mp_titanweapon_archon_arc_cannon', 'mp_titanweapon_rocketeer_rocketstream']:
-        path.write_text(text, newline='\n')
+        path.write_text(text, encoding='utf-8', newline='\n')
         continue
     mods = list(blocks(text, 'Mods'))
     if not mods: continue
     scales = {50} | {round(float(value) * 100) for value in re.findall(r'"?ads_move_speed_scale"?\s+"([0-9.]+)"', text)}
-    definitions = [f'fdrl_strafe_{percent}\n{{\nads_move_speed_scale "{.5 + .5 * percent / 100:.9f}"\n}}' for percent in sorted(scales)]
+    definitions = [f'fdrl_strafe_{percent}\n{{\nads_move_speed_scale "{.7 + .3 * percent / 100:.9f}"\n}}' for percent in sorted(scales)]
     text = insert(text, mods[:1], '\n// FD strafe BEGIN\n' + '\n'.join(definitions) + '\n// FD strafe END\n')
-    path.write_text(text, newline='\n')
+    path.write_text(text, encoding='utf-8', newline='\n')
 print('Refreshed native dash, sprint and weapon strafe modifiers')
 
 for path in (ROOT / 'weapons').glob('*.txt'):
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8-sig")
     text = re.sub(r'\n\s*fdrl_curse_reload\s*\{[^{}]*\}', '', text)
-    path.write_text(text, newline='\n')
+    path.write_text(text, encoding='utf-8', newline='\n')

@@ -9,9 +9,12 @@ param(
  [switch]$ReviewFixes,
  [switch]$AegisAudit,
  [switch]$SquadCheckpoint,
+ [switch]$ArcTrapCheckpoint,
+ [switch]$ArcTrapBaseline,
  [switch]$Interactive
 )
 $ErrorActionPreference='Stop'
+if($ArcTrapBaseline -and (-not $ArcTrapCheckpoint -or $Stage -ne 'write')){throw 'ArcTrapBaseline requires ArcTrapCheckpoint and the write stage'}
 $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
 $fdTestRoot=[IO.Path]::GetFullPath((Join-Path $fdRoot '.fd-preparation\testing'))
 $fdProfileName='.fd-preparation\testing\fd-resume\'+$Label
@@ -20,7 +23,7 @@ $fdRecords=[IO.Path]::GetFullPath((Join-Path $fdRoot $Records))
 foreach($fdPath in @($fdProfile,$fdRecords)){if(-not $fdPath.StartsWith($fdTestRoot+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Test path escaped testing directory'}}
 if(Test-Path -LiteralPath $fdProfile){throw 'Choose a fresh label'}
 if(Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue){throw 'Test port occupied'}
-$fdReport=Join-Path $fdRoot '.fd-preparation\test-results\fd-resume-2026-10-12'
+$fdReport=Join-Path $fdRoot $(if($ArcTrapCheckpoint){'.fd-preparation\test-results\fd-arc-trap-2026-10-21'}else{'.fd-preparation\test-results\fd-resume-2026-10-12'})
 New-Item -ItemType Directory -Path (Join-Path $fdProfile 'mods'),$fdReport -Force|Out-Null
 Copy-Item -LiteralPath (Join-Path $fdRoot 'R2NorthstarSoloFD\Northstar.dll') -Destination $fdProfile
 foreach($fdName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDRoguelike','Local.FDSolo','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4','Raintrap341.EntityStatus')){
@@ -30,6 +33,17 @@ $fdSaveFolder=Join-Path $fdProfile 'save_data\Local.FDRoguelike'
 if($Stage -ne 'write'){
  New-Item -ItemType Directory -Path $fdSaveFolder -Force|Out-Null
  foreach($fdRecord in Get-ChildItem -LiteralPath $fdRecords -File){Copy-Item -LiteralPath $fdRecord.FullName -Destination $fdSaveFolder}
+ if($ArcTrapCheckpoint){
+  # Keep the synthetic carried Arc Trap on top, matching the reported Resume.
+  foreach($fdRunFile in Get-ChildItem -LiteralPath $fdSaveFolder -Filter 'fd_run_v1.*.json' | Where-Object Name -In @('fd_run_v1.a.json','fd_run_v1.b.json')){
+   $fdRunRecord=Get-Content -LiteralPath $fdRunFile.FullName -Raw | ConvertFrom-Json
+   foreach($fdPlayer in $fdRunRecord.payload.players.PSObject.Properties.Value){
+    $fdPlayer.inventoryState=@($fdPlayer.inventoryState | Where-Object ref -ne 'burnmeter_arc_trap')+@($fdPlayer.inventoryState | Where-Object ref -eq 'burnmeter_arc_trap')
+    $fdPlayer.inventory=@($fdPlayer.inventoryState | ForEach-Object {$_.ref})
+   }
+   [IO.File]::WriteAllText($fdRunFile.FullName,($fdRunRecord | ConvertTo-Json -Depth 100),[Text.UTF8Encoding]::new($false))
+  }
+ }
  if($ReviewFixes -and $Stage -eq 'read-combat'){
   # Recreate the old zero-float checkpoint only in this fresh test profile.
   foreach($fdRun in Get-ChildItem -LiteralPath $fdSaveFolder -Filter 'fd_run_v1.*.json' | Where-Object Name -In @('fd_run_v1.a.json','fd_run_v1.b.json')){
@@ -44,6 +58,18 @@ $fdMod=Join-Path $fdProfile 'mods\Local.FDRoguelike'
 $fdSharedPath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
 [IO.File]::WriteAllText($fdSharedPath,(Get-Content -LiteralPath $fdSharedPath -Raw).Replace('const bool FDRL_RUN_SAVING_ENABLED = false','const bool FDRL_RUN_SAVING_ENABLED = true'),[Text.UTF8Encoding]::new($false))
 $fdFixture=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_resume_verify.nut') -Raw
+if($ArcTrapCheckpoint){
+ $fdArcFixture=Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_arc_trap_verify.nut') -Raw
+ $fdFixture=$fdFixture.Replace('void function FDResume_ServerInit() { AddCallback_EntitiesDidLoad','void function FDResume_ServerInit() { ClassicMP_SetCustomIntro(ClassicMP_DefaultNoIntro_Setup,ClassicMP_DefaultNoIntro_GetLength()); AddCallback_EntitiesDidLoad')
+ $fdFixture=$fdFixture.Replace('            run.shared.ranks.magazine=2','            waitthread FDArc_Seed(player)'+"`n"+'            run.shared.ranks.magazine=2')
+ $fdFixture=$fdFixture.Replace('            if(stage=="read-combat")','            waitthread FDArc_Resumed(player,expect table(saved.payload))'+"`n"+'            if(stage=="read-combat")')
+ $fdFixture+="`n"+$fdArcFixture
+ if($ArcTrapBaseline){
+  $fdArcPath=Join-Path $fdMod 'mod/scripts/vscripts/weapons/mp_weapon_arc_trap.nut'
+  $fdArcSource=(Get-Content -LiteralPath $fdArcPath -Raw).Replace('    bool temporary = !IsValid(weapon)','    weapon = null // Baseline only: reproduce the old second-slot give.'+"`n"+'    bool temporary = true')
+  [IO.File]::WriteAllText($fdArcPath,$fdArcSource,[Text.UTF8Encoding]::new($false))
+ }
+}
 if($SquadCheckpoint){
  $fdFixture=$fdFixture.Replace('            SetMoneyForPlayer(player,301)',@'
             run.mortarHunter <- true
@@ -169,6 +195,7 @@ try {
  }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
  $fdPass=$fdText -match '\[FD-RESUME\] PASS UI save/leave' -and $fdText -notmatch '\[FD-RESUME\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError'
  if($SquadCheckpoint){$fdPass=$fdPass -and $fdText -match '\[FD-RESUME-SQUAD\] PASS'}
+ if($ArcTrapCheckpoint){$fdPass=$fdPass -and $fdText -match '\[FD-ARC\] PASS'}
  if($AegisAudit){$fdPass=$fdPass -and $fdText -match '\[FD-AEGIS-EXIT\] PASS' -and $fdText -notmatch '\[FD-AEGIS-EXIT\] FAIL'}
  if($ProfileBatching){$fdPass=$fdPass -and $fdText -match '\[FD-PROFILE-BATCH\] PASS failed-write baseline' -and $fdText -notmatch '\[FD-PROFILE-BATCH\] FAIL'}
  if($ProgressionMenus){$fdPass=$fdPass -and $fdText -match '\[FD-PROGRESSION\] PASS exit SMR menu' -and $fdText -notmatch '\[FD-PROGRESSION\] FAIL'; if($Stage -eq 'write'){$fdPass=$fdPass -and $fdText -match '\[FD-PROGRESSION\] PASS immediate XP credits'}}
@@ -196,5 +223,5 @@ try {
  }
  @{label=$Label;stage=$Stage;pass=$fdPass;profileRemoved=$true;pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
 }
-$fdText -split "`n"|Where-Object {$_ -match '\[FD-RESUME\]|\[FD-REVIEW\]|\[FD-PROFILE-BATCH\]|\[FDRL-CHECKPOINT\]|COMPILE ERROR|SCRIPT ERROR' -and $_ -notmatch 'flush'}|Select-Object -Last 35
+$fdText -split "`n"|Where-Object {$_ -match '\[FD-ARC\]|\[FD-RESUME\]|\[FD-REVIEW\]|\[FD-PROFILE-BATCH\]|\[FDRL-CHECKPOINT\]|COMPILE ERROR|SCRIPT ERROR' -and $_ -notmatch 'flush'}|Select-Object -Last 35
 if(-not $fdPass){throw 'Native save/resume check failed; see retained logs'}

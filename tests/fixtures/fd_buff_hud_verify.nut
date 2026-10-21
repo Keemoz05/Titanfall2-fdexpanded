@@ -26,13 +26,12 @@ void function FDRL_BuffTestPilot(entity player)
 void function FDRL_BuffTestTitan(entity player)
 {
     var run=FDRL_Run(player)
-    run.shared.augments=["slipstream","shield_gate","emergency_thrusters","core_guard","overdrive","extended_operation"]
+    run.shared.augments=["slipstream","shield_gate","core_guard","overdrive","extended_operation"]
     FDRL_Apply(player)
     entity soul=player.GetTitanSoul()
     soul.s.fdrlGateArmed <- true
     FDRL_BuffTestCheck(FDRL_GateBreak(soul.s,50,0,Time()),"Shield break timer activated")
     FDRL_Dodged(player)
-    FDRL_ThrustersDoomed(player,null)
     // The native core owns these same fields during firing; exercise its cancellation path.
     soul.s.fdrlCoreActive <- true
     soul.s.fdrlCoreStarted <- true
@@ -87,7 +86,7 @@ void function FDRL_BuffTestClient(int stage)
     }
     if(stage==2 || stage==3)
     {
-        foreach(string id in ["slipstream","shield_gate","emergency_thrusters","core_guard","overdrive","extended_operation"])
+        foreach(string id in ["slipstream","shield_gate","core_guard","overdrive","extended_operation"])
             if(!(id in fdrlBuffHUD.buffs)) throw "[FDRL-BUFF-TEST] FAIL Titan HUD packet "+id
         if(!Hud_IsVisible(fdrlBuffHUD.labels[0]) || Hud_GetWidth(fdrlBuffHUD.bars[0])<=0) throw "[FDRL-BUFF-TEST] FAIL active native HUD not visible"
         if(stage==2)

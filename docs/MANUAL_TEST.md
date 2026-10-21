@@ -1,5 +1,59 @@
 # Manual player checks
 
+## Wave payout balance: 2026-10-21
+
+- Clear a solo non-final wave with enough wallet space. Its base payout must be
+  four times the playlist base, plus the normal 100-coin bonuses when earned. Kill/damage earnings
+  and upgrade, augment, drone and Armory prices must stay the same.
+- In LAN, check base multipliers of x2 / x4/3 / x1 per human with two / three /
+  four humans, rounding down. Dead humans still count; friendly NPC Titans do not count.
+  Check joining/leaving before the next payout and native late-join catch-up.
+- Spend, bank, fail and retry the next wave. Keep the completed payout and earlier
+  purchases, remove failed-attempt earnings, and do not duplicate payouts on Resume.
+- Check the existing 5,000-coin cap: payouts above available wallet space are still
+  clipped. Assess purchasing power over a full match before further balance changes.
+
+## Arc Trap Resume: 2026-10-21
+
+- Resume the reported Homestead wave-5 run. The match must load without the Arc
+  Trap offhand-slot error; carried items, deployed traps and sentries must remain.
+- With a carried Arc Trap and deployed traps, Save and Leave during combat, then
+  Resume. Check the wave-start positions, carried item order and once-only items.
+- Repeat during intermission. Use, pick up and redeploy traps; check ammo, native
+  equipment controls, rewards, natural failed-wave retries and a full match.
+- Check LAN combat separately; this fix does not add LAN saving support.
+
+## Augment revision: 2026-10-21
+
+- Check 38 cards: Defense 9, Mobility 7, Firepower 10, Core 7 and Pilot 5.
+  Retired cards must not be offered, rerolled, bought or claimed.
+- Last Stand: first doom refills shields once; later shield damage does not refill
+  them. Test 30% doomed protection with Defense, Shield Gate and Melee Repair.
+  Doom drain, executions, destruction and actual-life reset must remain normal.
+- Combat Strafe: compare aiming/firing movement on several Titans and guns. Check
+  switching, refresh, ammo and fire rate; penalty removal is now 70%.
+- Core Conduit: 10 percentage points of base charge becomes 15 before independent
+  modifiers. No idle charge, extra storage or multiplied restores. Normal Cores
+  need 100%; free Encore still works.
+- Titanless: acquire it before and after each Pilot combo and Battery Raider.
+  Keep all effects and block a second combo. Check Pilot cards/Tab and no Firepower
+  contribution. Load an older run and test once-only failed-attempt refunds at
+  the actual paid price. Earlier ownership must remain.
+- Finish natural retry/Save/Resume, full-match and LAN checks. Component checks
+  alone do not confirm these player results.
+
+## Monarch native missile volleys: 2026-10-21
+
+- On Monarch with Multi-Target Missiles, fully recharge and complete all six locks;
+  repeat with Missile Racks for twelve. All committed shots must launch against a
+  surviving target, after looking away and after a target dies during firing.
+- Repeat several casts on the same Titan. Use Rearm and change upgrade states;
+  do not carry an old volley count into a new cast or refill spent charge by firing.
+- Release at partial locks or partial recharge. Fire fewer missiles and preserve
+  unused charge. Normal Rocket Salvo and the borrowed ten-shot power must still work.
+- Check normal ordnance press/release, the primary gun, charge/recharge, death,
+  disembark/ejection, Core use, retries and Save/Resume. Combat and LAN remain player checks.
+
 ## Compact borrowed-ability list: 2026-10-20
 
 - Acquire borrowed Titan powers in a mixed order. Read keys 1, 2, 3... in

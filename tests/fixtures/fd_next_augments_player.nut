@@ -32,7 +32,7 @@ void function FDRL_VerifyNextAugments( entity player )
     float nativeStrafe = gun.GetWeaponSettingFloat( eWeaponVar.ads_move_speed_scale )
     r.shared.augments = [ "combat_strafe" ]
     FDRL_Apply( player )
-    FDRL_Check( fabs( gun.GetWeaponSettingFloat( eWeaponVar.ads_move_speed_scale ) - ( 1.0 - ( 1.0 - nativeStrafe ) * 0.5 ) ) < 0.001 && gun.GetWeaponPrimaryClipCount() == 2, "Native strafe penalty reduced by half without ammo refill" )
+    FDRL_Check( fabs( gun.GetWeaponSettingFloat( eWeaponVar.ads_move_speed_scale ) - ( 1.0 - ( 1.0 - nativeStrafe ) * 0.3 ) ) < 0.001 && gun.GetWeaponPrimaryClipCount() == 2, "Native strafe penalty reduced by 70% without ammo refill" )
     r.shared.augments = [ "backup_xo16", "backup_leadwall" ]
     FDRL_Apply( player )
     array<entity> guns = player.GetMainWeapons()
@@ -86,7 +86,7 @@ void function FDRL_VerifyNextAugments( entity player )
     SoulTitanCore_SetNextAvailableTime( soul, 0.0 )
     AddCreditToTitanCoreBuilder( player, 0.1 )
     float multiplier = GetCurrentPlaylistVarFloat( "earn_meter_titan_multiplier", 1.0 )
-    FDRL_Check( fabs( soul.GetNextCoreChargeAvailable() - 0.1 * multiplier * FDRL_CoreRate( player ) * 1.1 ) < 0.001, "Actual positive Core gain uses Conduit once" )
+    FDRL_Check( fabs( soul.GetNextCoreChargeAvailable() - 0.1 * multiplier * FDRL_CoreRate( player ) * 1.5 ) < 0.001, "Actual positive Core gain uses Conduit once" )
     SoulTitanCore_SetNextAvailableTime( soul, 0.2 )
     FDRL_Check( fabs( soul.GetNextCoreChargeAvailable() - 0.2 ) < 0.001, "Core restore does not use Conduit" )
     r.shared.augments = [ "core_guard", "core_aftershock", "overdrive", "extended_operation" ]

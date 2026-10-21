@@ -106,7 +106,7 @@ try {
             if($fdCandidate){$fdLog=$fdCandidate.FullName;$fdText=Get-Content -LiteralPath $fdLog -Raw}
             if($fdText -match '\[FD-CATALOG\] FAIL|\[FD-AEGIS-RATE\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){break}
             $fdRatePassed=(-not($MenuOnly -and $DirectLaunch)) -or $fdText -match '\[FD-AEGIS-RATE\] PASS'
-            $fdMenuPassed=if($ComponentOnly){$fdText -match '\[FD-CATALOG\] PASS COMPONENT'}else{$fdText -match '\[FD-CATALOG\] PASS UI all 41 native cards'}
+            $fdMenuPassed=if($ComponentOnly){$fdText -match '\[FD-CATALOG\] PASS COMPONENT'}else{$fdText -match '\[FD-CATALOG\] PASS UI all 38 native cards'}
             if($fdRatePassed -and (($ModelOnly -and $fdText -match '\[FD-CATALOG\] PASS MODEL') -or ($MenuOnly -and $fdMenuPassed) -or ($fdText -match '\[FD-CATALOG\] PASS SERVER' -and $fdMenuPassed))){ $fdPass=$true;break }
         }
     }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)

@@ -1,7 +1,7 @@
 untyped
 globalize_all_functions
 
-const array<string> FDRL_BUFF_IDS = ["slipstream","shield_gate","emergency_thrusters","core_guard","overdrive","extended_operation","ion_flight","legion_wall","heat_shield","vortex_shield","stim","cloak","phase"]
+const array<string> FDRL_BUFF_IDS = ["slipstream","shield_gate","core_guard","overdrive","extended_operation","ion_flight","legion_wall","heat_shield","vortex_shield","stim","cloak","phase"]
 
 string function FDRL_BuffName(string id)
 {
@@ -47,8 +47,6 @@ array function FDRL_ActiveBuffs(entity player)
             FDRL_AddBuff(rows,"slipstream",soul.s.fdrlSlipstreamUntil,3.0,player.IsSprinting())
         if(FDRL_HasAugment(player,"shield_gate") && "fdrlGateUntil" in soul.s)
             FDRL_AddBuff(rows,"shield_gate",soul.s.fdrlGateUntil,3.0)
-        if(FDRL_HasAugment(player,"emergency_thrusters") && "fdrlThrustersUntil" in soul.s)
-            FDRL_AddBuff(rows,"emergency_thrusters",soul.s.fdrlThrustersUntil,3.0)
         if(FDRL_HasAugment(player,"core_guard") && "fdrlCoreGuardUntil" in soul.s)
             FDRL_AddBuff(rows,"core_guard",soul.s.fdrlCoreGuardUntil)
         if("fdrlCoreActive" in soul.s && soul.s.fdrlCoreActive && soul.s.fdrlCoreStarted && "fdrlCoreNaturalEnd" in soul.s)

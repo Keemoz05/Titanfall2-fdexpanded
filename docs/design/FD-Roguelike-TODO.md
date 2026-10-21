@@ -1,5 +1,62 @@
 # Remaining work
 
+## Wave payout balance: 2026-10-21
+
+- [x] Scale only the current playlist's base between-wave payout by human count:
+  x4 / x2 / x4/3 / x1 for one / two / three / four humans.
+- [x] Exclude NPCs/bots from the count; preserve native bonuses, late-join catch-up,
+  prices, refunds, transfers, saves, progression and the 5,000-coin wallet cap.
+- [x] Verify native solo payments/bonuses, all count calculations, unchanged combat
+  cash/prices/cap, retry/bank rollback and verified checkpoint balances.
+- [ ] Player-test full-match purchasing power, payouts near the wallet cap,
+  natural retries/Resume and two-to-four-human LAN population changes.
+
+## Arc Trap Resume crash: 2026-10-21
+
+- [x] Identify both Homestead wave-5 failures as a duplicate offhand-class give.
+- [x] Reuse an equipped Arc Trap while rebuilding deployed traps; preserve carried
+  state and keep the temporary-launcher cleanup when no Arc Trap is equipped.
+- [x] Verify baseline reproduction, exact carried state, failure cleanup,
+  repeated multi-trap restore and fresh-process combat/intermission Resume.
+- [ ] Player-test the reported Homestead wave-5 Resume, trap pickup/deployment,
+  natural retries, Save and Leave, full matches and LAN.
+
+## Augment revision: 2026-10-21
+
+- [x] Remove Field Repair, Emergency Thrusters and Emergency Activation from new
+  acquisition and active effects; accept older ownership/cards/payment records.
+- [x] Add Last Stand's 30% doomed damage reduction and keep its first-doom refill,
+  native doom, drain, executions and destruction.
+- [x] Set Combat Strafe to 70% penalty removal and refresh generated weapon assets.
+- [x] Move Titanless to Pilot, outside the combo limit, with Battery Raider and
+  without Firepower counts; migrate old ownership and retain actual-price refunds.
+- [x] Set Core Conduit to 1.5x positive charge gains and use the requested text.
+- [x] Focused native/model/menu/player checks, native asset limits and pinned-source
+  build checks; see verification for exact coverage and remaining player tests.
+- [ ] Player-test Last Stand alone and with Defense, Shield Gate and Melee Repair;
+  check balance, executions, doom drain, Titan death and replacements.
+- [ ] Player-test Combat Strafe, Conduit, Titanless with each combo/Battery Raider,
+  old saves, failed purchases/refunds, natural retry/Resume, full matches and LAN.
+
+## Monarch native missile volleys: 2026-10-21
+
+- [x] Confirm that shortened volleys also happen while targets stay alive; receive
+  approval to extend volley protection to Monarch's own launcher.
+- [x] Protect its committed shot count across native callbacks; reset per cast,
+  keep native six/twelve capacities and partial locks/charge, and reuse native fire.
+- [x] Complete only missing committed shot indexes if the native offhand stalls;
+  use a bounded continuation, original native fire, cancellation guards and no
+  duplicate shots. Clear recovered pending state and keep the native firing rate.
+- [x] Run copied-profile native offhand checks with actual projectile counts for
+  both capacities, surviving/repeated/turn-away/lost targets and partial/no-lock casts.
+  `monarch-missiles-native10` passes fourteen cases, plus empty pending state,
+  recharge, unchanged primary/ammo/offhand and saving enabled.
+- [x] Rerun the borrowed missile suite after sharing its budget calculation.
+  `monarch-borrowed-regression01` passes ten-shot full/target-loss cases, partial
+  locks/charge, infantry/drone/multiple locks, exact guns/ammo and recharge.
+- [ ] Player-test physical ordnance input, natural living/dying targets, Rearm,
+  interruptions, combat balance, retries, full matches and LAN.
+
 ## Drone, text and borrowed-ability follow-up: 2026-10-20
 
 - [x] Record simple one-line in-game descriptions and no disabling saving without

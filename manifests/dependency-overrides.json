@@ -45,7 +45,7 @@
       {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
         "before_sha256_lf": "885ae07b86b9bb0b8329f11a5df83135f563dae1f164cbc5105102855b8de5b4",
-        "after_sha256_lf": "630b78303c1c86b9105646a692084ee1154fd4351030f07e843be425d0adc079"
+        "after_sha256_lf": "86f736d80731b5542607eb6351354cbae673c4fc9b3068da701c32300cf80999"
       },
       {
         "path": "mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut",

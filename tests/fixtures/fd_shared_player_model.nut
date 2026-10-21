@@ -91,7 +91,7 @@ void function FDRL_VerifySharedPlayer( entity player )
     while ( player.ContextAction_IsActive() || player.GetParent() != null ) WaitFrame()
     FDRL_VerifyNextAugments( player )
     FDRL_Check( player.IsTitan(), "Native Titan transfer" )
-    r.shared.augments = [ "legion_wall", "shield_gate", "field_repair", "energy_siphon", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "overdrive", "extended_operation", "encore", "second_wind", "phase_dash", "emergency_thrusters", "ion_flight", "afterburner" ]
+    r.shared.augments = [ "legion_wall", "shield_gate", "melee_repair", "energy_siphon", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "overdrive", "extended_operation", "encore", "second_wind", "phase_dash", "dash_reserve", "ion_flight", "afterburner" ]
     foreach ( id in r.shared.augments ) FDRL_AssignAbilityKey( r.shared, id )
     FDRL_Apply( player )
     entity soul = player.GetTitanSoul()
@@ -300,7 +300,7 @@ void function FDRL_VerifyMonarchEncore( entity player )
     wait 3.0
     player.SetInvulnerable()
     local r = FDRL_Run( player )
-    r.shared.augments = [ "encore", "overdrive", "extended_operation", "emergency_activation", "backup_leadwall" ]
+    r.shared.augments = [ "encore", "overdrive", "extended_operation", "core_guard", "backup_leadwall" ]
     r.monarch = { count = 0, owned = [], scaling = 0 }
     FDRL_Apply( player )
     FDRL_Check( FDRL_TitanType( player ) == "vanguard", "Real Monarch player transfer" )

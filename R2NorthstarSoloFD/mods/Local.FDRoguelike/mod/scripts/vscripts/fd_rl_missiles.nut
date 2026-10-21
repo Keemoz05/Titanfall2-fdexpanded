@@ -2,6 +2,7 @@ untyped
 
 global function OnWeaponPrimaryAttack_fdrl_missiles
 global function OnWeaponChargeBegin_fdrl_missiles
+global function OnWeaponPrimaryAttack_fdrl_monarch_missiles
 #if SERVER
 global function FDRL_MissileCast
 global function FDRL_MissileRelease
@@ -93,6 +94,96 @@ bool function OnWeaponChargeBegin_fdrl_missiles(entity weapon)
     return OnWeaponChargeBegin_titanweapon_shoulder_rockets(weapon)
 }
 
+int function FDRL_LockedMissileBudget(entity weapon,int capacity)
+{
+    int available=maxint(0,minint(capacity,int(floor((1.0-weapon.GetWeaponChargeFraction())*capacity+0.001))))
+    int locks=0
+    if(weapon.SmartAmmo_IsEnabled())
+        foreach(var mark in weapon.SmartAmmo_GetTargets())
+            if(IsValid(expect entity(mark.ent)) && mark.fraction>=1.0) locks+=int(floor(expect float(mark.fraction)))
+    return locks>0?minint(available,locks):available
+}
+
+bool function FDRL_IsMonarchMissilePlayer(entity weapon)
+{
+    entity owner=weapon.GetWeaponOwner()
+    return GAMETYPE=="fd" && IsValid(owner) && owner.IsPlayer() && owner.IsTitan() && GetTitanCharacterName(owner)=="vanguard"
+}
+
+#if SERVER
+void function FDRL_FinishMonarchVolley(entity weapon,entity owner,int serial)
+{
+    weapon.EndSignal("OnDestroy")
+    owner.EndSignal("OnDeath")
+    owner.EndSignal("OnDestroy")
+    owner.EndSignal("OnChangedPlayerClass")
+    float deadline=Time()+3.0
+    bool continuing=false
+    while(Time()<deadline && weapon.s.fdrlNativeMissileSerial==serial)
+    {
+        wait 0.02
+        if(weapon.s.fdrlNativeMissileSerial!=serial || weapon.s.fdrlNativeMissileShots>=weapon.s.fdrlNativeMissileBudget) return
+        bool blocked=!IsAlive(owner) || !owner.IsTitan() || owner.GetOffhandWeapon(OFFHAND_RIGHT)!=weapon ||
+            owner.ContextAction_IsActive() || owner.IsPhaseShifted() || FDRL_CoreControlsWeapons(owner) || FDRL_IsCleanup()
+        if(blocked) return
+        // Rearm or another external refill cancels this old volley.
+        if(weapon.GetWeaponChargeFraction()<weapon.s.fdrlNativeMissileLastDebt-0.1) return
+        float interval=continuing?1.0/weapon.GetWeaponSettingFloat(eWeaponVar.fire_rate):0.2
+        if(Time()-weapon.s.fdrlNativeMissileLastShot<interval) continue
+        // The native offhand can stop with committed shots still pending. Use
+        // its original targeting/fire path for only those missing shot indexes.
+        WeaponPrimaryAttackParams attack
+        attack.burstIndex=expect int(weapon.s.fdrlNativeMissileShots)
+        attack.pos=owner.EyePosition()
+        attack.dir=owner.GetPlayerOrNPCViewVector()
+        weapon.SetWeaponBurstFireCount(expect int(weapon.s.fdrlNativeMissileBudget))
+        OnWeaponPrimaryAttack_fdrl_monarch_missiles(weapon,attack)
+        continuing=true
+        if(weapon.s.fdrlNativeMissileShots>=weapon.s.fdrlNativeMissileBudget)
+        {
+            weapon.SetWeaponBurstFireCount(0)
+            return
+        }
+    }
+}
+#endif
+
+var function OnWeaponPrimaryAttack_fdrl_monarch_missiles(entity weapon,WeaponPrimaryAttackParams attack)
+{
+    if(!FDRL_IsMonarchMissilePlayer(weapon))
+        return OnWeaponPrimaryAttack_titanweapon_shoulder_rockets(weapon,attack)
+    // Keep predicted burst state in sync even when this client does not spawn
+    // predicted projectiles. The native callback handles that projectile guard.
+    // This native offhand survives between casts. Reset only at a new burst,
+    // and read its actual six/twelve capacity rather than the borrowed ten.
+    if(attack.burstIndex==0)
+    {
+        weapon.s.fdrlNativeMissileBudget <- FDRL_LockedMissileBudget(weapon,weapon.GetWeaponSettingInt(eWeaponVar.smart_ammo_max_targeted_burst))
+        weapon.s.fdrlNativeMissileShots <- 0
+        #if SERVER
+        weapon.s.fdrlNativeMissileSerial <- ("fdrlNativeMissileSerial" in weapon.s?weapon.s.fdrlNativeMissileSerial:0)+1
+        weapon.s.fdrlNativeMissileLastShot <- Time()
+        weapon.s.fdrlNativeMissileLastDebt <- weapon.GetWeaponChargeFraction()
+        entity owner=weapon.GetWeaponOwner()
+        thread FDRL_FinishMonarchVolley(weapon,owner,expect int(weapon.s.fdrlNativeMissileSerial))
+        #endif
+    }
+    if(!("fdrlNativeMissileBudget" in weapon.s) || attack.burstIndex>=weapon.s.fdrlNativeMissileBudget) return 0
+    #if SERVER
+    if(attack.burstIndex<weapon.s.fdrlNativeMissileShots) return 1
+    #endif
+    var fired=OnWeaponPrimaryAttack_titanweapon_shoulder_rockets(weapon,attack)
+    // Native fallback can replace the original total with a remaining count.
+    // Restore the committed total even if locks change while targets stay alive.
+    weapon.SetWeaponBurstFireCount(expect int(weapon.s.fdrlNativeMissileBudget))
+    weapon.s.fdrlNativeMissileShots=attack.burstIndex+1
+    #if SERVER
+    weapon.s.fdrlNativeMissileLastShot=Time()
+    weapon.s.fdrlNativeMissileLastDebt=weapon.GetWeaponChargeFraction()
+    #endif
+    return fired
+}
+
 var function OnWeaponPrimaryAttack_fdrl_missiles(entity weapon,WeaponPrimaryAttackParams attack)
 {
     // The native controller may request another burst while the mouse is held.
@@ -100,12 +191,7 @@ var function OnWeaponPrimaryAttack_fdrl_missiles(entity weapon,WeaponPrimaryAtta
     // deaths must not reduce a volley that has already been committed.
     if(!("fdrlMissileBudget" in weapon.s))
     {
-        int available=maxint(0,minint(10,int(floor((1.0-weapon.GetWeaponChargeFraction())*10.0+0.001))))
-        int locks=0
-        if(weapon.SmartAmmo_IsEnabled())
-            foreach(var mark in weapon.SmartAmmo_GetTargets())
-                if(IsValid(expect entity(mark.ent)) && mark.fraction>=1.0) locks+=int(floor(expect float(mark.fraction)))
-        weapon.s.fdrlMissileBudget <- locks>0?minint(available,locks):available
+        weapon.s.fdrlMissileBudget <- FDRL_LockedMissileBudget(weapon,10)
         weapon.s.fdrlMissileShots <- 0
     }
     else if(attack.burstIndex==0) return 0

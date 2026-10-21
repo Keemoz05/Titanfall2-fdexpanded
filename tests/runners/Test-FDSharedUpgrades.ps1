@@ -8,6 +8,7 @@ param(
     [switch]$Storage,
     [switch]$Progression,
     [switch]$NextOnly,
+    [switch]$AugmentRevision,
     [switch]$DashReserve,
     [switch]$PilotControls,
     [switch]$TitanSelection,
@@ -24,6 +25,7 @@ param(
     [string]$ProfileRecords=''
 )
 $ErrorActionPreference='Stop'
+if($AugmentRevision -and (-not $Listen -or -not $NextOnly)){throw 'Augment revision requires Listen and NextOnly'}
 if($CombatNotes -and (-not $Listen -or -not $NextOnly)){throw 'Combat notes fixture requires Listen and NextOnly'}
 if($DashReserve -and (-not $Listen -or -not $NextOnly)){throw 'Dash Reserve fixture requires Listen and NextOnly'}
 if($PilotControls -and (-not $Listen -or -not $NextOnly)){throw 'Pilot control fixture requires Listen and NextOnly'}
@@ -147,6 +149,9 @@ void function FDRL_VerifySharedPlayer(entity player)
 }
 '@
     }
+    if($AugmentRevision){
+        $fdServerText=$fdServerText.Replace('    if(GetConVarBool("fd_rl_local_progression")) FDRL_VerifyProfilePlayer(player)','')
+    }
     if($TitanSelection){
         $fdServerText=$fdServerText.Replace('    if(GetConVarBool("fd_rl_local_progression")) FDRL_VerifyProfilePlayer(player)','')
         $fdServerText=$fdServerText.Replace('TitanLoadoutDef kit=GetBaseTitanByClassNoPersist("tone")','TitanLoadoutDef kit=clone GetBaseTitanByClassNoPersist("ronin")')
@@ -236,7 +241,7 @@ bool function FDTitanSelection_Execute(entity player, entity target)
     }
     if($BuffHUD){
         $fdAugmentPath=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_augments.nut'
-        [IO.File]::WriteAllText($fdAugmentPath,(Get-Content -LiteralPath $fdAugmentPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_GateBreak`nglobal function FDRL_ThrustersDoomed"),[Text.UTF8Encoding]::new($false))
+        [IO.File]::WriteAllText($fdAugmentPath,(Get-Content -LiteralPath $fdAugmentPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_GateBreak"),[Text.UTF8Encoding]::new($false))
         $fdMeta.ConVars+=@{Name='fd_buff_stage';DefaultValue='0'},@{Name='fd_buff_label';DefaultValue=$Label}
         $fdBuffPath=Join-Path $fdMod 'mod\scripts\vscripts\fd_rl_buffs.nut'
         [IO.File]::WriteAllText($fdBuffPath,(Get-Content -LiteralPath $fdBuffPath -Raw)+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_buff_hud_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
@@ -277,7 +282,7 @@ bool function FDTitanSelection_Execute(entity player, entity target)
         $fdLaunchText=$fdLaunchText.Replace('    wait 5.0',"    thread FDProbe_MenuLifecycle()`n    wait 5.0")
         $fdLaunchText+="`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_movement_loadout_probe.nut') -Raw)
     }
-    if($SlipstreamProbe -or $LoadoutProbe -or $BuffHUD -or $TitanSelection -or $CombatNotes){
+    if($SlipstreamProbe -or $LoadoutProbe -or $BuffHUD -or $TitanSelection -or $CombatNotes -or $AugmentRevision){
         # Keep natural profile imports independent of the unrelated reward UI fixture.
         $fdLaunchText=$fdLaunchText.Substring(0,$fdLaunchText.IndexOf('    wait 5.0'))+"    print(`"[FDRL-REWORK] UI PASS probe launch`")`n}`n"
         if($LoadoutProbe){$fdLaunchText+="`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_movement_loadout_probe.nut') -Raw)}

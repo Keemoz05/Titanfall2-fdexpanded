@@ -1,5 +1,143 @@
 # Verification status
 
+## Wave payout balance: 2026-10-21
+
+The base between-wave payout now uses `floor(playlist base * 4 / human defenders)`
+with the divisor clamped to 1–4. The count includes dead Militia humans and excludes
+NPCs and player bots. Count and payment use one roster at payout time. Other cash,
+bonuses, shop prices, refunds, transfers, native late-join catch-up, final-wave
+finish behavior and the 5,000-coin wallet cap are unchanged. No save migration or
+retroactive payment is added.
+
+`wave-payout04` passes native connected component checks in a fresh copied profile:
+
+- Exact 1/2/3/4-human calculations, custom-base rounding and count limits; actual
+  solo roster counting with NPC Titans excluded.
+- Easy supplies a 700-coin base, overriding the script's 600 fallback. The real
+  native bonus sequence pays 2,800 base plus 100 MVP, or 3,100 with all three native
+  100-coin bonuses. The multiplier preserves each playlist's configured base.
+- Ordinary cash and 250 combat coins stay unscaled; Armory and custom shop prices
+  stay unchanged. Retry removes failed-attempt cash and its bank transfer, keeps
+  the completed payout and does not grant more money on repeated failure.
+- A full valid checkpoint writes and reads back with the same cash balance;
+  save/read does not pay again. The wallet still clamps to 5,000.
+- Source/runner syntax checks and a fresh pinned dependency build pass. All 32
+  live save/permanent-profile files have unchanged hashes. Test-owned processes,
+  profiles and build output are removed.
+
+Evidence: `.fd-preparation/test-results/fd-wave-payout-2026-10-21`. Failed runs are
+retained: `01` exposed missing test-only private-helper exports; `02` incorrectly
+assumed the fallback 600 was the native playlist base; `03` passed native payments
+and rollback but used a mismatched simulated wave number in its checkpoint check.
+These failures are not acceptance passes.
+
+Real multi-human LAN counting/join/leave, natural retries/Resume, cap pressure and
+full-match purchasing balance remain player checks. This does not add LAN saving.
+
+## Arc Trap Resume fix: 2026-10-21
+
+The live Homestead wave-5 log failed twice while `FDRL_CreateArcTrap` tried to
+give `mp_weapon_arc_trap` in equipment slot 3 with that class already in the
+carried inventory slot. Reconstruction now reuses the existing offhand weapon;
+its entity, ammo, mods and inventory metadata remain. The temporary-launcher
+path stays for owners without an equipped Arc Trap. Existing saves, including
+matching carried/deployed IDs, are preserved rather than deleting either record.
+
+Evidence: `.fd-preparation/test-results/fd-arc-trap-2026-10-21`.
+
+- `arc-baseline02` reproduces the exact native duplicate-slot error with the old
+  give behavior restored only in its disposable copy. This is a failed diagnostic
+  run, not an acceptance pass. `arc-baseline01` failed sandbox startup without a
+  game log; its own process was identified and stopped, and its copy was removed.
+- `arc-write01` passes temporary launchers with empty/occupied equipment slots,
+  reused carried launchers with spent ammo, failure cleanup for both paths,
+  exact carried entity/mods/metadata, unchanged main guns/selection and idempotent
+  multi-trap restoration. Verified Save and Leave, injected write failure and the
+  valid backup also pass.
+- `arc-combat01` passes fresh-process combat Resume, two deployed traps plus a
+  sentry and mixed carried inventory, matching carried/deployed IDs, repeated
+  JSON world restoration, wave-start cash/retries/claims, retained permanent XP
+  and verified exit.
+- `arc-intermission01` passes fresh-process Resume with the carried Arc Trap
+  selected before world restoration, matching the reported slot conflict. Trap
+  IDs, pose, owner, reward, round and cooldown checks pass, along with mixed
+  inventory order/metadata, repeated restoration, intermission state, finish,
+  Abandon and replacement confirmation.
+- Source verification, PowerShell syntax, diff whitespace and a fresh pinned
+  dependency build pass. All 31 live run/permanent-profile files have unchanged
+  SHA-256 hashes. Test-owned processes/copies and synthetic Records are removed;
+  evidence and reusable tests remain.
+
+The actual player save was not loaded by a test. Player checks remain for the
+reported Homestead wave-5 Resume, physical trap use/pickup/deployment, natural
+retries, full matches and LAN. No LAN saving support is added.
+
+**Augment revision, 2026-10-21:** the live pool has 38 IDs: Defense 9, Mobility 7,
+Firepower 10, Core 7 and Pilot 5. Removed augments stay valid in old save records
+but have no active effects. Titanless migrates from shared to Pilot ownership.
+
+- `augment-revision-model06`: final catalog/save/refund checks, including old
+  actual-price paid records for all three retired augments and Titanless. Also
+  checks stale cards, acquisition order with a combo/Battery Raider, duplicate
+  limits, earlier ownership, cash rollback, mixed-price checkpoint recovery,
+  nine-chassis 70% Combat Strafe and 96 Pilot ordnance cases.
+- `augment-revision-native05`: first-doom shield refill/deduplication, 30% ordinary
+  doomed shield/HP protection, multiplicative four-Defense reduction and unchanged
+  native doom drain on seven native Titans. Archon/Brute4 NPCs immediately destroy
+  themselves through native auto-eject; no resurrection occurs. Their player doom
+  timing is still manual. Second Wind, Shield Gate and normal retry refill pass.
+  The retained direct Repair helper probe is not an active Field Repair effect.
+- `augment-revision-menu01`: all 38 native menu cards, reward/shop text agreement,
+  categories, prices, glyphs and relative bounds. This is a component pass without
+  rendered frames or physical mouse/controller input.
+- `augment-revision-player02`: real Solo launch and player Titan; 1.5x positive
+  Core gain once, unchanged restored charge, Combat Strafe/ammo, movement/wheel
+  checks, Core Guard stacking and instant/Encore Aftershock pass. The focused
+  `-AugmentRevision` switch separates this from old menu/profile probes.
+- Native asset limits and source checks pass; a profile built from pinned archives
+  reproduces live overrides. No upstream files changed for this augment revision;
+  the existing 67 dependency overrides remain. Five local mods are retained.
+
+Failed attempts remain failures: sandbox runs `model01`/`native01` stopped before
+map/script checks and hit process-inspection limits; `model02`/`native02` and
+`model03`/`native03` found and fixed two typed-script compile errors. `model04`
+needed a pending reward in the stale-card fixture. `native04` needed to test HP
+damage after native post-doom invulnerability. `player01` failed an older synthetic
+Armory-return assertion before its player checks; focused `player02` passed, and
+that old navigation test is not claimed as a pass. Evidence and the local report
+are under `.fd-preparation/test-results/fd-augment-revision-2026-10-21`; original
+catalog/native/shared logs stay in their runner result folders.
+
+Player checks remain: Last Stand balance with Defense, Shield Gate and Melee
+Repair; actual executions/destruction/life resets, custom player Titans, natural
+movement/Core earning, old-run Resume, failed-wave refunds, controls, full matches
+and LAN. No startup/component check proves those gameplay results.
+
+**Monarch native missile volleys, 2026-10-21:** native input reproduced six completed
+locks but only five actual missiles against a surviving target, with shots still
+pending. Burst-total protection alone was insufficient. The player Monarch offhand
+now preserves the starting budget and uses a bounded continuation through the
+original native firing callback for only missing committed shot indexes. It keeps
+native six/twelve capacities, partial locks/charge, damage, charge and entry checks.
+Duplicate indexes cannot add missiles; recovered volleys clear their pending state.
+Other owners and modes use the original callback. The borrowed power remains ten.
+
+`monarch-missiles-native10` passes fourteen actual native-input/projectile cases:
+six/twelve capacities, alive/repeated/turn-away/lost targets, partial locks, partial
+charge and unguided volleys. Partial cases fired two lock shots and three/six shots
+from partial charge. Empty pending state, recharge, unchanged primary ammo/native
+offhand and saving enabled also pass. Its disposable profile was removed.
+`monarch-borrowed-regression01` also passes: ten-shot full and target-loss casts,
+partial locks/charge, infantry/drone/multiple locks, exact guns/ammo and recharge.
+All follow-up copies were removed. Source checks pass 253 local files and 67
+dependency overrides. Traces and failed diagnostic attempts are retained under
+`.fd-preparation/test-results/fd-next-2026-10-18`; the report is under
+`.fd-preparation/test-results/fd-monarch-missiles-2026-10-21`.
+
+Player checks remain: physical controls, natural combat, recovered-shot timing and
+presentation, Rearm, Core/body/death interruptions, retries, Save/Resume, full
+matches and LAN. The component tests do not prove those gameplay results.
+
 **Nine borrowed powers and missile fix, 2026-10-20:** new ownership is capped at
 nine borrowed Titan powers. Native abilities, passives, backup guns and Pilot
 powers remain separate. Usable powers use keys 1, 2, 3... in acquisition order

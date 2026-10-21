@@ -1223,6 +1223,20 @@ void function WaveBreak_GiveAndLockTitanSelection()
 	PlayFactionDialogueToTeam( "fd_titanReadyNag", TEAM_MILITIA )
 }
 
+int function FD_CountPayoutHumans( array<entity> players )
+{
+	int humans = 0
+	foreach ( entity player in players )
+		if ( IsValid(player) && player.IsPlayer() && player.GetTeam() == TEAM_MILITIA && !player.IsBot() ) humans++
+	return humans
+}
+
+int function FD_ScaleWavePayout( int basePayout, int humans )
+{
+	// Keep a four-player base budget; three humans receive exactly 4/3, rounded down.
+	return int( float(maxint(0,basePayout)) * 4.0 / float(maxint(1,minint(4,humans))) )
+}
+
 void function WaveBreak_ShowPlayerBonus()
 {
 	int highestScore
@@ -1232,8 +1246,12 @@ void function WaveBreak_ShowPlayerBonus()
 	wait 3
 	
 	print( "Showing Player Stats: Wave Complete" )
-	SetJoinInProgressBonus( GetCurrentPlaylistVarInt( "fd_money_per_round", 600 ) )
-	foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
+	int basePayout = GetCurrentPlaylistVarInt( "fd_money_per_round", 600 )
+	array<entity> payoutPlayers = GetPlayerArrayOfTeam( TEAM_MILITIA )
+	int wavePayout = FD_ScaleWavePayout( basePayout, FD_CountPayoutHumans(payoutPlayers) )
+	// Late joiners keep the native base catch-up; do not bank earlier solo multipliers.
+	SetJoinInProgressBonus( basePayout )
+	foreach ( entity player in payoutPlayers )
 	{
 		if ( isSecondWave() )
 			PlayFactionDialogueToPlayer( "fd_wavePayoutFirst", player, true )
@@ -1241,7 +1259,7 @@ void function WaveBreak_ShowPlayerBonus()
 			PlayFactionDialogueToPlayer( "fd_wavePayoutAddtnl", player, true )
 
 		AddPlayerScore( player, "FDTeamWave" )
-		AddMoneyToPlayer( player, GetCurrentPlaylistVarInt( "fd_money_per_round", 600 ) )
+		AddMoneyToPlayer( player, player.IsBot() ? basePayout : wavePayout )
 		UpdatePlayerScoreboard( player )
 		FD_EmitSoundOnEntityOnlyToPlayer( player, player, "HUD_MP_BountyHunt_BankBonusPts_Deposit_Start_1P" )
 		FD_EmitSoundOnEntityOnlyToPlayer( player, player, "HUD_MP_BountyHunt_BankBonusPts_Ticker_Loop_1P" )

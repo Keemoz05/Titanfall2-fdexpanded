@@ -47,7 +47,7 @@ void function FDBarragePlayerNative( entity player )
     for ( int cycle = 0; cycle < 3; cycle++ )
     {
         if ( cycle == 1 )
-            run.shared.augments.extend( [ "emergency_activation", "overdrive", "extended_operation", "encore" ] )
+            run.shared.augments.extend( [ "core_guard", "overdrive", "extended_operation", "encore" ] )
         FDRL_SyncBuilds( run )
         float charge = cycle == 1 ? 2.0 : cycle == 0 ? 1.0 : 0.0
         FDSelectionCheck( cycle != 2 || build.encoreReady, "Encore retained after normal gun and ability use" )

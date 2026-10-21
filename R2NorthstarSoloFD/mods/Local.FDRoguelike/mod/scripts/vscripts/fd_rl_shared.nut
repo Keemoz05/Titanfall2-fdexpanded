@@ -1,4 +1,5 @@
 global const array<string> FDRL_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard", "archon", "brute4" ]
+global function FDRL_IsRetiredAugment
 global function FDRL_IsPilotCombo
 global function FDRL_IsPilotAugment
 global function FDRL_KeyLabel
@@ -20,7 +21,7 @@ global function FDRL_AugmentDetails
 global function FDRL_SoloItemUnlocked
 global function FDRL_ClearRetiredRunState
 global function FDRL_MortarCheckpointValid
-global const array<string> FDRL_POOL = [ "multi_missiles", "melee_repair", "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "legion_wall", "field_repair", "second_wind", "shield_gate", "afterburner", "emergency_thrusters", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "emergency_activation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
+global const array<string> FDRL_POOL = [ "multi_missiles", "melee_repair", "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "legion_wall", "second_wind", "shield_gate", "afterburner", "titanless", "battery_raider", "last_stand", "execution_cover", "energy_siphon", "heat_shield", "vortex_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "tripwire", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "encore", "movement_demon", "cloak_phase", "pulse_holo" ]
 
 // Explicit solo checkpoints and manual Resume. Permanent progression stays separate.
 const bool FDRL_RUN_SAVING_ENABLED = true
@@ -104,7 +105,7 @@ string function FDRL_AugmentDetails( string id )
 
         case "multi_missiles": return "Hold/release; 9s recharge + 1s delay."
         case "melee_repair": return "Works with sword attacks and Auto-Titan melee, including while doomed. Healing keeps doom active."
-        case "field_repair": return "Requires Tone's Particle Wall."
+        case "field_repair": return "Removed augment; no effect."
         case "afterburner": return "Requires Northstar's Flight. Inactive on Northstar."
         case "ion_flight": return "6 seconds; 18-second recharge. Inactive on Northstar."
         case "legion_wall": return "6 seconds; 10-second recharge."
@@ -255,14 +256,14 @@ string function FDRL_Description( var id )
 
         case "multi_missiles": return "Fire up to 10 guided missiles."
         case "dash_reserve": return "Carry one extra dash charge."
-        case "combat_strafe": return "Reduce movement penalties while aiming or firing by 50%."
+        case "combat_strafe": return "Reduce movement penalties while aiming or firing by 70%."
         case "slipstream": return "After a dash, sprint 50% faster for 3 seconds."
         case "vector_thrusters": return "Dash 40% farther."
         case "core_guard": return "Take 20% less damage while your Core is active."
-        case "core_conduit": return "Gain 10% more Titan Core charge."
+        case "core_conduit": return "Gain a 1.5x core multiplier ."
         case "core_aftershock": return "When your Core finishes, an Arc pulse hits nearby enemies for 500 damage to Titans and 50 damage to other enemies."
         case "melee_repair": return "Each Titan melee hit on an enemy restores 5% of your maximum Titan health."
-        case "last_stand": return "When your Titan becomes doomed, refill its shields."
+        case "last_stand": return "Refill shields when first doomed; take 30% less damage while doomed."
         case "execution_cover": return "Completing a Titan execution releases Electric Smoke where the execution ends."
         case "energy_siphon": return "Use Monarch's Energy Siphon as an additional ability."
         case "heat_shield": return "Use Scorch's Heat Shield as an additional ability."
@@ -280,16 +281,16 @@ string function FDRL_Description( var id )
         case "battery_thief": return "Completing a Titan execution gives your Titan the benefits of one battery."
         case "overdrive": return "Your Core deals 50% more damage and lasts 25% less time."
         case "extended_operation": return "Your Core lasts 50% longer and deals 25% less damage."
-        case "emergency_activation": return "Activate a timed Core with at least 50% charge."
+        case "emergency_activation": return "Removed augment; no effect."
         case "encore": return "After using your Core, use it once more without spending charge."
         case "movement_demon": return "Use Stim and Grapple as additional abilities."
         case "cloak_phase": return "Use Cloak and Phase Shift as additional abilities."
         case "pulse_holo": return "Use Pulse Blade and Holo Pilot as additional abilities, and enter your Titan faster."
         case "ion_flight": return "Use Northstar's Flight as an additional ability."
         case "legion_wall": return "Use Tone's Particle Wall as an additional ability."
-        case "field_repair": return "Deploying Tone's Particle Wall restores shields equal to 50% of your maximum shields, up to full shields."
+        case "field_repair": return "Removed augment; no effect."
         case "second_wind": return "Using your Core refills your Titan's shields."
-        case "emergency_thrusters": return "When your Titan becomes doomed, move 50% faster for 3 seconds."
+        case "emergency_thrusters": return "Removed augment; no effect."
         case "shield_gate": return "When your shields break, take 80% less damage for 3 seconds."
         case "afterburner": return "Dash while using Northstar's Flight."
         case "titanless": return "Play as a Pilot for the rest of the run."
@@ -340,7 +341,7 @@ string function FDRL_Category( var id )
         case "afterburner":
         case "emergency_thrusters":
         case "ion_flight": return "Mobility"
-        case "titanless": return "Firepower"
+        case "titanless": return "Pilot"
         case "legion_wall":
         case "shield_gate":
         case "field_repair": return "Defense"
@@ -383,7 +384,7 @@ bool function FDRL_IsPilotCombo( var id )
 }
 bool function FDRL_IsPilotAugment( var id )
 {
-    return id == "battery_raider" || FDRL_IsPilotCombo( id )
+    return id == "titanless" || id == "battery_raider" || FDRL_IsPilotCombo( id )
 }
 string function FDRL_KeyLabel( int slot )
 {
@@ -402,4 +403,9 @@ int function FDRL_BorrowedPowerCount(var build)
     table collection=expect table(build)
     foreach(var id in expect array(collection.augments)) if(FDRL_IsBorrowedPower(id)) count++
     return count
+}
+
+bool function FDRL_IsRetiredAugment( var id )
+{
+    return id == "field_repair" || id == "emergency_thrusters" || id == "emergency_activation"
 }

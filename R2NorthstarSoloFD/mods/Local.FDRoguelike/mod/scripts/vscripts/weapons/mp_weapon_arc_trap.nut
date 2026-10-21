@@ -131,14 +131,26 @@ void function OnArcTrapPlanted( entity projectile )
 entity function FDRL_CreateArcTrap( entity owner, table data )
 {
     int slot = OFFHAND_EQUIPMENT
-    entity previous = owner.GetOffhandWeapon(slot)
+    entity weapon = null
+    // Carried Armory traps already occupy OFFHAND_INVENTORY. The engine
+    // rejects giving the same weapon class in a second offhand slot.
+    foreach ( entity offhand in owner.GetOffhandWeapons() )
+        if ( IsValid(offhand) && offhand.GetWeaponClassName() == "mp_weapon_arc_trap" ) weapon = offhand
+    bool temporary = !IsValid(weapon)
     table saved
-    if ( IsValid(previous) ) { saved = FDRL_WeaponData(previous); owner.TakeOffhandWeapon(slot) }
+    if ( temporary )
+    {
+        entity previous = owner.GetOffhandWeapon(slot)
+        if ( IsValid(previous) ) { saved = FDRL_WeaponData(previous); owner.TakeOffhandWeapon(slot) }
+    }
     entity projectile = null
     try
     {
-        owner.GiveOffhandWeapon("mp_weapon_arc_trap",slot,[])
-        entity weapon = owner.GetOffhandWeapon(slot)
+        if ( temporary )
+        {
+            owner.GiveOffhandWeapon("mp_weapon_arc_trap",slot,[])
+            weapon = owner.GetOffhandWeapon(slot)
+        }
         projectile = weapon.FireWeaponGrenade(FDRL_DataVector(data.origin),<0,0,0>,<0,0,0>,0.0,damageTypes.explosive,damageTypes.explosive,false,true,true)
         Grenade_Init(projectile,weapon)
         projectile.SetOrigin(FDRL_DataVector(data.origin))
@@ -158,12 +170,18 @@ entity function FDRL_CreateArcTrap( entity owner, table data )
     catch ( ex )
     {
         if ( IsValid(projectile) ) { projectile.s.fdrlSilentRemoval <- true; projectile.Destroy() }
-        owner.TakeOffhandWeapon(slot)
-        if ( saved.len() ) { owner.GiveOffhandWeapon(expect string(saved.name),slot,UntypedArrayToStringArray(expect array(saved.mods))); FDRL_RestoreWeapon(owner.GetOffhandWeapon(slot),saved) }
+        if ( temporary )
+        {
+            owner.TakeOffhandWeapon(slot)
+            if ( saved.len() ) { owner.GiveOffhandWeapon(expect string(saved.name),slot,UntypedArrayToStringArray(expect array(saved.mods))); FDRL_RestoreWeapon(owner.GetOffhandWeapon(slot),saved) }
+        }
         throw ex
     }
-    owner.TakeOffhandWeapon(slot)
-    if ( saved.len() ) { owner.GiveOffhandWeapon(expect string(saved.name),slot,UntypedArrayToStringArray(expect array(saved.mods))); FDRL_RestoreWeapon(owner.GetOffhandWeapon(slot),saved) }
+    if ( temporary )
+    {
+        owner.TakeOffhandWeapon(slot)
+        if ( saved.len() ) { owner.GiveOffhandWeapon(expect string(saved.name),slot,UntypedArrayToStringArray(expect array(saved.mods))); FDRL_RestoreWeapon(owner.GetOffhandWeapon(slot),saved) }
+    }
     return projectile
 }
 
