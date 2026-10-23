@@ -1,9 +1,45 @@
 # Tests
 
+`Test-FDNext.ps1 -Mode upgrade-clicks -Interactive` prepares a disposable match
+with 5,000 coins and opens Upgrades. The fixture observes real pointer presses
+and server state; it never calls the purchase callback or sends purchase commands.
+Use actual Windows input to click each of the seven plus buttons once, then buy
+four more fire-rate ranks and click its maxed area once. Test dragging a press
+outside. F9 sets 199 coins after verifying exactly 3,000 were spent; click an
+unaffordable plus. F10 checks exact ranks/cash, pointer coverage and squad ownership,
+captures the final screen, then ends the test. Click screenshots and logs are kept.
+
+```powershell
+./tests/runners/Test-FDNext.ps1 -GameRoot 'D:\Games\Titanfall2' -Label upgrade-clicks -Mode upgrade-clicks -Interactive -Width 1280 -Height 720 -Port 37025
+```
+
+`-UpgradeClickBaseline` restores the old native click handlers, old hit rectangle
+and old command forwarding only in the copy. One actual plus click should produce
+a retained failed run with no payment/rank change. This is diagnostic evidence,
+not a passing test. A startup/callback-only test cannot replace these pointer checks.
+
+`Test-FDNext.ps1 -Mode shop-rework` checks final-two-wave gold bundles, exhausted
+gold pools, low-pool rerolls, paired grants, category/key separation, purchase
+guards, five fire-rate ranks on nine actual Titan guns, repeated stat updates,
+old saves without the new rank, real menu navigation, fixed 4x3 bounds and
+screenshots of all categories. It then uses the actual Save and Leave action
+and verifies the disk record and manual Resume action in the frontend. Add
+`-ReworkCombatExit` for a combat checkpoint; omit it for an intermission.
+
+```powershell
+./tests/runners/Test-FDNext.ps1 -GameRoot 'D:\Games\Titanfall2' -Label shop-720 -Mode shop-rework -Width 1280 -Height 720 -ReworkCombatExit -Port 37025
+```
+
+These are disposable profiles with synthetic records. Live saves are not copied
+or changed. Screenshots require visual review; geometry assertions alone cannot
+prove that text fits. The generator checks the engine's 31-name weapon-mod limit
+and all reachable Legion/Monarch magazine increases after freeing modifier slots.
+
 `Test-FDNext.ps1 -Mode evolutions` uses a fresh native match and test-only input
 callbacks. It checks friendly/enemy NPC Legion firing and native null returns,
 separate ownership, old records, checkpoint disk read/write,
-Legion's real shotgun cadence/ammo and Power Shot return, Smart Core firing time,
+Legion's real shotgun cadence/ammo and Power Shot return, all four base damage
+values matching close-range Power Shot, native knockback on actual hits, Smart Core firing time,
 native/borrowed Laser Shot grants, Scorch recovery limits, Tone primary input
 during a complete rocket volley, missed-swing Arc Waves, real Phase Dash fire,
 Flight Core collision clusters, nuclear ejection, Salvo settings and persistent
@@ -15,7 +51,9 @@ script errors fail the runner even if a completion marker exists.
 ```
 
 `-EvolutionWorldOnly` runs ownership/checkpoint and world effects for focused
-diagnosis. Results stay under `.fd-preparation/test-results/fd-next-2026-10-18`.
+diagnosis. `-EvolutionLegionOnly` runs the NPC/ownership/checkpoint checks and
+Legion's damage/knockback, firing, mode-return and Smart Core checks without
+running the other Titan combat cases. Results stay under `.fd-preparation/test-results/fd-next-2026-10-18`.
 The runner stops only its own process and removes its temporary source copy.
 These controlled checks do not replace the evolution player checks in
 [MANUAL_TEST.md](../docs/MANUAL_TEST.md#titan-evolutions-2026-10-22).

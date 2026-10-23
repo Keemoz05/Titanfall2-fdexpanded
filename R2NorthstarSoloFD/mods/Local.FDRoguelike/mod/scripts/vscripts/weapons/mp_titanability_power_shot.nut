@@ -1,3 +1,4 @@
+untyped
 global function OnWeaponPrimaryAttack_power_shot
 global function MpTitanAbilityPowerShot_Init
 global function PowerShotCleanup
@@ -51,7 +52,11 @@ var function OnWeaponPrimaryAttack_power_shot( entity weapon, WeaponPrimaryAttac
     {
         array<string> shotgunMods=primaryWeapon.GetMods()
         shotgunMods.fastremovebyvalue("fd_evo_shotgun")
-        if(shotgunMods.contains("fd_evo_return_long")) shotgunMods.append("LongRangeAmmo")
+        bool returnLong=weaponOwner.IsPlayer() && weaponOwner.GetPlayerNetBool("fdrlShotgunLong")
+        #if SERVER
+            if(!weaponOwner.IsPlayer()) returnLong="fdEvoReturnLong" in primaryWeapon.s && expect bool(primaryWeapon.s.fdEvoReturnLong)
+        #endif
+        if(returnLong) shotgunMods.append("LongRangeAmmo")
         primaryWeapon.SetMods(shotgunMods)
     }
 	if ( primaryWeapon.HasMod( "LongRangeAmmo" ) )

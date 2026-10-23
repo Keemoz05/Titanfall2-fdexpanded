@@ -91,6 +91,11 @@ void function FDEvolution_Verify(entity player)
     {
     waitthread FDEvolution_Legion(player)
     FDEvolution_Check("fdEvoLegionPassed" in player.s && player.s.fdEvoLegionPassed,"Legion child check did not complete")
+    if(GetConVarBool("fd_evo_legion_only"))
+    {
+        player.s.fdEvoVerifyPassed <- true
+        return
+    }
     waitthread FDEvolution_Laser(player)
     FDEvolution_Check("fdEvoLaserPassed" in player.s && player.s.fdEvoLaserPassed,"Laser child check did not complete")
     waitthread FDEvolution_Scorch(player)
@@ -165,9 +170,11 @@ void function FDEvolution_Legion(entity player)
     waitthread FDEvolution_Titan(player,"legion")
     entity gun=player.GetMainWeapons()[0]
     FDEvolution_Check(gun.GetWeaponClassName()=="mp_titanweapon_predator_cannon","Legion gun missing")
+    waitthread FDEvolution_LegionShotgunDamage(player,gun)
+    FDEvolution_Check("fdEvoShotgunDamagePassed" in player.s && player.s.fdEvoShotgunDamagePassed,"full Power Shot damage/knockback check did not finish")
     gun.SetWeaponPrimaryClipCount(100)
     FDRL_EvolutionShotgunCommand(player,[])
-    FDEvolution_Check(gun.HasMod("fd_evo_shotgun") && fabs(gun.GetWeaponSettingFloat(eWeaponVar.charge_time)-0.2)<0.001 && fabs(1.0/gun.GetWeaponSettingFloat(eWeaponVar.fire_rate)+0.2-0.5)<0.001,"shotgun settings missing")
+    FDEvolution_Check(gun.HasMod("fd_evo_shotgun") && fabs(gun.GetWeaponSettingFloat(eWeaponVar.charge_time)-0.2)<0.001 && fabs(0.2+1.0/gun.GetWeaponSettingFloat(eWeaponVar.fire_rate)-0.5)<0.001,"shotgun settings missing")
     player.SnapEyeAngles(< -70,0,0>)
     ServerToClientStringCommand(player,"fd_evo_test_primary on")
     wait 2.5
@@ -178,7 +185,7 @@ void function FDEvolution_Legion(entity player)
     FDRL_EvolutionShotgunCommand(player,[])
     FDRL_EvolutionMod(gun,"LongRangeAmmo",true)
     FDRL_EvolutionShotgunCommand(player,[])
-    FDEvolution_Check(gun.HasMod("fd_evo_return_long") && !gun.HasMod("LongRangeAmmo"),"shotgun did not preserve long-range selection separately")
+    FDEvolution_Check("fdEvoReturnLong" in gun.s && gun.s.fdEvoReturnLong && !gun.HasMod("LongRangeAmmo"),"shotgun did not preserve long-range selection separately")
     WeaponPrimaryAttackParams attack
     attack.pos=player.EyePosition()
     attack.dir=<0,0,1>
@@ -225,6 +232,55 @@ void function FDEvolution_Legion(entity player)
     player.s.fdEvoLegionPassed <- true
 }
 
+void function FDEvolution_LegionShotgunDamage(entity player,entity gun)
+{
+    array<float> powerSettings
+    array<int> damageSettings=[eWeaponVar.damage_near_value,eWeaponVar.damage_far_value,eWeaponVar.damage_near_value_titanarmor,eWeaponVar.damage_far_value_titanarmor]
+    table hit={damage=0.0,knockback=false}
+    foreach(bool shotgun in [false,true])
+    {
+        if(shotgun) FDRL_EvolutionShotgunCommand(player,[])
+        else
+        {
+            FDRL_EvolutionMod(gun,"fd_powershot_common",true)
+            FDRL_EvolutionMod(gun,"CloseRangePowerShot",true)
+        }
+        foreach(int setting in damageSettings)
+        {
+            float value=float(gun.GetWeaponSettingInt(setting))
+            if(!shotgun) powerSettings.append(value)
+            else FDEvolution_Check(value==powerSettings[damageSettings.find(setting)],"Shotgun base damage differs from close-range Power Shot")
+        }
+        gun.SetForcedADS()
+        float zoomDeadline=Time()+5.0
+        while(player.GetZoomFrac()<1.0 && Time()<zoomDeadline) wait 0.05
+        FDEvolution_Check(player.GetZoomFrac()>=1.0,"Power Shot comparison did not finish native spin-up")
+        entity target=FDEvolution_Enemy(player,<1000,0,0>)
+        target.SetNPCMoveSpeedScale(0.01)
+        hit.damage=0.0;hit.knockback=false
+        AddEntityCallback_OnPostDamaged(target,void function(entity victim,var info) : (hit)
+        {
+            if(DamageInfo_GetDamageSourceIdentifier(info)!=eDamageSourceId.mp_titanweapon_predator_cannon) return
+            hit.damage+=DamageInfo_GetDamage(info)
+            if(DamageInfo_GetCustomDamageType(info)&DF_KNOCK_BACK) hit.knockback=true
+        })
+        wait 0.5
+        WeaponPrimaryAttackParams attack
+        attack.pos=target.GetOrigin()+< -100,0,150>
+        attack.dir=<1,0,0>
+        attack.burstIndex=0
+        var fired=OnWeaponPrimaryAttack_titanweapon_predator_cannon(gun,attack)
+        wait 0.3
+        FDEvolution_Check(fired>0 && hit.damage>0.0 && hit.knockback,"Actual Power Shot/shotgun hit lost damage or native knockback; shotgun="+shotgun+" fired="+fired+" damage="+hit.damage+" knockback="+hit.knockback)
+        print("[FD-NEXT] Power Shot comparison shotgun="+shotgun+" damage="+hit.damage+" knockback="+hit.knockback)
+        target.Destroy()
+    }
+    FDRL_EvolutionShotgunCommand(player,[])
+    while(gun.GetForcedADS()) gun.ClearForcedADS()
+    player.s.fdEvoShotgunDamagePassed <- true
+    print("[FD-NEXT] PASS shotgun matches all four close-range Power Shot base damage values and actual hits carry native knockback")
+}
+
 void function FDEvolution_Laser(entity player)
 {
     waitthread FDEvolution_Titan(player,"ion")
@@ -258,14 +314,22 @@ void function FDEvolution_Laser(entity player)
     FDEvolution_Check(soul.GetNextCoreChargeAvailable()==0.0,"miss granted Core charge")
     entity borrowed=FDRL_NativeCarrier(player,"mp_titanweapon_fdrl_laser_lite")
     attack.dir=Normalize(target.GetWorldSpaceCenter()-attack.pos)
+    FDRL_EvolutionCommand(player,["laser_charge","off"])
+    SoulTitanCore_SetNextAvailableTime(soul,0.0)
+    OnWeaponPrimaryAttack_titanweapon_laser_lite(borrowed,attack)
+    float normalBorrowed=soul.GetNextCoreChargeAvailable()
+    FDEvolution_Check(normalBorrowed>=0.75,"normal borrowed Laser Shot did not grant 25 points with 3x gain")
+    FDRL_EvolutionCommand(player,["laser_charge","on"])
+    SoulTitanCore_SetNextAvailableTime(soul,0.0)
     OnWeaponPrimaryAttack_titanweapon_laser_lite(borrowed,attack)
     FDEvolution_Check(soul.GetNextCoreChargeAvailable()>=1.5,"borrowed Laser Shot missed evolution gain")
+    FDEvolution_Check(fabs(soul.GetNextCoreChargeAvailable()-normalBorrowed-0.75)<0.002,"stronger borrowed Laser Shot stacked 25 and 50 instead of replacing")
     FDRL_StopCarriers(player)
     target.Destroy()
     run.shared.augments=[]
     run.shared.ranks.meter=0
     FDRL_Apply(player)
-    print("[FD-NEXT] PASS native and borrowed Laser Shot: hits only, base +50 points, Conduit/meter applied once and Core storage")
+    print("[FD-NEXT] PASS native/borrowed Laser Shot: normal borrowed 25, stronger 50, hits only, replacement and Conduit/meter once")
     player.s.fdEvoLaserPassed <- true
 }
 
@@ -344,6 +408,22 @@ void function FDEvolution_World(entity player)
 {
     waitthread FDEvolution_Titan(player,"ronin")
     entity soul=player.GetTitanSoul()
+    entity sword=player.GetMeleeWeapon()
+    FDRL_EvolutionCommand(player,["sword_arc","off"])
+    float normalSwing=sword.GetWeaponSettingFloat(eWeaponVar.melee_attack_animtime)
+    FDRL_EvolutionCommand(player,["sword_arc","on"])
+    float fasterSwing=sword.GetWeaponSettingFloat(eWeaponVar.melee_attack_animtime)
+    FDEvolution_Check(fabs(fasterSwing-normalSwing/1.25)<0.001,"25% sword speed missing outside Sword Core")
+    var roninRun=FDRL_Run(player)
+    roninRun.shared.augments=["overdrive","extended_operation"]
+    FDRL_Apply(player)
+    entity coreWeapon=player.GetOffhandWeapon(OFFHAND_EQUIPMENT)
+    float normalCore=coreWeapon.GetCoreDuration()
+    FDRL_CoreActivate(player,1.0)
+    FDEvolution_Check(fabs(coreWeapon.GetCoreDuration()-normalCore*1.5)<0.01 && fabs(FDRL_Number(soul.s.fdrlCoreDamageScale)-1.5)<0.001,"Overdrive/Extended Operation still have a drawback")
+    FDRL_CoreEnd(player)
+    roninRun.shared.augments=[]
+    FDRL_Apply(player)
     FDRL_CoreActivate(player,1.0)
     FDRL_CoreStarted(player)
     soul.SetCoreChargeStartTime(Time())
@@ -354,11 +434,16 @@ void function FDEvolution_World(entity player)
     {if(DamageInfo_GetDamageSourceIdentifier(info)==eDamageSourceId.mp_titanweapon_arc_wave && DamageInfo_GetDamage(info)>0.0) wave.hits++})
     player.SnapEyeAngles(VectorToAngles(target.GetWorldSpaceCenter()-player.EyePosition()))
     TitanUnsyncedMelee(player)
+    wait 0.1
+    FDEvolution_Check(wave.hits==0,"Sword Core wave spawned at the start of the swing")
     wait 1.3
     FDEvolution_Check(wave.hits==1,"a missed Sword Core swing did not emit exactly one damaging Arc Wave; hits="+wave.hits)
-    target.Destroy()
+    TitanUnsyncedMelee(player)
     FDRL_CoreEnd(player)
     soul.SetCoreChargeExpireTime(Time()-1.0)
+    wait 1.0
+    FDEvolution_Check(wave.hits==1,"a delayed Arc Wave survived Core cancellation")
+    target.Destroy()
     WeaponPrimaryAttackParams attack
     attack.pos=player.EyePosition()
     attack.dir=<1,0,0>
@@ -386,6 +471,8 @@ void function FDEvolution_World(entity player)
     print("[FD-NEXT] PASS missed native Sword Core melee emits one damaging Arc Wave; native Phase Dash creates and expires ground fire")
 
     waitthread FDEvolution_Titan(player,"northstar")
+    waitthread FDEvolution_WeakpointBonus(player)
+    FDEvolution_Check("fdEvoWeakpointPassed" in player.s && player.s.fdEvoWeakpointPassed,"weak-point damage check did not finish")
     target=FDEvolution_Enemy(player,<1000,0,0>)
     table cluster={hits=0}
     AddEntityCallback_OnPostDamaged(target,void function(entity victim,var info) : (cluster)
@@ -495,6 +582,75 @@ void function FDEvolution_World(entity player)
     print("[FD-NEXT] PASS nuclear kill credit once, body-kill exclusion and doom-only exclusion")
 
     player.s.fdEvoWorldPassed <- true
+}
+
+void function FDEvolution_WeakpointBonus(entity player)
+{
+    entity gun=player.GetMainWeapons()[0]
+    foreach(bool reaper in [false,true])
+    {
+        table hit={damage=0.0,critical=false}
+        WeaponPrimaryAttackParams shot
+        float baseline=0.0
+        float chosenHeight=0.0
+        FDRL_EvolutionCommand(player,["railgun_nuke","off"])
+        foreach(float height in [190.0,170.0,210.0,150.0,130.0,110.0,90.0,70.0])
+        {
+            entity target=FDEvolution_WeakpointTarget(player,reaper,hit)
+            wait 1.0
+            hit.damage=0.0; hit.critical=false
+            gun.SetWeaponChargeFractionForced(0.0)
+            shot.pos=target.GetOrigin()+< -300,0,190>
+            shot.dir=Normalize(target.GetOrigin()+<0,0,height>-shot.pos)
+            OnWeaponNpcPrimaryAttack_titanweapon_sniper(gun,shot)
+            wait 0.8
+            target.Destroy()
+            if(hit.critical && hit.damage>0.0) { baseline=expect float(hit.damage);chosenHeight=height;break }
+        }
+        FDEvolution_Check(baseline>0.0,"no real Railgun weak-point hit; reaper="+reaper)
+        FDRL_EvolutionCommand(player,["railgun_nuke","on"])
+        foreach(float height in [chosenHeight,190.0,170.0,210.0,150.0,130.0,110.0,90.0,70.0])
+        {
+            entity target=FDEvolution_WeakpointTarget(player,reaper,hit)
+            wait 1.0
+            hit.damage=0.0;hit.critical=false
+            gun.SetWeaponChargeFractionForced(0.0)
+            shot.pos=target.GetOrigin()+< -300,0,190>
+            shot.dir=Normalize(target.GetOrigin()+<0,0,height>-shot.pos)
+            OnWeaponNpcPrimaryAttack_titanweapon_sniper(gun,shot)
+            wait 0.8
+            target.Destroy()
+            if(hit.critical && hit.damage>0.0) break
+        }
+        print("[FD-NEXT] Weak-point bonus reaper="+reaper+" baseline="+baseline+" stronger="+hit.damage)
+        FDEvolution_Check(hit.critical && fabs(FDRL_Number(hit.damage)-baseline*1.3)<=2.0,"Railgun weak-point bonus is not 30%; reaper="+reaper)
+    }
+    print("[FD-NEXT] PASS real Railgun projectiles deal 30% more weak-point damage to Titans and Reapers")
+    player.s.fdEvoWeakpointPassed <- true
+}
+
+entity function FDEvolution_WeakpointTarget(entity player,bool reaper,table hit)
+{
+    entity target
+    if(reaper)
+    {
+        target=CreateNPCFromAISettings("npc_super_spectre",TEAM_IMC,player.GetOrigin()+<1000,0,0>,<0,180,0>)
+        DispatchSpawn(target)
+        target.EnableNPCFlag(NPC_IGNORE_ALL)
+        target.SetMaxHealth(500000)
+        target.SetHealth(500000)
+    }
+    else target=FDEvolution_Enemy(player,<1000,0,0>)
+    target.SetNPCMoveSpeedScale(0.01)
+    target.SetVelocity(<0,0,0>)
+    AddEntityCallback_OnPostDamaged(target,void function(entity victim,var info) : (hit)
+    {
+        if(DamageInfo_GetDamageSourceIdentifier(info)!=eDamageSourceId.mp_titanweapon_sniper) return
+        hit.damage=DamageInfo_GetDamage(info)
+        hit.critical=(DamageInfo_GetCustomDamageType(info)&DF_CRITICAL)!=0
+        print("[FD-NEXT] Railgun comparison hit="+DamageInfo_GetHitBox(info)+" critical="+hit.critical+" damage="+hit.damage)
+    })
+    return target
 }
 
 void function FDEvolution_Tripwire(entity player)

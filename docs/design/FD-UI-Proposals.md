@@ -6,8 +6,54 @@ Older review/proposal tables below are retained comparisons. They do not restore
 removed augments or override the 38-augment pool, 70% Combat Strafe, Pilot Titanless
 or 1.5x Core Conduit.
 
-Updated 2026-10-20. Reuse native fonts, icons, menus and input. Category Sidebar is
-selected for the shop rework. Layout approval does not authorize implementation.
+Updated 2026-10-23. Reuse native fonts, icons, menus and input. Category Sidebar is
+selected for the shop rework; implementation was requested after clarification.
+
+## Shop mockups: 2026-10-23
+
+The user supplied these layouts and explicitly requested planning and questions
+before code, then requested implementation. These layouts are now installed;
+the older scrolling layout notes below are retained for comparison.
+
+![Upgrade layout supplied by the user](images/2026-10-23-upgrades-mockup.png)
+
+Upgrades uses the shared navigation/coin header, a left description panel above
+owned upgrade totals, and two columns of purchase tiles. Tiles contain a native
+icon, price, upgrade label, plus button and five rank dots. The Mortar Hunter
+squad has one dot. Include all existing upgrades and the new fire-rate upgrade;
+mockup examples do not change existing effects or prices. The user confirmed the
+tile label shows the current total. Use the game's thematic colors with this
+layout. The plus button buys one point and hover/controller focus
+updates the selected description; keep readable native focus feedback.
+
+![Augment layout supplied by the user](images/2026-10-23-augments-mockup.png)
+
+Augments uses a five-category sidebar and equal-size cards in a fixed four-column,
+three-row grid, without scrolling. Use real icons/names/descriptions, with owned
+and locked cards gray and payment blocked. The user confirmed keeping category
+bonus counts and text in the sidebar. Use the game's thematic colors instead of
+literal blue/gray mockup fills; reserve gold backgrounds for stronger rewards.
+Keep readable native focus/selection feedback. Keep the shared
+native Armory navigation and coin display. The current normal pool fits within
+twelve entries per category; stronger augments do not occupy shop slots. Keep
+unused slots empty and do not silently add scrolling for future catalog growth.
+
+Stronger reward cards have a distinct gold background, cannot be bought and stay
+out of the shop entirely, as confirmed by the user. Use the existing reward timing
+on the last two installed waves of each map. One gold card grants both stronger
+effects for its named Titan together; choices may include another Titan. Fill up
+to three slots with distinct unowned bundles and fill remaining slots with normal
+augments. Keep the separate three-card reward menu and its normal single-card
+selection. Gold-card descriptions explain both effects together.
+Gold bundles and their effects do not contribute to category counts or bonuses;
+the sidebar continues to show normal augment progress only.
+Use one or two simple sentences without jargon for custom descriptions, allowing
+wrapping. Fit the four-column cards at 1280x720 as well as 1080p. State and price
+must remain readable without relying on color alone.
+
+The [new plan](FD-Roguelike-Plan.md#planning-shop-layouts-stronger-rewards-and-balance-2026-10-23)
+records the reward, text and balance rules. Native checks and player checks are
+listed in [verification](../VERIFICATION.md).
 
 ## Borrowed-ability HUD proposal: 2026-10-20
 

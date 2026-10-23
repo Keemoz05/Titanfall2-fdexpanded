@@ -89,13 +89,24 @@ void function FDRL_EvolutionWeapon(entity titan,entity weapon)
 {
     if(!IsValid(titan) || !titan.IsTitan() || !IsValid(weapon)) return
     string name=weapon.GetWeaponClassName()
+    if(name=="melee_titan_sword")
+    {
+        bool enabled=FDRL_TitanType(titan)=="ronin" && FDRL_EvolutionHas(titan,"sword_arc")
+        if(weapon.HasMod("fd_evo_sword_speed")!=enabled)
+        {
+            array<string> mods=weapon.GetMods()
+            if(enabled) mods.append("fd_evo_sword_speed")
+            else mods.fastremovebyvalue("fd_evo_sword_speed")
+            weapon.SetMods(mods)
+        }
+    }
     if(name=="mp_titanweapon_predator_cannon")
     {
         if(!("fdEvoShotgun" in weapon.s) && weapon.HasMod("fd_evo_shotgun")) weapon.s.fdEvoShotgun <- true
         bool owned=FDRL_EvolutionHas(titan,"legion_shotgun")
         bool active="fdEvoShotgun" in weapon.s && expect bool(weapon.s.fdEvoShotgun) && owned
         bool powerShot=weapon.HasMod("CloseRangePowerShot") || weapon.HasMod("LongRangePowerShot")
-        if(!owned && (weapon.HasMod("fd_evo_shotgun") || weapon.HasMod("fd_evo_return_long"))) FDRL_EvolutionShotgunOff(weapon)
+        if(!owned && weapon.HasMod("fd_evo_shotgun")) FDRL_EvolutionShotgunOff(weapon)
         if(active && !powerShot) FDRL_EvolutionMod(weapon,"LongRangeAmmo",false)
         FDRL_EvolutionMod(weapon,"fd_evo_shotgun",active && !powerShot)
     }
@@ -108,6 +119,8 @@ void function FDRL_EvolutionApply(entity titan)
 {
     foreach(entity weapon in titan.GetMainWeapons()) FDRL_EvolutionWeapon(titan,weapon)
     foreach(entity weapon in titan.GetOffhandWeapons()) FDRL_EvolutionWeapon(titan,weapon)
+    entity melee=titan.GetMeleeWeapon()
+    if(IsValid(melee)) FDRL_EvolutionWeapon(titan,melee)
 }
 
 bool function FDRL_EvolutionShotgunCommand(entity player,array<string> args)
@@ -119,7 +132,8 @@ bool function FDRL_EvolutionShotgunCommand(entity player,array<string> args)
     if(active) FDRL_EvolutionShotgunOff(weapon)
     else
     {
-        FDRL_EvolutionMod(weapon,"fd_evo_return_long",weapon.HasMod("LongRangeAmmo"))
+        weapon.s.fdEvoReturnLong <- weapon.HasMod("LongRangeAmmo")
+        player.SetPlayerNetBool("fdrlShotgunLong",expect bool(weapon.s.fdEvoReturnLong))
         weapon.s.fdEvoShotgun <- true
     }
     FDRL_EvolutionWeapon(player,weapon)
@@ -137,10 +151,12 @@ void function FDRL_EvolutionModeSwitch(entity owner)
 void function FDRL_EvolutionShotgunOff(entity weapon)
 {
     weapon.s.fdEvoShotgun <- false
-    bool restore=weapon.HasMod("fd_evo_return_long")
+    bool restore="fdEvoReturnLong" in weapon.s && expect bool(weapon.s.fdEvoReturnLong)
     FDRL_EvolutionMod(weapon,"fd_evo_shotgun",false)
     if(restore) FDRL_EvolutionMod(weapon,"LongRangeAmmo",true)
-    FDRL_EvolutionMod(weapon,"fd_evo_return_long",false)
+    weapon.s.fdEvoReturnLong <- false
+    entity owner=weapon.GetWeaponOwner()
+    if(IsValid(owner) && owner.IsPlayer()) owner.SetPlayerNetBool("fdrlShotgunLong",false)
 }
 
 void function FDRL_EvolutionCoreReset(entity titan)
@@ -175,6 +191,15 @@ void function FDRL_EvolutionDamage(entity victim,var info)
     }
 }
 
+void function FDRL_EvolutionRailgunDamage(entity victim,var info)
+{
+    entity attacker=DamageInfo_GetAttacker(info)
+    if(!IsValid(attacker) || !attacker.IsTitan() || !FDRL_EvolutionHas(attacker,"railgun_nuke")) return
+    if((victim.IsTitan() || victim.GetClassName()=="npc_super_spectre") && IsEnemyTeam(victim.GetTeam(),attacker.GetTeam()) &&
+        CritWeaponInDamageInfo(info) && IsCriticalHit(attacker,victim,DamageInfo_GetHitBox(info),DamageInfo_GetDamage(info),DamageInfo_GetDamageType(info)))
+        DamageInfo_ScaleDamage(info,1.3)
+}
+
 void function FDRL_EvolutionPostDamage(entity victim,var info,float shieldDamage=0.0)
 {
     entity attacker=DamageInfo_GetAttacker(info)
@@ -185,13 +210,15 @@ void function FDRL_EvolutionPostDamage(entity victim,var info,float shieldDamage
     int source=DamageInfo_GetDamageSourceIdentifier(info)
     entity attackWeapon=DamageInfo_GetWeapon(info)
     bool laser=source==eDamageSourceId.mp_titanweapon_laser_lite || (IsValid(attackWeapon) && ["mp_titanweapon_laser_lite","mp_titanweapon_fdrl_laser_lite"].contains(attackWeapon.GetWeaponClassName()))
-    if(laser && FDRL_EvolutionHas(attacker,"laser_charge"))
+    bool evolvedLaser=FDRL_EvolutionHas(attacker,"laser_charge")
+    bool borrowedLaser=IsValid(attackWeapon) && attackWeapon.GetWeaponClassName()=="mp_titanweapon_fdrl_laser_lite"
+    if(laser && (evolvedLaser || borrowedLaser))
     {
         entity weapon=attackWeapon
         if(IsValid(weapon) && "fdEvoLaserSerial" in weapon.s && !("fdEvoLaserAward" in weapon.s && weapon.s.fdEvoLaserAward==weapon.s.fdEvoLaserSerial))
         {
             weapon.s.fdEvoLaserAward <- weapon.s.fdEvoLaserSerial
-            FDRL_AddEvolutionCoreCredit(attacker,0.5) // Native gain path applies bonuses/caps once.
+            FDRL_AddEvolutionCoreCredit(attacker,evolvedLaser?0.5:0.25) // Replace, never add both grants.
         }
     }
     if(source==eDamageSourceId.mp_titanweapon_heat_shield && FDRL_EvolutionHas(attacker,"heat_heal"))
@@ -261,6 +288,23 @@ void function FDRL_EvolutionTagCore(entity source,entity owner)
 void function FDRL_EvolutionSword(entity titan)
 {
     if(!FDRL_EvolutionHas(titan,"sword_arc") || FDRL_TitanType(titan)!="ronin" || !TitanCoreInUse(titan)) return
+    entity melee=titan.GetMeleeWeapon()
+    if(!IsValid(melee)) return
+    entity soul=titan.GetTitanSoul()
+    soul.s.fdEvoSwingSerial <- ("fdEvoSwingSerial" in soul.s?soul.s.fdEvoSwingSerial:0)+1
+    thread FDRL_EvolutionSwordFinish(titan,melee,soul,expect int(soul.s.fdEvoSwingSerial))
+}
+
+void function FDRL_EvolutionSwordFinish(entity titan,entity melee,entity soul,int serial)
+{
+    titan.EndSignal("OnDeath")
+    titan.EndSignal("OnDestroy")
+    titan.EndSignal("OnChangedPlayerClass")
+    melee.EndSignal("OnDestroy")
+    float duration=melee.GetWeaponSettingFloat(eWeaponVar.melee_attack_animtime)
+    wait max(0.05,duration-0.03)
+    if(!IsAlive(titan) || titan.GetTitanSoul()!=soul || soul.s.fdEvoSwingSerial!=serial || !TitanCoreInUse(titan) ||
+        titan.IsPhaseShifted() || titan.ContextAction_IsActive() || !FDRL_EvolutionHas(titan,"sword_arc")) return
     entity weapon=FDRL_NativeCarrier(titan,"mp_titanweapon_fdrl_arc_wave")
     weapon.s.fdEvoSwordWave <- true
     WeaponPrimaryAttackParams attack

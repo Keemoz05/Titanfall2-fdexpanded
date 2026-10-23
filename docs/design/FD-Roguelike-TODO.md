@@ -1,10 +1,74 @@
 # Remaining work
 
+## Shop layouts, stronger rewards and balance: 2026-10-23
+
+**Installed on 2026-10-23; focused native checks pass. The original crash remains open.** See the
+[current planning section](FD-Roguelike-Plan.md#planning-shop-layouts-stronger-rewards-and-balance-2026-10-23)
+and [supplied layout notes](FD-UI-Proposals.md#shop-mockups-2026-10-23).
+
+- [x] Review the two mockups, current plan, writing policy and relevant live code.
+- [x] Confirm current reward timing on each map's last two installed waves, three
+  stronger cards, no owned duplicates, and no stronger augments in the shop.
+- [x] Keep category bonus counts and text in the augment sidebar; apply Ronin's
+  25% speed bonus to all sword swings and the fire-rate upgrade to Titan primaries.
+- [x] Confirm the October 22, 22:04:27 dump/log matches the reported crash.
+- [x] Confirm six gold Titan bundles: one card grants both stronger effects for
+  that Titan together, with choices allowed for other Titans in the same run.
+- [x] Fill fewer-than-three gold choices with normal augments; block owned bundles.
+- [x] Confirm game thematic colors, current upgrade totals, and one or two simple
+  sentences for custom descriptions only; stock weapon/kit/Aegis text is excluded.
+- [x] Confirm normal borrowed Laser Shot gives 25% Core on an enemy hit, stronger
+  Laser Shot gives 50%, and Northstar's damage bonus covers Titan/Reaper weak points.
+- [x] Record the user's likely Save and Leave trigger for the crash investigation.
+- [x] Keep gold bundles separate from normal categories: no category progress
+  from either bundled effect, and no change to existing normal augment counts.
+- [x] Specify low-pool rerolls; no normal-augment prerequisite is approved.
+- [x] Rework Upgrades to the mockup: left description/owned totals and a two-column
+  tile grid with icons, costs, plus buttons and rank dots.
+- [x] Reproduce and fix the unclickable upgrade plus using actual Windows mouse
+  input; verify real payments, all seven buttons, caps and insufficient coins.
+- [x] Rework Augments to the mockup: category sidebar, equal 4x3 cards, no scrolling,
+  and gray owned/locked states.
+- [x] Offer up to three distinct gold Titan bundles on each map's last two waves,
+  at the current timing; fill remaining slots with normal augments. One selected
+  gold card grants both of its Titan's stronger effects together.
+- [x] Block stronger augment purchases in game logic as well as the menu; preserve
+  saved ownership and once-only free rewards through retries and manual Resume.
+- [x] Exclude gold bundles and their effect flags from all category counts,
+  bonuses and progress displays while preserving normal augment counts.
+- [x] Add 25% attack speed to all Ronin sword swings with his Arc Wave augment.
+- [x] Inspect the confirmed crash dump/log; test real Save and Leave from combat
+  and intermission checkpoints. Add save-stage logging and pre-exit effect cleanup.
+- [ ] Investigate and fix the confirmed October 22, 22:04:27 crash, likely during
+  Save and Leave; reproduce it, preserve save data and retain clear evidence.
+- [x] Spawn Ronin's Sword Core Arc Wave at the end of the melee animation, using
+  a slight delay if needed and guarding interrupted or faster consecutive swings.
+- [x] Reuse Legion's close-range Power Shot animation in shotgun mode.
+- [x] Apply and verify the user's full close-range Power Shot base damage and
+  native knockback follow-up, keeping the shotgun's cost and repeat timing.
+- [x] Remove Extended Operation's drawback, keeping its duration bonus.
+- [x] Make normal borrowed Laser Shot grant 25% Core charge on an enemy hit for
+  all Titan types; stronger Laser Shot replaces that with 50%, once per shot.
+- [x] Add 30% Railgun weak-point damage against Titans and Reapers with Northstar's
+  nuclear-ejection effect; retain Titan-only nuclear ejection.
+- [x] Add a Titan primary weapon fire-rate upgrade capped at +50%; settle backup
+  guns, five-rank progression, price and stacking. Pilot weapons are excluded.
+- [x] Remove Overdrive's drawback, keeping its damage bonus.
+- [x] Review custom in-game descriptions: one or two simple sentences without
+  jargon, allowing wrapping; keep controls/status separate and stock text unchanged.
+- [x] Keep the existing final-wave testing default and manual Resume behavior.
+- [x] Receive the coding request after planning and clarification.
+- [x] Complete shop/reward/balance implementation and focused fresh-copy checks, preserve saves,
+  and update source/override manifests.
+- [ ] Player-test menu fit, input, combat/animations, crash recovery, natural
+  wave rewards/rerolls, retries, Save/Resume, full matches and LAN.
+
 ## Draft super power-ups and evolutions: 2026-10-22
 
 Implementation requested on 2026-10-22 after planning. See the
 [feasibility review and draft plan](FD-Roguelike-Plan.md#draft-super-power-ups-and-evolution-augments-2026-10-22).
-Effects and focused native checks are complete. Acquisition rules and player checks remain open.
+Effects and focused native checks are complete. The 2026-10-23 section replaces
+the deferred acquisition rules; player checks remain open.
 
 - [x] Read current plans, catalog, live hooks and native weapon sources; rate
   all twelve ideas and identify weapon, trap, ownership and stacking risks.
@@ -24,7 +88,8 @@ Effects and focused native checks are complete. Acquisition rules and player che
   Heat Shield healing at 20% actual enemy damage, capped at 5% maximum health
   per second; Tone's simultaneous primary fire applies to Tracker Rockets only.
 - [x] Choose provisional effect values for later player testing: Legion's
-  0.2-second charge/2 blasts per second/10-round cost/half Power Shot damage;
+  0.2-second charge/2 blasts per second/10-round cost; the initial half Power Shot
+  damage was replaced by full base damage and knockback on 2026-10-23;
   Tone's 1.5x rates, 6-second half-strength fire trail, 2-second quarter-strength
   Flight Core clusters and 1.5x Salvo Core damage/radii/visual scale.
 - [x] Confirm a separate Legion shotgun toggle while keeping the normal two-mode
@@ -36,8 +101,8 @@ Effects and focused native checks are complete. Acquisition rules and player che
   default controls; protect existing personal bindings.
 - [x] Implement the proposed B toggle and mode-switch/Power Shot return behavior;
   an existing custom B binding wins and no binding is overwritten.
-- [ ] Deferred: choose evolution parents, category counting, prices, offer rules
-  and limits after the effect work.
+- [ ] Complete bundle acquisition under the 2026-10-23 plan above: no purchases
+  or category counts, and no new normal-augment prerequisites are approved.
 - [x] Receive a coding request before prototypes or gameplay changes.
 - [x] Prototype Legion's repeatable shotgun mode, Tone's simultaneous firing,
   missile impact effects and permanent Tripwire rearming in fresh copies.

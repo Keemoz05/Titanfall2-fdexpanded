@@ -78,6 +78,8 @@ for path in (ROOT / 'weapons').glob('mp_titanweapon*.txt'):
     mods = list(blocks(text, 'Mods'))
     if not mods: continue
     scales = {50} | {round(float(value) * 100) for value in re.findall(r'"?ads_move_speed_scale"?\s+"([0-9.]+)"', text)}
+    # Legion explicitly defines both native scales; no inherited 0.5 fallback.
+    if path.stem == 'mp_titanweapon_predator_cannon': scales.discard(50)
     definitions = [f'fdrl_strafe_{percent}\n{{\nads_move_speed_scale "{.7 + .3 * percent / 100:.9f}"\n}}' for percent in sorted(scales)]
     text = insert(text, mods[:1], '\n// FD strafe BEGIN\n' + '\n'.join(definitions) + '\n// FD strafe END\n')
     path.write_text(text, encoding='utf-8', newline='\n')

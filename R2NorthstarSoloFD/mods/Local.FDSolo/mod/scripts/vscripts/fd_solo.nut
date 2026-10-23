@@ -460,7 +460,7 @@ bool function FDSolo_LeaveMenu()
     AddDialogButton( data, "#CANCEL" )
     if ( GetConVarBool("fd_rl_local_progression") && soloUI.host )
     {
-        data.message=FDRL_RunStorageAvailable() ? "Save during combat restarts this wave. Resume gives you a fresh Pilot with zero Titan meter. Permanent progress is kept." : "Run saving and resume are paused. Leave and abandon keeps earned permanent progress. Existing run saves are kept."
+        data.message=FDRL_RunStorageAvailable() ? "Saving during combat restarts this wave with a fresh Pilot and zero Titan meter. Your permanent progress is kept." : "Run saving is off in settings. Leaving keeps your permanent progress and existing run saves."
         AddDialogButton(data,"Leave and abandon",FDSolo_Abandon)
         if ( FDRL_RunStorageAvailable() ) AddDialogButton(data,"Save and leave game",FDSolo_SaveLeave)
         OpenDialog(data)
@@ -489,7 +489,7 @@ void function FDSolo_BeginLeave(string action)
     if ( !IsFullyConnected() ) { soloUI.leaving=false; return }
     DialogData data
     data.header = action == "save" ? "SAVING AND LEAVING..." : "ABANDONING MATCH..."
-    data.message = "Verifying permanent progress and the run record. Please wait."
+    data.message = "Checking your saved progress. Please wait."
     data.showSpinner = true
     data.forceChoice = true
     OpenDialog(data)

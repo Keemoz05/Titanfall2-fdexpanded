@@ -121,7 +121,7 @@ through its selected third Core or a later unowned-upgrade roll.
 | Backup Gun: Leadwall | Adds a Leadwall shotgun as another primary weapon. | Keeps the original gun and normal ammunition/reloading/switching. Inactive on Ronin. Can coexist with XO-16. |
 | Ronin's Arc Wave | Adds Ronin's native Arc Wave attack. | Independent 10-second cooldown. |
 | Scorch's Fire Wall | Adds Scorch's native Fire Wall attack. | Independent 10-second cooldown. |
-| Ion's Laser Shot | Adds Ion's native Laser Shot attack. | Independent 10-second cooldown. |
+| Ion's Laser Shot | Adds Ion's Laser Shot and grants 25 percentage points of Core charge when it hits an enemy. | Independent 10-second cooldown. Once per shot; the gold Ion effect replaces 25 with 50. Ordinary damage charge and gain modifiers still apply. |
 | Northstar's Cluster Missile | Adds Northstar's native Cluster Missile attack. | Independent 12-second cooldown. |
 | Ion's Tripwire | Adds Ion's native Tripwire placement. | Independent 12-second cooldown. |
 | Salvage Drones | Actual Titan death releases five friendly rocket drones for 30 seconds. | Does not trigger during artificial retry or round-end cleanup. |
@@ -172,8 +172,8 @@ Pilot and remain outside the one-combo limit.
 | Augment | Effect | Trigger and limits |
 | --- | --- | --- |
 | Second Wind | Successful Core use refills shields to 100%. | Once per activation; no health healing or repeated-callback refill. |
-| Overdrive | 50% more Core damage, with 25% less duration. | Damage bonus applies to Core attacks. Can combine with Extended Operation. |
-| Extended Operation | 50% longer Core duration, with 25% less damage. | Can combine with Overdrive. |
+| Overdrive | 50% more Core damage. | No duration penalty. Can combine with Extended Operation. |
+| Extended Operation | 50% longer Core duration. | No damage penalty. Can combine with Overdrive. |
 | Encore | Grants one free repeat after a successful Core: half normal timed duration or half instant damage. | Spends no charge and cannot create another Encore. Monarch instead restores 50% maximum shields, capped at full, with no upgrade, stat step or health healing. Other modifiers still apply. |
 | Core Guard | Reduces incoming damage by 20%. | Throughout a timed Core, or for 3 seconds after successful instant Core/Monarch activation. Multiplies with Defense, Shield Gate and Last Stand. |
 | Core Conduit | Multiplies earned Titan Core charge once by 1.5. | A gain of 10 percentage points becomes 15. No charge over time, extra storage or multiplied restores/transfers/spending. |

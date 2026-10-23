@@ -1,5 +1,42 @@
 # Manual player checks
 
+## Shop and stronger rewards: 2026-10-23
+
+- Check Upgrades at 1280x720 and 1920x1080 with mouse, keyboard and controller.
+  Hover/focus must update the left description. Plus buys one rank; current
+  totals and five dots update, with a single dot for the drone squad.
+  Press a plus then release outside it: no purchase. Gray or maxed buttons must
+  never spend coins. Recheck keyboard/controller focus and one purchase per press.
+- Check all five Augment categories: four columns, three equal rows, no scroll,
+  no clipped names/descriptions, gray owned/locked cards and visible bonus counts.
+- On the last two installed waves, select one gold Titan card and confirm both
+  effects work on that Titan. Other Titans may be offered. Gold bundles never
+  appear in the shop and never increase normal category bonuses. With only two,
+  one or zero unowned bundles, normal augments fill the remaining choices.
+- A gold card has no reroll if every other unowned gold card is already shown.
+  Test stale claims, retry and manual Resume: rewards must never be paid twice.
+- Buy five Titan fire-rate ranks: spend 1,000 coins total, cap at +50%, retain
+  native kits/Aegis and both backup gun effects, and do not accelerate Pilot guns.
+- Ronin: all sword swings should feel 25% faster with Arc Sword. During Sword
+  Core, each missed or connected swing emits one Arc Wave near the end. Check
+  interrupted swings, death and Core expiry for stray waves.
+- Legion: shotgun uses close Power Shot animation, full base damage and knockback,
+  costs ten rounds per blast,
+  supports held fire/reload and returns to the previous normal mode correctly.
+- Borrowed Laser Shot: enemy hits grant 25% Core, or 50% with gold Ion, before
+  charge bonuses; misses grant none. Check several Titans, shields and Conduit.
+- Northstar: check +30% Railgun weak-point damage on Titans and Reapers. Only
+  Titan weak-point kills cause nuclear ejection. Check ordinary infantry shots.
+- Overdrive keeps +50% damage without reducing duration; Extended Operation
+  keeps +50% duration without reducing damage. Check both together.
+- Save and Leave during combat and between waves with active Tripwires, fire,
+  drones and borrowed abilities. Resume manually and verify cash/builds/rewards.
+  The October 22, 22:04:27 crash has not been reproduced. If it returns, keep the
+  new log/dump; save-stage messages now show where leaving stopped.
+- Check custom descriptions use one or two simple sentences; stock weapon,
+  kit and Aegis descriptions must stay unchanged. Full matches and LAN remain
+  player checks.
+
 ## Titan evolutions: 2026-10-22
 
 Use `cmd fd_evolution all` during an FD match. Use `cmd fd_evolution list` for

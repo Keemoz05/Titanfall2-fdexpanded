@@ -1,5 +1,31 @@
 # Titanfall 2: Solo Frontier Defense
 
+**Upgrade click repair, 2026-10-23.** The visible upgrade plus buttons now handle
+mouse press/release over their drawn area and send purchases to the server.
+Actual click testing at 720p and 1080p covers all six upgrades, the squad, rank caps and low cash;
+see [verification](docs/VERIFICATION.md). The shop layout and prices stay the same.
+
+**Legion shotgun follow-up, 2026-10-23.** The stronger shotgun mode now uses
+full close-range Power Shot base damage and its knockback, as requested. Its
+ten-round cost, repeating fire, charge time and Smart Core behavior stay the same.
+Native checks and remaining player checks are in [verification](docs/VERIFICATION.md).
+
+**Shop and Titan rewards, 2026-10-23.** Upgrades now follows the supplied
+two-column layout with current totals and rank dots. Augments uses the category
+sidebar and a fixed 4x3 grid. The last two installed waves offer gold Titan
+bundles: one card grants both of that Titan's stronger effects. Missing gold
+choices are filled with normal augments. Gold bundles cannot be bought and add
+no category progress. Titan primary fire rate now has five 200-coin ranks, up to
+50%. Ronin's sword speed/timing, Legion's shotgun animation, Laser Shot charge,
+Northstar weak-point damage and both Core drawback removals are included.
+Custom descriptions use one or two simple sentences; stock descriptions stay.
+See the [current plan](docs/design/FD-Roguelike-Plan.md) and
+[verification](docs/VERIFICATION.md) for checks and remaining player testing.
+The reported Save and Leave crash has not been reproduced; save-stage logging
+and active-effect cleanup were added. Saving and manual Resume remain enabled.
+
+Older dated entries describe earlier versions; the 2026-10-23 rules above take priority.
+
 **Titan evolutions, 2026-10-22.** Twelve powered-up effects are implemented for
 testing. Unlock rules, normal-augment prerequisites and prices remain deferred.
 The NPC Legion firing crash is fixed; friendly/enemy firing and the full native
@@ -65,7 +91,7 @@ pass, including surviving targets and partial volleys; see
 
 **Drone and text follow-up, 2026-10-20.** Salvage Drones now spawns five friendly
 rocket drones on Titan death for 30 seconds. In-game descriptions must stay simple
-and on one line. Saving must never be disabled without the user's permission first.
+using one or two sentences. Saving must never be disabled without the user's permission first.
 The compact borrowed-ability HUD uses native icons and short names. New runs can
 own at most nine borrowed Titan powers. Usable powers take keys 1, 2, 3... in
 acquisition order without gaps; Shift-number controls are removed. Older over-cap

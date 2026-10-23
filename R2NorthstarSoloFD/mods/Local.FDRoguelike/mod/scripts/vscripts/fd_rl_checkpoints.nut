@@ -272,20 +272,24 @@ void function FDRL_LeaveFailed(entity player, string message)
 void function FDRL_VerifiedLeave( entity player, bool save )
 {
     if ( fdrlCheckpoint.leaving ) return
+    player.EndSignal("OnDestroy")
     if ( save && !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Run saving is disabled in settings. Use Leave and abandon to keep permanent progress and exit."); return }
     fdrlCheckpoint.leaving = true
     OnThreadEnd( void function() { fdrlCheckpoint.leaving = false } )
     try
     {
+        print("[FDRL-CHECKPOINT] LEAVE capture; save="+save+"; combat="+fdrlCheckpoint.combat)
         // Capture before profile transport yields, so a wave transition cannot mix states.
         table snapshot
         if ( save && !fdrlCheckpoint.terminal )
             snapshot = fdrlCheckpoint.combat ? DecodeJSON( EncodeJSON( fdrlCheckpoint.start ), true ) : FDRL_CaptureCheckpoint()
         bool ok = true
+        print("[FDRL-CHECKPOINT] LEAVE permanent progress")
         foreach ( entity human in GetPlayerArrayOfTeam(TEAM_MILITIA) )
             if ( !FDRL_ProfileFlushCurrent(human) ) ok = false
         if ( ok )
         {
+            print("[FDRL-CHECKPOINT] LEAVE run record")
             if ( save && !fdrlCheckpoint.terminal )
                 ok = FDRL_CheckpointValid(snapshot) && FDRL_StoreSave("run",fdrlCheckpoint.identity,snapshot)
             else if ( FDRL_RunStorageAvailable() ) ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
@@ -296,7 +300,9 @@ void function FDRL_VerifiedLeave( entity player, bool save )
             if ( !FDRL_ProfileFlushCurrent(human) ) ok = false
         if ( !ok ) { FDRL_LeaveFailed(player,"Save failed. You are still in the match; the last valid files were kept."); return }
         print("[FDRL-CHECKPOINT] VERIFIED LEAVE " + (save && !fdrlCheckpoint.terminal ? "save" : "finish"))
-        FDRL_MortarClearAll()
+        // Save first, then stop custom effects before native entity teardown.
+        FDRL_Cleanup()
+        print("[FDRL-CHECKPOINT] LEAVE effects cleared; disconnect")
         FDSolo_EndLocalMatch()
     }
     catch(ex) { print("[FDRL-CHECKPOINT] LEAVE FAILED " + ex); FDRL_LeaveFailed(player,"Save failed. You are still in the match; existing files were preserved.") }

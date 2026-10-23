@@ -683,6 +683,29 @@ fdrl_strafe_75
 ads_move_speed_scale "0.925000000"
 }
 // FD strafe END
+
+// FD primary fire rate BEGIN
+fdrl_fire_rate_1
+{
+"fire_rate" "*1.1"
+}
+fdrl_fire_rate_2
+{
+"fire_rate" "*1.2"
+}
+fdrl_fire_rate_3
+{
+"fire_rate" "*1.3"
+}
+fdrl_fire_rate_4
+{
+"fire_rate" "*1.4"
+}
+fdrl_fire_rate_5
+{
+"fire_rate" "*1.5"
+}
+// FD primary fire rate END
 }
 
 

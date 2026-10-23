@@ -1,5 +1,29 @@
 # Player text review
 
+## New text request: 2026-10-23
+
+Applied in the 2026-10-23 rework. The user confirmed one or two simple sentences per custom in-game
+description, without jargon, and allows wrapping in the supplied layout. This
+supersedes earlier one-sentence/one-display-line wording for the rework. Keep keys,
+cooldowns, prices, ownership and requirements in separate short fields. Keep
+actual gameplay values and put full mechanics in the design documents.
+
+The scope is custom Solo FD descriptions and messages. Stock weapon, kit and
+Aegis descriptions are explicitly excluded. Prefer short wording over unreadable
+small fonts. A gold Titan card describes both stronger effects together within
+the same one-or-two-sentence limit; it does not represent only one effect.
+
+The review covers shop, rewards, owned augments, HUD/tooltips, Solo FD
+menus, save/error messages and stronger-augment text together. Updated balance
+descriptions must reflect the confirmed answers: normal borrowed Laser Shot grants
+25% Core on an enemy hit, stronger Laser Shot grants 50%; Ronin gets 25% faster
+sword swings; Nuclear Railgun gets 30% more weak-point damage against Titans and
+Reapers; fire-rate ranks affect Titan primaries only. Overdrive keeps its
+damage bonus without a duration
+penalty; Extended Operation keeps its duration bonus without a damage penalty.
+These changes are applied to live text and effects. The older tables below are
+historical comparisons, including superseded counts, penalties and wording.
+
 Current augment values and descriptions are in the [augment catalog](FD-Augment-Catalog.md)
 and [2026-10-21 revision](FD-Roguelike-Plan.md#augment-revision-2026-10-21).
 Older review/proposal tables below are retained comparisons. They do not restore

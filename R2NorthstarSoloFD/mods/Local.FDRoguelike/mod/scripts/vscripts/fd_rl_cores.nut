@@ -129,10 +129,9 @@ float function FDRL_CoreActivate( entity titan, float charge )
         soul.s.fdrlEncoreReady <- false
         build.encoreReady = false
     }
-    if ( duration && build.augments.contains( "overdrive" ) ) multiplier *= 0.75
     if ( duration && build.augments.contains( "extended_operation" ) ) multiplier *= 1.5
     soul.s.fdrlCoreEncore <- encore
-    soul.s.fdrlCoreDamageScale <- ( build.augments.contains( "overdrive" ) ? 1.5 : 1.0 ) * ( build.augments.contains( "extended_operation" ) ? 0.75 : 1.0 ) * ( encore && !duration ? 0.5 : 1.0 )
+    soul.s.fdrlCoreDamageScale <- ( build.augments.contains( "overdrive" ) ? 1.5 : 1.0 ) * ( encore && !duration ? 0.5 : 1.0 )
     soul.s.fdrlCoreActive <- true
     soul.s.fdrlCoreStarted <- false
     if ( duration ) FDRL_CoreScaleMods( weapon, multiplier )

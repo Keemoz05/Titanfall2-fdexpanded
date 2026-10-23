@@ -25,6 +25,7 @@ global function FDRL_NextRandom
 global function FDRL_Apply
 global function FDRL_Message
 global function FDRL_IsCleanup
+global function FDRL_Cleanup
 global function FDRL_HasAugment
 global function FDRL_PilotHasAugment
 global function FDRL_PilotBatteryCapacity
@@ -55,7 +56,7 @@ const int FDRL_SAVE_VERSION = 9
 const bool FDRL_LOCAL_CHECKPOINTS_ENABLED = false
 const int FDRL_CASH_REWARD = 100
 const array<string> FDRL_NATIVE_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard" ]
-global const array<string> FDRL_STATS = [ "magazine", "sprint", "ability", "meter", "pilot" ]
+global const array<string> FDRL_STATS = [ "magazine", "sprint", "ability", "meter", "pilot", "fire_rate" ]
 const array<string> FDRL_RETIRED = [ "reinforced_hull", "shield_capacitor", "dash_drive", "quick_thrusters", "rapid_loader", "tactical_cycle", "core_dynamo", "emergency_reserve", "long_stride" ]
 global const array<string> FDRL_LOADOUT_FIELDS = [ "name", "titanClass", "primaryMod", "special", "antirodeo", "passive1", "passive2", "passive3", "passive4", "passive5", "passive6", "skinIndex", "camoIndex", "decalIndex", "primarySkinIndex", "primaryCamoIndex", "titanExecution", "isPrime", "primeSkinIndex", "primeCamoIndex", "primeDecalIndex", "showArmBadge" ]
 
@@ -111,7 +112,7 @@ void function FDRL_Init()
 
 table function FDRL_NewRun()
 {
-    table shared = { augments = [], ranks = { magazine = 0, sprint = 0, ability = 0, meter = 0, pilot = 0 }, abilityKeys = {}, powerReady = {}, timers = {}, notified = {} }
+    table shared = { augments = [], ranks = { magazine = 0, sprint = 0, ability = 0, meter = 0, pilot = 0, fire_rate = 0 }, abilityKeys = {}, powerReady = {}, timers = {}, notified = {} }
     table builds
     foreach ( string type in FDRL_TYPES )
         builds[type] <- { augments = [], ranks = shared.ranks, free = [], abilityKeys = shared.abilityKeys, powerReady = shared.powerReady, lastStandUsed = false, coreCharge = 0.0, encoreReady = false }
@@ -126,6 +127,7 @@ table function FDRL_NewRun()
 void function FDRL_SyncBuilds( var run )
 {
     if (!("evolutions" in run.shared)) run.shared.evolutions <- []
+    if (!("fire_rate" in run.shared.ranks)) run.shared.ranks.fire_rate <- 0
     // Move legacy Titanless ownership without changing saves on disk or paid records.
     int legacyTitanless = expect int( run.shared.augments.find( "titanless" ) )
     if ( legacyTitanless >= 0 )
@@ -614,6 +616,7 @@ string function FDRL_BuyBlocked( var run, string id )
 
 bool function FDRL_OfferEligible( var r, var type, var id )
 {
+    if(FDRL_IsGold(id)) return FDRL_GoldWave(r) && !r.titanless && !FDRL_GoldOwned(r.shared,expect string(id))
     if ( !FDRL_POOL.contains(expect string(id)) ) return false
     if(FDRL_IsBorrowedPower(id) && FDRL_BorrowedPowerCount(r.shared)>=FDRL_POWER_LIMIT) return false
     if ( FDRL_IsPilotAugment( id ) )
@@ -655,10 +658,29 @@ void function FDRL_PrepareType( var r, string type )
 array function FDRL_CardAlternatives( var r, string type, int index )
 {
     array pool
+    if(FDRL_GoldWave(r))
+    {
+        foreach(string id in FDRL_GOLD_BUNDLES)
+            if(FDRL_OfferEligible(r,type,id) && !r.reward.cards.contains(id)) pool.append(id)
+        if(pool.len()) return pool
+        // Keep a unique gold card when no other gold choice can replace it.
+        if(index<r.reward.cards.len() && FDRL_IsGold(r.reward.cards[index]) && FDRL_OfferEligible(r,type,r.reward.cards[index]))
+        {
+            int copies=0
+            foreach(var card in r.reward.cards) if(card==r.reward.cards[index]) copies++
+            if(copies==1) return pool
+        }
+    }
     foreach ( id in FDRL_Eligible( r, type ) )
         if ( !r.reward.cards.contains( id ) ) pool.append( id )
     // Excluding all three also excludes the outgoing card. Never recycle it.
     return pool
+}
+
+bool function FDRL_GoldWave(var run)
+{
+    int total=run.totalWaves>0 ? expect int(run.totalWaves) : WaveSpawnEvents.len()
+    return total>0 && run.prepared>=maxint(0,total-2) && run.prepared<total
 }
 
 void function FDRL_RefreshCards( var r, string type )
@@ -668,9 +690,12 @@ void function FDRL_RefreshCards( var r, string type )
     for ( int i = 0; i < 3; i++ )
     {
         string id = expect string( r.reward.cards[i] )
-        if ( id != "cash" && FDRL_OfferEligible( r, type, id ) ) continue
-        // A cash fallback can be filled if a newly owned prerequisite opens a pool.
         local pool = FDRL_CardAlternatives( r, type, i )
+        bool duplicate=false
+        for(int previous=0;previous<i;previous++) if(r.reward.cards[previous]==id && id!="cash") duplicate=true
+        bool promote=pool.len()>0 && FDRL_IsGold(pool[0]) && !FDRL_IsGold(id)
+        if ( id != "cash" && !duplicate && !promote && FDRL_OfferEligible( r, type, id ) ) continue
+        // A cash fallback can be filled if a newly owned prerequisite opens a pool.
         string replacement = pool.len() ? expect string( pool[FDRL_NextRandom( r, pool.len() )] ) : "cash"
         if ( replacement != id ) { r.reward.cards[i] = replacement; r.reward.revisions[i]++ }
     }
@@ -976,6 +1001,14 @@ bool function FDRL_Grant( entity player, var id, var type, bool paid = false )
 {
     local r = FDRL_Run( player )
     if ( id == "cash" ) { AddMoneyToPlayer( player, FDRL_CASH_REWARD ); return true }
+    if(FDRL_IsGold(id))
+    {
+        if(paid || !FDRL_OfferEligible(r,type,id)) return false
+        foreach(string effect in FDRL_GoldEffects(expect string(id)))
+            if(!r.shared.evolutions.contains(effect)) r.shared.evolutions.append(effect)
+        FDRL_Apply(player)
+        return true
+    }
     local b = r.builds[type]
     if(id=="multi_missiles" && type=="vanguard") return false
     if ( paid ? FDRL_BuyBlocked(r,expect string(id)) != "" : !FDRL_OfferEligible( r, type, id ) ) return false
@@ -1015,6 +1048,11 @@ void function FDRL_Acquired( entity player, var id, string action )
     // Free choices close the picker; paid purchases update the open catalog.
     FDRL_PushUI( player, action )
     string category = FDRL_Category( id )
+    if(FDRL_IsGold(id))
+    {
+        NSSendAnnouncementMessageToPlayer(player,FDRL_Name(id),"",<1.0,0.65,0.05>,100,ANNOUNCEMENT_STYLE_FD_ITEM,FDRL_CategoryIconPath("Core"))
+        return
+    }
     NSSendAnnouncementMessageToPlayer( player, FDRL_Name( id ), "", FDRL_CategoryColor( category ), 100,
         ANNOUNCEMENT_STYLE_FD_ITEM, FDRL_CategoryIconPath( category ) )
     if ( [ "Defense", "Firepower", "Mobility", "Core" ].contains( category ) )
@@ -1129,7 +1167,7 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
                 else if ( "pilotReady" in r ) FDRL_RescaleRemainingCooldowns( r.pilotReady, ratio )
             }
             FDRL_Apply( player )
-            FDRL_Message( player, args[1] + " " + stat + " rank " + ranks[stat] + "/5" )
+            FDRL_Message( player, "Upgrade purchased." )
         }
     }
     else if ( args[0] == "buy" && args.len() == 4 && args[1].tointeger() == r.prepared && args[2] == type )
@@ -1197,7 +1235,7 @@ void function FDRL_PushUI( entity player, var action )
     table payload = { action = action, wave = r.prepared, total = WaveSpawnEvents.len(), type = type, cash = GetPlayerMoney( player ),
         augments = b.augments, pilotAugments = r.pilotAugments, abilityKeys = b.abilityKeys,
         coreMinimum = b.encoreReady ? 0.0 : 1.0,
-        offers = b.free, claimed = r.claimed == r.prepared, mustChoose = mustChoose, ranks = b.ranks, ownedAugments = r.shared.augments, opening = r.reward.opening, rewardActive = r.reward.active, revisions = r.reward.revisions, cardReroll = canCardReroll, counts = counts,
+        offers = b.free, claimed = r.claimed == r.prepared, mustChoose = mustChoose, ranks = b.ranks, ownedAugments = r.shared.augments, evolutions = r.shared.evolutions, opening = r.reward.opening, rewardActive = r.reward.active, revisions = r.reward.revisions, cardReroll = canCardReroll, counts = counts,
         catalog = catalog, titanless = r.titanless, mortarOwned = FDRL_MortarOwned(r), message = "fdrlShopMessage" in player.s ? player.s.fdrlShopMessage : "",
         magazineText = FDRL_MagazineText( player, r ), upgradePrice = FDRL_UpgradePrice(), augmentPrice = FDRL_ShopPrice( GetConVarInt( "fd_rl_augment_price" ) ), canBuy = FDRL_CanBuy( player ) }
     if ( r.titanless ) { payload.augments = []; payload.abilityKeys = {} }
@@ -1502,6 +1540,7 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
         array<string> mods
         foreach ( string mod in oldMods ) if ( mod.find( "fdrl_" ) != 0 ) mods.append( mod )
         if ( !titan && ranks.pilot > 0 ) mods.append( "fdrl_reload_" + ranks.pilot )
+        if ( titan && "fire_rate" in ranks && ranks.fire_rate > 0 ) mods.append( "fdrl_fire_rate_" + ranks.fire_rate )
         if ( titanless ) mods.append( "fdrl_titanless_reload" )
         FDRL_ApplyCapacity( weapon, mods, titan ? expect int( ranks.magazine ) : 0, titan && weapon.GetWeaponClassName() == "mp_titanweapon_meteor", false, titan && FDRL_Owns( build, "combat_strafe" ) )
     }

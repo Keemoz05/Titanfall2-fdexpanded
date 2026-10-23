@@ -1,9 +1,123 @@
 # Current run plan
 
+## Planning: shop layouts, stronger rewards and balance: 2026-10-23
+
+**Implementation requested on 2026-10-23 after planning and clarification.**
+The layouts, rewards and balance changes are installed. Native checks and
+remaining player checks are recorded in [verification](../VERIFICATION.md).
+The original Save and Leave crash remains unconfirmed.
+See the [task list](FD-Roguelike-TODO.md#shop-layouts-stronger-rewards-and-balance-2026-10-23)
+and [mockup layout notes](FD-UI-Proposals.md#shop-mockups-2026-10-23).
+
+### Requested layouts
+
+- Keep Armory, Upgrades and Augments across the top, with coins at the right.
+  Reuse game fonts, icons and native controls.
+- Upgrades: selected upgrade description at the upper left, owned upgrade totals
+  below it, and a two-column purchase grid at the right. Each tile has an icon,
+  price, upgrade label, plus button and rank dots. The drone squad has one dot.
+  Show the current total benefit on each tile, not the next point's benefit.
+  Include the new primary fire-rate upgrade in the same layout.
+  The 2026-10-23 click repair uses the visible plus area for mouse input instead
+  of trusting the hidden native control's pointer focus. Buy once when release
+  stays inside that same plus; releasing outside or changing the run/type/rank
+  cancels the press. Keyboard/controller use the focused upgrade, with one input
+  handler and the same affordability/cap checks. Forward purchases with `cmd fd_rl`.
+- Augments: five categories on the left and equal-size cards in four columns and
+  three rows at the right, with no scrolling. Cards show icon, name and a simple
+  description; owned and locked cards are gray and cannot take payment. Keep
+  category bonus counts and the current bonus text in the left sidebar.
+- Mockup numbers and repeated sample cards are examples, not new balance values.
+  Keep the live 200-coin upgrade point, 500-coin normal augment and 1,000-coin drone
+  prices unless a later answer changes them. Use the game's thematic colors with
+  the supplied layout; the mockup's blue/gray colors are not literal requirements.
+  Keep readable selected/focus feedback and native fonts/icons.
+
+### Stronger Titan rewards
+
+The twelve effects from 2026-10-22 already exist behind development commands.
+The user clarified that they form **six Titan bundles, not twelve separate
+reward choices**. One gold card grants both stronger effects for its named Titan
+together. The player selects one card from the current selection screen.
+
+| Gold card | Both effects granted together |
+| --- | --- |
+| Ronin | Sword Core swings create Arc Waves, with 25% faster sword swings inside and outside Core; Phase Dash leaves fire. |
+| Legion | Repeatable shotgun mode; Smart Core damage ramps up with firing time. |
+| Ion | Laser Shot grants 50% Core charge on an enemy hit; Tripwire sets persist and rearm. |
+| Northstar | Flight Core missile impacts create clusters; Railgun Titan weak-point kills cause nuclear ejection, with 30% more Railgun weak-point damage against Titans and Reapers. |
+| Tone | Faster primary/Tracker Rockets with primary fire during Tracker Rockets; stronger and larger Salvo Core attacks. |
+| Scorch | Standing in own thermite restores shields without own-fire damage; Heat Shield damage heals health. |
+
+Use the existing reward-selection timing on the last two installed waves of each
+map. A five-wave map therefore uses waves 4 and 5. Choose up to three distinct
+unowned Titan bundles, including other Titans to encourage switching within a run.
+Do not require the currently selected Titan to use the bundle. No new required
+normal augment has been requested; do not import the earlier suggested parents.
+If only two, one or zero gold choices remain, fill the other slots with normal
+eligible augments. This replaces the earlier no-mixing interpretation. Owned
+bundles cannot be picked again. Stronger augments cannot be bought, stay out of
+the shop entirely and have a distinct gold reward-card background.
+
+Preserve shared saved ownership and once-only rewards. Both effect flags are
+granted together, while actual effects retain their weapon/Core/ability
+compatibility and independent native/borrowed cooldowns. Owning a bundle does
+not itself grant a missing borrowed ability. Preserve older partial test-effect
+ownership and prevent duplicate effect grants when adding bundle records.
+Confirmed: gold Titan bundles stay separate from normal augment categories.
+Neither the bundle nor its two effects adds category progress or unlocks category
+bonuses. Existing normal augments keep their usual compatible counts; acquiring
+a gold bundle does not replace or subtract those counts.
+Apply the gold-first, normal-fill rule to rerolls, pending-card refresh and claims,
+preserving existing reroll allowances and duplicate exclusion. Exact reroll
+behavior: if all remaining gold bundles are already shown, a gold card cannot
+reroll into a normal card. Its reroll is disabled without spending the allowance.
+Normal cards can still reroll among available normal choices.
+Never grant an owned effect again or grant another reward on retry/Resume.
+Keep the existing 100-coin fallback if both eligible pools are exhausted.
+
+Keep the existing final-wave testing default enabled; this request does not change
+new-run testing settings. Manual Resume keeps its saved wave and purchases.
+
+### Requested combat and upgrade tasks
+
+These changes are installed; combat feel and natural matches remain player checks.
+
+| Task | Intended result and question still open |
+| --- | --- |
+| Ronin Arc Sword speed | Confirmed: add 25% attack speed to all sword swings while owning the sword Arc Wave augment, including outside Sword Core; this does not boost his gun. |
+| Recent crash | The user confirmed the October 22, 22:04:27 dump/log and thinks it happened on Save and Leave. The log shows an engine access violation in server.dll + 0x30312 after pause/dialog events. Prioritize save/exit, active-effect cleanup and disconnect ordering in the investigation; the cause is not established. Preserve saves and permanent progress while reproducing and fixing it. |
+| Ronin Arc Wave timing | Emit one wave at the end of each Sword Core melee animation, with a small delay if needed; retain waves on missed swings. Check cancellation, death, Core ending and faster consecutive swings without duplicates or leftover delayed attacks. |
+| Legion shotgun | Reuse close-range Power Shot animation for shotgun mode. The user then requested full close-range Power Shot base damage and native knockback, replacing the provisional half-damage value. Keep the separate mode, ten-round cost, charge and repeat timing. Check charge, repeat fire, reload, cancellation and return to normal Power Shot. |
+| Extended Operation | Remove its damage penalty and keep its 50% longer Core duration. |
+| Borrowed Laser Shot charge | Confirmed: the normal borrowed ability grants 25 percentage points of Core charge on an enemy hit for all Titan types; the stronger version grants 50. Treat 50 as replacing 25, not adding them. Misses give no extra charge. Preserve the existing once-per-shot rule, ordinary earned damage/kill charge, gain modifiers and storage caps; verify bonuses apply once. The native Ion baseline is unchanged without the stronger effect. |
+| Nuclear Railgun damage | Confirmed: add 30% weak-point damage against Titans and Reapers while owning the nuclear-ejection effect. Do not extend this damage bonus to infantry headshots. Nuclear ejection remains limited to Titan weak-point kills; Reapers receive the damage bonus without gaining the Titan ejection behavior. |
+| Primary weapon fire-rate upgrade | Five +10% ranks at 200 coins each, capped at +50%, for all nine Titan primaries and the two backup guns. Pilot weapons, borrowed powers and Core launchers are excluded. Multiply native kit/Aegis and stronger primary fire-rate modifiers once; repeated stat updates do not compound or refill ammo. Legion shotgun keeps its 0.2-second charge, so this upgrade shortens the firing interval after that charge. |
+| Overdrive | Remove its duration penalty and keep its 50% Core damage bonus. |
+
+### Writing and verification
+
+The user now allows **one or two simple sentences per custom description**, with
+no jargon. This supersedes the earlier one-sentence/one-display-line restriction
+for this rework; text may wrap to fit the supplied card layout. Keep useful values;
+put keys, price, cooldown, ownership and requirements in separate short fields.
+Full mechanics belong in documentation. Review custom Solo FD shop, reward,
+owned-list, HUD, menu and save/error text; do not rewrite stock weapon, kit or
+Aegis descriptions. Use short wording before making fonts too small to read.
+Gold cards must explain both effects together within the one-or-two-sentence limit.
+
+Implementation was requested after the answers above. Use focused checks in
+fresh test copies for reward exhaustion/rerolls/stale claims, actual prices,
+new/old saves, rank stacking, retries, animations and 1080p/720p menu fit. Keep all
+saving and permanent progression. The player still confirms physical controls,
+combat feel, natural crash recovery, full matches, retries, Resume and LAN.
+
 ## Draft: super power-ups and evolution augments: 2026-10-22
 
 **Implemented, 2026-10-22; focused native checks pass.** These
 are twelve evolution effects, with evolution augments as a possible acquisition method.
+The 2026-10-23 section above replaces the deferred acquisition rules and amended
+combat values below; this older section retains the original implementation notes.
 The acquisition method, prerequisites and prices are still open. Confirmed effect
 values and provisional balance values are distinguished below.
 Keep the existing menu layout.
@@ -113,7 +227,7 @@ native verification and player testing must confirm it works.
 | --- | --- | --- |
 | Sword Core Arc Waves | One native-strength Arc Wave per sword swing, with native range and slow. Count generated waves as Core attacks for the existing Core damage modifiers, applied once alongside Firepower. | Wave direction, ground following, multi-target swings and damage stacking. |
 | Phase Dash fire trail | Each ground segment lasts 6 seconds and deals 50% of normal native Fire Wall damage per second. Use native fire width, with no added fuel-canister effects. Overlapping segments from the same trail do not multiply its damage. | Ground coverage, visibility, damage ownership and native/borrowed movement. |
-| Legion shotgun | Hold primary fire for repeating 16-pellet blasts. Each blast has a 0.2-second charge; total interval is 0.5 seconds including charge, for at most 2 blasts per second. Spend 10 Predator Cannon rounds per blast and use 50% of normal close-range Power Shot damage, with native spread and range. No separate ability cooldown. | Close-range damage, reload/ammo cost, charge responsiveness and interrupt handling. |
+| Legion shotgun | Hold primary fire for repeating 16-pellet blasts. Each blast has a 0.2-second charge; total interval is 0.5 seconds including charge, for at most 2 blasts per second. Spend 10 Predator Cannon rounds per blast and use full normal close-range Power Shot base damage and knockback, with native spread and range. This replaces the provisional 50% damage value at the user's request on 2026-10-23. No separate ability cooldown. | Close-range damage, knockback, reload/ammo cost, charge responsiveness and interrupt handling. |
 | Legion shotgun during Smart Core | Keep Smart Core's native ammo behavior and the confirmed firing-time damage ramp. Apply both to shotgun blasts; do not add a separate shotgun Core bonus. | Sustained firing and correct cleanup after Core ends. |
 | Tone primary and Tracker Rockets | Multiply 40mm primary fire rate and Tracker Rocket burst fire rate by 1.5. Keep rocket count, lock requirements, reload time and ability recharge unchanged. | Faster primary rhythm, complete rocket volleys and simultaneous physical inputs. |
 | Salvo Core | Multiply direct/explosion damage, inner/outer damage radii, rocket visual size and explosion visual size by 1.5. Keep missile count, firing rate, guidance, collision size, sound, force and camera shake native initially. | Visible strength, actual blast coverage, aiming and effect load. |

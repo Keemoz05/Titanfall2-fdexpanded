@@ -586,11 +586,10 @@ void function FDCatalog_MenuModel()
                 var panePos=Hud_GetAbsPos(catalogUI.pane)
                 if(!GetConVarBool("fd_catalog_component") && (pos[0]<panePos[0] || pos[1]<panePos[1]-1 || pos[0]+Hud_GetWidth(button)>panePos[0]+Hud_GetWidth(catalogUI.pane)+1 || pos[1]+Hud_GetHeight(button)>panePos[1]+Hud_GetHeight(catalogUI.pane)+1)) throw "Revealed card outside pane: "+id+" x="+pos[0]+" y="+pos[1]+" pane="+panePos[0]+","+panePos[1]+" cardHeight="+Hud_GetHeight(button)+" paneHeight="+Hud_GetHeight(catalogUI.pane)+" scroll="+catalogUI.scroll+" contentY="+Hud_GetY(catalogUI.content)
                 if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogTitle"+index))!=FDRL_Name(id)) throw "Card title mismatch"
-                if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState"+index)).find("Price: 500 coins | ")!=0) throw "Card price mismatch: "+id
+                if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState"+index))!="500 coins") throw "Card price mismatch: "+id
                 if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogDetails"+index)).tolower().find("added titan key")!=null) throw "Generic key wording remains"
-                foreach(string prefix in ["CatalogDescription","CatalogDetails"])
-                    FDCatalog_CheckStyledText(catalogUI.content,prefix+index)
-                foreach(string prefix in ["CatalogTitle","CatalogDescription","CatalogDetails","CatalogState"])
+                if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogDescription"+index))!=FDRL_Description(id)) throw "Card description mismatch: "+id
+                foreach(string prefix in ["CatalogTitle","CatalogDescription","CatalogState"])
                 {
                     var label=FDRL_CatalogChild(prefix+index)
                     var labelPos=Hud_GetAbsPos(label)
@@ -616,7 +615,7 @@ void function FDCatalog_MenuModel()
         catalogUI.category=0
         state.cash=499
         FDRL_DrawCatalog(menu,state,true)
-        if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState0")).find("Not enough coins.")==null) throw "499-coin augment affordability text"
+        if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState0"))!="500 coins") throw "499-coin augment price text"
         state.cash=500
         FDRL_DrawCatalog(menu,state,true)
         if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState0")).find("Not enough coins.")!=null) throw "500-coin augment affordability text"
@@ -625,15 +624,15 @@ void function FDCatalog_MenuModel()
         {
             state.cash=cash
             FDRL_UIState(EncodeJSON(state))
-            for(int i=0;i<5;i++)
+            for(int i=0;i<6;i++)
                 if(Hud_IsEnabled(Hud_GetChild(menu,"Item"+i))!=(cash>=200)) throw "Point UI affordability: "+i+" cash="+cash
-            if(Hud_IsEnabled(Hud_GetChild(menu,"Item5"))!=(cash>=1000)) throw "Squad UI affordability: "+cash
-            if(Hud_GetUTF8Text(Hud_GetChild(menu,"Detail")).find("200 coins per point.")!=0) throw "Point price text"
+            if(Hud_IsEnabled(Hud_GetChild(menu,"Item6"))!=(cash>=1000)) throw "Squad UI affordability: "+cash
+            if(Hud_GetUTF8Text(Hud_GetChild(menu,"UpgradePrice0"))!="200") throw "Point price text"
         }
         state.cash=2000
         FDRL_UIState(EncodeJSON(state))
         FDRL_SetShopSection(2)
-        print("[FD-CATALOG] PASS UI prices: 38 cards at 500, five rows at 200, squad at 1000, exact affordability boundaries")
+        print("[FD-CATALOG] PASS UI prices: 38 cards at 500, six upgrades at 200, squad at 1000, exact affordability boundaries")
         catalogUI.category=2
         catalogUI.scroll=200.0
         FDRL_DrawCatalog(menu,state,true)
@@ -643,10 +642,10 @@ void function FDCatalog_MenuModel()
         FDRL_DrawCatalog(menu,state,true)
         string visibleID=catalogUI.visible[0]
         FDRL_CatalogBuy(0)
-        if(catalogUI.scroll!=200.0 || catalogUI.visible[0]!=visibleID) throw "Refresh loses catalog place"
+        if(catalogUI.scroll!=0.0 || catalogUI.visible[0]!=visibleID) throw "Refresh changes fixed catalog"
         FDRL_CatalogCategory(4)
         FDRL_CatalogCategory(2)
-        if(catalogUI.scroll!=200.0) throw "Category switch loses scroll"
+        if(catalogUI.scroll!=0.0) throw "Category switch scrolls fixed catalog"
         FDRL_SetShopSection(1)
         float retained=catalogUI.scroll
         FDRL_CatalogScroll(1)
@@ -658,17 +657,17 @@ void function FDCatalog_MenuModel()
         FDRL_DrawCatalog(menu,state,true)
         if(catalogUI.mouseTarget==null) throw "Unchanged server refresh cancels a pending mouse press"
         FDRL_CatalogScroll(1)
-        if(catalogUI.mouseTarget!=null) throw "Scroll retains pending card purchase"
+        if(catalogUI.scroll!=0.0) throw "Scroll moves fixed catalog"
         FDRL_CatalogPosition(20*catalogUI.scale)
-        if(Hud_IsVisible(FDRL_CatalogChild("CatalogIcon0"))) throw "RUI icon escapes top clip edge"
+        if(!Hud_IsVisible(FDRL_CatalogChild("CatalogIcon0"))) throw "Fixed card icon disappeared"
         catalogUI.category=0
         catalogUI.scroll=0.0
         state.counts.Defense=4
         FDRL_DrawCatalog(menu,state,true)
         if(Hud_GetUTF8Text(Hud_GetChild(menu,"CategoryBonus0"))!="Take 30% less damage.") throw "Four-augment category bonus text"
         waitthread FDCatalog_Presentation(state)
-        if(GetConVarBool("fd_catalog_component")) print("[FD-CATALOG] PASS COMPONENT all 38 cards, relative layout, native glyphs and retained scroll; no graphics-frame, physical-input or screenshot verification")
-        else print("[FD-CATALOG] PASS UI all 38 native cards, bounds, categories, owned input, retained scroll and current bonus")
+        if(GetConVarBool("fd_catalog_component")) print("[FD-CATALOG] PASS COMPONENT all 38 cards, fixed 4x3 layout and current bonus; no graphics-frame, physical-input or screenshot verification")
+        else print("[FD-CATALOG] PASS UI all 38 native cards, bounds, categories, owned input, fixed grid and current bonus")
         SetConVarInt("fd_catalog_presentation_done",1)
         for(int i=0;i<250;i++) print("[FD-CATALOG] UI flush "+i)
         if(GetConVarBool("fd_catalog_menu_only")) ClientCommand("quit")

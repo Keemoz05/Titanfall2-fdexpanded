@@ -17,6 +17,7 @@ global function FDRL_KeepCosmeticUnlocked
 global function FDRL_RunMetadataValid
 global function FDRL_RunStorageAvailable
 global function FDRL_CategoryBonusText
+global function FDRL_AugmentIcon
 global function FDRL_AugmentDetails
 global function FDRL_SoloItemUnlocked
 global function FDRL_ClearRetiredRunState
@@ -160,6 +161,7 @@ bool function FDRL_RunMetadataValid( var data )
             table ranks=expect table(shared.ranks)
             foreach ( string stat in ["magazine","sprint","ability","meter","pilot"] )
                 if ( !(stat in ranks) || typeof ranks[stat]!="int" || ranks[stat]<0 || ranks[stat]>5 ) return false
+            if("fire_rate" in ranks && (typeof ranks.fire_rate!="int" || ranks.fire_rate<0 || ranks.fire_rate>5)) return false
         }
         return wave>=0 && wave<20 && retries>=0 && retries<=3 && players.len()>0 && players.len()<=4
     }
@@ -201,6 +203,7 @@ string function FDRL_HexDecode( string encoded )
 
 string function FDRL_Name( var id )
 {
+    if(FDRL_IsGold(id)) return FDRL_GoldName(expect string(id)) + " Power-Up"
     switch ( id )
     {
 
@@ -252,6 +255,7 @@ string function FDRL_Name( var id )
 
 string function FDRL_Description( var id )
 {
+    if(FDRL_IsGold(id)) return FDRL_GoldDescription(expect string(id))
     switch ( id )
     {
 
@@ -260,9 +264,9 @@ string function FDRL_Description( var id )
         case "combat_strafe": return "Reduce movement penalties while aiming or firing by 70%."
         case "slipstream": return "After a dash, sprint 50% faster for 3 seconds."
         case "vector_thrusters": return "Dash 40% farther."
-        case "core_guard": return "Take 20% less damage while your Core is active."
-        case "core_conduit": return "Gain a 1.5x core multiplier ."
-        case "core_aftershock": return "When your Core finishes, an Arc pulse hits nearby enemies for 500 damage to Titans and 50 damage to other enemies."
+        case "core_guard": return "Take 20% less damage during your Core, or for 3 seconds after an instant Core."
+        case "core_conduit": return "Gain 50% more Core charge."
+        case "core_aftershock": return "When your Core ends, hit nearby Titans for 500 damage and other enemies for 50 damage."
         case "melee_repair": return "Each Titan melee hit on an enemy restores 5% of your maximum Titan health."
         case "last_stand": return "Refill shields when first doomed; take 30% less damage while doomed."
         case "execution_cover": return "Completing a Titan execution releases Electric Smoke where the execution ends."
@@ -275,18 +279,18 @@ string function FDRL_Description( var id )
         case "backup_leadwall": return "Add a Leadwall as a second weapon."
         case "arc_wave": return "Use Ronin's Arc Wave as an additional ability."
         case "fire_wall": return "Use Scorch's Fire Wall as an additional ability."
-        case "laser_shot": return "Use Ion's Laser Shot as an additional ability."
+        case "laser_shot": return "Add Ion's Laser Shot. Gain 25% Core charge when a shot hits an enemy."
         case "cluster_missile": return "Use Northstar's Cluster Missile as an additional ability."
         case "tripwire": return "Use Ion's Tripwire as an additional ability."
         case "salvage_drones": return "Titan death spawns 5 friendly rocket drones for 30s."
         case "battery_thief": return "Completing a Titan execution gives your Titan the benefits of one battery."
-        case "overdrive": return "Your Core deals 50% more damage and lasts 25% less time."
-        case "extended_operation": return "Your Core lasts 50% longer and deals 25% less damage."
+        case "overdrive": return "Your Core deals 50% more damage."
+        case "extended_operation": return "Your Core lasts 50% longer."
         case "emergency_activation": return "Removed augment; no effect."
         case "encore": return "After using your Core, use it once more without spending charge."
         case "movement_demon": return "Use Stim and Grapple as additional abilities."
         case "cloak_phase": return "Use Cloak and Phase Shift as additional abilities."
-        case "pulse_holo": return "Use Pulse Blade and Holo Pilot as additional abilities, and enter your Titan faster."
+        case "pulse_holo": return "Add Pulse Blade and Holo Pilot, and enter your Titan faster."
         case "ion_flight": return "Use Northstar's Flight as an additional ability."
         case "legion_wall": return "Use Tone's Particle Wall as an additional ability."
         case "field_repair": return "Removed augment; no effect."
@@ -303,6 +307,7 @@ string function FDRL_Description( var id )
 
 string function FDRL_Category( var id )
 {
+    if(FDRL_IsGold(id)) return "Titan"
     switch ( id )
     {
 
@@ -409,4 +414,38 @@ int function FDRL_BorrowedPowerCount(var build)
 bool function FDRL_IsRetiredAugment( var id )
 {
     return id == "field_repair" || id == "emergency_thrusters" || id == "emergency_activation"
+}
+
+string function FDRL_AugmentIcon(string id)
+{
+    switch(id)
+    {
+        case "gold_ronin": return "rui/titan_loadout/core/titan_core_sword"
+        case "gold_legion": return "rui/titan_loadout/core/titan_core_smart"
+        case "gold_ion": return "rui/titan_loadout/core/titan_core_laser"
+        case "gold_northstar": return "rui/titan_loadout/core/titan_core_flight"
+        case "gold_tone": return "rui/titan_loadout/core/titan_core_salvo"
+        case "gold_scorch": return "rui/titan_loadout/core/titan_core_flame_wave"
+
+        case "multi_missiles": return "rui/titan_loadout/ordnance/multilock_rockets"
+        case "ion_flight": return "rui/titan_loadout/tactical/titan_tactical_hover"
+        case "legion_wall": return "rui/titan_loadout/defensive/titan_defensive_particle_wall"
+        case "energy_siphon": return "rui/titan_loadout/defensive/titan_defensive_energy_siphon"
+        case "heat_shield": return "rui/titan_loadout/defensive/titan_defensive_heat_shield"
+        case "vortex_shield": return "rui/titan_loadout/defensive/titan_defensive_vortex"
+        case "tether_trap": return "rui/titan_loadout/ordnance/tether"
+        case "phase_dash": return "rui/titan_loadout/tactical/titan_tactical_phase_dash"
+        case "arc_wave": return "rui/titan_loadout/ordnance/arc_wave"
+        case "fire_wall": return "rui/titan_loadout/ordnance/flame_wall"
+        case "laser_shot": return "rui/titan_loadout/ordnance/laser_shot"
+        case "cluster_missile": return "rui/titan_loadout/ordnance/cluster_missile"
+        case "tripwire": return "rui/titan_loadout/tactical/titan_tactical_laser_tripwire"
+        case "stim": return "rui/pilot_loadout/tactical/pilot_tactical_stim"
+        case "grapple": return "rui/pilot_loadout/tactical/pilot_tactical_grapple"
+        case "cloak": return "rui/pilot_loadout/tactical/pilot_tactical_cloak"
+        case "phase": return "rui/pilot_loadout/tactical/pilot_tactical_phase_shift"
+        case "pulse_blade": return "rui/pilot_loadout/tactical/pilot_tactical_pulse_blade"
+        case "holo": return "rui/pilot_loadout/tactical/pilot_tactical_holo_pilot"
+    }
+    return FDRL_CategoryIconPath(FDRL_Category(id))
 }

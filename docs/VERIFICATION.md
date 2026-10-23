@@ -1,5 +1,163 @@
 # Verification status
 
+## Upgrade plus click repair: 2026-10-23
+
+The supplied screenshot shows Upgrades. An actual Windows mouse click on its
+magazine plus reproduced the failure in `upgrade-click-baseline03`: the observer
+recorded the pointer inside plus 0, while native focus was `UpgradeSelect2`.
+Cash stayed at 5,000 and the magazine rank stayed zero. The baseline restores the
+old native click path only in a disposable copy and is retained as a failed run.
+Earlier `baseline01/02` attempts failed while compiling the new observer fixture;
+they do not prove the game bug.
+
+The live input handler now checks the visible plus area on press and release,
+validates its menu/run/type/rank before sending one purchase, and ignores canceled,
+unaffordable or maxed clicks. Keyboard/controller share the single input path;
+old duplicate native click handlers were removed. The click area covers the drawn
+glyph, clicking selects the matching description, and commands explicitly use
+`cmd fd_rl` to reach the server. Layout, prices, saves and normal purchase rules stay.
+
+`upgrade-click-fixed01` passes at 1280x720 with real mouse input through the
+rendered game. Each of the six upgrade plus buttons buys one 200-coin rank;
+the squad plus buys once for 1,000. Four more fire-rate clicks reach rank 5 and
+leave exactly 2,000 coins. Clicking its maxed area and releasing a magazine press
+outside make no purchase. After the test sets 199 coins, a gray plus also makes
+no purchase. Server records confirm the exact ranks, squad ownership and cash.
+The fixture prepares/observes only: it does not invoke purchase callbacks or send
+purchase commands. The test's own process ended and its profile was removed.
+
+`upgrade-click-fixed02` also passes at 1920x1080 using actual Windows mouse
+clicks. All seven buttons select the matching description and make exactly one
+purchase each. The repeated fire-rate clicks, maximum-rank guard and 199-coin
+guard pass again. Native screenshots record every clicked button and rank step;
+`fd_next_upgrade-click-fixed02-plus6-1.jpg` shows all seven first purchases and
+the correct 2,800-coin balance. Its status confirms a pass and profile removal.
+
+Evidence is under `.fd-preparation/test-results/fd-next-2026-10-18/`.
+Keyboard/controller navigation and full-match/LAN player checks remain separate from this
+actual mouse purchase test.
+
+## Legion full Power Shot damage and knockback: 2026-10-23
+
+The user explicitly requested full close-range Power Shot base damage and its
+knockback for the stronger shotgun mode. The live generated modifier now uses
+200/50 ordinary near/far damage and 2,000/2,000 Titan near/far damage, matching
+the native close-range Power Shot modifiers. Its actual blast uses the native
+`DF_KNOCK_BACK` flag. The 16 pellets, spread/range, animation, ten-round cost,
+0.2-second charge, repeat timing and Smart Core behavior stay the same.
+The asset generator retains these changes when rebuilding the live source.
+
+The reusable native comparison checks all four settings against a normal
+close-range Power Shot, then fires each attack at a real enemy and checks damage
+and the knockback flag. It also retains the existing firing/ammo/mode-return and
+Smart Core checks. The first comparison attempt failed because its direct call
+did not wait for Legion's required aiming/spin-up state; that fixture was fixed.
+Its failed evidence remains under `legion-full-powershot01` in
+`.fd-preparation/test-results/fd-next-2026-10-18/`.
+
+`legion-full-powershot02` passes the direct comparison: normal close-range Power
+Shot and the stronger shotgun each deal 2,000 damage to the controlled Titan,
+and both hits carry native knockback. All four base damage settings match. The
+existing native ten-round firing, normal Power Shot/mode return and Smart Core
+free-ammo/five-second ramp/2x damage checks also pass.
+The complete `02` run is retained as failed: a later Railgun comparison hit only
+body parts and could not obtain a native weak-point hit. It is not a passing
+full-suite run. The focused Legion rerun uses `-EvolutionLegionOnly`; no live
+Railgun behavior was changed for this follow-up.
+
+`legion-full-powershot03` passes the focused native Legion suite. Both actual
+attacks again deal 2,000 damage with knockback; base settings, approximately
+0.5-second repeat firing, ten-round ammo use, normal Power Shot/long-mode return,
+Smart Core free ammo/ramp/cleanup and the NPC/save checks pass. Its own process
+ended and its temporary profile was removed. Source/manifests and whitespace
+checks pass; upstream overrides are unchanged.
+
+Visible knockback, combat feel and balance still need player testing.
+
+## Shop, gold Titan rewards and balance: 2026-10-23
+
+Installed in the live local mods after the user approved implementation. The
+supplied Upgrades layout uses a left description/owned-total panel and two
+columns of purchase tiles. Augments uses five categories and a fixed 4x3 grid.
+Gold rewards grant two effects for one Titan, stay out of the shop and normal
+category counts, and use normal fallback cards when the gold pool is small.
+
+Fresh-copy native evidence is under
+`.fd-preparation/test-results/fd-next-2026-10-18/`:
+
+- `rework-evolutions14`: full twelve-effect suite passes, including real Legion
+  shotgun/Power Shot input, free Smart Core ammo and firing-time ramp, native and
+  borrowed Laser Shot hit/miss grants with gain modifiers, Scorch recovery,
+  simultaneous Tone attacks, faster Ronin sword swings, delayed missed-swing
+  Arc Waves and cancellation, both Core bonuses without penalties, actual Phase
+  Dash fire, Flight/Salvo impacts, persistent Tripwire lifecycle and nuclear
+  ejection/kill credit. The later charged Railgun bonus correction is checked
+  separately below.
+- `rework-native07`: gold timing/grants/fallback, nine actual Titan primary gun
+  rates, old-save compatibility and real intermission Save and Leave pass. Its
+  hidden-menu captures did not prove rendered layout; later runs opened the shop
+  through actual navigation.
+- `rework-combat08` and `rework-720-15`: real shop navigation, all seven upgrade
+  tiles, current totals/focus descriptions, all five fixed-grid categories and
+  real combat Save and Leave pass. Saved records retain all twelve effect flags,
+  rank 5, spent cash and the claimed reward; manual Resume remains available.
+  The 720p captures were visually reviewed. Long names and descriptions fit;
+  owned/locked cards are gray. Final rank markers use a native circle image.
+- `rework-weakpoints18`: corrected Railgun hook runs after native charged damage.
+  Actual native weak-point bolts deal 825 -> 1,072.5 to a Titan and 750 -> 975 to
+  a Reaper, exactly 1.3x. Infantry is excluded by the target check. The world
+  suite, delayed Arc Wave/cancellation, Tripwire lifecycle and Titan-only nuclear
+  ejection/kill-credit checks pass again. Fresh targets and a fixed charge level
+  avoid comparing different charge or moving weak-point poses.
+- `rework-final19`: 720p native circle rank markers are visible and were visually
+  reviewed. A partial older Titan bundle gains only its missing effect; replaying
+  its reward claim grants nothing twice. The final intermission Save and Leave
+  path returns to the frontend with the same saved ownership/cash/rank and manual
+  Resume available.
+- `rework-final20`: final 1080p layout and gold-card captures were visually
+  reviewed. All fixed-grid, partial ownership, repeated-claim and save checks
+  pass, including duplicate pending gold cards becoming normal fallback cards
+  rather than cash. Real combat Save and Leave again returns with verified
+  records and manual Resume available. The temporary profile was removed.
+- `rework-catalog21` (catalog runner): reusable 720p component checks pass for all
+  38 card names/descriptions, the fixed grid, exact price/affordability boundaries
+  for six upgrades and the squad, owned-card input, current bonus text and all
+  normal reward descriptions. This component run does not prove rendered frames;
+  the actual in-match captures above provide the separate visual review.
+
+The shop asset generator checks the engine's 31-name weapon-mod budget and that
+every reachable Legion/Monarch magazine increase still has its required bits.
+Repeated generation produces identical source. The live source manifest and
+documentation links are checked with `tools/verify_source.py`. Upstream override
+files were not changed by this rework.
+
+### Reported Save and Leave crash
+
+The user confirmed `nslog2026-10-22 21-53-47.txt` and
+`nsdump2026-10-22 22-04-27.dmp` in the live profile's logs, and recalled Save and
+Leave. The first failure is `server.dll + 0x30312`, reading address `0x38` after
+pause/dialog activity. The dump points to a null structure access in the script
+VM. It does not contain enough function data to identify the script that caused
+it. This is separate from the earlier NPC Legion null-return script error.
+`tools/inspect_minidump.py` retains a read-only module/exception/stack reader.
+
+The original failure has not been reproduced or confirmed fixed. Real Save and
+Leave tests pass from intermission and combat checkpoints with evolved world
+equipment present. The leave path now logs capture/progress/run/cleanup stages,
+ends when its player is destroyed, and clears active custom effects only after
+the records verify, before native disconnect. Saving and manual Resume remain
+enabled, and live saves/permanent progression were not changed by tests.
+The crash task remains open for natural player reproduction and a new log/dump.
+
+Failed checks remain retained as failures. Earlier compile, native modifier-limit,
+shotgun timing and weak-point fixture failures led to corrections; a failed
+weak-point test also caused a secondary `client.dll + 0x3cba7` shutdown crash.
+That does not reproduce the original server fault. Disposable profiles and their
+own processes are removed after collecting evidence; user processes stay alone.
+
+Physical inputs, animation feel, natural rewards/rerolls, full matches, retries,
+manual Resume and LAN still need the [player checks](MANUAL_TEST.md#shop-and-stronger-rewards-2026-10-23).
+
 ## NPC Legion firing crash: 2026-10-22
 
 The live Homestead Easy wave-5 failure at 19:00:19 starts with a server script

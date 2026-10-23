@@ -55,6 +55,7 @@ void function FDRL_TabState( string json )
         foreach ( id in packet.pilotAugments ) file.augments.append( expect string( id ) )
     file.active = expect array( packet.augments )
     foreach ( id in packet.ownedAugments ) file.augments.append( expect string( id ) )
+    if("evolutions" in packet) foreach(string bundle in FDRL_GOLD_BUNDLES) if(FDRL_GoldOwned({evolutions=packet.evolutions},bundle)) file.augments.append(bundle)
     file.heading = "OWNED AUGMENTS - " + ( packet.titanless ? "PILOT" : packet.type.toupper() )
     file.keys = expect table( packet.abilityKeys )
     file.offset = minint( file.offset, maxint( 0, file.augments.len() - 9 ) )
@@ -78,10 +79,10 @@ void function FDRL_TabRender()
         string id = file.augments[i + file.offset]
         string name = FDRL_Name( id )
         if ( id in file.keys ) name += " [" + FDRL_KeyLabel( expect int( file.keys[id] ) ) + "]"
-        if ( !FDRL_IsPilotAugment( id ) && !file.active.contains( id ) ) name += " (inactive)"
+        if ( !FDRL_IsPilotAugment( id ) && !FDRL_IsGold(id) && !file.active.contains( id ) ) name += " (inactive)"
         Hud_SetText( file.names[i], name )
         Hud_SetText( file.descriptions[i], FDRL_TabDescription( id ) )
-        RuiSetImage( Hud_GetRui( file.icons[i] ), "basicImage", StringToAsset( FDRL_CategoryIconPath( FDRL_Category( id ) ) ) )
+        RuiSetImage( Hud_GetRui( file.icons[i] ), "basicImage", StringToAsset( FDRL_AugmentIcon(id) ) )
     }
 }
 
@@ -89,18 +90,24 @@ string function FDRL_TabDescription( string id )
 {
     switch ( id )
     {
+        case "gold_ronin": return "Faster sword swings, Sword Core Arc Waves and Phase Dash fire."
+        case "gold_legion": return "Shotgun mode and stronger Smart Core fire."
+        case "gold_ion": return "Laser hits grant 50% Core charge; Tripwire sets rearm."
+        case "gold_northstar": return "Flight Core clusters, stronger weak-point hits and nuclear Titan kills."
+        case "gold_tone": return "Faster primary and Tracker Rockets, with stronger Salvo Core."
+        case "gold_scorch": return "Own thermite restores shields; Heat Shield damage heals."
         case "multi_missiles": return "10 missiles; 9s recharge + 1s delay."
         case "ion_flight": return "Fly 6s. Base cooldown 18s."
         case "legion_wall": return "Wall 6s. Base cooldown 10s."
         case "field_repair": return "Removed augment; no effect."
-        case "melee_repair": return "Melee hit: +5% max health, even doomed."
+        case "melee_repair": return "Melee hits restore 5% health, even while doomed."
         case "second_wind": return "Core use: 100% shield."
         case "emergency_thrusters": return "Removed augment; no effect."
         case "shield_gate": return "Shield break: -80% damage, 3s."
         case "afterburner": return "Normal dashes while flying."
-        case "titanless": return "2x pilot health/tactical. Amped."
-        case "battery_raider": return "Pilot: 2x steal/damage. +2 batteries."
-        case "encore": return "Free half core. Monarch: half shield, no upgrade/heal."
+        case "titanless": return "Double Pilot health and ability recharge, with Amped Weapons."
+        case "battery_raider": return "Steal batteries twice as fast and carry two more."
+        case "encore": return "Use a free Core at half strength. Monarch restores half its shields without healing or upgrades."
     }
     return FDRL_Description( id )
 }

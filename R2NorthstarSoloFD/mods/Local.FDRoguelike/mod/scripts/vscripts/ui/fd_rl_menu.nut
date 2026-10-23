@@ -8,6 +8,7 @@ global function FDRL_Tint
 global function FDRL_SetShopSection
 global function FDRL_OpenShopSection
 global function FDRL_ReturnToArmory
+global function FDRL_ShopClick
 
 struct
 {
@@ -162,6 +163,7 @@ void function FDRL_InitShop()
 {
     file.shop = GetMenu( "FDRLShopMenu" )
     FDRL_CatalogInit(file.shop)
+    FDRL_InitUpgradeTiles(file.shop)
     for ( int i = 0; i < 3; i++ )
     {
         int section = i
@@ -172,11 +174,8 @@ void function FDRL_InitShop()
         AddButtonEventHandler(Hud_GetChild(file.shop,"Tab"+i),UIE_GET_FOCUS,void function(var button) : (section) { FDRL_PaintShopTab(section,true) })
         AddButtonEventHandler(Hud_GetChild(file.shop,"Tab"+i),UIE_LOSE_FOCUS,void function(var button) : (section) { FDRL_PaintShopTab(section,file.section==section) })
     }
-    for ( int i = 0; i < 8; i++ )
-    {
-        int index = i
-        AddButtonEventHandler( Hud_GetChild( file.shop, "Item" + i ), UIE_CLICK, void function( var button ) : ( index ) { FDRL_ShopClick( index ) } )
-    }
+    // Upgrade input is handled once by FDRL_InitUpgradeTiles, including real
+    // pointer press/release over the visible plus and keyboard/controller input.
     AddMenuEventHandler( file.shop, eUIEvent.MENU_OPEN, void function() { SetBlurEnabled( false ); FDRL_DrawShop() } )
     AddMenuFooterOption( file.shop, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
 }
@@ -290,23 +289,25 @@ void function FDRL_DrawReward()
     {
         string id = i < file.state.offers.len() ? expect string( file.state.offers[i] ) : "cash"
         string category = FDRL_Category( id )
-        vector color = FDRL_MenuColor()
+        bool gold=FDRL_IsGold(id)
+        vector color = gold ? <1.0,0.65,0.05> : FDRL_MenuColor()
         string detail = FDRL_AugmentDetails(id)
         string progress = ""
-        if ( category == "Pilot" ) progress = "Pilot augment. Kept when changing Titans."
+        if(gold) progress="Two Titan effects. No category bonus."
+        else if ( category == "Pilot" ) progress = "Pilot augment. Kept when changing Titans."
         else if ( id != "cash" )
         {
             int count = expect int( file.state.counts[category] )
             progress = category + ": " + count + " -> " + ( count + 1 )
         }
         FDRL_Tint( menu, "CardBorder" + i, color, file.focused == i ? 1.0 : 0.32 )
-        FDRL_Tint( menu, "CardFill" + i, <0.07, 0.095, 0.115>, 0.98 )
+        FDRL_Tint( menu, "CardFill" + i, gold ? <0.24,0.13,0.025> : <0.07, 0.095, 0.115>, 0.98 )
         FDRL_Tint( menu, "CardAccent" + i, color, file.focused == i ? 1.0 : 0.35 )
         var icon = Hud_GetRui( Hud_GetChild( menu, "CardIcon" + i ) )
-        RuiSetImage( icon, "basicImage", StringToAsset( FDRL_CategoryIconPath( category ) ) )
+        RuiSetImage( icon, "basicImage", StringToAsset( FDRL_AugmentIcon(id) ) )
         RuiSetFloat3( icon, "basicImageColor", color )
         RuiSetFloat( icon, "basicImageAlpha", 1.0 )
-        Hud_SetText( Hud_GetChild( menu, "CardCategory" + i ), category == "Firepower" ? "FIREPOWER" : category.toupper() )
+        Hud_SetText( Hud_GetChild( menu, "CardCategory" + i ), gold ? "TITAN POWER-UP" : category.toupper() )
         Hud_SetColor( Hud_GetChild( menu, "CardCategory" + i ), int( color.x * 255 ), int( color.y * 255 ), int( color.z * 255 ), 255 )
         Hud_SetText( Hud_GetChild( menu, "CardTitle" + i ), FDRL_Name( id ) )
         FDRL_DrawCardText(menu,"CardDetail"+i,"CardExtra"+i,FDRL_Description(id),detail)
@@ -325,9 +326,9 @@ void function FDRL_RewardFocus( int index )
     int previous = file.focused
     file.focused = index
     // Hover changes only the borders, leaving button/content/input state intact.
-    if ( previous >= 0 ) FDRL_Tint( file.reward, "CardBorder" + previous, FDRL_MenuColor(), 0.32 )
+    if ( previous >= 0 && previous < file.state.offers.len() ) FDRL_Tint( file.reward, "CardBorder" + previous, FDRL_IsGold(file.state.offers[previous])?<1.0,0.65,0.05>:FDRL_MenuColor(), 0.32 )
     if ( index >= 0 && file.state.len() && index < file.state.offers.len() )
-        FDRL_Tint( file.reward, "CardBorder" + index, FDRL_MenuColor(), 1.0 )
+        FDRL_Tint( file.reward, "CardBorder" + index, FDRL_IsGold(file.state.offers[index])?<1.0,0.65,0.05>:FDRL_MenuColor(), 1.0 )
 }
 
 void function FDRL_Choose( int index )
@@ -382,50 +383,8 @@ void function FDRL_DrawShop()
         Hud_SetText(Hud_GetChild(menu,"TabLabel"+i),labels[i])
         FDRL_PaintShopTab(i,file.section==i || GetFocus()==Hud_GetChild(menu,"Tab"+i))
     }
-    array<string> items
-    string detail
-    if ( file.section == 0 )
-    {
-        items = []
-        detail = ""
-    }
-    else if ( file.section == 1 )
-    {
-        local t = file.state.ranks
-        items = [ "Titan magazine size: " + t.magazine + "/5", "Pilot and Titan sprint speed: " + t.sprint + "/5", "Titan ability recharge: " + t.ability + "/5", "Core charge and Titan meter gain: " + t.meter + "/5", "Pilot upgrades: " + t.pilot + "/5" ]
-        items.append("Mortar Hunter squad: " + ("mortarOwned" in file.state && file.state.mortarOwned ? "OWNED" : "1,000 coins"))
-        detail = file.state.upgradePrice + ( file.state.upgradePrice == 1 ? " coin" : " coins" ) + " per point. Cap: 5. Shared across all Titans.\n\nMagazine +20% per point (Scorch: +1 at 2/4).\nSprint +10%; ability time -8%; meter gain +20%.\nPilot: up to 3 throws, reload/tactical time -8%.\n\n" + file.state.magazineText
-        detail += "\n\nMortar Hunter squad: four drones, one purchase per run.\nEach new wave restores all four to full health.\nFree repairs with E near the Harvester when damaged or missing."
-    }
-    else
-    {
-        items = []
-        detail = ""
-    }
-    for ( int i = 0; i < 8; i++ )
-    {
-        var button = Hud_GetChild( menu, "Item" + i )
-        Hud_SetVisible( button, i < items.len() )
-        Hud_SetVisible( Hud_GetChild( menu, "ItemAccent" + i ), i < items.len() )
-        if ( i >= items.len() ) continue
-        FDRL_ButtonText( menu, "Item" + i, items[i] )
-        FDRL_Tint( menu, "ItemAccent" + i, colors[file.section], 0.18 )
-        bool enabled = expect bool( file.state.canBuy )
-        if ( file.section == 1 )
-        {
-            array<string> stats = [ "magazine", "sprint", "ability", "meter", "pilot" ]
-            local ranks = file.state.ranks
-            if(i==5) enabled = enabled && !("mortarOwned" in file.state && file.state.mortarOwned) && file.state.cash>=1000
-            else
-            {
-                enabled = enabled && ranks[stats[i]] < 5 && file.state.cash >= file.state.upgradePrice
-                if ( file.state.titanless && i != 1 && i != 4 ) enabled = false
-            }
-        }
-        Hud_SetEnabled( button, enabled )
-    }
     FDRL_DrawCatalog(menu,file.state,file.section==2)
-    FDRL_DrawStyledText(menu,"Detail",detail)
+    FDRL_DrawUpgradeTiles(menu,file.state,file.section==1)
 }
 
 
@@ -438,8 +397,8 @@ void function FDRL_ShopClick( int index )
     }
     else if ( file.section == 1 )
     {
-        array<string> stats = [ "magazine", "sprint", "ability", "meter", "pilot" ]
-        if ( index < stats.len() ) ClientCommand( "fd_rl upgrade shared " + stats[index] + " " + file.state.type )
-        else if(index==5) ClientCommand("fd_rl mortar_hunter " + file.state.wave)
+        array<string> stats = FDRL_UpgradeStats()
+        if ( index < stats.len() ) ClientCommand( "cmd fd_rl upgrade shared " + stats[index] + " " + file.state.type )
+        else if(index==6) ClientCommand("cmd fd_rl mortar_hunter " + file.state.wave)
     }
 }

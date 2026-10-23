@@ -12,6 +12,7 @@ void function FDNext_Start()
 {
     if(fdNextStarted)
     {
+        if(GetConVarString("fd_next_mode")=="shop-rework" && GetConVarInt("fd_rework_stage")==9) { waitthread FDRework_Returned(); return }
         if(GetConVarString("fd_next_mode")=="paused-exit" && GetConVarInt("fd_next_leaving")==1)
         {
             wait 2.0
@@ -39,6 +40,8 @@ void function FDNext_Start()
     SetConVarString("fd_solo_playlist","fd_easy")
     FDSolo_Draw()
     FDSolo_Start()
+    if(GetConVarString("fd_next_mode")=="shop-rework") thread FDRework_UI()
+    if(GetConVarString("fd_next_mode")=="upgrade-clicks") thread FDClick_UI()
     if(GetConVarString("fd_next_mode")=="squad") thread FDNext_ShopUI()
 }
 #endif
@@ -66,6 +69,8 @@ void function FDNext_Run()
         FDNext_Check(IsValid(player),"Local player timed out")
         player.SetInvulnerable()
         if(GetConVarString("fd_next_mode")=="paused-exit") {waitthread FDNext_PausedExit(player); return}
+        if(GetConVarString("fd_next_mode")=="shop-rework") {waitthread FDRework_Server(player); return}
+        if(GetConVarString("fd_next_mode")=="upgrade-clicks") {waitthread FDClick_Server(player); return}
         if(GetConVarString("fd_next_mode")=="evolutions") {waitthread FDEvolution_Verify(player);FDNext_Check("fdEvoVerifyPassed" in player.s && player.s.fdEvoVerifyPassed,"Evolution child checks failed");SetConVarInt("fd_next_done",1)}
         else if(GetConVarString("fd_next_mode")=="aegis") waitthread FDNext_Aegis(player)
         else if(GetConVarString("fd_next_mode")=="squad") waitthread FDNext_Squad(player)

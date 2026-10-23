@@ -36,7 +36,7 @@ def main():
              'mp_titanweapon_arc_wave.nut', 'mp_titanability_phase_dash.nut',
              'mp_titanability_ammo_swap.nut', 'mp_titanability_laser_trip.nut',
              'mp_titanweapon_meteor.nut', 'mp_titancore_salvo_core.nut',
-             'mp_titanweapon_tracker_rockets.nut', 'mp_titanweapon_flightcore_rockets.nut']
+             'mp_titanweapon_tracker_rockets.nut', 'mp_titanweapon_flightcore_rockets.nut', 'mp_titanweapon_sniper.nut']
     paths = ['scripts/vscripts/weapons/' + name for name in names] + ['scripts/vscripts/melee/sh_melee_titan.gnut', 'scripts/weapons/mp_titancore_salvo_core.txt']
     sources = native_sources(paths)
     for path in paths:
@@ -48,7 +48,10 @@ def main():
             text = replace(text, '\tbool hasLongRangePowerShot = weapon.HasMod( "LongRangePowerShot" )', '''\tif ( weapon.HasMod("fd_evo_shotgun") && !weapon.HasMod("LongRangePowerShot") && !weapon.HasMod("CloseRangePowerShot") )
     {
         if ( weapon.GetWeaponPrimaryClipCount()<10 && !weapon.HasMod("Smart_Core") ) return 0
-        ShotgunBlast(weapon,attackParams.pos,attackParams.dir,16,DF_GIB | DF_EXPLOSION,1.0,10.0)
+        #if SERVER
+            if(owner.IsPlayer()) owner.Anim_PlayGesture("ACT_SCRIPT_CUSTOM_ATTACK2",0.2,0.2,-1.0)
+        #endif
+        ShotgunBlast(weapon,attackParams.pos,attackParams.dir,16,DF_GIB | DF_EXPLOSION | DF_KNOCK_BACK,1.0,10.0)
         weapon.EmitWeaponSound_1p3p("Weapon_Predator_Powershot_ShortRange_1P","Weapon_Predator_Powershot_ShortRange_3P")
         return 10
     }
@@ -63,6 +66,9 @@ var function OnWeaponPrimaryAttack_titanweapon_predator_cannon(entity weapon,Wea
     return fired
 }
 '''
+        elif path.endswith('mp_titanweapon_sniper.nut'):
+            # Scale after the native charged-shot damage has been added.
+            text = replace(text, '\tOnHit_TitanWeaponSniper_Internal( victim, damageInfo )', '\tOnHit_TitanWeaponSniper_Internal( victim, damageInfo )\n\tFDRL_EvolutionRailgunDamage(victim,damageInfo)')
         elif path.endswith('mp_titanweapon_laser_lite.nut'):
             text = replace(text, '\tShotgunBlast( weapon, attackParams.pos, attackParams.dir, 1,', '''    #if SERVER
         weapon.s.fdEvoLaserSerial <- ("fdEvoLaserSerial" in weapon.s ? weapon.s.fdEvoLaserSerial : 0)+1
@@ -127,19 +133,20 @@ var function OnWeaponPrimaryAttack_titanweapon_predator_cannon(entity weapon,Wea
         write_source(output, text)
 
     definitions = {
-        'mp_titanweapon_predator_cannon.txt': '''fd_evo_return_long
+        'mp_titanweapon_predator_cannon.txt': '''fd_evo_shotgun
 {
-}
-fd_evo_shotgun
-{
-// Native charge is added to recovery: 0.2 + 1/3.333333 = 0.5 seconds.
-"fire_rate" "3.333333333"
+// Match close-range Power Shot's base damage and retain the repeat-fire timing.
+"fire_rate" "3.333333"
 "ammo_per_shot" "10"
 "ammo_min_to_fire" "10"
-"damage_near_value" "100"
-"damage_far_value" "25"
-"damage_near_value_titanarmor" "1000"
-"damage_far_value_titanarmor" "1000"
+"anim_alt_idleAttack" "1"
+"fire_rumble" "rumble_titan_leadwall"
+"fx_muzzle_flash_view" "P_muzzleflash_predator_PS_FP"
+"fx_muzzle_flash_world" "P_muzzleflash_predator_PS"
+"damage_near_value" "200"
+"damage_far_value" "50"
+"damage_near_value_titanarmor" "2000"
+"damage_far_value_titanarmor" "2000"
 "damage_near_distance" "800"
 "damage_far_distance" "1600"
 "charge_time" "0.2"

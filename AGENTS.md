@@ -1,7 +1,8 @@
 # Solo Frontier Defense working rules
 
 Use simple English. Explain what changed and what still needs player testing.
-Keep all in-game text descriptions simple and on one line.
+Keep custom in-game descriptions simple, using one or two sentences; wrapping is
+allowed. Leave stock weapon, kit and Aegis descriptions unchanged.
 
 Read the [README](README.md), [current plan](docs/design/FD-Roguelike-Plan.md)
 and [remaining work](docs/design/FD-Roguelike-TODO.md). Keep feature details there.
