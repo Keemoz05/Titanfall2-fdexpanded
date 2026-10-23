@@ -392,6 +392,13 @@ WeaponData
 
 	Mods
 	{
+// FD evolutions BEGIN
+fd_evo_tone
+{
+"fire_rate" "*1.5"
+}
+// FD evolutions END
+
 
 
 

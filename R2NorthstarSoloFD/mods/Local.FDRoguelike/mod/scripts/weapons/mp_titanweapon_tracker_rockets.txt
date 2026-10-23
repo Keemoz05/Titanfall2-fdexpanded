@@ -244,6 +244,14 @@ WeaponData
 
 	Mods
 	{
+// FD evolutions BEGIN
+fd_evo_tone
+{
+"fire_mode" "offhand_instant"
+"fire_rate" "*1.5"
+}
+// FD evolutions END
+
 fdrl_cd_titan_1
 {
 "regen_ammo_refill_rate" "*1.086956522"

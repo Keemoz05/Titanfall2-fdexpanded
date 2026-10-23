@@ -47,9 +47,17 @@ var function OnWeaponPrimaryAttack_power_shot( entity weapon, WeaponPrimaryAttac
 		#endif
 	}
 
+    if(primaryWeapon.HasMod("fd_evo_shotgun"))
+    {
+        array<string> shotgunMods=primaryWeapon.GetMods()
+        shotgunMods.fastremovebyvalue("fd_evo_shotgun")
+        if(shotgunMods.contains("fd_evo_return_long")) shotgunMods.append("LongRangeAmmo")
+        primaryWeapon.SetMods(shotgunMods)
+    }
 	if ( primaryWeapon.HasMod( "LongRangeAmmo" ) )
 	{
 		array<string> mods = primaryWeapon.GetMods()
+		mods.fastremovebyvalue("fd_evo_shotgun")
 		mods.fastremovebyvalue( "LongRangeAmmo" )
 		mods.append( "fd_powershot_common" )
 		mods.append( "LongRangePowerShot" )
@@ -62,6 +70,7 @@ var function OnWeaponPrimaryAttack_power_shot( entity weapon, WeaponPrimaryAttac
 	else
 	{
 		array<string> mods = primaryWeapon.GetMods()
+		mods.fastremovebyvalue("fd_evo_shotgun")
 		mods.append( "fd_powershot_common" )
 		mods.append( "CloseRangePowerShot" )
 		if ( mods.contains( "fd_closerange_helper" ) )
@@ -115,6 +124,7 @@ void function PowerShotCleanup( entity owner, entity weapon, array<string> modNa
 		foreach( mod in modsToAdd )
 			mods.append( mod )
 		weapon.SetMods( mods )
+		FDRL_EvolutionWeapon(owner,weapon)
 		#endif
 	}
 }

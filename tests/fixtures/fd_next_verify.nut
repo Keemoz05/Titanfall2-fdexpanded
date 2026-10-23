@@ -66,13 +66,15 @@ void function FDNext_Run()
         FDNext_Check(IsValid(player),"Local player timed out")
         player.SetInvulnerable()
         if(GetConVarString("fd_next_mode")=="paused-exit") {waitthread FDNext_PausedExit(player); return}
-        if(GetConVarString("fd_next_mode")=="aegis") waitthread FDNext_Aegis(player)
+        if(GetConVarString("fd_next_mode")=="evolutions") {waitthread FDEvolution_Verify(player);FDNext_Check("fdEvoVerifyPassed" in player.s && player.s.fdEvoVerifyPassed,"Evolution child checks failed");SetConVarInt("fd_next_done",1)}
+        else if(GetConVarString("fd_next_mode")=="aegis") waitthread FDNext_Aegis(player)
         else if(GetConVarString("fd_next_mode")=="squad") waitthread FDNext_Squad(player)
         else if(GetConVarString("fd_next_mode")=="legion") waitthread FDNext_Legion(player)
         else if(["balance","missile-volley"].contains(GetConVarString("fd_next_mode"))) waitthread FDNext_Balance(player)
         else if(GetConVarString("fd_next_mode")=="ability-hud") waitthread FDNext_AbilityHUD(player)
         else if(GetConVarString("fd_next_mode")=="monarch-missiles") waitthread FDNext_MonarchMissiles(player)
         else if(GetConVarString("fd_next_mode")=="economy") waitthread FDNext_Economy(player)
+        else if(GetConVarString("fd_next_mode")=="final-wave") waitthread FDNext_FinalWave(player)
         else waitthread FDNext_Drone(player)
         FDNext_Check(GetConVarInt("fd_next_done")==1,"Child verification did not complete")
         print("[FD-NEXT] PASS finished "+GetConVarString("fd_next_mode"))
@@ -81,6 +83,38 @@ void function FDNext_Run()
     for(int i=0;i<30;i++) print("[FD-NEXT] flush "+i)
     wait 0.5
     ServerCommand("quit")
+}
+
+void function FDNext_FinalWave(entity player)
+{
+    var run=FDRL_Run(player)
+    int wave=WaveSpawnEvents.len()-1
+    FDNext_Check(GetConVarBool("fd_rl_test_final_wave") && FDRL_TestFinalWaveStart() && !FDRL_IsResumedMatch(),"Fresh final-wave test start missing")
+    FDNext_Check(GetGlobalNetInt("FD_currentWave")==wave && run.prepared==wave && run.nextWave==wave && run.completed==wave,"Wrong final-wave metadata")
+    FDNext_Check(GetPlayerMoney(player)==5000 && run.cash==5000 && run.waveEarnings==0 && GetTeamReserve()==0,"Starting balance must be exactly 5000 without earnings or bank")
+    FDNext_Check(run.shared.augments.len()==0 && run.pilotAugments.len()==0 && run.claimed==-1,"New start inherited an old build or skipped-wave reward")
+    FDNext_Check(FD_GetNumRestartsLeft()==2 && FDRL_RunStorageAvailable(),"Normal Easy retries and saving must stay enabled")
+    table before=FDRL_CaptureCheckpoint()
+    FDNext_Check(FDRL_CheckpointValid(before) && before.wave==wave,"Final-wave intermission checkpoint is invalid")
+    FDRL_Command(player,["reward_open"])
+    FDRL_Command(player,["choose",string(wave),"0",FDRL_Type(player),string(run.reward.opening),string(run.reward.revisions[0]),expect string(run.reward.cards[0])])
+    FDNext_Check(run.claimed==wave,"Final-wave reward claim failed")
+    float deadline=Time()+10.0
+    while(Time()<deadline && (GetGlobalNetInt("FD_waveState")!=WAVE_STATE_BREAK || GetGlobalNetTime("FD_nextWaveStartTime")<=Time())) wait 0.1
+    FDNext_Check(GetGlobalNetInt("FD_waveState")==WAVE_STATE_BREAK && GetGlobalNetTime("FD_nextWaveStartTime")>Time(),"No opening shop time before final-wave combat")
+    FDRL_Command(player,["upgrade","shared","magazine",FDRL_Type(player)])
+    FDNext_Check(GetPlayerMoney(player)==4800 && run.shared.ranks.magazine==1,"Starting coins cannot buy normal-price upgrades")
+    table snapshot=FDRL_CaptureCheckpoint()
+    FDNext_Check(FDRL_CheckpointValid(snapshot) && snapshot.wave==wave && snapshot.players[FDRL_PlayerIdentity(player)].run.cash==4800,"Purchased final-wave checkpoint is invalid")
+    FDNext_Check(FDRL_StoreSave("run",expect string(snapshot.identity),snapshot),"Final-wave checkpoint write failed")
+    table loaded=FDRL_StoreLoad("run",true)
+    FDNext_Check(loaded.ok && FDRL_JSONEqual(loaded.payload,snapshot),"Final-wave save changed purchases or cash")
+    // Exercise the same state restoration used by manual Resume while the test setting is on.
+    SetConVarBool("fd_rl_resume",true)
+    FDRL_BeforeMatch()
+    FDNext_Check(FDRL_IsResumedMatch() && GetPlayerMoney(player)==4800 && FDRL_Run(player).shared.ranks.magazine==1,"Resume was reset to a fresh 5000-coin test run")
+    print("[FD-NEXT] PASS final wave="+(wave+1)+" exact 5000 coins, fresh build, normal retries, opening shop, purchases and verified Resume without reseeding")
+    SetConVarInt("fd_next_done",1)
 }
 
 void function FDNext_Drone(entity player)

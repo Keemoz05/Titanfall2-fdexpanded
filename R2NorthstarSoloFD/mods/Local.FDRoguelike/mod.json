@@ -6,6 +6,10 @@
   "RequiredOnClient": true,
   "ConVars": [
     {
+      "Name": "fd_rl_test_final_wave",
+      "DefaultValue": "1"
+    },
+    {
       "Name": "fd_rl_local_progression",
       "DefaultValue": "1"
     },
@@ -27,6 +31,10 @@
     }
   ],
   "Scripts": [
+    { "Path": "fd_rl_evolution_shared.nut", "RunOn": "UI || MP" },
+    { "Path": "fd_rl_evolution_projectiles.nut", "RunOn": "MP" },
+    { "Path": "fd_rl_evolutions.nut", "RunOn": "MP", "ClientCallback": { "After": "FDRL_EvolutionClientInit" } },
+    { "Path": "fd_rl_evolution_traps.nut", "RunOn": "SERVER && MP" },
     { "Path": "fd_rl_missiles.nut", "RunOn": "MP" },
     { "Path": "fd_rl_mortar.nut", "RunOn": "SERVER && MP", "ServerCallback": { "After": "FDRL_MortarInit" } },
     { "Path": "fd_rl_status.nut", "RunOn": "UI || MP", "ServerCallback": { "After": "FDRL_StatusServerInit" }, "ClientCallback": { "After": "FDRL_StatusClientInit" } },

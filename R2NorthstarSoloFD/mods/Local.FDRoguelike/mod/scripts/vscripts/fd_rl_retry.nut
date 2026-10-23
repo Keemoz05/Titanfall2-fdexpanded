@@ -57,7 +57,7 @@ void function FDRL_RetryFreeze()
         foreach ( record in FDRL_CaptureInventoryState(player) )
             if ( retry.earlier.contains(record.id) ) retry.inventory.append(record)
         foreach ( record in equipment )
-            if ( record.owner == FDRL_PlayerIdentity(player) && retry.earlier.contains(record.id) ) retry.equipment.append(record)
+            if ( record.owner == FDRL_PlayerIdentity(player) && (record.kind=="evo_trip" || retry.earlier.contains(record.id)) ) retry.equipment.append(record)
         retry.shields = minint(expect int(retry.shields),player.GetPlayerNetInt("numHarvesterShieldBoost"))
         retry.rodeo = minint(expect int(retry.rodeo),player.GetPlayerNetInt("numSuperRodeoGrenades"))
         retry.mortar <- "mortarOwned" in retry && retry.mortarOwned ? FDRL_MortarSnapshot(run) : []

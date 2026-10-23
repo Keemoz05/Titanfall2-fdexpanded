@@ -126,13 +126,13 @@ void function FDStatus_Run()
         wait 1.0
         array rows=FDTitanTeam_Status()
         bool pending=false
-        foreach(var row in rows) if(row.name==name) pending=row.health==0 && row.remaining>=58 && row.remaining<=60
-        FDStatus_Check(pending,"Destroyed slot has no real 60-second deadline")
+        foreach(var row in rows) if(row.name==name) pending=row.health==0 && row.remaining>=28 && row.remaining<=30
+        FDStatus_Check(pending,"Destroyed slot has no real 30-second deadline")
         ServerToClientStringCommand(player,"fd_status_verify 2")
         deadline=Time()+12.0
         while(GetConVarInt("fd_status_client_stage")<2 && Time()<deadline) wait 0.1
         FDStatus_Check(GetConVarInt("fd_status_client_stage")==2,"Replacement countdown client check did not pass")
-        deadline=Time()+70.0
+        deadline=Time()+40.0
         bool replaced=false
         while(Time()<deadline)
         {
@@ -188,7 +188,7 @@ void function FDStatus_Run()
         deadline=Time()+12.0
         while(GetConVarInt("fd_status_client_stage")<4 && Time()<deadline) wait 0.1
         FDStatus_Check(GetConVarInt("fd_status_client_stage")==4,"Titan-view client check did not pass")
-        print("[FD-STATUS-VERIFY] PASS native Aegis menus, absent Aegis HUD, top-right Teammates toggle/positions/scale, Pilot/Titan views, three NPC rows, damaged resources, scoreboard, 60-second replacement and one human")
+        print("[FD-STATUS-VERIFY] PASS native Aegis menus, absent Aegis HUD, top-right Teammates toggle/positions/scale, Pilot/Titan views, three NPC rows, damaged resources, scoreboard, 30-second replacement and one human")
         wait 0.5
         ServerCommand("quit")
     }

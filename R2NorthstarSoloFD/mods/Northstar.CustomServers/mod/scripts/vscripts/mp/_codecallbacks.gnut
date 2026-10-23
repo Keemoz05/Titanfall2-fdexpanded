@@ -204,6 +204,7 @@ void function CodeCallback_DamagePlayerOrNPC( entity ent, var damageInfo )
 		}
 	}
 
+	FDRL_EvolutionDamage( ent, damageInfo )
 	FDRL_FirepowerDamage( ent, damageInfo )
 
 	// Round damage to nearest full value
@@ -328,6 +329,7 @@ void function CodeCallback_DamagePlayerOrNPC( entity ent, var damageInfo )
 		{
 			FDRL_RecordAegisDamage( ent, damageInfo, float( titanDamage.shieldDamage ) )
 			FDRL_MeleeRepairDamage( ent, damageInfo, float( titanDamage.shieldDamage ) )
+			FDRL_EvolutionPostDamage( ent, damageInfo, float( titanDamage.shieldDamage ) )
 			EarnMeterDamageConversion( damageInfo, attacker, ent, 0, titanDamage )
 			return
 		}
@@ -384,6 +386,7 @@ void function CodeCallback_DamagePlayerOrNPC( entity ent, var damageInfo )
 
 	FDRL_RecordAegisDamage( ent, damageInfo, float( titanDamage.shieldDamage ) )
 	FDRL_MeleeRepairDamage( ent, damageInfo, float( titanDamage.shieldDamage ) )
+	FDRL_EvolutionPostDamage( ent, damageInfo, float( titanDamage.shieldDamage ) )
 	// Added via AddEntityCallback_OnPostDamaged
 	foreach ( callbackFunc in ent.e.entPostDamageCallbacks )
 	{

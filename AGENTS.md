@@ -42,7 +42,7 @@ Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
 - Preserve older over-cap ownership; only its first nine acquired borrowed powers
   are active. Never remove those saved powers to enforce the new cap.
 - Keep three friendly NPC Titans: one guards the Harvester and two hunt enemies.
-  Destroyed friendlies return after 60 seconds; initial and retry drops have no
+  Destroyed friendlies return after 30 seconds; initial and retry drops have no
   added delay. Keep the first retry Titan's one-time health/shield refill.
 - Follow the current plan for rewards, Monarch and upgrades. Twenty waves remain
   planned. Reuse game fonts, icons and menus; do not redesign an approved layout

@@ -6,6 +6,7 @@ global function FDRL_ExpansionPower
 global function FDRL_PilotPower
 global function FDRL_PilotApply
 global function FDRL_NativeCarrier
+global function FDRL_DestroyCarrier
 global function FDRL_NativeAttack
 global function FDRL_NativeDefense
 global function FDRL_RemoveCarrier
@@ -112,6 +113,7 @@ entity function FDRL_NativeCarrier( entity owner, string name )
     }
     weapon.s.fdrlCarrierOwner <- owner
     owner.GiveExistingWeapon( weapon )
+    if(owner.IsTitan()) FDRL_EvolutionWeapon(owner,weapon)
     return weapon
 }
 
@@ -203,6 +205,7 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
     {
         PhaseShift( player, 0.0, 1.0 )
         SetPlayerVelocityFromInput( player, 1000.0, <0,0,200> )
+        FDRL_EvolutionPhase(player)
         return
     }
     string name = FDRL_PowerWeapon( id )

@@ -1,5 +1,251 @@
 # Current run plan
 
+## Draft: super power-ups and evolution augments: 2026-10-22
+
+**Implemented, 2026-10-22; focused native checks pass.** These
+are twelve evolution effects, with evolution augments as a possible acquisition method.
+The acquisition method, prerequisites and prices are still open. Confirmed effect
+values and provisional balance values are distinguished below.
+Keep the existing menu layout.
+The latest priority is the evolution effects themselves. Acquisition rules and
+normal-augment parents are deferred. After planning and choosing provisional
+starting values, the user explicitly requested implementation. Implement the
+effects and a development activation command; do not invent prices or prerequisites.
+Use `cmd fd_evolution all` or `cmd fd_evolution <id> on/off` in a local FD match.
+Ownership is shared for that player's run and saved separately from normal
+augments. New Starts have no evolutions. Use `cmd fd_evolution list` for the IDs.
+
+The combined native acceptance run is `evolution-full04`. It covers all twelve
+effects, saved ownership, trap checkpoint/retry state and native kill credit.
+The later live NPC Legion firing failure exposed a redundant wrapper around a
+native callback that returns null. The fix preserves the native NPC callback;
+the shared primary hook still tracks player shots. See the latest verification
+entry for the crash evidence and NPC regression results.
+Legion uses the preferred true third mode; the replacement fallback was not needed.
+Tripwire keeps native damage once per victim across its three pylons, resetting
+that limit for each new activation. See [verification](../VERIFICATION.md#titan-evolutions-2026-10-22)
+for controlled-test details and remaining player checks.
+
+### Confirmed effect choices
+
+- Scorch recovers shields while standing in his own thermite. Damage dealt to
+  enemies is not the trigger. This evolution removes own-thermite self-damage.
+  Recover 10% of maximum shields per second, capped at full shields: empty to
+  full takes 10 seconds without incoming damage. Own-fire contact must be
+  detectable with immunity kits. Enemy and allied thermite do not grant recovery.
+- Heat Shield heals 20% of actual damage dealt to enemies, capped at 5% of the
+  attacking Titan's maximum health per second and at full health. Cover native
+  and borrowed copies and preserve doom state.
+- Tone can fire the 40mm primary during Tracker Rockets. This does not allow
+  primary fire during Salvo Core. Provisional faster fire rates are listed below.
+- Smart Core's ramp reaches 2x after five accumulated seconds of firing. Pauses
+  hold progress until that Core ends; each activation starts a fresh ramp.
+  The ramp itself reaches 2x, not +200%; other damage bonuses such as Overdrive
+  and Firepower still apply, so final damage may exceed 2x normal weapon damage.
+- Laser Shot grants a base 50 extra percentage points of Core charge once per
+  shot that hits an enemy. Misses grant nothing. Existing gain bonuses, including
+  Core Conduit and meter upgrades, multiply this extra grant once. Keep ordinary
+  earned damage/kill charge separate without duplicating either grant.
+- Ability evolutions enhance both native and borrowed copies where applicable.
+  Keep native and borrowed cooldowns independent; do not grant another copy.
+- Prefer a true third shotgun mode for Legion. If that is not feasible, replacing
+  close-range primary fire is the accepted fallback. Both designs use ammo and a
+  shorter charge without an ability cooldown. Use a separate shotgun toggle and
+  keep the existing close/long-range mode switch. The user requested a suggested
+  toggle key; the implementation uses the suggested B behavior below without
+  overwriting a custom binding.
+- Every Sword Core sword swing creates one Arc Wave, including missed swings.
+- Railgun killing hits on Titan weak points trigger nuclear ejection similar to
+  nuclear rodeo. A kill-site blast alone is not the requested target behavior.
+  Only Titan weak-point kills qualify; infantry headshots do not trigger it.
+- Each player can keep three evolved Tripwire sets. Placing a fourth replaces
+  the oldest set. Triggering a set disables it for 10 seconds before it rearms.
+  Enemy destruction or replacement removes it; otherwise it survives waves and
+  the owner's Titan deaths. Retry and manual Resume still use checkpoint state.
+
+### Feasibility and difficulty
+
+The planning review found a script-based route for all twelve effects. The
+implementation now follows those routes; see verification for the tested limits.
+Difficulty includes integration with the existing mod.
+Low means an existing hook can do most of the work; Medium needs new effect or
+event handling; High needs a new controller, weapon behavior or persistent world
+state. The complete feature is a substantial update, not a small balance patch.
+
+| Proposed power-up | Difficulty | Proposed approach and main issue |
+| --- | --- | --- |
+| Ronin: Sword Core melee creates Arc Waves | Medium | Emit a native-style Arc Wave from every accepted Sword Core sword swing, including misses. Use one wave per swing, even if the sword hits several enemies. Generated waves must not trigger more waves. |
+| Phase Dash leaves a fire trail | Medium | Trace the Titan's actual path during phase movement and place short-lived thermite on valid ground. Cover both native and borrowed Phase Dash. Bound trail segments and lifetime; do not place fire across walls or empty space. |
+| Legion: fast short-range shotgun mode without an ability cooldown | High for the preferred third mode; Medium-High for the accepted close-range replacement fallback | Reuse the close-range Power Shot blast as a repeatable primary attack with shorter charge and a defined firing interval. Native Power Shot is a temporary one-shot modifier with cleanup, not a persistent third mode. Try a true third mode first; replace close-range primary fire only if that is not feasible. Use a separate shotgun toggle and preserve the existing close/long-range mode switch, Gun Shield, normal Power Shot and Smart Core. See provisional values and proposed B control below. No cooldown does not mean unlimited shots per frame. |
+| Smart Core ramps damage up to 200% | Low-Medium | Add a per-activation ramp reaching 2x after five seconds of firing; pauses hold progress and Core ending resets it. Other damage bonuses still apply. Preserve native Smart Core's damage amp and existing Core/Firepower modifiers without applying a modifier twice. |
+| Ion: Laser Shot grants 50% Core charge | Low-Medium | Grant a base 50 extra percentage points once per shot that hits an enemy, not once per victim or callback; misses grant nothing. Existing Core gain bonuses multiply this grant once. Keep storage caps and normal Core-use earning rules. |
+| Ion: permanent Tripwire that rearms every 10 seconds | High | Native Tripwire destroys its linked pylons when triggered and also has lifetime cleanup. Give each evolved placement an armed/spent/rearming lifecycle, then rebuild its beams after 10 seconds. Keep three sets per player; a fourth replaces the oldest. Enemy destruction removes a set; triggered sets rearm and otherwise survive waves and Titan deaths. Persistent sets also need checkpoint and retry reconstruction. |
+| Northstar: Flight Core missile impacts create clusters | Medium-High | Create a native-style cluster explosion field at each actual missile impact. Track each missile once and do not count expiry as impact. See provisional cluster damage and duration below. Mark clusters as Flight Core damage for intended modifiers and prevent recursive spawning. Dense volleys need entity and effect load checks. |
+| Northstar: Railgun Titan weak-point kills cause nuclear ejection | High | Recognize the killing Railgun weak-point hit and start nuclear ejection similar to nuclear rodeo. Only Titan weak-point kills qualify; infantry headshots do not. Native Titan nuclear ejection starts before death, so intercept the lethal event while preserving kill credit and wave completion. Nuclear damage must not retrigger this power or duplicate a native nuclear death. |
+| Tone: fire primary during missiles; faster primary and missiles | Medium-High, prototype required | First check primary input during a real Tracker Rocket burst, then adjust the weapon lock or add a dedicated volley controller only if needed. Keeping the primary visible is already a native setting, but does not prove simultaneous firing works. Preserve committed rocket counts, locks, primary ammo, reloads and cancellation. Confirmed simultaneous-fire scope is Tracker Rockets only; keep Salvo Core's primary lock. Start with 1.5x primary and rocket burst fire rates. |
+| Tone: larger, stronger Salvo Core rockets and explosions | Medium | Start with 1.5x damage, blast radii, rocket visual size and explosion visual size, reusing native effects. Visual projectile scale must not silently change collision size. Start with native sound, force and camera shake; test whether larger native effects give enough visual intensity. Preserve guidance and apply Core/Firepower bonuses once. |
+| Scorch: standing in own thermite restores shields | Medium | Detect contact with Scorch's own thermite, remove its self-damage and restore 10% of maximum shields per second, capped at full shields. Damage dealt to enemies is not the trigger. Recovery must work with native self-damage immunity such as Tempered Plating. Never gain shields from enemy or allied fire by accident. |
+| Scorch: Heat Shield damage heals health | Low-Medium | Heal 20% of actual hostile Heat Shield damage, capped at 5% of the attacking Titan's maximum health per second and at full health. Cover both native and borrowed Heat Shield. Exclude blocked bullets, allies and damage that was rejected. Preserve doom. |
+
+### Suggested shotgun control and provisional starting values
+
+The user authorized choosing unspecified starting values and later requested
+implementation. Values in this section are provisional and may be tuned after
+combat testing; they do not replace the confirmed choices above.
+
+Suggest **B** as a separate Legion shotgun toggle. The installed default PC
+keyboard layout in `r2/cfg/config_default_pc.cfg` does not bind B. It binds V to
+Titan Core and G to Titan utility; those defaults and borrowed keys 1-9 should
+stay intact. No personal binding file was found in the inspected locations, so B
+is not confirmed free in the user's custom controls. Do not overwrite a custom
+binding. The implementation observes an unbound B without writing a binding;
+the explicit `cmd fd_shotgun` command remains available for a user-chosen key.
+
+Proposed toggle behavior: B enters shotgun mode and remembers the current native
+close/long-range selection; B again restores that selection. If the player uses
+the normal mode-switch control while in shotgun mode, exit shotgun mode and
+perform the normal close/long-range switch. Keep standard Power Shot available
+using the remembered native mode, then return to shotgun mode when the cast ends.
+This switching behavior is part of the implementation requested after the plan;
+native verification and player testing must confirm it works.
+
+| Effect | Provisional starting balance | Main player check |
+| --- | --- | --- |
+| Sword Core Arc Waves | One native-strength Arc Wave per sword swing, with native range and slow. Count generated waves as Core attacks for the existing Core damage modifiers, applied once alongside Firepower. | Wave direction, ground following, multi-target swings and damage stacking. |
+| Phase Dash fire trail | Each ground segment lasts 6 seconds and deals 50% of normal native Fire Wall damage per second. Use native fire width, with no added fuel-canister effects. Overlapping segments from the same trail do not multiply its damage. | Ground coverage, visibility, damage ownership and native/borrowed movement. |
+| Legion shotgun | Hold primary fire for repeating 16-pellet blasts. Each blast has a 0.2-second charge; total interval is 0.5 seconds including charge, for at most 2 blasts per second. Spend 10 Predator Cannon rounds per blast and use 50% of normal close-range Power Shot damage, with native spread and range. No separate ability cooldown. | Close-range damage, reload/ammo cost, charge responsiveness and interrupt handling. |
+| Legion shotgun during Smart Core | Keep Smart Core's native ammo behavior and the confirmed firing-time damage ramp. Apply both to shotgun blasts; do not add a separate shotgun Core bonus. | Sustained firing and correct cleanup after Core ends. |
+| Tone primary and Tracker Rockets | Multiply 40mm primary fire rate and Tracker Rocket burst fire rate by 1.5. Keep rocket count, lock requirements, reload time and ability recharge unchanged. | Faster primary rhythm, complete rocket volleys and simultaneous physical inputs. |
+| Salvo Core | Multiply direct/explosion damage, inner/outer damage radii, rocket visual size and explosion visual size by 1.5. Keep missile count, firing rate, guidance, collision size, sound, force and camera shake native initially. | Visible strength, actual blast coverage, aiming and effect load. |
+| Flight Core clusters | Each actual missile impact creates one cluster field with native Cluster Missile radius, 25% of normal native cluster damage per burst/tick and 2 seconds of cluster activity. Keep the original Flight Core missile damage. Added fields cannot create more fields. | Many overlapping impacts, damage totals, entity load and FPS. |
+| Railgun nuclear ejection | Use the native nuclear-rodeo blast damage, radius and timing as the starting reference, with no added evolution multiplier. Preserve player ownership and normal kill/wave credit. | Weak-point lethal-hit detection, nuclear animation, already-nuclear targets and friendly/Harvester damage rules. |
+| Evolved Tripwire durability | Keep native pylon health and placement/build time. Apply the confirmed three-set limit and 10-second rearm, with no extra damage bonus. | Enemy destruction, oldest replacement and persistence through death, waves and checkpoints. |
+
+Confirmed rates remain: Scorch's own-fire shield recovery is 10% of maximum
+shields per second; Heat Shield heals 20% of actual enemy damage, capped at 5%
+maximum health per second. Multiple owned fire patches do not multiply the
+shield recovery rate. The Heat Shield cap is shared by all victims and native/
+borrowed copies on that Titan, rather than being a new cap for every victim.
+
+Smart Core's starting implementation plan uses a linear ramp from 1x to 2x over
+five accumulated seconds of actual firing. Wind-up, charge without a shot and
+dry fire do not advance it. Pauses hold progress; Core ending resets it. These
+event details must be checked with the native cannon and proposed shotgun.
+
+### Evolution acquisition proposal
+
+**Deferred:** the user wants to focus on the evolution effects first. The
+following acquisition ideas remain proposals, not required decisions before
+effect work. Do not add new base augments or choose permanent prerequisites yet.
+
+- Prefer an evolution that enhances its base augment in place, rather than
+  adding another active button. Keep one shared collection per player and run;
+  chassis compatibility controls effects. A passive evolution adds no borrowed
+  power slot and must not move an existing key or reset its cooldown.
+- Keep the base augment recorded, with a separate evolution flag. Do not give
+  both versions' replacement effects twice. Proposed category rule: one evolved
+  branch still counts as one augment; unrelated owned bases keep their own counts.
+- Offer an evolution only after its required normal augment is owned and while
+  the current chassis can use the result. Validate free cards, rerolls and paid
+  purchases on the server, including stale cards. Use the existing menus and
+  simple one-line descriptions. Do not add a new layout without approval.
+- Phase Dash, Laser Shot, Tripwire and Heat Shield have clear ability-augment
+  parents. Core Conduit is another possible parent for Laser Shot's charge power.
+  Arc Wave or Melee Repair could unlock Ronin's sword evolution; Cluster Missile
+  could unlock Northstar's Flight Core evolution. These are examples, not choices.
+- Legion's weapon mode, Smart Core, Tone's native attacks, Railgun nuclear kills
+  and some Scorch effects do not have exact matching normal augments today.
+  Select suitable existing parents, add simple base augments, or use a separate
+  evolution unlock condition. Native ability ownership alone does not meet the
+  proposed requirement to acquire a normal augment first.
+- Enhance both native and borrowed copies where applicable, as confirmed.
+  Keep independent native/borrowed cooldowns and apply each effect once. Core
+  and weapon evolutions still require the matching actual Core or weapon.
+- Price, offer frequency, a run-wide evolution limit, multiple evolution branches
+  from one base, and whether acquiring the parent enables same-opening offers
+  remain undecided. Do not silently inherit the normal 500-coin price.
+
+### State, stacking and testing plan
+
+Save evolution ownership with the existing shared build. New Starts clear it;
+manual Resume retains supported ownership and keeps the fresh-Pilot rule.
+Development grants remain owned during retries. When paid acquisition is added,
+retries must remove failed-attempt paid acquisitions and refund the real amount
+once, while preserving once-only free wave rewards. No evolution price or paid
+purchase path is implemented yet; normal augment refunds remain in place.
+Older saves load without evolution flags. Keep permanent progression and saving.
+The live Smart Core ramp resets per activation and cannot leak into later Cores,
+another chassis, a replacement Titan or an Encore activation.
+
+New Arc Waves, fire trails, clusters and nuclear blasts need explicit ownership
+and source tags. Apply normal Firepower and intended Core modifiers once; never
+let their added damage create an endless proc chain. Test Overdrive, Extended
+Operation, Encore, stored Core duration and native Aegis/kit effects. Healing and
+other damage-based recovery use actual permitted damage, not an unbounded
+per-target reward. Scorch's thermite shield recovery instead uses confirmed
+contact with his own fire and a defined recovery rate; it is not damage lifesteal.
+
+Permanent evolved Tripwire is new persistent equipment. Existing deferred
+Tripwire/Tether reconstruction does not already support it. Specify placement,
+health, owner, armed state and remaining rearm time in checkpoints, with silent
+cleanup and no duplicated damage or traps during retries and Resume. Preserve
+the three-set placement order so replacement still removes the oldest set after
+restoring. Ordinary Titan death and wave transitions must not delete these sets;
+enemy destruction and replacement must not start a new rearm cycle.
+
+Suggested implementation order, only after a coding request:
+
+1. Settle remaining effect controls, triggers and numeric starting values;
+   leave acquisition rules and parent augments deferred.
+2. Prototype Legion's mode and Tone's simultaneous fire in fresh test copies;
+   prove impact handling and Tripwire rearming before building the full system.
+3. Add evolution ownership, a development test activation path, retry rollback
+   and backward-compatible saves. Keep acquisition separate so later prerequisite
+   and shop decisions do not require rewriting the effects or saved ownership.
+4. Add the damage ramp, charge gain, healing and shield effects first, then
+   Salvo Core scaling, sword Arc Waves, fire trails and Flight Core clusters.
+5. Finish nuclear behavior and permanent Tripwire with persistence support,
+   then integrate the proven Legion/Tone behavior.
+6. Run focused native tests in fresh copies under `.fd-preparation/testing`,
+   retain clear results and remove temporary copies. Update dependency override
+   records if upstream files change. Do not touch the user's running game.
+
+Player testing must still confirm physical controls, visible effects, combat
+balance, sustained firing, full matches, normal retries, Save/Resume and LAN.
+Source review and startup tests cannot confirm these. Native firing checks now
+prove the true third Legion mode and Tone primary input during Tracker Rockets;
+the full match, control and balance checks still need players.
+
+## Permanent friendly Titan buff: 2026-10-21
+
+Destroyed friendly Titans return after 30 seconds instead of 60. This applies
+to all runs, independently of final-wave testing. Keep one guard and two hunters,
+independent slot timers, immediate initial/retry drops and the first-retry refill.
+Old checkpoints still accept waits up to 60 seconds; restoring them caps remaining
+waits at 30 seconds without changing their saved files. Shorter saved waits stay.
+Natural combat, replacements, retries and Save/Resume remain player checks.
+
+## Temporary final-wave testing: 2026-10-21
+
+The user requested new runs on the final wave with 5,000 run coins for testing
+and balance. `fd_rl_test_final_wave` defaults to `1`; use `0` for normal starts.
+Read the final index from the selected map's installed `WaveSpawnEvents` rather
+than assuming five or the planned twenty waves. Start with fresh ownership and
+normal prices, one reward choice for that wave and a normal opening shop break.
+Do not pay or grant rewards for skipped waves. Set matching checkpoint wave
+metadata so combat and intermission saves remain valid. This metadata advances
+the run's wave position; it is not a normal full-match progression benchmark.
+
+Apply the 5,000 coins once during new-match setup. Manual Resume must retain its
+saved wave, coins and purchases even while this setting is on. Preserve saving,
+permanent profiles, normal retries and failed-attempt rollback. No menu layout
+changes are needed. Player tests must cover natural combat, retries and actual
+Save and Leave / Resume with this temporary setup.
+
+Use the newest dated section for current behavior. Older plans and completed
+checklists keep their original values; the [augment catalog](FD-Augment-Catalog.md)
+lists all 38 current augments with effects, cooldowns, limits and category bonuses.
+
 ## Wave payout balance: 2026-10-21
 
 The user approved increasing the base wave payout according to human player

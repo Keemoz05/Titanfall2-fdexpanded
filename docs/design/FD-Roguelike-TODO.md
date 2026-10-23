@@ -1,5 +1,89 @@
 # Remaining work
 
+## Draft super power-ups and evolutions: 2026-10-22
+
+Implementation requested on 2026-10-22 after planning. See the
+[feasibility review and draft plan](FD-Roguelike-Plan.md#draft-super-power-ups-and-evolution-augments-2026-10-22).
+Effects and focused native checks are complete. Acquisition rules and player checks remain open.
+
+- [x] Read current plans, catalog, live hooks and native weapon sources; rate
+  all twelve ideas and identify weapon, trap, ownership and stacking risks.
+- [x] Confirm Scorch gains shields while standing in his own thermite, Smart
+  Core ramps to 2x total damage, and Laser Shot grants charge once per enemy-hit shot.
+- [x] Confirm native and borrowed evolution effects, Legion's preferred third
+  mode with close-range replacement fallback, Arc Waves on every Sword Core
+  swing including misses, and nuclear-rodeo-style ejection on Railgun Titan
+  weak-point kills.
+- [x] Confirm three evolved Tripwire sets per player, oldest-set replacement,
+  10-second trigger rearm, removal by enemy destruction or replacement, and
+  persistence across waves and Titan deaths; remove Scorch's own-thermite damage.
+- [x] Confirm Smart Core reaches 2x after five accumulated seconds of firing,
+  holds progress during pauses until Core ends and allows other damage bonuses;
+  Laser Shot grants a base 50 extra points multiplied by existing gain bonuses.
+- [x] Confirm thermite shield recovery at 10% maximum shields per second and
+  Heat Shield healing at 20% actual enemy damage, capped at 5% maximum health
+  per second; Tone's simultaneous primary fire applies to Tracker Rockets only.
+- [x] Choose provisional effect values for later player testing: Legion's
+  0.2-second charge/2 blasts per second/10-round cost/half Power Shot damage;
+  Tone's 1.5x rates, 6-second half-strength fire trail, 2-second quarter-strength
+  Flight Core clusters and 1.5x Salvo Core damage/radii/visual scale.
+- [x] Confirm a separate Legion shotgun toggle while keeping the normal two-mode
+  switch; limit Railgun nuclear ejection to Titan weak-point kills only.
+- [x] Defer normal-augment parents and acquisition decisions; prioritize evolution
+  effects. The user confirmed continued planning with no code yet and authorized
+  choosing provisional starting values for player testing.
+- [x] Suggest B for Legion's separate shotgun toggle after checking installed
+  default controls; protect existing personal bindings.
+- [x] Implement the proposed B toggle and mode-switch/Power Shot return behavior;
+  an existing custom B binding wins and no binding is overwritten.
+- [ ] Deferred: choose evolution parents, category counting, prices, offer rules
+  and limits after the effect work.
+- [x] Receive a coding request before prototypes or gameplay changes.
+- [x] Prototype Legion's repeatable shotgun mode, Tone's simultaneous firing,
+  missile impact effects and permanent Tripwire rearming in fresh copies.
+- [x] Implement separate saved evolution flags, development activation/list
+  commands, compatible effects, damage stacking and once-only event handling.
+  Keep normal offers and descriptions until acquisition rules are chosen.
+- [x] Add old-save support and evolved Tripwire checkpoint/retry reconstruction;
+  retain saving, permanent progress, fresh Starts and manual Resume. Development
+  grants have no price; paid evolution rollback remains part of deferred acquisition.
+- [x] Recheck the native catalog and ordinary augment/damage regression,
+  including old records, nine chassis, ammo, prices and actual-price refunds.
+- [x] Pass the combined `evolution-full04` native checks for all twelve effects,
+  checkpoint disk read/write, trap limits/rearm/damage deduplication/retry,
+  real Railgun weak-point projectiles, nuclear kill credit and negative triggers.
+- [x] Fix the live NPC Legion null-return comparison and reproduce the old failure
+  with a friendly/enemy NPC firing regression in a fresh copy.
+- [x] Pass `evolution-npc-fixed01`: fixed native NPC firing and the complete
+  existing evolution suite without script errors or a crash.
+- [x] Update the plan, manual checks, reusable tests and source/override manifests.
+- [ ] Verify effects and combinations with native kits/Aegis, Core modifiers,
+  death, replacements and retries; test long volleys and trap/entity limits.
+- [ ] Player-test controls, visuals, combat balance, full matches, retries,
+  Save/Resume and LAN. Record limits and update manifests after coding.
+
+## Permanent friendly Titan buff: 2026-10-21
+
+- [x] Reduce destroyed friendly Titan replacement waits from 60 to 30 seconds
+  in all runs; keep initial/retry drops immediate and slot timers independent.
+- [x] Keep older checkpoints readable and cap restored waits at 30 seconds.
+- [ ] Player-test deaths, replacements, retries and older-save Resume in combat.
+
+## Temporary final-wave testing: 2026-10-21
+
+- [x] Enable new runs at the selected map's final installed wave with 5,000 run
+  coins, fresh ownership and an opening shop break; add a normal-start switch.
+- [x] Keep saving, manual Resume, normal prices and retry rules; do not grant
+  skipped-wave coins or rewards.
+- [x] Verify native final-wave start, exact cash, purchases, valid checkpoints
+  and Resume retaining spent coins with the test setting on.
+- [ ] Player-test final-wave combat, natural retries and Save and Leave / Resume.
+- [ ] Turn off the temporary default when balance testing is finished.
+
+Use the newest dated section for current behavior. Older plans and completed
+checklists keep their original values; the [augment catalog](FD-Augment-Catalog.md)
+lists all 38 current augments with effects, cooldowns, limits and category bonuses.
+
 ## Wave payout balance: 2026-10-21
 
 - [x] Scale only the current playlist's base between-wave payout by human count:

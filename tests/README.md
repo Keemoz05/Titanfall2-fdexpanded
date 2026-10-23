@@ -1,5 +1,38 @@
 # Tests
 
+`Test-FDNext.ps1 -Mode evolutions` uses a fresh native match and test-only input
+callbacks. It checks friendly/enemy NPC Legion firing and native null returns,
+separate ownership, old records, checkpoint disk read/write,
+Legion's real shotgun cadence/ammo and Power Shot return, Smart Core firing time,
+native/borrowed Laser Shot grants, Scorch recovery limits, Tone primary input
+during a complete rocket volley, missed-swing Arc Waves, real Phase Dash fire,
+Flight Core collision clusters, nuclear ejection, Salvo settings and persistent
+Tripwire activation/rearm/replacement/retry behavior. Child checks must finish;
+script errors fail the runner even if a completion marker exists.
+
+```powershell
+./tests/runners/Test-FDNext.ps1 -GameRoot 'D:\Games\Titanfall2' -Label evolutions -Mode evolutions -Port 37024
+```
+
+`-EvolutionWorldOnly` runs ownership/checkpoint and world effects for focused
+diagnosis. Results stay under `.fd-preparation/test-results/fd-next-2026-10-18`.
+The runner stops only its own process and removes its temporary source copy.
+These controlled checks do not replace the evolution player checks in
+[MANUAL_TEST.md](../docs/MANUAL_TEST.md#titan-evolutions-2026-10-22).
+The Railgun case uses actual native bolts and critical-hit detection. A test-only
+callback makes a real critical projectile lethal; it never inserts a critical flag.
+
+`Test-FDNext.ps1 -Mode final-wave` checks the temporary final-wave start using
+the live enabled default in a fresh copied profile. It checks the selected map's
+last wave, exactly 5,000 run coins, fresh ownership, normal retries and saving,
+the opening shop, a normal-price purchase, valid checkpoints and Resume keeping
+spent coins while the test setting remains on. Other modes in this runner set
+the copied default to `0` for their normal-start component cases.
+
+```powershell
+./tests/runners/Test-FDNext.ps1 -GameRoot 'D:\Games\Titanfall2' -Label final-wave -Mode final-wave -Port 37027
+```
+
 `Test-FDNext.ps1 -Mode economy` checks the native between-wave payout in a fresh
 Solo match. It verifies 1–4-human payout calculations and custom-base rounding,
 NPC exclusion, real solo base/achievement payments, unchanged ordinary/combat cash
@@ -155,7 +188,7 @@ It checks top-right placement, old-default migration, custom positions, scaling,
 immediate On/Off and menu/scoreboard hiding in Pilot and real Titan views,
 including the Titan default's offset from the native health bar/aiming reticle.
 It checks three NPC-only rows against
-damaged server resources, a destroyed slot and its real 60-second replacement.
+damaged server resources, a destroyed slot and its real 30-second replacement.
 Screenshots/logs stay under `.fd-preparation/test-results/fd-status-2026-10-17`;
 temporary profiles and the test's own process are removed. Player combat and LAN
 checks remain required.

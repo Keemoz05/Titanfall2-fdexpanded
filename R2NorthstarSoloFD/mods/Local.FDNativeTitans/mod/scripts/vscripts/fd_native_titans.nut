@@ -14,7 +14,7 @@ const float FD_GUARD_HOME_RADIUS = 300.0
 const float FD_ATTACK_FIGHT_RADIUS = 800.0
 const float FD_MOVE_STALL_TIME = 6.0
 const float FD_TARGET_RETRY_TIME = 20.0
-const float FD_FRIENDLY_RESPAWN_DELAY = 60.0
+const float FD_FRIENDLY_RESPAWN_DELAY = 30.0
 const int FD_SEARCH_POINTS_PER_FRAME = 2
 const array<string> FD_FRIENDLY_NAMES = [ "Aimbot", "Archimedes!", "ChuckleNutes", "NumNutz", "TinyBabyMan" ]
 
@@ -69,7 +69,7 @@ void function FDTitanGuard_Init()
         return
     AddCallback_GameStateEnter( eGameState.Playing, FDTitanGuard_OnPlaying )
     AddClientCommandCallback( "fd_titan_status", FDTitanGuard_Status )
-    print( "[FDTITAN] Ready v0.4.1: native team, 60-second replacement delay, quiet patrols and reachable firing positions. No AI pilots." )
+    print( "[FDTITAN] Ready v0.4.1: native team, 30-second replacement delay, quiet patrols and reachable firing positions. No AI pilots." )
 }
 
 void function FDTitanGuard_OnPlaying()
@@ -377,7 +377,8 @@ void function FDTitanTeam_Restore( table data )
             if ( i==0 ) thread FDTitanGuard_Guard(titan,file.home)
             else thread FDTitanTeam_Attack(titan,i)
         }
-        float deadline = IsValid(titan) ? -1.0 : Time()+FDRL_Number(slot.remaining)
+        // Accept older saves, but cap their remaining wait at the current delay.
+        float deadline = IsValid(titan) ? -1.0 : Time()+min(FD_FRIENDLY_RESPAWN_DELAY,FDRL_Number(slot.remaining))
         if ( i==0 ) { file.defender=titan; file.defenderRespawnAt=deadline; file.drops=expect int(slot.drops) }
         else { file.attackers[i-1]=titan; file.attackerRespawnAt[i-1]=deadline; file.attackerDrops[i-1]=expect int(slot.drops) }
     }

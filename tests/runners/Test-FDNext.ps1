@@ -2,16 +2,18 @@ param(
     [Parameter(Mandatory=$true)][string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37022,
-    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy")][string]$Mode="aegis",
+    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy","final-wave","evolutions")][string]$Mode="aegis",
     [switch]$MonarchMissileBaseline,
     [ValidateRange(1024,2560)][int]$Width=1920,
     [ValidateRange(720,1440)][int]$Height=1080,
     [switch]$DoubleXP,
     [switch]$LegionTransitions,
+    [switch]$EvolutionWorldOnly,
     [switch]$Interactive
 )
 $ErrorActionPreference='Stop'
 if($LegionTransitions -and $Mode -ne 'legion'){throw 'LegionTransitions requires legion mode'}
+if($EvolutionWorldOnly -and $Mode -ne 'evolutions'){throw 'EvolutionWorldOnly requires evolutions mode'}
 if($MonarchMissileBaseline -and $Mode -ne 'monarch-missiles'){throw 'MonarchMissileBaseline requires monarch-missiles mode'}
 $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
 $fdTesting=[IO.Path]::GetFullPath((Join-Path $fdRoot '.fd-preparation/testing'))
@@ -42,9 +44,7 @@ try {
     }
     $fdServerPath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_server.nut'
     [IO.File]::WriteAllText($fdServerPath,(Get-Content -LiteralPath $fdServerPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_Command`nglobal function FDRL_PushUI`nglobal function FDRL_Grant"),[Text.UTF8Encoding]::new($false))
-    if($Mode -eq 'economy'){
-        [IO.File]::WriteAllText($fdServerPath,(Get-Content -LiteralPath $fdServerPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_Prepare`nglobal function FDRL_ShopPrice`nglobal function FDRL_UpgradePrice"),[Text.UTF8Encoding]::new($false))
-    }
+    [IO.File]::WriteAllText($fdServerPath,(Get-Content -LiteralPath $fdServerPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_Prepare`nglobal function FDRL_ShopPrice`nglobal function FDRL_UpgradePrice"),[Text.UTF8Encoding]::new($false))
     $fdPlaylistPath=Join-Path $fdProfile 'mods/Northstar.CustomServers/keyvalues/playlists_v2.txt'
     [IO.File]::WriteAllText($fdPlaylistPath,(Get-Content -LiteralPath $fdPlaylistPath -Raw).Replace('player_force_respawn 15',('player_force_respawn 15'+"`n"+'                double_xp_enabled '+[int][bool]$DoubleXP)),[Text.UTF8Encoding]::new($false))
     $fdDronePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_mortar.nut'
@@ -71,7 +71,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_next_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_next_verify.nut')
     $fdMenuPath=Join-Path $fdMod 'mod/scripts/vscripts/ui/fd_rl_menu.nut'
     $fdMenuSource=(Get-Content -LiteralPath $fdMenuPath -Raw).Replace('untyped',"untyped`nglobal function FDNext_ShopUI")
-    if($Mode -in @('ability-hud','monarch-missiles')){
+    if($Mode -in @('ability-hud','monarch-missiles','evolutions')){
         $fdMenuSource=$fdMenuSource.Replace('global function FDNext_ShopUI',"global function FDNext_ShopUI`nglobal function FDAbility_CloseMenus")
         $fdMenuSource+="`nvoid function FDAbility_CloseMenus() { if(GetTopNonDialogMenu()==GetMenu(""FDRLRewardMenu"")) FDRL_RewardBack(); CloseAllInGameMenus() }`n"
     }
@@ -81,14 +81,32 @@ try {
     $fdGamePath=Join-Path $fdProfile 'mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/_gamemode_fd.nut'
     $fdGameSource=(Get-Content -LiteralPath $fdGamePath -Raw).Replace('untyped',"untyped`nglobal function FDRate_Verify`nglobal function FDNext_Aegis")
     $fdGameSource+="`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_aegis_rate_verify.nut') -Raw)+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_next_aegis_verify.nut') -Raw)
-    if($Mode -eq 'economy'){
-        $fdGameSource=$fdGameSource.Replace('global function FDRate_Verify',"global function FDRate_Verify`nglobal function FDNext_Economy")
-        $fdGameSource+="`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_wave_payout_verify.nut') -Raw)
-    }
+    # Every mode must compile the shared dispatcher, including its economy branch.
+    $fdGameSource=$fdGameSource.Replace('global function FDRate_Verify',"global function FDRate_Verify`nglobal function FDNext_Economy")
+    $fdGameSource+="`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_wave_payout_verify.nut') -Raw)
     [IO.File]::WriteAllText($fdGamePath,$fdGameSource,[Text.UTF8Encoding]::new($false))
     $fdMetaPath=Join-Path $fdMod 'mod.json'
     $fdMeta=Get-Content -LiteralPath $fdMetaPath -Raw|ConvertFrom-Json
+    # Existing component modes use normal starts; final-wave checks the live test default.
+    if($Mode -ne 'final-wave'){($fdMeta.ConVars|Where-Object Name -eq 'fd_rl_test_final_wave').DefaultValue='0'}
     $fdMeta.Scripts+=@{Path='fd_next_verify.nut';RunOn='UI || MP';UICallback=@{After='FDNext_UIInit'};ServerCallback=@{After='FDNext_ServerInit'}}
+    if($Mode -eq 'evolutions'){
+        $fdEvolutionRuntime=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_evolutions.nut'
+        $fdEvolutionDiagnostic=[IO.File]::ReadAllText($fdEvolutionRuntime).Replace('    entity owner=projectile.GetOwner()','    entity owner=projectile.GetOwner(); print("[FD-NEXT] Flight collision pos="+pos+" owner="+owner+" tagged="+("fdEvoFlightScale" in projectile.s)); if(IsValid(owner) && owner.IsPlayer()) owner.s.fdEvoTestFlightImpact <- pos')
+        [IO.File]::WriteAllText($fdEvolutionRuntime,$fdEvolutionDiagnostic,[Text.UTF8Encoding]::new($false))
+        [IO.File]::AppendAllText($fdEvolutionRuntime,"`n#if SERVER`nint function FDEvolution_TestTrailCount() { return fdEvo.trails.len() }`n#endif`n",[Text.UTF8Encoding]::new($false))
+        $fdEvolutionProjectiles=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_evolution_projectiles.nut'
+        $fdEvolutionCollision=[IO.File]::ReadAllText($fdEvolutionProjectiles).Replace('if(!projectile.ProjectileGetMods().contains("fd_evo_salvo")) return','if(!projectile.ProjectileGetMods().contains("fd_evo_salvo")) return; entity testOwner=projectile.GetOwner(); if(IsValidPlayer(testOwner)) { testOwner.s.fdEvoTestSalvoImpact <- ("fdEvoTestSalvoImpact" in testOwner.s ? testOwner.s.fdEvoTestSalvoImpact : 0)+1; testOwner.s.fdEvoTestSalvoScale <- float(projectile.kv.modelscale); bool bounds=("fdEvoTestMins" in projectile.s && DistanceSqr(projectile.GetBoundingMins(),projectile.s.fdEvoTestMins)<0.001 && DistanceSqr(projectile.GetBoundingMaxs(),projectile.s.fdEvoTestMaxs)<0.001); testOwner.s.fdEvoTestSalvoBounds <- bounds && (!("fdEvoTestSalvoBounds" in testOwner.s) || testOwner.s.fdEvoTestSalvoBounds) }')
+        [IO.File]::WriteAllText($fdEvolutionProjectiles,$fdEvolutionCollision,[Text.UTF8Encoding]::new($false))
+        $fdEvolutionSalvo=Join-Path $fdMod 'mod/scripts/vscripts/weapons/mp_titancore_salvo_core.nut'
+        $fdEvolutionSalvoSource=[IO.File]::ReadAllText($fdEvolutionSalvo).Replace('if(weapon.HasMod("fd_evo_salvo")) missile.kv.modelscale=1.5','if(weapon.HasMod("fd_evo_salvo")) { missile.s.fdEvoTestMins <- missile.GetBoundingMins(); missile.s.fdEvoTestMaxs <- missile.GetBoundingMaxs(); missile.kv.modelscale=1.5 }')
+        [IO.File]::WriteAllText($fdEvolutionSalvo,$fdEvolutionSalvoSource,[Text.UTF8Encoding]::new($false))
+        $fdPredatorPath=Join-Path $fdMod 'mod/scripts/vscripts/weapons/mp_titanweapon_predator_cannon.nut'
+        $fdPredatorSource=[IO.File]::ReadAllText($fdPredatorPath).Replace('if(fired>0) FDRL_EvolutionLegionFired(weapon)','if(fired>0) { if(!("fdEvoTestShots" in weapon.s)) weapon.s.fdEvoTestShots <- []; weapon.s.fdEvoTestShots.append(Time()); print("[FD-NEXT] Legion actual shot time="+Time()+" ammo="+weapon.GetWeaponPrimaryClipCount()); FDRL_EvolutionLegionFired(weapon) }')
+        [IO.File]::WriteAllText($fdPredatorPath,$fdPredatorSource,[Text.UTF8Encoding]::new($false))
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_evolution_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_evolution_verify.nut')
+        $fdMeta.Scripts+=@{Path='fd_evolution_verify.nut';RunOn='MP';ClientCallback=@{After='FDEvolution_VerifyClientInit'}}
+    }
     if($Mode -eq 'legion'){
         $fdPowersPath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_powers.nut'
         [IO.File]::WriteAllText($fdPowersPath,(Get-Content -LiteralPath $fdPowersPath -Raw).Replace('FDRL_NativeAttack( player, weapon, "fire_wall" )','FDRL_NativeAttack( player, weapon, "fire_wall" ); weapon.s.fdrlPresentationFired <- true'),[Text.UTF8Encoding]::new($false))
@@ -103,6 +121,7 @@ try {
     $fdMeta.ConVars+=@{Name='fd_next_done';DefaultValue='0'}
     $fdMeta.ConVars+=@{Name='fd_ability_stage';DefaultValue='0'}
     $fdMeta.ConVars+=@{Name='fd_legion_transitions';DefaultValue=[string][int][bool]$LegionTransitions}
+    $fdMeta.ConVars+=@{Name='fd_evo_world_only';DefaultValue=[string][int][bool]$EvolutionWorldOnly}
     $fdMeta.ConVars+=@{Name='fd_next_shop';DefaultValue='0'}
     $fdMeta.ConVars+=@{Name='fd_next_leaving';DefaultValue='0'},@{Name='fd_next_fail_profile';DefaultValue='0'}
     if($Mode -eq 'paused-exit'){

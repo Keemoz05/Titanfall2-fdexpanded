@@ -5,6 +5,7 @@ global function FDRL_Check
 global function FDRL_Init
 global function FDRL_NewRun
 global function FDRL_BeforeMatch
+global function FDRL_TestFinalWaveStart
 global function FDRL_PreWave
 global function FDRL_StartWave
 global function FDRL_WaveEnd
@@ -72,6 +73,7 @@ struct
     table<string, bool> loading
     table<string, bool> writing
     bool matchReady = false
+    bool testFinalWaveStart = false
     bool intermission = true
     bool resumeApplied = false
     bool cleanup = false
@@ -96,6 +98,7 @@ void function FDRL_Init()
     FDRL_LifelinesInit()
     FDRL_ExpansionInit()
     FDRL_CoreInit()
+    FDRL_EvolutionInit()
     AddCallback_OnClientConnected( FDRL_Connected )
     AddCallback_OnClientDisconnected( FDRL_Disconnected )
     AddCallback_OnRoundEndCleanup( FDRL_Cleanup )
@@ -122,6 +125,7 @@ table function FDRL_NewRun()
 
 void function FDRL_SyncBuilds( var run )
 {
+    if (!("evolutions" in run.shared)) run.shared.evolutions <- []
     // Move legacy Titanless ownership without changing saves on disk or paid records.
     int legacyTitanless = expect int( run.shared.augments.find( "titanless" ) )
     if ( legacyTitanless >= 0 )
@@ -394,6 +398,7 @@ void function FDRL_Respawned( entity player )
 void function FDRL_Cleanup()
 {
     file.cleanup = true
+    FDRL_EvolutionCleanup()
     FDRL_MortarClearAll()
     file.retryTitanHealth.clear()
     file.baselines.clear()
@@ -464,9 +469,30 @@ void function FDRL_BeforeMatch()
         }
     }
     FDRL_CheckpointBeforeMatch()
+    if ( GetConVarBool("fd_rl_test_final_wave") && !GetConVarBool("fd_rl_resume") && !FDRL_IsResumedMatch() && WaveSpawnEvents.len() > 0 )
+    {
+        int wave = WaveSpawnEvents.len() - 1
+        SetGlobalNetInt("FD_currentWave", wave)
+        foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
+        {
+            local r = FDRL_Run(player)
+            // Keep checkpoint wave metadata valid without paying skipped waves.
+            r.completed = wave
+            r.nextWave = wave
+            r.totalWaves = WaveSpawnEvents.len()
+            SetMoneyForPlayer(player, 5000)
+            r.cash = GetPlayerMoney(player)
+            r.moneyAttached = true
+            r.waveEarnings = 0
+            FDRL_Message(player, "Test run: final wave with 5000 coins.")
+        }
+        file.testFinalWaveStart = true
+    }
     file.cleanup = false
     file.matchReady = true
 }
+
+bool function FDRL_TestFinalWaveStart() { return file.testFinalWaveStart }
 
 int function FDRL_NextRandom( var r, var count )
 {
@@ -1277,6 +1303,7 @@ void function FDRL_Apply( entity player )
     }
     else FDRL_PilotApply( player, r )
     FDRL_ApplyEntityStats( player, r.shared.ranks, "", player.IsTitan() ? b : null )
+    if ( player.IsTitan() ) FDRL_EvolutionApply(player)
     if ( player.IsTitan() ) FDRL_RefillRetryTitan( player, player )
     entity pet = player.GetPetTitan()
     if ( !r.titanless && !player.IsTitan() && IsValid( pet ) && IsAlive( pet ) )
@@ -1289,6 +1316,7 @@ void function FDRL_Apply( entity player )
             FDRL_ExpansionApply( pet, r )
             FDRL_CoreAttach( pet )
             FDRL_ApplyEntityStats( pet, r.builds[petType].ranks, "", r.builds[petType] )
+            FDRL_EvolutionApply(pet)
             FDRL_RefillRetryTitan( player, pet )
         }
     }

@@ -14,6 +14,7 @@ global function AddCreditToTitanCoreBuilderForTitanDamageReceived
 global function AddCreditToTitanCoreBuilderForDoomInflicted
 global function AddCreditToTitanCoreBuilderForDoomEntered
 global function AddCreditToTitanCoreBuilder
+global function FDRL_AddEvolutionCoreCredit
 
 global function TitanShieldRegenThink
 
@@ -427,6 +428,7 @@ bool function HandleKillshot( entity ent, var damageInfo, TitanDamage titanDamag
 	{
 		entity boss = titanSoul.GetBossPlayer()
 		Soul_SetLastAttackInfo( titanSoul, damageInfo )
+		if ( !ShouldDoomTitan(ent,damageInfo) && FDRL_EvolutionNuclearKill(ent,damageInfo) ) return false
 
 		if ( ShouldDoomTitan( ent, damageInfo ) )
 		{
@@ -956,6 +958,15 @@ void function AddCreditToTitanCoreBuilderForDoomEntered( entity titanVictim )
 	float credit = (valueRaw * 0.01)
 	if ( credit > 0.0 )
 		AddCreditToTitanCoreBuilder( titanVictim, credit )
+}
+
+void function FDRL_AddEvolutionCoreCredit( entity titan, float fraction )
+{
+	// Fixed grants are already fractions of a full Core, not raw damage/score.
+	// Cancel only the playlist baseline; the native gain path keeps bonuses,
+	// Core-in-use restrictions, storage caps, stats and notifications.
+	if ( file.earn_meter_titan_multiplier <= 0.0 || fraction <= 0.0 ) return
+	AddCreditToTitanCoreBuilder(titan,fraction/file.earn_meter_titan_multiplier)
 }
 
 void function AddCreditToTitanCoreBuilder( entity titan, float credit )

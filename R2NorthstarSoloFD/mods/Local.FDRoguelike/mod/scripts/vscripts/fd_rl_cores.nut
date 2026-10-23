@@ -110,6 +110,7 @@ void function FDRL_CoreScaleMods( entity weapon, float multiplier )
 
 float function FDRL_CoreActivate( entity titan, float charge )
 {
+    FDRL_EvolutionCoreReset(titan)
     local build = FDRL_CoreBuild( titan )
     if ( build == null ) return 0.0
     entity soul = titan.GetTitanSoul()
@@ -148,6 +149,7 @@ void function FDRL_CoreEnd( entity titan )
     entity soul = titan.GetTitanSoul()
     if ( !( "fdrlCoreActive" in soul.s ) || !soul.s.fdrlCoreActive ) return
     soul.s.fdrlCoreActive = false
+    FDRL_EvolutionCoreReset(titan)
     bool natural = "fdrlCoreNaturalEnd" in soul.s && Time() + 0.05 >= soul.s.fdrlCoreNaturalEnd && IsAlive( titan ) && !titan.ContextAction_IsActive() && titan.GetParent() == null
     if ( FDRL_DurationCore( titan ) && soul.s.fdrlCoreStarted && natural ) FDRL_Aftershock( titan )
     if ( FDRL_DurationCore( titan ) ) soul.s.fdrlCoreGuardUntil <- 0.0

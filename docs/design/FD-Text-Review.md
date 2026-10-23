@@ -1,5 +1,11 @@
 # Player text review
 
+Current augment values and descriptions are in the [augment catalog](FD-Augment-Catalog.md)
+and [2026-10-21 revision](FD-Roguelike-Plan.md#augment-revision-2026-10-21).
+Older review/proposal tables below are retained comparisons. They do not restore
+removed augments or override the 38-augment pool, 70% Combat Strafe, Pilot Titanless
+or 1.5x Core Conduit.
+
 Approved text applied with the shop rework, 2026-10-14. Old strings below remain
 as a comparison. Native display and physical-input checks remain separate.
 

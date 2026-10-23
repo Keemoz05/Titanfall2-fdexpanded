@@ -1,7 +1,25 @@
 # Roadmap
 
-Updated 2026-10-19. [Plan](design/FD-Roguelike-Plan.md) gives the specification;
+Updated 2026-10-22. [Plan](design/FD-Roguelike-Plan.md) gives the specification;
 [TODO](design/FD-Roguelike-TODO.md) tracks implementation and player checks.
+
+## Titan evolutions: effects installed, acquisition deferred
+
+The [twelve evolution effects](design/FD-Roguelike-Plan.md#draft-super-power-ups-and-evolution-augments-2026-10-22)
+are installed with development commands and saved run flags. The combined native
+component suite passes. Unlock rules, prices, offers and player checks remain open;
+see [verification](VERIFICATION.md#titan-evolutions-2026-10-22).
+
+## Current augment revision: installed, player checks pending
+
+The [2026-10-21 augment revision](design/FD-Roguelike-Plan.md#augment-revision-2026-10-21)
+is installed. The [detailed catalog](design/FD-Augment-Catalog.md) lists all 38
+augments: Defense 9, Mobility 7, Firepower 10, Core 7 and Pilot 5. Field Repair,
+Emergency Thrusters and Emergency Activation are removed. Last Stand gains 30%
+doomed protection, Combat Strafe removes 70% of movement penalties, Titanless is
+Pilot ownership outside the combo limit, and Core Conduit gives 1.5x earned charge.
+Older saves remain supported. Native/model/menu/player component checks pass;
+combat balance, natural retries/Resume, full matches and LAN remain player checks.
 
 ## Installed revision; player checks pending
 
@@ -57,7 +75,7 @@ See the [final plan](design/FD-Roguelike-Plan.md#final-implementation-plan-share
 - Twenty waves with wave-15/20 pacing.
 - Ordinary grunt reinforcement, Side Objectives and wider maps/recruits after the
   planned mortar hunter squad.
-- Native added-skill HUD icons; the text fallback is installed.
+- Further native HUD polish; the compact ability list with native icons is installed.
 - Further run save/resume features beyond the newly approved restoration work.
   Preserve existing saves; permanent profile progression remains separate.
 

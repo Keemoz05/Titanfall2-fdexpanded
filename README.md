@@ -1,5 +1,34 @@
 # Titanfall 2: Solo Frontier Defense
 
+**Titan evolutions, 2026-10-22.** Twelve powered-up effects are implemented for
+testing. Unlock rules, normal-augment prerequisites and prices remain deferred.
+The NPC Legion firing crash is fixed; friendly/enemy firing and the full native
+evolution suite pass. Natural final-wave combat still needs player testing.
+In a local FD match, use `cmd fd_evolution all` to enable them for your run,
+`cmd fd_evolution list` to list IDs, or `cmd fd_evolution <id> on` / `off` to
+change one. `cmd fd_evolution all off` disables them. Ownership is saved; New
+Starts begin without evolutions. Normal augment offers and borrowed keys stay intact.
+Legion uses a true third shotgun mode: press B if B is unbound, or use
+`cmd fd_shotgun`. Custom B bindings take priority. See the
+[effect values and controls](docs/design/FD-Roguelike-Plan.md#draft-super-power-ups-and-evolution-augments-2026-10-22)
+and [player checks](docs/MANUAL_TEST.md#titan-evolutions-2026-10-22).
+The combined native component suite passes. Controls, visible effects, balance,
+full matches, natural retries/Resume and LAN still need player testing.
+
+**Friendly Titan buff, 2026-10-21.** Destroyed friendly Titans now return after
+30 seconds in all runs. This is a permanent balance change. Initial and retry
+drops stay immediate. Older saves remain supported, with their remaining friendly
+replacement waits capped at 30 seconds. Natural combat and retries need player testing.
+
+**Final-wave testing enabled, 2026-10-21.** Start New Run now starts at the
+selected map's final installed wave with 5,000 run coins and an opening shop
+break. Builds start fresh; skipped waves do not pay coins or grant rewards.
+Manual Resume keeps its saved wave, cash and purchases. Saving and normal retry
+rules stay enabled. Set `fd_rl_test_final_wave 0` in the console before a new run
+to restore normal starts; `1` enables this temporary balance setup again.
+The default is `1` in `Local.FDRoguelike/mod.json`. Natural combat, retry and
+Save/Resume still need player testing.
+
 **Wave payout balance, 2026-10-21.** The base between-wave payout now scales with
 human defenders: x4 for one, x2 for two, x4/3 for three and normal for four.
 For a 600-coin base, that is 2,400 / 1,200 / 800 / 600 coins each. The actual base
@@ -21,7 +50,7 @@ and reduces ordinary damage by 30% while doomed. Combat Strafe removes 70% of th
 movement penalty. Titanless is a Pilot augment, separate from the one-combo limit
 and Battery Raider, with no Firepower count. Core Conduit multiplies positive Core
 gains by 1.5; it does not add charge over time or raise storage. See the
-[full augment list](docs/design/FD-Augment-Catalog.md). Combat balance, natural
+[detailed augment tables](docs/design/FD-Augment-Catalog.md). Combat balance, natural
 retries/Resume, full matches and LAN still need player testing.
 
 A Northstar mod with three friendly NPC Titans, wave rewards, an Armory and an

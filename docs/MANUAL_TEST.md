@@ -1,5 +1,64 @@
 # Manual player checks
 
+## Titan evolutions: 2026-10-22
+
+Use `cmd fd_evolution all` during an FD match. Use `cmd fd_evolution list` for
+individual IDs; `cmd fd_evolution all off` removes the test effects. These are
+run grants, not paid augments. New Starts must clear them; manual Resume must
+retain them. Check native and borrowed abilities on more than one chassis.
+
+- Ronin: swing Sword Core at empty ground and several enemies. Each swing must
+  create one Arc Wave. Phase Dash must leave visible, damaging ground fire for
+  six seconds without crossing walls or stacking damage from overlapping segments.
+- Legion: B toggles shotgun only when B has no custom binding. Test
+  `cmd fd_shotgun` with a custom key. Hold fire for repeating blasts, ten rounds
+  each; test reload, interrupted charge, normal mode switch, Gun Shield, both
+  Power Shots, embark/disembark and Smart Core. Smart Core reaches 2x evolution
+  damage after five seconds of firing, holds during pauses and resets next Core.
+- Ion: an enemy-hit Laser Shot grants 50 extra Core points before gain bonuses;
+  a miss grants none. Test native/borrowed copies, multiple victims, Core
+  Conduit, meter upgrades, storage caps and firing during a Core.
+- Tripwire: place four sets; only the newest three remain. Trigger, wait ten
+  seconds and cross again. Destroy one pylon with an enemy. Sets must survive
+  Titan deaths and wave changes, while retry and Resume restore checkpoint
+  position, health, order and rearm time without duplicates.
+- Northstar: Flight Core impacts create two-second cluster fields. Test a full
+  volley in a crowded wave for damage, FPS and effect load. Railgun Titan
+  weak-point kills must cause native nuclear ejection with correct kill credit.
+  Infantry headshots, body kills and merely dooming a Titan must not trigger it.
+- Tone: fire 40mm during Tracker Rockets, including target loss partway through
+  a volley. Check faster rates, normal ammo, recharge and kit/Aegis rocket count.
+  Salvo Core keeps its primary lock; assess larger rockets, blast coverage and
+  explosion intensity without changed guidance or collision size.
+- Scorch: stand in own thermite with empty shields, including Tempered Plating.
+  Recover 10% max shields/sec and take no own-fire damage. Enemy/allied fire
+  must not grant recovery. Heat Shield heals 20% of actual enemy damage, at
+  most 5% max HP in one second across all targets, without clearing doom.
+- Test Overdrive, Extended Operation, Encore, native kits/Aegis, retries,
+  Save and Leave / manual Resume, full matches, other maps/difficulties and LAN.
+  Check that disabling effects restores ordinary attacks and that older saves
+  keep normal builds, cash, permanent progress and nine borrowed-power controls.
+
+## Permanent friendly Titan buff: 2026-10-21
+
+- Destroy each friendly Titan and check its independent 30-second return timer.
+  Initial and retry drops must have no added delay. Keep one guard and two hunters.
+- Resume an older checkpoint with a pending friendly replacement. Its remaining
+  wait must be at most 30 seconds; shorter saved waits must stay shorter.
+
+## Temporary final-wave testing: 2026-10-21
+
+- Start New Run and check the selected map's final wave, 5,000 run coins, a
+  fresh build, one reward choice and shop time before combat. Buy upgrades and
+  equipment at their normal prices.
+- Fail and retry. Keep the normal retry count and rollback rules; do not grant
+  another starting balance or another free reward for the same wave.
+- Save and Leave during the shop break after spending coins, then Resume.
+  Keep that wave, remaining cash and purchases. Repeat during combat and check
+  the normal wave-start checkpoint restoration.
+- Set `fd_rl_test_final_wave 0` before a new run for normal wave-1/full-match
+  checks. Set it to `1` to return to the final-wave balance setup.
+
 ## Wave payout balance: 2026-10-21
 
 - Clear a solo non-final wave with enough wallet space. Its base payout must be
@@ -178,7 +237,7 @@ checks still need players. Follow the [four-part checklist](design/FD-Roguelike-
 - Check each existing friendly name in the native player-name position above its
   health/shield bar from Pilot and Titan views. There must be one integrated
   nameplate per Titan, with no separate floating text. Check long names, movement, walls, screen edges, scoreboard, death,
-  60-second replacements and retries. Names stay with their slots. Keep one guard,
+  30-second replacements and retries. Names stay with their slots. Keep one guard,
   two hunters and the existing initial/retry drop timing.
 - Finish a match and check LAN. Native fixtures do not prove these player checks.
 
@@ -304,7 +363,7 @@ respawn and retry; check that capacity and the chosen loadout remain correct.
   Aegis XP after the match summary and restart. Contributions split XP; fractions
   accumulate even before an integer pip changes. Retry keeps earned XP.
 - Check three different friendly names from the five-name list. Their roles stay
-  one guard and two hunters. Check names after death, 60-second replacement,
+  one guard and two hunters. Check names after death, 30-second replacement,
   retry and a supported checkpoint restore. Check full matches and LAN separately.
 
 Shop/equipment rework (2026-10-14): restart Northstar and use Solo Frontier Defense.
@@ -422,7 +481,7 @@ For the crash/search/save-batching fixes, play Relic through wave 2 with enemy
 Laser Tripwires. Friendly hunters must keep fighting without a game-logic exit.
 Watch rooftop and blocked targets: hunters must recover or choose another target,
 then reconsider after movement. Initial/retry drops stay immediate and destroyed
-slots still return after 60 seconds. Compare stutter during sustained combat and
+slots still return after 30 seconds. Compare stutter during sustained combat and
 at wave results. Routine profile writes should be about 30 seconds apart, except
 for wave results and explicit exits. Save/Abandon must keep the latest earned XP
 and stats after a restart. A crash may lose the unsaved portion of that interval.
@@ -443,7 +502,7 @@ Repeat on Homestead/Easy and Black Water Canal/Hard; full matches/LAN remain ope
    type. Focus/hover another setup row without clicking; selection must stay put.
    Switch back to an upgraded type and confirm shared ownership/ranks/keys/cooldowns and cash remain.
 3. Confirm one Harvester defender and two attackers. Check combat, patrol/return,
-   rooftop Mortar Spectres, air threats and each slot's 60-second replacement delay.
+   rooftop Mortar Spectres, air threats and each slot's 30-second replacement delay.
    On War Games / Regular, check that all three land clear of players and walls,
    the defender remains near the Harvester and both attackers reach the lanes.
 4. Click a reward once on its icon, title, description and empty card area across
@@ -452,15 +511,19 @@ Repeat on Homestead/Easy and Black Water Canal/Hard; full matches/LAN remain ope
 5. Buy an upgrade/augment as a pilot, then call a Titan. Check immediate stats,
    shared ownership, compatibility, type switching, acquisition-order keys without gaps and independent cooldowns
    and preserved native abilities. Check the Tab strip and native scoreboard.
-6. Confirm Core Reserve/Emergency Reserve never appear and normal damage can enter doom. Check
-   Gate's 80% reduction/3-second indicator, Thrusters on doomed entry, Flight/Afterburner
-   and separate Wall/Repair. Field Repair must add 50% maximum shield per new wall,
-   capped at full. Second Wind must refill shields fully only on actual core use,
-   without healing health or repeated callback refills. Verify through death/embark/ejection.
+6. Confirm Core Reserve, Emergency Reserve, Field Repair, Emergency Thrusters and
+   Emergency Activation never appear. Normal damage must still enter doom.
+   Check Shield Gate's 80% reduction/3-second indicator, Flight/Afterburner and
+   the separate Particle Wall. A new wall must not grant Field Repair shields.
+   Last Stand must refill shields only on first doom per Titan life and reduce
+   ordinary doomed damage by 30%, while keeping native drain and executions.
+   Second Wind must refill shields only on actual Core use, without health healing
+   or repeated-callback refills. Check death, embark and ejection.
 7. Check Pilot Battery Raider: faster stealing, capacity three, increased removal/
    grenade damage and normal animation speed after an interrupted rodeo. Check
    Titanless eligibility and ownership through death/type changes/retry.
-8. Check Monarch paid progression/healing, real death reset and retained state
+8. Check Monarch native paid upgrades/shield refills without custom health healing,
+   real death reset and retained state
    through retry cleanup. Free Encore must add 50% maximum shields, capped at full,
    with no health heal, upgrade/stat step or chain. Test with and without Second
    Wind, whose independent full-shield effect remains. Lose a wave: remove its

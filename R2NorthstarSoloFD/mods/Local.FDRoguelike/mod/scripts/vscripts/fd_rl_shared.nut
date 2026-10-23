@@ -155,6 +155,7 @@ bool function FDRL_RunMetadataValid( var data )
             if ( typeof run.shared!="table" || typeof run.builds!="table" || typeof run.pilotAugments!="array" || typeof run.reward!="table" || typeof run.cash!="int" || run.cash<0 || run.cash>5000 ||
                 run.nextWave!=wave || run.completed!=wave || typeof run.unfinished!="bool" || !run.unfinished ) return false
             table shared=expect table(run.shared)
+            if(!FDRL_EvolutionDataValid(shared)) return false
             if ( typeof shared.augments!="array" || typeof shared.ranks!="table" ) return false
             table ranks=expect table(shared.ranks)
             foreach ( string stat in ["magazine","sprint","ability","meter","pilot"] )

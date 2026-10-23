@@ -14,13 +14,17 @@
 - [Run plan](design/FD-Roguelike-Plan.md) and [remaining work](design/FD-Roguelike-TODO.md).
 - [Installed save/Monarch/missile revision](design/FD-Roguelike-TODO.md#save-monarch-and-build-balance-2026-10-19):
   manual solo continuation with drone checkpoints, fixed Monarch stats, buffed
-  tier-3 missiles, the 41st augment and 500/200 prices. Player checks remain.
+  tier-3 missiles, the borrowed missile augment and 500/200 prices. Later augment
+  changes are listed below. Player checks remain.
 - [Four-part implementation checklist](design/FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18):
   Teammates position/toggle, menu-only Aegis progress, Aegis accounting audit and
   the four-drone Mortar Hunter squad. The HUD and squad changes are installed;
   verification records the Aegis audit, save-pause repair and remaining player checks.
-- [Augment catalog](design/FD-Augment-Catalog.md), [UI proposals](design/FD-UI-Proposals.md)
-  and [unit catalog](design/FD-Unit-Catalog.md).
+- [Augment catalog](design/FD-Augment-Catalog.md): all 38 current augments in detailed
+  category tables, effects, cooldowns, limits, Pilot combinations and category bonuses.
+- [Installed augment revision](design/FD-Roguelike-Plan.md#augment-revision-2026-10-21):
+  three removals, Last Stand, 70% Combat Strafe, Pilot Titanless and 1.5x Core Conduit.
+- [UI proposals](design/FD-UI-Proposals.md) and [unit catalog](design/FD-Unit-Catalog.md).
 
 ## History
 

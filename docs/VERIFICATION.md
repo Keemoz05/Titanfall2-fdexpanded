@@ -1,9 +1,123 @@
 # Verification status
 
+## NPC Legion firing crash: 2026-10-22
+
+The live Homestead Easy wave-5 failure at 19:00:19 starts with a server script
+error in `OnWeaponNpcPrimaryAttack_titanweapon_predator_cannon`, line 332.
+The evolution wrapper compares the native NPC callback's `null` result with
+zero. Native NPC firing already calls the shared primary callback and does not
+return its shot count. This affects friendly and enemy Legion NPCs even when
+the player has not enabled evolutions. The later access violation at 19:00:20
+is in `client.dll + 0x3cba7`, during shutdown after that script error.
+
+The live script and asset generator now keep the original NPC callback intact.
+Player shotgun and Smart Core firing tracking stay in the shared primary hook,
+without a second NPC wrapper. The reusable evolution fixture now checks friendly
+and enemy NPC firing, its native return value, repeated bullet damage and absence
+of player evolution ownership. `evolution-npc-baseline01` reproduces the exact
+null comparison in an isolated copy of the old code and remains a failed run.
+`evolution-npc-fixed01` passes friendly/enemy NPC firing and the complete twelve
+effect suite without script errors or a crash. Both disposable profiles were
+removed, and their own processes ended. Source/manifests, generated weapon limits
+and whitespace checks pass. Evidence is under
+`.fd-preparation/test-results/fd-next-2026-10-18/`; the original live log is
+`R2NorthstarSoloFD/logs/nslog2026-10-22 18-55-16.txt`.
+
+Natural final-wave combat still needs player testing. No live saves were changed.
+
+## Titan evolutions: 2026-10-22
+
+Twelve effects are installed behind separate run flags and development commands.
+Acquisition, normal-augment parents, prices and shop offers remain deferred.
+New Starts have no flags. Old records without flags remain valid. Normal offers,
+category counts, borrowed keys, saving and manual Resume remain in place.
+
+`evolution-full04` passes the combined connected native suite in a fresh
+Homestead Easy profile, without script errors or a crash:
+
+- Ownership, old-record validation, fresh Starts, duplicate guards, and a real
+  checkpoint JSON write/read with trap health, order and rearm time retained.
+- Legion's native primary input fires repeating ten-round shotgun blasts,
+  restores the remembered long mode and returns from ordinary Power Shot.
+  Controlled Smart Core timers/native free-ammo mods verify the five-second
+  firing ramp, pauses, 2x damage and reset.
+- Native and borrowed Laser Shot callbacks verify hits, misses, base +50 points,
+  once-only Conduit/meter multipliers and Core storage. Scorch's real thermite
+  verifies immunity and 10% shields/sec with Tempered Plating. The native damage
+  pipeline verifies Heat Shield healing and its shared per-second cap.
+- Tone's native offhand input allows simultaneous primary firing and completes
+  all six faster Tracker Rockets after target loss. A missed Sword Core swing
+  creates one damaging Arc Wave. Real Phase Dash creates ground fire that expires.
+- Actual Flight Core missile collision creates repeated cluster damage. Actual
+  Salvo Core input/impacts verify effect execution, 1.5x model scale,
+  unchanged projectile bounds and 1.5x explosion damage/radii.
+- Tripwire crosses twice with a ten-second inactive period and exactly 1,500
+  unmodified Titan damage per activation across all three pylons. Fourth-set
+  replacement, friendly immunity, enemy destruction, Titan replacement and
+  combat-start retry reconstruction pass.
+- A real Railgun bolt hits native weak-point hitbox 33 and causes native nuclear
+  ejection, death and exactly one Titan kill credit. The fixture makes only a
+  native critical projectile lethal by increasing its damage; it does not forge
+  the critical flag. Ordinary body kills and doom-only hits do not trigger it.
+
+The accepted run uses the live evolution code. Test-only input callbacks,
+projectile observations, controlled targets and Core timers are confined to the
+copy. Earlier `evolution-full01`–`03` and compile/combat/world attempts retain
+failure results; they are not acceptance runs. The passing profile was removed.
+
+`evolution-regression01` passes the existing native catalog model, including 38
+augments, retired-record compatibility, nine chassis, Pilot ordnance, ammo,
+prices, once-only actual-price refunds and checkpoint records.
+`evolution-regression03` passes the native augment/damage checks on all nine
+chassis, normal cooldown slots, defensive effects and the one-time retry refill.
+The earlier regression found a legacy build context without `shared`; evolution
+queries now treat that context as having no evolutions.
+
+Evidence stays under `.fd-preparation/test-results/fd-next-2026-10-18/`,
+`fd-catalog-2026-10-14/` and `fd-augments-2026-10-09/`. Failed compile, combat and
+world attempts remain failures. Disposable copies are removed after each run.
+The asset generator reproduces the same live files; weapon mod/entry limits pass.
+
+Player testing still covers physical B/custom controls, natural weak-point kills,
+visible intensity, balance, all native kit/Aegis/Core combinations, deaths,
+natural retries, frontend Save and Leave / Resume, other maps, crowded volleys,
+full matches and LAN. Controlled source/input checks do not prove those cases.
+
+## Permanent friendly Titan buff: 2026-10-21
+
+The live friendly replacement delay is now 30 seconds in all runs. Initial and
+retry deadlines remain immediate. Resume accepts older saves with waits up to
+60 seconds, then caps each restored wait at 30 seconds. Shorter waits remain.
+The legacy timer model and HUD fixture now expect 30 seconds. Source/manifests
+were checked; no native game check was run for this small balance change.
+Earlier 60-second results below describe the previous version. Natural combat,
+replacement timing, retries and old-save Resume still need player testing.
+
+## Temporary final-wave testing: 2026-10-21
+
+`final-wave05` passes native connected checks in a fresh copied profile: Homestead
+starts at wave 5/5 with exactly 5,000 run coins, fresh ownership, no skipped-wave
+rewards, two Easy retries and saving enabled. The normal reward command claims
+one choice, the opening shop starts, and a 200-coin upgrade leaves 4,800 coins.
+Intermission checkpoints validate and save/read verification passes. Calling the
+manual Resume setup with the test setting still on retains the 4,800 coins and
+upgrade rather than creating another test balance. The test copy was removed.
+
+Evidence stays under `.fd-preparation/test-results/fd-next-2026-10-18/` as
+`final-wave05-native.log` and `final-wave05-status.json`. Failed earlier checks
+are retained: `01` could not initialize under restricted process access; `02`
+found a missing shared test function; `03` omitted the native reward-open command;
+`04` checked the shop state before the game entered it. The repaired fixture waits
+for that state, and failures remain failures. Source/manifests also pass validation.
+
+This checks connected components on Homestead Easy. Physical shop input, natural
+final-wave combat, failed-wave retries, actual Save and Leave / frontend Resume,
+other maps/difficulties, normal-start switching and LAN remain player checks.
+
 ## Wave payout balance: 2026-10-21
 
 The base between-wave payout now uses `floor(playlist base * 4 / human defenders)`
-with the divisor clamped to 1–4. The count includes dead Militia humans and excludes
+with the divisor clamped to 1â€“4. The count includes dead Militia humans and excludes
 NPCs and player bots. Count and payment use one roster at payout time. Other cash,
 bonuses, shop prices, refunds, transfers, native late-join catch-up, final-wave
 finish behavior and the 5,000-coin wallet cap are unchanged. No save migration or
@@ -1150,9 +1264,9 @@ the conflict. `dash-fix01` passed the exact Brute4/kit combination;
 `dash-all-nine01` passed all nine settings with/without the native mobility kit.
 Scorch/Legion's kit changes recharge rather than capacity; Reserve still adds one.
 
-`pilot-controls01` and the final `pilot-dash-final02` passed native Pilot 1–3,
-Shift+1–3, F1–F3, both wheel directions/MGL, exact carrier guns/spent ammo, and
-Pilot 4/5 dispatch. Titan 1–9 and both Shift keys kept their ability slots and
+`pilot-controls01` and the final `pilot-dash-final02` passed native Pilot 1â€“3,
+Shift+1â€“3, F1â€“F3, both wheel directions/MGL, exact carrier guns/spent ammo, and
+Pilot 4/5 dispatch. Titan 1â€“9 and both Shift keys kept their ability slots and
 released the original slot after Shift release. The final run also checked null
 soul-death damage without resetting Last Stand/Core/Encore state, plus all 18
 Titan/kit cases: one extra capacity, retained charged amount, no health/shield

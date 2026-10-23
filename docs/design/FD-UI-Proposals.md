@@ -1,5 +1,11 @@
 # FD interface layouts
 
+Current augment values and descriptions are in the [augment catalog](FD-Augment-Catalog.md)
+and [2026-10-21 revision](FD-Roguelike-Plan.md#augment-revision-2026-10-21).
+Older review/proposal tables below are retained comparisons. They do not restore
+removed augments or override the 38-augment pool, 70% Combat Strafe, Pilot Titanless
+or 1.5x Core Conduit.
+
 Updated 2026-10-20. Reuse native fonts, icons, menus and input. Category Sidebar is
 selected for the shop rework. Layout approval does not authorize implementation.
 

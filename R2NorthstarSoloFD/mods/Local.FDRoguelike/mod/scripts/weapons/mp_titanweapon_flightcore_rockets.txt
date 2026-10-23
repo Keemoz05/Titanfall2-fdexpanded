@@ -1,5 +1,6 @@
 WeaponData
 {
+"OnProjectileCollision" "FDRL_EvolutionFlightCollision"
 	// General
 	"printname"   									"#WPN_TITAN_FLIGHT_ROCKET"
 	"shortprintname"								"#WPN_TITAN_FLIGHT_ROCKET_SHORT"

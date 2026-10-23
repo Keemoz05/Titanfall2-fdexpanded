@@ -137,12 +137,20 @@ bool function FDRL_EquipmentDataValid( var data, table players )
         array ids
         foreach ( record in data )
         {
-            if ( typeof record != "table" || !["turret","drone","arc"].contains(expect string(record.kind)) ||
+            if ( typeof record != "table" || !["turret","drone","arc","evo_trip"].contains(expect string(record.kind)) ||
                 typeof record.owner != "string" || !(record.owner in players) ) return false
             if ( "id" in record )
             {
                 if ( typeof record.id != "string" || record.id.len()<1 || record.id.len()>100 || ids.contains(record.id) ) return false
                 ids.append(record.id)
+            }
+            if ( record.kind == "evo_trip" )
+            {
+                if (!("id" in record) || !FDRL_EvolutionTripRecordValid(record)) return false
+                int count=0
+                foreach(var item in data) if(item.kind=="evo_trip" && item.owner==record.owner) count++
+                if(count>3) return false
+                continue
             }
             if ( record.kind == "arc" )
             {
@@ -184,6 +192,7 @@ bool function FDRL_ValidateRunSnapshot( var run )
     try
     {
         if ( typeof run != "table" ) return false
+        if (!FDRL_EvolutionDataValid(run.shared)) return false
         if ( "mortarHunter" in run && typeof run.mortarHunter!="bool" ) return false
         table model=FDRL_NewRun()
         foreach ( key,value in model ) if ( !(key in run) || typeof run[key]!=typeof value ) return false
@@ -378,6 +387,7 @@ array function FDRL_CaptureEquipment()
             angles=FDRL_VectorData(trap.GetAngles()),reward=trap.e.burnReward,round=trap.e.fd_roundDeployed,
             remaining="fdrlArcReady" in trap.s ? max(0.0,FDRL_Number(trap.s.fdrlArcReady)-Time()) : 0.0})
     }
+    result.extend(FDRL_EvolutionTripCapture())
     return result
 }
 
@@ -392,6 +402,7 @@ void function FDRL_CopyEquipmentIdentity( entity destination, entity source ) { 
 
 void function FDRL_ClearOwnedEquipment()
 {
+    FDRL_EvolutionTripClear()
     foreach ( entity turret in GetNPCArrayByClass("npc_turret_sentry") )
         if ( IsValid(turret) && IsValidPlayer(turret.GetBossPlayer()) && turret.GetTeam()==TEAM_MILITIA ) turret.Destroy()
     foreach ( entity trap in GetProjectileArray() )
@@ -405,7 +416,7 @@ void function FDRL_RestoreEquipment( array data )
 {
     foreach(int index, record in data)
     {
-        if(!["turret","drone","arc"].contains(expect string(record.kind))) throw "Unknown deployed-equipment snapshot"
+        if(!["turret","drone","arc","evo_trip"].contains(expect string(record.kind))) throw "Unknown deployed-equipment snapshot"
         entity owner=null
         foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA))
             if(FDRL_PlayerIdentity(player)==record.owner) owner=player
@@ -415,6 +426,7 @@ void function FDRL_RestoreEquipment( array data )
         foreach ( existing in FDRL_CaptureEquipment() )
             if ( "id" in existing && existing.id == id ) exists = true
         if ( exists ) continue
+        if ( record.kind == "evo_trip" ) { FDRL_EvolutionTripRestore(owner,expect table(record)); continue }
         if ( record.kind == "arc" ) { FDRL_CreateArcTrap(owner,expect table(record)); continue }
         if ( record.kind == "drone" )
         {

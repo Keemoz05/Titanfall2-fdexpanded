@@ -703,7 +703,7 @@ void function mainGameLoop()
 	}
 
 	thread FD_AlivePlayersMonitor()
-	bool showShop = FDRL_ResumeIntermission()
+	bool showShop = FDRL_ResumeIntermission() || FDRL_TestFinalWaveStart()
 	if ( showShop ) SetGlobalNetTime( "FD_nextWaveStartTime", Time() + GetCurrentPlaylistVarFloat( "fd_wave_buy_time", 60 ) )
 	for ( currentWave = GetGlobalNetInt( "FD_currentWave" ); currentWave < WaveSpawnEvents.len(); currentWave++ )
 	{

@@ -1,0 +1,593 @@
+untyped
+globalize_all_functions
+
+#if CLIENT
+void function FDEvolution_VerifyClientInit()
+{
+    AddServerToClientStringCommandCallback("fd_evo_test_input",void function(array<string> args)
+    {
+        if(args.len()==1)
+        {
+            RunUIScript("FDAbility_CloseMenus")
+            GetLocalClientPlayer().ClientCommand(args[0]=="+ability"?"+ability 1":args[0]=="-ability"?"-ability 1":args[0])
+        }
+    })
+    AddServerToClientStringCommandCallback("fd_evo_test_primary",void function(array<string> args)
+    {
+        entity player=GetLocalClientPlayer()
+        if(args.len()!=1) return
+        RunUIScript("FDAbility_CloseMenus")
+        player.ClientCommand(args[0]=="on"?"+zoom":"-zoom")
+        player.ClientCommand(args[0]=="on"?"+attack -8":"-attack -8")
+    })
+}
+#endif
+
+#if SERVER
+void function FDEvolution_Check(var ok,string message)
+{
+    if(!ok) throw "Evolution: "+message
+}
+
+entity function FDEvolution_Titan(entity player,string type)
+{
+    if(player.IsTitan())
+    {
+        entity previous=CreateAutoTitanForPlayer_ForTitanBecomesPilot(player)
+        DispatchSpawn(previous)
+        TitanBecomesPilot(player,previous)
+        wait 1.0
+        previous.Destroy()
+        wait 0.3
+    }
+    entity old=player.GetPetTitan()
+    if(IsValid(old)) old.Destroy()
+    vector spawn=GetEntArrayByClass_Expensive("info_spawnpoint_titan")[0].GetOrigin()
+    entity npc=CreateAutoTitanForPlayer_FromTitanLoadout(player,GetBaseTitanByClassNoPersist(type),spawn,<0,0,0>)
+    DispatchSpawn(npc)
+    wait 0.3
+    PilotBecomesTitan(player,npc)
+    wait 3.0
+    while(player.ContextAction_IsActive() || player.GetParent()!=null) WaitFrame()
+    FDRL_Apply(player)
+    return player
+}
+
+void function FDEvolution_Verify(entity player)
+{
+    waitthread FDEvolution_NPCLegion(player)
+    FDEvolution_Check("fdEvoNPCLegionPassed" in player.s && player.s.fdEvoNPCLegionPassed,"NPC Legion child check did not complete")
+    var run=FDRL_Run(player)
+    FDEvolution_Check(FDRL_EvolutionDataValid(run.shared),"old run rejected")
+    FDRL_EvolutionCommand(player,["all"])
+    FDEvolution_Check(run.shared.evolutions.len()==12 && run.shared.augments.len()==0,"development activation changed augment pool")
+    FDEvolution_Check(FDRL_EvolutionDataValid(run.shared),"new ownership rejected")
+    table invalid={evolutions=["laser_charge","laser_charge"]}
+    FDEvolution_Check(!FDRL_EvolutionDataValid(invalid),"duplicate evolution accepted")
+    table fresh=FDRL_NewRun()
+    FDEvolution_Check(!("evolutions" in fresh.shared) || fresh.shared.evolutions.len()==0,"new start inherited evolutions")
+    print("[FD-NEXT] PASS evolution ownership, old records, duplicate guards and fresh run")
+    vector location=GetEntArrayByClass_Expensive("info_spawnpoint_titan")[0].GetOrigin()
+    table record={kind="evo_trip",id="evolution_fixture_1",owner=FDRL_PlayerIdentity(player),type="ion",
+        points=[FDRL_VectorData(location),FDRL_VectorData(location+<140,0,0>),FDRL_VectorData(location+<140,140,0>)],health=[200,250,300],remaining=9.0}
+    FDRL_EvolutionTripRestore(player,record)
+    FDRL_EvolutionTripRestore(player,record)
+    array traps=FDRL_EvolutionTripCapture()
+    FDEvolution_Check(traps.len()==1 && traps[0].health[0]==200,"trap restore lost health or duplicated a set")
+    table snapshot=FDRL_CaptureCheckpoint()
+    FDEvolution_Check(FDRL_CheckpointValid(snapshot),"evolution checkpoint rejected")
+    FDEvolution_Check(FDRL_StoreSave("run",expect string(snapshot.identity),snapshot),"evolution checkpoint write failed")
+    table saved=FDRL_StoreLoad("run",true)
+    FDEvolution_Check(saved.ok && FDRL_JSONEqual(saved.payload,snapshot),"evolution checkpoint read changed data")
+    FDRL_EvolutionTripClear()
+    FDRL_RestoreEquipment(expect array(saved.payload.equipment))
+    traps=FDRL_EvolutionTripCapture()
+    FDEvolution_Check(traps.len()==1 && traps[0].health[0]==200 && traps[0].remaining>0.0,"trap checkpoint restore lost rearm or health")
+    FDRL_EvolutionTripClear()
+    print("[FD-NEXT] PASS evolution checkpoint disk read/write, native trap health/timer and duplicate-free reconstruction")
+    FDEvolution_Check(FDRL_RunStorageAvailable(),"saving disabled")
+    GetGlobalNetEnt("FD_activeHarvester").SetInvulnerable()
+    if(!GetConVarBool("fd_evo_world_only"))
+    {
+    waitthread FDEvolution_Legion(player)
+    FDEvolution_Check("fdEvoLegionPassed" in player.s && player.s.fdEvoLegionPassed,"Legion child check did not complete")
+    waitthread FDEvolution_Laser(player)
+    FDEvolution_Check("fdEvoLaserPassed" in player.s && player.s.fdEvoLaserPassed,"Laser child check did not complete")
+    waitthread FDEvolution_Scorch(player)
+    FDEvolution_Check("fdEvoScorchPassed" in player.s && player.s.fdEvoScorchPassed,"Scorch child check did not complete")
+    waitthread FDEvolution_Tone(player)
+    FDEvolution_Check("fdEvoTonePassed" in player.s && player.s.fdEvoTonePassed,"Tone child check did not complete")
+    }
+    waitthread FDEvolution_World(player)
+    FDEvolution_Check("fdEvoWorldPassed" in player.s && player.s.fdEvoWorldPassed,"world-effect child check did not complete")
+    player.s.fdEvoVerifyPassed <- true
+}
+
+void function FDEvolution_NPCLegion(entity player)
+{
+    foreach(int team in [TEAM_MILITIA,TEAM_IMC])
+    {
+        entity npc=CreateNPCTitan("titan_ogre_minigun",team,player.GetOrigin()+<0,2000,0>,<0,0,0>)
+        SetSpawnOption_AISettings(npc,"npc_titan_ogre_minigun")
+        npc.ai.titanSpawnLoadout.setFile="titan_ogre_minigun"
+        npc.ai.titanSpawnLoadout.titanClass=GetTitanClassFromSetFile("titan_ogre_minigun")
+        OverwriteLoadoutWithDefaultsForSetFile(npc.ai.titanSpawnLoadout)
+        DispatchSpawn(npc)
+        npc.EnableNPCFlag(NPC_IGNORE_ALL)
+        entity target=CreateNPCTitan("titan_atlas",team==TEAM_MILITIA?TEAM_IMC:TEAM_MILITIA,player.GetOrigin()+<800,2000,0>,<0,180,0>)
+        SetSpawnOption_AISettings(target,"npc_titan_atlas_tracker")
+        DispatchSpawn(target)
+        target.EnableNPCFlag(NPC_IGNORE_ALL)
+        target.SetMaxHealth(500000)
+        target.SetHealth(500000)
+        target.GetTitanSoul().SetShieldHealth(0)
+        wait 1.0
+        entity gun=npc.GetMainWeapons()[0]
+        FDEvolution_Check(gun.GetWeaponClassName()=="mp_titanweapon_predator_cannon","NPC Legion gun missing")
+        WeaponPrimaryAttackParams attack
+        attack.pos=target.GetWorldSpaceCenter()+< -300,0,0>
+        attack.dir=<1,0,0>
+        attack.burstIndex=0
+        int hp=target.GetHealth()
+        for(int shot=0;shot<3;shot++)
+        {
+            var fired=OnWeaponNpcPrimaryAttack_titanweapon_predator_cannon(gun,attack)
+            FDEvolution_Check(fired==null,"NPC callback changed its native return")
+            WaitFrame()
+        }
+        FDEvolution_Check(target.GetHealth()<hp,"NPC Legion callback did not deal bullet damage")
+        FDEvolution_Check(!gun.HasMod("fd_evo_shotgun") && !FDRL_EvolutionHas(npc,"smart_ramp"),"NPC inherited player evolution")
+        npc.Destroy()
+        target.Destroy()
+        WaitFrame()
+    }
+    print("[FD-NEXT] PASS friendly and enemy NPC Legion callbacks: native null return, repeated bullet damage and no player evolution")
+    player.s.fdEvoNPCLegionPassed <- true
+}
+
+entity function FDEvolution_Enemy(entity player,vector offset)
+{
+    foreach(entity ally in GetNPCArrayOfTeam(TEAM_MILITIA))
+        if(ally.IsTitan() && ally.GetTitanSoul()!=player.GetTitanSoul()) ally.Destroy()
+    entity target=CreateNPCTitan("titan_atlas",TEAM_IMC,player.GetOrigin()+offset,<0,180,0>)
+    SetSpawnOption_AISettings(target,"npc_titan_atlas_tracker")
+    DispatchSpawn(target)
+    target.EnableNPCFlag(NPC_IGNORE_ALL)
+    target.SetMaxHealth(500000)
+    target.SetHealth(500000)
+    target.GetTitanSoul().SetShieldHealthMax(2500)
+    target.GetTitanSoul().SetShieldHealth(0)
+    return target
+}
+
+void function FDEvolution_Legion(entity player)
+{
+    waitthread FDEvolution_Titan(player,"legion")
+    entity gun=player.GetMainWeapons()[0]
+    FDEvolution_Check(gun.GetWeaponClassName()=="mp_titanweapon_predator_cannon","Legion gun missing")
+    gun.SetWeaponPrimaryClipCount(100)
+    FDRL_EvolutionShotgunCommand(player,[])
+    FDEvolution_Check(gun.HasMod("fd_evo_shotgun") && fabs(gun.GetWeaponSettingFloat(eWeaponVar.charge_time)-0.2)<0.001 && fabs(1.0/gun.GetWeaponSettingFloat(eWeaponVar.fire_rate)+0.2-0.5)<0.001,"shotgun settings missing")
+    player.SnapEyeAngles(< -70,0,0>)
+    ServerToClientStringCommand(player,"fd_evo_test_primary on")
+    wait 2.5
+    ServerToClientStringCommand(player,"fd_evo_test_primary off")
+    wait 0.3
+    int spent=100-gun.GetWeaponPrimaryClipCount()
+    FDEvolution_Check(spent>=20 && spent<=60 && spent%10==0,"native shotgun input/ammo failed; spent="+spent)
+    FDRL_EvolutionShotgunCommand(player,[])
+    FDRL_EvolutionMod(gun,"LongRangeAmmo",true)
+    FDRL_EvolutionShotgunCommand(player,[])
+    FDEvolution_Check(gun.HasMod("fd_evo_return_long") && !gun.HasMod("LongRangeAmmo"),"shotgun did not preserve long-range selection separately")
+    WeaponPrimaryAttackParams attack
+    attack.pos=player.EyePosition()
+    attack.dir=<0,0,1>
+    attack.burstIndex=0
+    OnWeaponPrimaryAttack_power_shot(player.GetOffhandWeapon(OFFHAND_RIGHT),attack)
+    FDEvolution_Check(gun.HasMod("LongRangePowerShot") && !gun.HasMod("fd_evo_shotgun"),"normal long Power Shot lost in shotgun mode")
+    wait 2.0
+    FDEvolution_Check(gun.HasMod("fd_evo_shotgun") && !gun.HasMod("LongRangePowerShot"),"Power Shot failed to return shotgun mode")
+    FDRL_EvolutionShotgunCommand(player,[])
+    FDEvolution_Check(gun.HasMod("LongRangeAmmo") && !gun.HasMod("fd_evo_shotgun"),"shotgun exit did not restore long-range mode")
+    print("[FD-NEXT] PASS native Legion shotgun firing, ten-round ammo, long-mode return and normal Power Shot")
+    FDRL_EvolutionMod(gun,"LongRangeAmmo",false)
+    FDRL_EvolutionShotgunCommand(player,[])
+    entity soul=player.GetTitanSoul()
+    FDRL_CoreActivate(player,1.0)
+    FDRL_CoreStarted(player)
+    soul.SetCoreChargeStartTime(Time())
+    soul.SetCoreChargeExpireTime(Time()+20.0)
+    FDRL_EvolutionMod(gun,"Smart_Core",true)
+    gun.SetWeaponPrimaryClipCount(100)
+    ServerToClientStringCommand(player,"fd_evo_test_primary on")
+    wait 7.0
+    ServerToClientStringCommand(player,"fd_evo_test_primary off")
+    wait 0.3
+    FDEvolution_Check(fabs(FDRL_Number(soul.s.fdEvoFiring)-5.0)<0.001 && gun.GetWeaponPrimaryClipCount()==100,"Smart Core firing ramp or native free ammo failed; ramp="+soul.s.fdEvoFiring)
+    wait 0.4
+    FDEvolution_Check(soul.s.fdEvoFiring==5.0,"ramp changed during a pause")
+    entity target=FDEvolution_Enemy(player,<1000,0,0>)
+    int hp=target.GetHealth()
+    target.TakeDamage(100,player,gun,{damageSourceId=eDamageSourceId.mp_titanweapon_predator_cannon})
+    int doubled=hp-target.GetHealth()
+    soul.s.fdEvoFiring=0.0
+    hp=target.GetHealth()
+    target.TakeDamage(100,player,gun,{damageSourceId=eDamageSourceId.mp_titanweapon_predator_cannon})
+    int normal=hp-target.GetHealth()
+    FDEvolution_Check(normal>0 && abs(doubled-2*normal)<=1,"ramp damage did not double")
+    target.Destroy()
+    FDRL_CoreEnd(player)
+    soul.SetCoreChargeExpireTime(Time()-1.0)
+    FDRL_EvolutionMod(gun,"Smart_Core",false)
+    FDRL_EvolutionShotgunOff(gun)
+    FDEvolution_Check(soul.s.fdEvoFiring==0.0,"Core end did not reset ramp")
+    print("[FD-NEXT] PASS native Smart Core shotgun ammo, five-second firing ramp, pause, 2x damage and cleanup")
+    player.s.fdEvoLegionPassed <- true
+}
+
+void function FDEvolution_Laser(entity player)
+{
+    waitthread FDEvolution_Titan(player,"ion")
+    var run=FDRL_Run(player)
+    run.shared.ranks.meter=5
+    run.shared.augments=["core_conduit","core_guard","core_aftershock","overdrive"]
+    FDRL_Apply(player)
+    entity laser=player.GetOffhandWeapon(OFFHAND_RIGHT)
+    FDEvolution_Check(laser.GetWeaponClassName()=="mp_titanweapon_laser_lite","native Laser Shot missing")
+    entity target=FDEvolution_Enemy(player,<1000,0,0>)
+    wait 1.0
+    player.SnapEyeAngles(<0,0,0>)
+    WeaponPrimaryAttackParams attack
+    // Keep the controlled hitscan clear of terrain and friendly drop shields.
+    attack.pos=target.GetWorldSpaceCenter()+< -300,0,0>
+    attack.dir=Normalize(target.GetWorldSpaceCenter()-attack.pos)
+    attack.burstIndex=0
+    entity soul=player.GetTitanSoul()
+    FDRL_EvolutionCommand(player,["laser_charge","off"])
+    SoulTitanCore_SetNextAvailableTime(soul,0.0)
+    OnWeaponPrimaryAttack_titanweapon_laser_lite(laser,attack)
+    float base=soul.GetNextCoreChargeAvailable()
+    FDRL_EvolutionCommand(player,["laser_charge","on"])
+    SoulTitanCore_SetNextAvailableTime(soul,0.0)
+    OnWeaponPrimaryAttack_titanweapon_laser_lite(laser,attack)
+    float evolved=soul.GetNextCoreChargeAvailable()
+    FDEvolution_Check(fabs(evolved-base-1.5)<0.001,"Laser extra gain or once-only multipliers failed; base="+base+" evolved="+evolved)
+    SoulTitanCore_SetNextAvailableTime(soul,0.0)
+    attack.dir=<0,0,1>
+    OnWeaponPrimaryAttack_titanweapon_laser_lite(laser,attack)
+    FDEvolution_Check(soul.GetNextCoreChargeAvailable()==0.0,"miss granted Core charge")
+    entity borrowed=FDRL_NativeCarrier(player,"mp_titanweapon_fdrl_laser_lite")
+    attack.dir=Normalize(target.GetWorldSpaceCenter()-attack.pos)
+    OnWeaponPrimaryAttack_titanweapon_laser_lite(borrowed,attack)
+    FDEvolution_Check(soul.GetNextCoreChargeAvailable()>=1.5,"borrowed Laser Shot missed evolution gain")
+    FDRL_StopCarriers(player)
+    target.Destroy()
+    run.shared.augments=[]
+    run.shared.ranks.meter=0
+    FDRL_Apply(player)
+    print("[FD-NEXT] PASS native and borrowed Laser Shot: hits only, base +50 points, Conduit/meter applied once and Core storage")
+    player.s.fdEvoLaserPassed <- true
+}
+
+void function FDEvolution_Scorch(entity player)
+{
+    waitthread FDEvolution_Titan(player,"scorch")
+    player.ClearInvulnerable()
+    entity soul=player.GetTitanSoul()
+    int health=player.GetHealth()
+    soul.SetShieldHealth(0)
+    entity source=CreateOncePerTickDamageInflictorHelper(3.0)
+    CreateThermiteTrail(player.GetOrigin(),<0,0,0>,player,source,1.3)
+    wait 1.1
+    float shields=float(soul.GetShieldHealth())/float(soul.GetShieldHealthMax())
+    FDEvolution_Check(player.GetHealth()==health && shields>=0.07 && shields<=0.15,"own thermite immunity/shield rate failed; fraction="+shields)
+    GivePassive(soul,ePassives.PAS_SCORCH_SELFDMG)
+    soul.SetShieldHealth(0)
+    wait 0.4
+    CreateThermiteTrail(player.GetOrigin(),<0,0,0>,player,source,1.3)
+    wait 1.1
+    FDEvolution_Check(soul.GetShieldHealth()>0 && player.GetHealth()==health,"Tempered Plating blocked shield recovery")
+    player.SetInvulnerable()
+    entity target=FDEvolution_Enemy(player,<100,0,0>)
+    player.SnapEyeAngles(VectorToAngles(target.GetWorldSpaceCenter()-player.EyePosition()))
+    player.SetHealth(player.GetMaxHealth()-2000)
+    int before=player.GetHealth()
+    for(int i=0;i<8;i++) target.TakeDamage(1000,player,player,{damageSourceId=eDamageSourceId.mp_titanweapon_heat_shield})
+    int healed=player.GetHealth()-before
+    int cap=int(player.GetMaxHealth()*0.05)
+    FDEvolution_Check(healed>0 && healed<=cap,"Heat Shield healing or shared per-second cap failed; heal="+healed+" cap="+cap)
+    target.Destroy()
+    print("[FD-NEXT] PASS actual thermite contact/immunity, 10% shields per second, Tempered Plating and Heat Shield healing cap")
+    player.s.fdEvoScorchPassed <- true
+}
+
+void function FDEvolution_Tone(entity player)
+{
+    waitthread FDEvolution_Titan(player,"tone")
+    entity primary=player.GetMainWeapons()[0]
+    entity rockets=player.GetOffhandWeapon(OFFHAND_RIGHT)
+    FDEvolution_Check(primary.HasMod("fd_evo_tone") && rockets.HasMod("fd_evo_tone") && fabs(rockets.GetWeaponSettingFloat(eWeaponVar.fire_rate)-21.0)<0.001,"Tone fire rate modifiers missing")
+    entity target=FDEvolution_Enemy(player,<1500,0,0>)
+    player.SnapEyeAngles(VectorToAngles(target.GetWorldSpaceCenter()-player.EyePosition()))
+    OnWeaponActivate_titanweapon_tracker_rockets(rockets)
+    for(int i=0;i<3;i++) rockets.SmartAmmo_TrackEntity(target,60.0)
+    wait 0.5
+    array<entity> existing=GetProjectileArray()
+    array<entity> launched
+    int ammo=primary.GetWeaponPrimaryClipCount()
+    ServerToClientStringCommand(player,"fd_evo_test_input +offhand0")
+    float deadline=Time()+2.0
+    while(Time()<deadline && !("fdEvoToneVolley" in rockets.s)) wait 0.01
+    FDEvolution_Check("fdEvoToneVolley" in rockets.s,"native Tone missile input did not start evolved volley")
+    ServerToClientStringCommand(player,"fd_evo_test_primary on")
+    bool primaryDuring=false
+    bool removed=false
+    deadline=Time()+2.0
+    while(Time()<deadline)
+    {
+        foreach(entity missile in GetProjectileArray())
+            if(missile.GetOwner()==player && missile.ProjectileGetWeaponClassName()=="mp_titanweapon_tracker_rockets" && !existing.contains(missile) && !launched.contains(missile)) launched.append(missile)
+        if("fdEvoToneVolley" in rockets.s && primary.GetWeaponPrimaryClipCount()<ammo) primaryDuring=true
+        if(!removed && launched.len()>=2) {target.Destroy();removed=true}
+        wait 0.01
+    }
+    ServerToClientStringCommand(player,"fd_evo_test_primary off")
+    ServerToClientStringCommand(player,"fd_evo_test_input -offhand0")
+    FDEvolution_Check(primaryDuring,"Tone primary did not fire during rocket volley")
+    FDEvolution_Check(launched.len()==6 && removed,"Tone committed six-rocket volley lost shots after target death; actual="+launched.len())
+    FDEvolution_Check(player.GetActiveWeapon()==primary && !("fdEvoToneVolley" in rockets.s),"Tone failed to finish with its original primary")
+    print("[FD-NEXT] PASS Tone native offhand input, simultaneous primary firing, faster six-rocket volley, target-loss completion and cleanup")
+    player.s.fdEvoTonePassed <- true
+}
+
+void function FDEvolution_World(entity player)
+{
+    waitthread FDEvolution_Titan(player,"ronin")
+    entity soul=player.GetTitanSoul()
+    FDRL_CoreActivate(player,1.0)
+    FDRL_CoreStarted(player)
+    soul.SetCoreChargeStartTime(Time())
+    soul.SetCoreChargeExpireTime(Time()+20.0)
+    entity target=FDEvolution_Enemy(player,<600,0,0>)
+    table wave={hits=0}
+    AddEntityCallback_OnPostDamaged(target,void function(entity victim,var info) : (wave)
+    {if(DamageInfo_GetDamageSourceIdentifier(info)==eDamageSourceId.mp_titanweapon_arc_wave && DamageInfo_GetDamage(info)>0.0) wave.hits++})
+    player.SnapEyeAngles(VectorToAngles(target.GetWorldSpaceCenter()-player.EyePosition()))
+    TitanUnsyncedMelee(player)
+    wait 1.3
+    FDEvolution_Check(wave.hits==1,"a missed Sword Core swing did not emit exactly one damaging Arc Wave; hits="+wave.hits)
+    target.Destroy()
+    FDRL_CoreEnd(player)
+    soul.SetCoreChargeExpireTime(Time()-1.0)
+    WeaponPrimaryAttackParams attack
+    attack.pos=player.EyePosition()
+    attack.dir=<1,0,0>
+    attack.burstIndex=0
+    int trails=FDEvolution_TestTrailCount()
+    for(int angle=0;angle<16;angle++)
+    {
+        vector direction=AnglesToForward(<0,angle*22.5,0>)
+        TraceResults space=TraceLine(player.GetOrigin()+<0,0,80>,player.GetOrigin()+direction*900.0+<0,0,80>,[player],TRACE_MASK_NPCWORLDSTATIC,TRACE_COLLISION_GROUP_NONE)
+        if(space.fraction>0.95) {player.SnapEyeAngles(<0,angle*22.5,0>);break}
+    }
+    foreach(entity weapon in player.GetOffhandWeapons()) print("[FD-NEXT] Ronin offhand="+weapon.GetWeaponClassName())
+    ServerToClientStringCommand(player,"fd_evo_test_input +forward")
+    wait 0.2
+    ServerToClientStringCommand(player,"fd_evo_test_input +offhand2")
+    wait 0.1
+    ServerToClientStringCommand(player,"fd_evo_test_input -offhand2")
+    wait 0.9
+    ServerToClientStringCommand(player,"fd_evo_test_input -forward")
+    wait 0.1
+    wait 1.3
+    FDEvolution_Check(FDEvolution_TestTrailCount()>trails,"native Phase Dash did not place fire on its actual path")
+    wait 6.2
+    FDEvolution_Check(FDEvolution_TestTrailCount()==0,"Phase Dash fire did not expire")
+    print("[FD-NEXT] PASS missed native Sword Core melee emits one damaging Arc Wave; native Phase Dash creates and expires ground fire")
+
+    waitthread FDEvolution_Titan(player,"northstar")
+    target=FDEvolution_Enemy(player,<1000,0,0>)
+    table cluster={hits=0}
+    AddEntityCallback_OnPostDamaged(target,void function(entity victim,var info) : (cluster)
+    {print("[FD-NEXT] Flight target damage source="+DamageInfo_GetDamageSourceIdentifier(info)+" wanted="+eDamageSourceId["fd_evo_cluster"]+" amount="+DamageInfo_GetDamage(info));if(DamageInfo_GetDamageSourceIdentifier(info)==eDamageSourceId["fd_evo_cluster"] && DamageInfo_GetDamage(info)>0.0) cluster.hits++})
+    entity flight=CreateWeaponEntityByName("mp_titanweapon_flightcore_rockets",player.EyePosition(),player.GetAngles())
+    flight.AllowUse(false)
+    player.GiveExistingWeapon(flight)
+    attack.pos=player.EyePosition()
+    attack.dir=Normalize(target.GetWorldSpaceCenter()-attack.pos)
+    player.SnapEyeAngles(VectorToAngles(attack.dir))
+    array<entity> before=GetProjectileArray()
+    OnWeaponPrimaryAttack_titanweapon_flightcore_rockets(flight,attack)
+    foreach(entity missile in GetProjectileArray())
+        if(!before.contains(missile) && missile.GetOwner()==player) print("[FD-NEXT] Flight actual projectile="+missile+" pos="+missile.GetOrigin()+" target="+target.GetOrigin())
+    float impactDeadline=Time()+8.0
+    while(Time()<impactDeadline && !("fdEvoTestFlightImpact" in player.s)) wait 0.01
+    FDEvolution_Check("fdEvoTestFlightImpact" in player.s,"native Flight Core missile did not collide")
+    // The missile has native spread. Place the controlled target in the actual
+    // impact field instead of assuming a single missile hits the aiming point.
+    target.SetOrigin(expect vector(player.s.fdEvoTestFlightImpact))
+    wait 1.2
+    FDEvolution_Check(cluster.hits>0,"an actual Flight Core missile impact did not create damaging clusters")
+    player.TakeWeapon_NoDelete(flight.GetWeaponClassName())
+    flight.Destroy()
+    target.Destroy()
+    print("[FD-NEXT] PASS actual Flight Core missile collision creates damaging clusters")
+
+    waitthread FDEvolution_Titan(player,"tone")
+    entity core=player.GetOffhandWeapon(OFFHAND_EQUIPMENT)
+    FDRL_EvolutionCommand(player,["super_salvo","off"])
+    float radius=core.GetWeaponSettingFloat(eWeaponVar.explosionradius)
+    int damage=core.GetWeaponSettingInt(eWeaponVar.explosion_damage_heavy_armor)
+    FDRL_EvolutionCommand(player,["super_salvo","on"])
+    FDEvolution_Check(fabs(core.GetWeaponSettingFloat(eWeaponVar.explosionradius)-radius*1.5)<0.001 && abs(core.GetWeaponSettingInt(eWeaponVar.explosion_damage_heavy_armor)-int(damage*1.5))<=1,"Salvo Core native damage/radius did not scale 1.5x")
+    SoulTitanCore_SetNextAvailableTime(player.GetTitanSoul(),1.0)
+    player.SnapEyeAngles(<45,0,0>)
+    ServerToClientStringCommand(player,"fd_evo_test_input +ability")
+    wait 0.2
+    ServerToClientStringCommand(player,"fd_evo_test_input -ability")
+    wait 8.0
+    FDEvolution_Check("fdEvoTestSalvoImpact" in player.s && player.s.fdEvoTestSalvoImpact>0,"native Salvo Core input produced no evolved collision effects")
+    FDEvolution_Check("fdEvoTestSalvoScale" in player.s && fabs(FDRL_Number(player.s.fdEvoTestSalvoScale)-1.5)<0.001,"native Salvo rocket model scale was not 1.5x")
+    FDEvolution_Check("fdEvoTestSalvoBounds" in player.s && player.s.fdEvoTestSalvoBounds,"visual Salvo scale changed native projectile collision bounds")
+    print("[FD-NEXT] PASS native Salvo Core 1.5x explosion damage and radius with normal Core retained")
+    waitthread FDEvolution_Tripwire(player)
+    FDEvolution_Check("fdEvoTripPassed" in player.s && player.s.fdEvoTripPassed,"Tripwire child check did not complete")
+    waitthread FDEvolution_Titan(player,"northstar")
+    target=FDEvolution_Enemy(player,<1000,0,0>)
+    entity railgun=player.GetMainWeapons()[0]
+    target.SetMaxHealth(10000)
+    target.SetHealth(10000)
+    target.GetTitanSoul().soul.skipDoomState=true
+    wait 1.0
+    table weak={critical=false,nuclear=false,payload=0}
+    // Keep ordinary body hits nonlethal. Make a real native weak-point hit
+    // lethal in this controlled test without forging its critical flag.
+    AddEntityCallback_OnDamaged(target,void function(entity victim,var info)
+    {
+        if(DamageInfo_GetDamageSourceIdentifier(info)==eDamageSourceId.mp_titanweapon_sniper &&
+            IsCriticalHit(DamageInfo_GetAttacker(info),victim,DamageInfo_GetHitBox(info),DamageInfo_GetDamage(info),DamageInfo_GetDamageType(info)))
+            DamageInfo_SetDamage(info,float(victim.GetHealth())+1000.0)
+    })
+    AddEntityCallback_OnPostDamaged(target,void function(entity victim,var info) : (weak)
+    {
+        print("[FD-NEXT] Railgun hit box="+DamageInfo_GetHitBox(info)+" type="+DamageInfo_GetDamageType(info)+" flags="+DamageInfo_GetCustomDamageType(info))
+        if(DamageInfo_GetCustomDamageType(info) & DF_CRITICAL) weak.critical=true
+        entity soul=victim.GetTitanSoul()
+        if(IsValid(soul) && "fdEvoNuclear" in soul.s)
+        {weak.nuclear=true;weak.payload=NPC_GetNuclearPayload(victim)}
+    })
+    int kills=player.GetPlayerGameStat(PGS_TITAN_KILLS)
+    foreach(float height in [190.0,170.0,210.0,150.0,130.0,110.0,90.0])
+    {
+        // Use a clear firing line in front of the controlled Titan. Terrain
+        // between the player's spawn and this target can hide its cockpit.
+        target.SetAngles(<0,180,0>)
+        attack.pos=target.GetOrigin()+< -300,0,190>
+        attack.dir=Normalize(target.GetOrigin()+<0,0,height>-attack.pos)
+        // The NPC entry point uses the same bolt and damage code without
+        // requesting client prediction from this server-only test thread.
+        OnWeaponNpcPrimaryAttack_titanweapon_sniper(railgun,attack)
+        wait 1.0
+        if(weak.nuclear) break
+    }
+    FDEvolution_Check(weak.critical && weak.nuclear && weak.payload>0,"real lethal Railgun weak-point projectile did not trigger native nuclear ejection")
+    float nuclearDeadline=Time()+10.0
+    while(IsAlive(target) && Time()<nuclearDeadline) wait 0.1
+    FDEvolution_Check(!IsAlive(target),"nuclear ejection did not finish")
+    wait 0.2
+    FDEvolution_Check(player.GetPlayerGameStat(PGS_TITAN_KILLS)==kills+1,"nuclear ejection lost or duplicated the Titan kill credit")
+    print("[FD-NEXT] PASS real lethal Railgun weak-point projectile triggers native nuclear ejection")
+
+    target=FDEvolution_Enemy(player,<1000,400,0>)
+    soul=target.GetTitanSoul()
+    soul.soul.skipDoomState=true
+    target.SetHealth(500)
+    target.TakeDamage(1000,player,railgun,{weapon=railgun,hitbox=0,scriptType=DF_BULLET,damageSourceId=eDamageSourceId.mp_titanweapon_sniper})
+    FDEvolution_Check(!IsAlive(target) && (!IsValid(soul) || !("fdEvoNuclear" in soul.s)),"ordinary body kill incorrectly triggered nuclear ejection")
+    target=FDEvolution_Enemy(player,<1000,-400,0>)
+    soul=target.GetTitanSoul()
+    soul.soul.skipDoomState=false
+    target.SetHealth(500)
+    target.TakeDamage(1000,player,railgun,{weapon=railgun,hitbox=0,scriptType=DF_BULLET|DF_CRITICAL,damageSourceId=eDamageSourceId.mp_titanweapon_sniper})
+    wait 0.1
+    FDEvolution_Check(GetDoomedState(target) && !("fdEvoNuclear" in soul.s),"merely dooming a Titan incorrectly triggered nuclear ejection")
+    target.Destroy()
+    print("[FD-NEXT] PASS nuclear kill credit once, body-kill exclusion and doom-only exclusion")
+
+    player.s.fdEvoWorldPassed <- true
+}
+
+void function FDEvolution_Tripwire(entity player)
+{
+    vector origin=player.GetOrigin()+<1800,0,0>
+    array points
+    foreach(vector offset in [<0,0,0>,<140,0,0>,<140,140,0>])
+    {
+        TraceResults ground=TraceLine(origin+offset+<0,0,500>,origin+offset-<0,0,1000>,[player],TRACE_MASK_NPCWORLDSTATIC,TRACE_COLLISION_GROUP_NONE)
+        FDEvolution_Check(!ground.startSolid && ground.fraction<1.0,"no ground for controlled Tripwire set")
+        points.append(FDRL_VectorData(ground.endPos+<0,0,2>))
+    }
+    origin=FDRL_DataVector(points[0])
+    table record={kind="evo_trip",id="evolution_trigger",owner=FDRL_PlayerIdentity(player),type="ion",points=points,health=[300,300,300],remaining=0.0}
+    FDRL_EvolutionTripRestore(player,record)
+    entity target=FDEvolution_Enemy(player,origin+<70,0,0>-player.GetOrigin())
+    int health=target.GetHealth()
+    wait 0.3
+    array sets=FDRL_EvolutionTripCapture()
+    print("[FD-NEXT] Tripwire first crossing sets="+sets.len()+" damage="+(health-target.GetHealth()))
+    FDEvolution_Check(sets.len()==1 && sets[0].remaining>9.0 && target.GetHealth()<health,"permanent Tripwire failed to trigger and start rearm")
+    FDEvolution_Check(health-target.GetHealth()==1500,"Tripwire multiplied native damage across its three pylons")
+    health=target.GetHealth()
+    target.SetOrigin(origin+<70,800,0>)
+    wait 1.0
+    FDEvolution_Check(target.GetHealth()==health,"Tripwire damaged during rearm")
+    print("[FD-NEXT] Tripwire waiting for second activation")
+    wait 9.1
+    sets=FDRL_EvolutionTripCapture()
+    FDEvolution_Check(sets.len()==1 && sets[0].remaining<=0.1,"Tripwire did not finish its ten-second rearm")
+    target.SetOrigin(origin+<70,0,0>)
+    wait 0.3
+    FDEvolution_Check(target.GetHealth()<health && FDRL_EvolutionTripCapture().len()==1,"Tripwire did not rearm after 10 seconds")
+    FDEvolution_Check(health-target.GetHealth()==1500,"Tripwire second activation lost native per-victim damage limits")
+    target.Destroy()
+    FDRL_EvolutionTripClear()
+    print("[FD-NEXT] PASS native enemy crossing triggers persistent Tripwire, 10-second non-damaging rearm and a second activation")
+    for(int i=0;i<3;i++)
+    {
+        record.id="evolution_limit_"+i
+        FDRL_EvolutionTripRestore(player,record)
+    }
+    entity carrier=FDRL_NativeCarrier(player,"mp_titanability_laser_trip")
+    WeaponPrimaryAttackParams attack
+    attack.pos=player.GetOrigin()+<0,0,180>
+    attack.dir=<0,0,-1>
+    attack.burstIndex=0
+    FDEvolution_Check(FDRL_EvolutionTripCast(carrier,attack)>0,"native evolved Tripwire placement failed")
+    carrier.Destroy()
+    sets=FDRL_EvolutionTripCapture()
+    bool oldest=false
+    foreach(var set in sets) if(set.id=="evolution_limit_0") oldest=true
+    FDEvolution_Check(sets.len()==3 && !oldest,"fourth placement did not replace the oldest of three sets")
+    entity pylon=null
+    foreach(entity prop in GetEntArrayByClass_Expensive("prop_dynamic"))
+        if("fdEvoTrip" in prop.s && DistanceSqr(prop.GetOrigin(),origin)<1.0) {pylon=prop;break}
+    if(!IsValid(pylon)) foreach(entity prop in GetEntArrayByClass_Expensive("prop_script"))
+        if("fdEvoTrip" in prop.s && DistanceSqr(prop.GetOrigin(),origin)<1.0) {pylon=prop;break}
+    FDEvolution_Check(IsValid(pylon),"restored pylon missing")
+    int pylonHealth=pylon.GetHealth()
+    pylon.TakeDamage(1000,player,player,{damageSourceId=eDamageSourceId.mp_titanweapon_sticky_40mm})
+    FDEvolution_Check(IsValid(pylon) && pylon.GetHealth()==pylonHealth,"friendly damage destroyed an evolved set")
+    target=FDEvolution_Enemy(player,<2500,0,0>)
+    wait 1.0
+    entity enemyGun=target.GetMainWeapons()[0]
+    print("[FD-NEXT] Pylon before enemy hit invulnerable="+pylon.IsInvulnerable()+" team="+pylon.GetTeam()+" enemy="+IsEnemyTeam(pylon.GetTeam(),target.GetTeam()))
+    AddEntityCallback_OnDamaged(pylon,void function(entity victim,var info)
+    {print("[FD-NEXT] Pylon permitted damage="+DamageInfo_GetDamage(info)+" attacker="+DamageInfo_GetAttacker(info))})
+    AddEntityCallback_OnPostDamaged(pylon,void function(entity victim,var info)
+    {print("[FD-NEXT] Pylon final damage="+DamageInfo_GetDamage(info))})
+    pylon.TakeDamage(1000,target,enemyGun,{weapon=enemyGun,scriptType=DF_BULLET,damageSourceId=eDamageSourceId.mp_titanweapon_sticky_40mm})
+    wait 0.2
+    print("[FD-NEXT] Tripwire enemy destruction remaining="+FDRL_EvolutionTripCapture().len()+" pylon="+pylon+" health="+(IsValid(pylon)?pylon.GetHealth():-1)+" attacker team="+target.GetTeam())
+    FDEvolution_Check(FDRL_EvolutionTripCapture().len()==2,"enemy pylon destruction did not remove its set")
+    target.Destroy()
+    waitthread FDEvolution_Titan(player,"ion")
+    FDEvolution_Check(FDRL_EvolutionTripCapture().len()==2,"Titan replacement removed permanent sets")
+    var run=FDRL_Run(player)
+    FDRL_RetryFreeze()
+    array checkpoint=clone expect array(run.retry.equipment)
+    FDRL_EvolutionTripClear()
+    FDRL_RetryRefundRun(run)
+    waitthread FDRL_RetryRestoreEquipment()
+    sets=FDRL_EvolutionTripCapture()
+    FDEvolution_Check(sets.len()==2 && checkpoint.len()==2,"retry failed to reconstruct combat-start sets")
+    foreach(var set in sets)
+    {
+        bool found=false
+        foreach(var saved in checkpoint) if(set.id==saved.id) found=true
+        FDEvolution_Check(found,"retry changed a permanent set ID")
+    }
+    FDRL_EvolutionTripClear()
+    print("[FD-NEXT] PASS fourth-set replacement, friendly immunity, enemy destruction, Titan replacement and retry reconstruction")
+    player.s.fdEvoTripPassed <- true
+}
+#endif
