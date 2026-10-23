@@ -2,7 +2,7 @@ global function FDQuickTest_Init
 
 void function FDQuickTest_Init()
 {
-    if ( GAMETYPE != "fd" )
+    if ( !FDRL_DEVELOPMENT_ENABLED || GAMETYPE != "fd" )
         return
     AddClientCommandCallback( "fd_test_bot", FDQuickTest_PilotTestRetired )
     AddClientCommandCallback( "fd_test_mode", FDQuickTest_PilotTestRetired )
@@ -13,7 +13,7 @@ void function FDQuickTest_Init()
 
 bool function FDQuickTest_Allowed( entity player )
 {
-    return GAMETYPE == "fd" && IsValidPlayer( player ) && player.GetTeam() == TEAM_MILITIA && GetGameState() == eGameState.Playing
+    return FDRL_DEVELOPMENT_ENABLED && GAMETYPE == "fd" && IsValidPlayer( player ) && player.GetTeam() == TEAM_MILITIA && GetGameState() == eGameState.Playing
 }
 
 bool function FDQuickTest_PilotTestRetired( entity player, array<string> args )

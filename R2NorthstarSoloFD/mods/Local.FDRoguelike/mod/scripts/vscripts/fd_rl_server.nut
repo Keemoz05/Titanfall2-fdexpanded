@@ -107,7 +107,7 @@ void function FDRL_Init()
     AddCallback_GameStateEnter( eGameState.Playing, FDRL_Playing )
     thread FDRL_Manager()
     thread FDRL_BuffManager()
-    print( "[FDRL] v0.7.0 ready. Verified saving=" + FDRL_RunStorageAvailable() + ". Shared points=" + FDRL_UpgradePrice() + "; augments=" + FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price")) + ". Testing uses normal prices; cmd fd_shop; cmd fd_rl_status." )
+    print( "[FDRL] v0.7.0 ready. Verified saving=" + FDRL_RunStorageAvailable() + ". Shared points=" + FDRL_UpgradePrice() + "; augments=" + FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price")) + "." )
 }
 
 table function FDRL_NewRun()
@@ -471,7 +471,7 @@ void function FDRL_BeforeMatch()
         }
     }
     FDRL_CheckpointBeforeMatch()
-    if ( GetConVarBool("fd_rl_test_final_wave") && !GetConVarBool("fd_rl_resume") && !FDRL_IsResumedMatch() && WaveSpawnEvents.len() > 0 )
+    if ( FDRL_DEVELOPMENT_ENABLED && GetConVarBool("fd_rl_test_final_wave") && !GetConVarBool("fd_rl_resume") && !FDRL_IsResumedMatch() && WaveSpawnEvents.len() > 0 )
     {
         int wave = WaveSpawnEvents.len() - 1
         SetGlobalNetInt("FD_currentWave", wave)

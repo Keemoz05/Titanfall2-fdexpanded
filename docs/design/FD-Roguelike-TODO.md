@@ -1,5 +1,19 @@
 # Remaining work
 
+## Normal starts and upgrade button clarity: 2026-10-23
+
+- [x] Disable live development helpers, command registration and test messages;
+  block stale final-wave settings, keep all five local mods and reusable tests.
+- [x] Restore wave 1 New Starts with normal cash/reward timing; retain saving,
+  manual Resume, older ownership and normal retry rules.
+- [x] Give all seven upgrade + buttons backgrounds, borders and hover/pressed
+  states, using their existing click areas and gray unavailable states.
+- [x] Confirm fresh-copy native wave 1 despite stale test settings, blocked effect
+  grants, enabled saving and native button bounds/section visibility at 1080p;
+  review the screenshot and retain failed attempts and passing evidence.
+- [ ] Player-test natural wave 1 starts, hover/pressed clarity, mouse/keyboard/
+  controller purchases, retries, manual Resume, full matches and LAN.
+
 ## Shop layouts, stronger rewards and balance: 2026-10-23
 
 **Installed on 2026-10-23; focused native checks pass. The original crash remains open.** See the
@@ -56,7 +70,8 @@ and [supplied layout notes](FD-UI-Proposals.md#shop-mockups-2026-10-23).
 - [x] Remove Overdrive's drawback, keeping its damage bonus.
 - [x] Review custom in-game descriptions: one or two simple sentences without
   jargon, allowing wrapping; keep controls/status separate and stock text unchanged.
-- [x] Keep the existing final-wave testing default and manual Resume behavior.
+- [x] Earlier request kept final-wave testing; the later normal-start request
+  above disables it while preserving manual Resume.
 - [x] Receive the coding request after planning and clarification.
 - [x] Complete shop/reward/balance implementation and focused fresh-copy checks, preserve saves,
   and update source/override manifests.
@@ -134,7 +149,10 @@ the deferred acquisition rules; player checks remain open.
 - [x] Keep older checkpoints readable and cap restored waits at 30 seconds.
 - [ ] Player-test deaths, replacements, retries and older-save Resume in combat.
 
-## Temporary final-wave testing: 2026-10-21
+## Retired temporary final-wave testing: 2026-10-21
+
+The 2026-10-23 normal-start request above disables this live setup. These items
+record the earlier developer work; normal play uses wave 1.
 
 - [x] Enable new runs at the selected map's final installed wave with 5,000 run
   coins, fresh ownership and an opening shop break; add a normal-start switch.
@@ -143,7 +161,8 @@ the deferred acquisition rules; player checks remain open.
 - [x] Verify native final-wave start, exact cash, purchases, valid checkpoints
   and Resume retaining spent coins with the test setting on.
 - [ ] Player-test final-wave combat, natural retries and Save and Leave / Resume.
-- [ ] Turn off the temporary default when balance testing is finished.
+- [x] Turn off the temporary default and disable live development helpers
+  following the 2026-10-23 normal-start request.
 
 Use the newest dated section for current behavior. Older plans and completed
 checklists keep their original values; the [augment catalog](FD-Augment-Catalog.md)

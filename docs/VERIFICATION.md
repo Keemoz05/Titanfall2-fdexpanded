@@ -1,5 +1,31 @@
 # Verification status
 
+## Normal starts and upgrade button backgrounds: 2026-10-23
+
+`normal-start-04` passes in a fresh 1920x1080 native profile. Development stays
+disabled while the fixture deliberately sets the old final-wave setting to 1.
+The real connected match starts at wave 1 with fresh ownership/ranks and no
+5,000-coin grant. Calling the disabled evolution helper grants nothing. Saving
+remains enabled. The log contains no QuickTest startup or final-wave test message.
+
+After those checks, only the disposable fixture gives cash for UI inspection.
+All seven affordable plus buttons have visible backgrounds matching their click
+areas. They hide on Augments and return on Upgrades. The native screenshot was
+visually checked for background/border clarity, centered plus glyphs and fit.
+The test's own process ended and its temporary profile was removed. Source
+inventory/links and the unchanged native Armory comparison also pass.
+
+Evidence: `.fd-preparation/test-results/fd-next-2026-10-18/normal-start-04-*`
+and `fd_next_normal-start-04-upgrades.jpg`. Failed attempts remain there:
+`01` stalled before logging in the sandbox; `02` found a UI bool-conversion
+compile error, now fixed; `03` used an incorrect fixture assertion that treated
+the normal empty saved-effect array as a grant. `04` checks the array length.
+
+Hover/pressed feedback uses the same cursor bounds as purchases, with normal,
+gold hover, pressed and dim unavailable colors. Mouse/controller feel, keyboard
+navigation, 720p appearance, natural retries, manual Resume, full matches and LAN
+remain player checks. This component pass does not replace those checks.
+
 ## Upgrade plus click repair: 2026-10-23
 
 The supplied screenshot shows Upgrades. An actual Windows mouse click on its

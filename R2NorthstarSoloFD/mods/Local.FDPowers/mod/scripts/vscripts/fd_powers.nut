@@ -57,7 +57,7 @@ void function FDPowers_Init()
     AddClientCommandCallback( "fd_power_legion", FDPowers_LegionCommand )
     AddClientCommandCallback( "fd_power_ion", FDPowers_IonCommand )
     AddClientCommandCallback( "fd_flight", FDPowers_FlightCommand )
-    AddClientCommandCallback( "fd_power_test_core", FDPowers_TestCoreCommand )
+    if ( FDRL_DEVELOPMENT_ENABLED ) AddClientCommandCallback( "fd_power_test_core", FDPowers_TestCoreCommand )
     AddClientCommandCallback( "fd_power_status", FDPowers_StatusCommand )
     AddClientCommandCallback( "fd_power_reset", FDPowers_ResetCommand )
     AddCallback_OnClientDisconnected( FDPowers_Disconnected )
@@ -247,7 +247,7 @@ void function FDPowers_Restore( entity player, table data )
 
 bool function FDPowers_ResetCommand( entity player, array<string> args )
 {
-    FDPowers_Message( player, "New Starts reset the run. Retries keep purchases. Saving and automatic resume are paused." )
+    FDPowers_Message( player, "New Starts reset the run. Use Resume Previous Run to continue a saved run." )
     return true
 }
 
@@ -462,6 +462,7 @@ table function FDPowers_BuffState(entity player)
 
 bool function FDPowers_TestCoreCommand( entity player, array<string> args )
 {
+    if ( !FDRL_DEVELOPMENT_ENABLED ) return true
     if ( !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() || FDRL_Titanless( player ) )
         return true
     string type = GetTitanCharacterName( player )

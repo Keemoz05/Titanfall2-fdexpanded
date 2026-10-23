@@ -43,6 +43,7 @@ void function FDNext_Start()
     if(GetConVarString("fd_next_mode")=="shop-rework") thread FDRework_UI()
     if(GetConVarString("fd_next_mode")=="upgrade-clicks") thread FDClick_UI()
     if(GetConVarString("fd_next_mode")=="squad") thread FDNext_ShopUI()
+    if(GetConVarString("fd_next_mode")=="normal-start") thread FDNormal_UI()
 }
 #endif
 #if SERVER
@@ -68,6 +69,7 @@ void function FDNext_Run()
         }
         FDNext_Check(IsValid(player),"Local player timed out")
         player.SetInvulnerable()
+        if(GetConVarString("fd_next_mode")=="normal-start") {waitthread FDNormal_Server(player); return}
         if(GetConVarString("fd_next_mode")=="paused-exit") {waitthread FDNext_PausedExit(player); return}
         if(GetConVarString("fd_next_mode")=="shop-rework") {waitthread FDRework_Server(player); return}
         if(GetConVarString("fd_next_mode")=="upgrade-clicks") {waitthread FDClick_Server(player); return}

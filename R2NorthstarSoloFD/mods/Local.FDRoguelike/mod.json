@@ -7,7 +7,7 @@
   "ConVars": [
     {
       "Name": "fd_rl_test_final_wave",
-      "DefaultValue": "1"
+      "DefaultValue": "0"
     },
     {
       "Name": "fd_rl_local_progression",

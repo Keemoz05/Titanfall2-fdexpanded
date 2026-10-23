@@ -1,5 +1,14 @@
 # Tests
 
+`Test-FDNext.ps1 -Mode normal-start` uses the live disabled-development flag and
+deliberately sets the old final-wave console setting to 1 in its disposable copy.
+It checks wave 1, normal cash/fresh builds, ignored effect grants, enabled saving
+and all seven native plus backgrounds matching their purchase hit areas. It
+captures Upgrades and checks section hiding/return. Hover, physical controls and
+natural matches remain player checks. Other modes enable developer helpers only
+in their own disposable copies; final-wave/shop/click modes request wave skipping
+explicitly. The live default remains 0.
+
 `Test-FDNext.ps1 -Mode upgrade-clicks -Interactive` prepares a disposable match
 with 5,000 coins and opens Upgrades. The fixture observes real pointer presses
 and server state; it never calls the purchase callback or sends purchase commands.
@@ -60,12 +69,12 @@ These controlled checks do not replace the evolution player checks in
 The Railgun case uses actual native bolts and critical-hit detection. A test-only
 callback makes a real critical projectile lethal; it never inserts a critical flag.
 
-`Test-FDNext.ps1 -Mode final-wave` checks the temporary final-wave start using
-the live enabled default in a fresh copied profile. It checks the selected map's
+`Test-FDNext.ps1 -Mode final-wave` enables the development flag and temporary
+final-wave setting only in a fresh copied profile. It checks the selected map's
 last wave, exactly 5,000 run coins, fresh ownership, normal retries and saving,
 the opening shop, a normal-price purchase, valid checkpoints and Resume keeping
-spent coins while the test setting remains on. Other modes in this runner set
-the copied default to `0` for their normal-start component cases.
+spent coins while the test setting remains on. Other component modes use wave 1;
+the normal-start mode also verifies that a stale enabled setting is ignored.
 
 ```powershell
 ./tests/runners/Test-FDNext.ps1 -GameRoot 'D:\Games\Titanfall2' -Label final-wave -Mode final-wave -Port 37027

@@ -1,5 +1,12 @@
 # Titanfall 2: Solo Frontier Defense
 
+**Normal starts and clearer upgrade buttons, 2026-10-23.** New runs start at
+wave 1 with normal earnings. Development helpers and their messages are disabled,
+including final-wave starts, free Titan/Core helpers and effect-grant commands.
+The upgrade + buttons now have backgrounds, borders and hover/pressed feedback.
+Saving and manual Resume remain enabled. See [verification](docs/VERIFICATION.md)
+for checks and remaining player testing.
+
 **Upgrade click repair, 2026-10-23.** The visible upgrade plus buttons now handle
 mouse press/release over their drawn area and send purchases to the server.
 Actual click testing at 720p and 1080p covers all six upgrades, the squad, rank caps and low cash;
@@ -30,10 +37,9 @@ Older dated entries describe earlier versions; the 2026-10-23 rules above take p
 testing. Unlock rules, normal-augment prerequisites and prices remain deferred.
 The NPC Legion firing crash is fixed; friendly/enemy firing and the full native
 evolution suite pass. Natural final-wave combat still needs player testing.
-In a local FD match, use `cmd fd_evolution all` to enable them for your run,
-`cmd fd_evolution list` to list IDs, or `cmd fd_evolution <id> on` / `off` to
-change one. `cmd fd_evolution all off` disables them. Ownership is saved; New
-Starts begin without evolutions. Normal augment offers and borrowed keys stay intact.
+The old development activation commands are now disabled. Gold wave rewards
+grant the stronger effects. Ownership is saved; New Starts begin without evolutions.
+Normal augment offers and borrowed keys stay intact.
 Legion uses a true third shotgun mode: press B if B is unbound, or use
 `cmd fd_shotgun`. Custom B bindings take priority. See the
 [effect values and controls](docs/design/FD-Roguelike-Plan.md#draft-super-power-ups-and-evolution-augments-2026-10-22)
@@ -46,14 +52,10 @@ full matches, natural retries/Resume and LAN still need player testing.
 drops stay immediate. Older saves remain supported, with their remaining friendly
 replacement waits capped at 30 seconds. Natural combat and retries need player testing.
 
-**Final-wave testing enabled, 2026-10-21.** Start New Run now starts at the
-selected map's final installed wave with 5,000 run coins and an opening shop
-break. Builds start fresh; skipped waves do not pay coins or grant rewards.
-Manual Resume keeps its saved wave, cash and purchases. Saving and normal retry
-rules stay enabled. Set `fd_rl_test_final_wave 0` in the console before a new run
-to restore normal starts; `1` enables this temporary balance setup again.
-The default is `1` in `Local.FDRoguelike/mod.json`. Natural combat, retry and
-Save/Resume still need player testing.
+**Final-wave testing retired, 2026-10-23.** The temporary final-wave start and
+5,000-coin grant from October 21 are disabled. Start New Run begins at wave 1;
+old console settings cannot enable the development start. Manual Resume keeps
+its saved wave, cash and purchases. Saving and normal retry rules stay enabled.
 
 **Wave payout balance, 2026-10-21.** The base between-wave payout now scales with
 human defenders: x4 for one, x2 for two, x4/3 for three and normal for four.

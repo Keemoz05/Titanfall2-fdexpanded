@@ -1174,6 +1174,36 @@ fgcolor "226 229 230 255"
 mouseInputEnabled 0
 zpos 5
 }
+UpgradePlusBorder0
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 8
+}
+UpgradePlusFill0
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 9
+}
 UpgradePlus0
 {
 ControlName Label
@@ -1185,7 +1215,7 @@ visible 0
 enabled 1
 font DefaultBold_53
 labelText ""
-textAlignment north-west
+textAlignment center
 wrap 0
 fgcolor "226 229 230 255"
 mouseInputEnabled 0
@@ -1346,6 +1376,36 @@ fgcolor "226 229 230 255"
 mouseInputEnabled 0
 zpos 5
 }
+UpgradePlusBorder1
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 8
+}
+UpgradePlusFill1
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 9
+}
 UpgradePlus1
 {
 ControlName Label
@@ -1357,7 +1417,7 @@ visible 0
 enabled 1
 font DefaultBold_53
 labelText ""
-textAlignment north-west
+textAlignment center
 wrap 0
 fgcolor "226 229 230 255"
 mouseInputEnabled 0
@@ -1518,6 +1578,36 @@ fgcolor "226 229 230 255"
 mouseInputEnabled 0
 zpos 5
 }
+UpgradePlusBorder2
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 8
+}
+UpgradePlusFill2
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 9
+}
 UpgradePlus2
 {
 ControlName Label
@@ -1529,7 +1619,7 @@ visible 0
 enabled 1
 font DefaultBold_53
 labelText ""
-textAlignment north-west
+textAlignment center
 wrap 0
 fgcolor "226 229 230 255"
 mouseInputEnabled 0
@@ -1690,6 +1780,36 @@ fgcolor "226 229 230 255"
 mouseInputEnabled 0
 zpos 5
 }
+UpgradePlusBorder3
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 8
+}
+UpgradePlusFill3
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 9
+}
 UpgradePlus3
 {
 ControlName Label
@@ -1701,7 +1821,7 @@ visible 0
 enabled 1
 font DefaultBold_53
 labelText ""
-textAlignment north-west
+textAlignment center
 wrap 0
 fgcolor "226 229 230 255"
 mouseInputEnabled 0
@@ -1862,6 +1982,36 @@ fgcolor "226 229 230 255"
 mouseInputEnabled 0
 zpos 5
 }
+UpgradePlusBorder4
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 8
+}
+UpgradePlusFill4
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 9
+}
 UpgradePlus4
 {
 ControlName Label
@@ -1873,7 +2023,7 @@ visible 0
 enabled 1
 font DefaultBold_53
 labelText ""
-textAlignment north-west
+textAlignment center
 wrap 0
 fgcolor "226 229 230 255"
 mouseInputEnabled 0
@@ -2034,6 +2184,36 @@ fgcolor "226 229 230 255"
 mouseInputEnabled 0
 zpos 5
 }
+UpgradePlusBorder5
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 8
+}
+UpgradePlusFill5
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 9
+}
 UpgradePlus5
 {
 ControlName Label
@@ -2045,7 +2225,7 @@ visible 0
 enabled 1
 font DefaultBold_53
 labelText ""
-textAlignment north-west
+textAlignment center
 wrap 0
 fgcolor "226 229 230 255"
 mouseInputEnabled 0
@@ -2206,6 +2386,36 @@ fgcolor "226 229 230 255"
 mouseInputEnabled 0
 zpos 5
 }
+UpgradePlusBorder6
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 8
+}
+UpgradePlusFill6
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 9
+}
 UpgradePlus6
 {
 ControlName Label
@@ -2217,7 +2427,7 @@ visible 0
 enabled 1
 font DefaultBold_53
 labelText ""
-textAlignment north-west
+textAlignment center
 wrap 0
 fgcolor "226 229 230 255"
 mouseInputEnabled 0

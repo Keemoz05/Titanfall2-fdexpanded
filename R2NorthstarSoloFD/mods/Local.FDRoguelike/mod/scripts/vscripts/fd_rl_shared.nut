@@ -1,4 +1,7 @@
 global const array<string> FDRL_TYPES = [ "ion", "scorch", "northstar", "ronin", "tone", "legion", "vanguard", "archon", "brute4" ]
+// Enabled only in disposable developer test copies, never by saved settings.
+global const bool FDRL_DEVELOPMENT_ENABLED = false
+
 global function FDRL_IsRetiredAugment
 global function FDRL_IsPilotCombo
 global function FDRL_IsPilotAugment

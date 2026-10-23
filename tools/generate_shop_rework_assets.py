@@ -108,7 +108,8 @@ def main():
     for i in range(7):
         tiles += image(f'UpgradeBorder{i}') + image(f'UpgradeFill{i}', 1) + icon(f'UpgradeIcon{i}')
         tiles += label(f'UpgradeTitle{i}', 'DefaultBold_24') + label(f'UpgradePrice{i}', 'Default_24')
-        tiles += label(f'UpgradePlus{i}', 'DefaultBold_53', wrap=0).replace('zpos 5', 'zpos 11') + button(f'UpgradeSelect{i}')
+        tiles += image(f'UpgradePlusBorder{i}', 8) + image(f'UpgradePlusFill{i}', 9)
+        tiles += label(f'UpgradePlus{i}', 'DefaultBold_53', wrap=0).replace('zpos 5', 'zpos 11').replace('textAlignment north-west', 'textAlignment center') + button(f'UpgradeSelect{i}')
         text = re.sub(r'(\bItem' + str(i) + r'\s*\{[^{}]*zpos )4', r'\g<1>10', text)
         # Use a native circle image; font glyph coverage differs by game language.
         for j in range(5):

@@ -1,5 +1,23 @@
 # Current run plan
 
+## Normal starts and upgrade button clarity: 2026-10-23
+
+The user requested normal play again. New runs start at wave 1 with normal
+cash and reward timing, without a forced opening shop break or skipped waves.
+`fd_rl_test_final_wave` defaults to 0. The live shared development flag is false,
+so even an old enabled console setting cannot activate the final-wave start.
+Free Titan/Core and evolution-grant development commands are unregistered and
+guarded; their help and test messages do not appear in normal play. Keep all five
+local mods and the reusable test helpers. Only disposable developer test copies
+enable those helpers. Gold rewards, owned effects, saving, manual Resume, normal
+retry rules and the friendly Titan team remain enabled.
+
+Each upgrade + now has a dark background and gold border matching its existing
+click area. Hover and controller focus brighten it; mouse press darkens it.
+Unavailable or owned buttons are dim. Keep the existing grid, purchase guards,
+prices and input paths. Player checks cover visible hover/press feedback, controls,
+natural starts, retries, Resume, full matches and LAN.
+
 ## Planning: shop layouts, stronger rewards and balance: 2026-10-23
 
 **Implementation requested on 2026-10-23 after planning and clarification.**
@@ -76,8 +94,8 @@ Normal cards can still reroll among available normal choices.
 Never grant an owned effect again or grant another reward on retry/Resume.
 Keep the existing 100-coin fallback if both eligible pools are exhausted.
 
-Keep the existing final-wave testing default enabled; this request does not change
-new-run testing settings. Manual Resume keeps its saved wave and purchases.
+The later normal-start request above disables the earlier final-wave testing
+default. Manual Resume keeps its saved wave and purchases.
 
 ### Requested combat and upgrade tasks
 
@@ -125,7 +143,8 @@ The latest priority is the evolution effects themselves. Acquisition rules and
 normal-augment parents are deferred. After planning and choosing provisional
 starting values, the user explicitly requested implementation. Implement the
 effects and a development activation command; do not invent prices or prerequisites.
-Use `cmd fd_evolution all` or `cmd fd_evolution <id> on/off` in a local FD match.
+These activation commands are now disabled in live play. Disposable developer
+copies can use `cmd fd_evolution all` or `cmd fd_evolution <id> on/off`.
 Ownership is shared for that player's run and saved separately from normal
 augments. New Starts have no evolutions. Use `cmd fd_evolution list` for the IDs.
 
@@ -339,10 +358,11 @@ Old checkpoints still accept waits up to 60 seconds; restoring them caps remaini
 waits at 30 seconds without changing their saved files. Shorter saved waits stay.
 Natural combat, replacements, retries and Save/Resume remain player checks.
 
-## Temporary final-wave testing: 2026-10-21
+## Retired temporary final-wave testing: 2026-10-21
 
-The user requested new runs on the final wave with 5,000 run coins for testing
-and balance. `fd_rl_test_final_wave` defaults to `1`; use `0` for normal starts.
+Retired by the 2026-10-23 normal-start request above. The following records the
+old developer behavior; live play cannot activate it through a console setting.
+The user had requested final-wave starts with 5,000 run coins for testing.
 Read the final index from the selected map's installed `WaveSpawnEvents` rather
 than assuming five or the planned twenty waves. Start with fresh ownership and
 normal prices, one reward choice for that wave and a normal opening shop break.

@@ -25,7 +25,7 @@ struct
 void function FDRL_EvolutionInit()
 {
     if ( GAMETYPE != "fd" ) return
-    AddClientCommandCallback("fd_evolution",FDRL_EvolutionCommand)
+    if(FDRL_DEVELOPMENT_ENABLED) AddClientCommandCallback("fd_evolution",FDRL_EvolutionCommand)
     AddClientCommandCallback("fd_shotgun",FDRL_EvolutionShotgunCommand)
     RegisterWeaponDamageSources({ fd_evo_cluster="Flight Core Cluster", fd_evo_phase_fire="Phase Fire" })
     PrecacheWeapon("mp_titanweapon_fdrl_arc_wave")
@@ -44,6 +44,7 @@ bool function FDRL_EvolutionHas( entity titan, string id )
 
 bool function FDRL_EvolutionCommand(entity player,array<string> args)
 {
+    if(!FDRL_DEVELOPMENT_ENABLED) return true
     if ( !IsValidPlayer(player) || player.GetTeam()!=TEAM_MILITIA || FDRL_Run(player)==null || FDRL_IsCleanup() ) return true
     var run=FDRL_Run(player)
     if (!("evolutions" in run.shared)) run.shared.evolutions <- []

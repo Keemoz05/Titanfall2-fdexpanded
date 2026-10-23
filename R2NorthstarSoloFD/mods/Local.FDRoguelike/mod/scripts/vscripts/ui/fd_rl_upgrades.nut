@@ -10,6 +10,8 @@ struct
     table held
     int mouseSlot=-1
     string mouseToken=""
+    int feedbackSerial=0
+    int hoverSlot=-1
 } upgradeUI
 
 array<string> function FDRL_UpgradeStats() { return ["magazine","sprint","ability","meter","pilot","fire_rate"] }
@@ -33,7 +35,38 @@ void function FDRL_InitUpgradeTiles(var menu)
         RegisterButtonPressedCallback(key,void function(var unused) : (key) { FDRL_UpgradePressed(key) })
         RegisterButtonReleasedCallback(key,void function(var unused) : (key) { FDRL_UpgradeReleased(key) })
     }
-    AddMenuEventHandler(menu,eUIEvent.MENU_CLOSE,void function() { upgradeUI.mouseSlot=-1 })
+    AddMenuEventHandler(menu,eUIEvent.MENU_OPEN,void function() { thread FDRL_UpgradeFeedbackThread() })
+    AddMenuEventHandler(menu,eUIEvent.MENU_CLOSE,void function() { upgradeUI.mouseSlot=-1; upgradeUI.hoverSlot=-1; upgradeUI.feedbackSerial++ })
+}
+
+// Use the same pointer bounds as purchases; invisible native focus is unreliable.
+void function FDRL_UpgradeFeedbackThread()
+{
+    int serial=++upgradeUI.feedbackSerial
+    while(serial==upgradeUI.feedbackSerial)
+    {
+        if(upgradeUI.active && GetTopNonDialogMenu()==upgradeUI.menu) FDRL_UpgradeFeedback()
+        wait 0.05
+    }
+}
+
+void function FDRL_UpgradeFeedback()
+{
+    int hovered=FDRL_UpgradePointerSlot()
+    if(hovered>=0 && hovered!=upgradeUI.hoverSlot) FDRL_UpgradeFocus(hovered)
+    upgradeUI.hoverSlot=hovered
+    var focus=GetFocus()
+    for(int i=0;i<7;i++)
+    {
+        bool allowed=FDRL_UpgradeAllowed(i)
+        bool focused=focus==Hud_GetChild(upgradeUI.menu,"Item"+i) || focus==Hud_GetChild(upgradeUI.menu,"UpgradeSelect"+i)
+        bool highlighted=hovered==i || (IsControllerModeActive() && focused)
+        bool pressed=highlighted && upgradeUI.mouseSlot==i && (MOUSE_LEFT in upgradeUI.held && expect bool(upgradeUI.held[MOUSE_LEFT]))
+        vector fill= !allowed ? <0.045,0.05,0.055> : pressed ? <0.48,0.24,0.015> : highlighted ? <0.30,0.17,0.035> : <0.12,0.14,0.16>
+        FDRL_PanelTint(upgradeUI.menu,"UpgradePlusFill"+i,fill,1.0)
+        FDRL_PanelTint(upgradeUI.menu,"UpgradePlusBorder"+i,allowed?<1.0,0.48,0.025>:<0.12,0.13,0.14>,highlighted && allowed?1.0:0.55)
+        Hud_SetColor(Hud_GetChild(upgradeUI.menu,"UpgradePlus"+i),allowed?255:100,allowed?(highlighted?235:184):100,allowed?(highlighted?185:0):100,255)
+    }
 }
 
 bool function FDRL_UpgradeAllowed(int slot)
@@ -68,6 +101,7 @@ void function FDRL_UpgradePressed(int key)
         if(slot>=0) FDRL_UpgradeFocus(slot)
         upgradeUI.mouseSlot=FDRL_UpgradeAllowed(slot)?slot:-1
         if(upgradeUI.mouseSlot>=0) upgradeUI.mouseToken=FDRL_UpgradeInputToken(slot)
+        FDRL_UpgradeFeedback()
         return
     }
     var focus=GetFocus()
@@ -82,6 +116,7 @@ void function FDRL_UpgradeReleased(int key)
     if(key!=MOUSE_LEFT || upgradeUI.mouseSlot<0) return
     int slot=upgradeUI.mouseSlot
     upgradeUI.mouseSlot=-1
+    if(upgradeUI.active && GetTopNonDialogMenu()==upgradeUI.menu) FDRL_UpgradeFeedback()
     if(!FDRL_UpgradeAllowed(slot) || FDRL_UpgradePointerSlot()!=slot || upgradeUI.mouseToken!=FDRL_UpgradeInputToken(slot)) return
     FDRL_ShopClick(slot)
 }
@@ -173,7 +208,7 @@ void function FDRL_DrawUpgradeTiles(var menu,table state,bool active)
         Hud_SetVisible(Hud_GetChild(menu,"Item"+i),active && i<7)
         Hud_SetVisible(Hud_GetChild(menu,"ItemAccent"+i),false)
         if(i>=7) continue
-        foreach(string prefix in ["UpgradeBorder","UpgradeFill","UpgradeIcon","UpgradeTitle","UpgradePrice","UpgradePlus","UpgradeSelect"])
+        foreach(string prefix in ["UpgradeBorder","UpgradeFill","UpgradeIcon","UpgradeTitle","UpgradePrice","UpgradePlusBorder","UpgradePlusFill","UpgradePlus","UpgradeSelect"])
             Hud_SetVisible(Hud_GetChild(menu,prefix+i),active)
         int rank=i==6 ? ("mortarOwned" in state && state.mortarOwned?1:0) : (FDRL_UpgradeStats()[i] in state.ranks ? expect int(state.ranks[FDRL_UpgradeStats()[i]]) : 0)
         int cap=i==6?1:5
@@ -187,7 +222,9 @@ void function FDRL_DrawUpgradeTiles(var menu,table state,bool active)
         FDRL_UIRect(Hud_GetChild(menu,"UpgradeTitle"+i),x+98*s,y+18*s,tileWidth-172*s,76*s)
         FDRL_UIRect(Hud_GetChild(menu,"UpgradePrice"+i),x+16*s,y+112*s,92*s,40*s)
         FDRL_UIRect(Hud_GetChild(menu,"Item"+i),x+tileWidth-70*s,y,70*s,76*s)
-        FDRL_UIRect(Hud_GetChild(menu,"UpgradePlus"+i),x+tileWidth-58*s,y+2*s,50*s,64*s)
+        FDRL_UIRect(Hud_GetChild(menu,"UpgradePlusBorder"+i),x+tileWidth-70*s,y,70*s,76*s)
+        FDRL_UIRect(Hud_GetChild(menu,"UpgradePlusFill"+i),x+tileWidth-68*s,y+2*s,66*s,72*s)
+        FDRL_UIRect(Hud_GetChild(menu,"UpgradePlus"+i),x+tileWidth-70*s,y,70*s,76*s)
         FDRL_ButtonText(menu,"Item"+i,"")
         Hud_SetEnabled(Hud_GetChild(menu,"Item"+i),active && allowed)
         Hud_SetEnabled(Hud_GetChild(menu,"UpgradeSelect"+i),active)
@@ -226,4 +263,5 @@ void function FDRL_DrawUpgradeTiles(var menu,table state,bool active)
     Hud_SetVisible(Hud_GetChild(menu,"DetailStyled"),false)
     if(active) Hud_SetNavDown(Hud_GetChild(menu,"Tab1"),Hud_GetChild(menu,"UpgradeSelect0"))
     if(active) FDRL_UpgradeFocus(upgradeUI.selected)
+    if(active && GetTopNonDialogMenu()==menu) FDRL_UpgradeFeedback()
 }

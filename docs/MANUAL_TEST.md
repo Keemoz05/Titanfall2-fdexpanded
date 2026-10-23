@@ -1,5 +1,17 @@
 # Manual player checks
 
+## Normal starts and plus buttons: 2026-10-23
+
+- Use Start New Run: begin at wave 1 with normal cash and no test message or
+  forced opening shop. Earn the first Titan normally; keep three friendly Titans.
+- Check upgrade + backgrounds at 720p and 1080p. Hover brightens the matching
+  button and selects its description; pressing gives a darker fill. Moving off
+  returns its normal color. Controller focus also highlights the button.
+- Buy one rank per click/Enter/controller press. Release a mouse press outside
+  to cancel. Maxed, owned or unaffordable buttons stay dim and take no payment.
+- Save and Leave, then use manual Resume: retain the saved wave, cash, purchases
+  and rewards. Check normal retries and a full match; check LAN separately.
+
 ## Shop and stronger rewards: 2026-10-23
 
 - Check Upgrades at 1280x720 and 1920x1080 with mouse, keyboard and controller.
@@ -39,8 +51,9 @@
 
 ## Titan evolutions: 2026-10-22
 
-Use `cmd fd_evolution all` during an FD match. Use `cmd fd_evolution list` for
-individual IDs; `cmd fd_evolution all off` removes the test effects. These are
+In live play, obtain effects through gold wave rewards. The following command
+checks require a disposable developer copy with development enabled. Use
+`cmd fd_evolution all`, `cmd fd_evolution list`, or `cmd fd_evolution all off` there. These are
 run grants, not paid augments. New Starts must clear them; manual Resume must
 retain them. Check native and borrowed abilities on more than one chassis.
 
@@ -83,7 +96,10 @@ retain them. Check native and borrowed abilities on more than one chassis.
 - Resume an older checkpoint with a pending friendly replacement. Its remaining
   wait must be at most 30 seconds; shorter saved waits must stay shorter.
 
-## Temporary final-wave testing: 2026-10-21
+## Retired temporary final-wave testing: 2026-10-21
+
+These older checks apply only to disposable developer copies. Live New Starts
+begin at wave 1; console settings cannot enable the temporary setup.
 
 - Start New Run and check the selected map's final wave, 5,000 run coins, a
   fresh build, one reward choice and shop time before combat. Buy upgrades and
@@ -93,8 +109,8 @@ retain them. Check native and borrowed abilities on more than one chassis.
 - Save and Leave during the shop break after spending coins, then Resume.
   Keep that wave, remaining cash and purchases. Repeat during combat and check
   the normal wave-start checkpoint restoration.
-- Set `fd_rl_test_final_wave 0` before a new run for normal wave-1/full-match
-  checks. Set it to `1` to return to the final-wave balance setup.
+- In a disposable developer copy, `fd_rl_test_final_wave` selects the old start
+  only when the shared development flag is enabled. Keep live development off.
 
 ## Wave payout balance: 2026-10-21
 

@@ -1,6 +1,6 @@
 {
   "Name": "Local.FDQuickTest",
-  "Description": "Local FD testing: immediate human Titan drop and roster status. AI pilot helpers retired.",
+  "Description": "Local FD helper module. Development helpers are inactive during normal play.",
   "Version": "0.3.0",
   "LoadPriority": 2,
   "Scripts": [
