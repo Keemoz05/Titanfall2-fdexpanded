@@ -41,9 +41,9 @@ global function GetPlayerMoney
 global function GetTeamReserve
 global function UpdateTeamReserve
 
-const int MAX_MONEY = 5000
 const float BOOST_STORE_TRIGGER_RADIUS = 300
 const int BOOST_STORE_DEFAULT_EXCHANGE = 100
+const int ARENA_MAX_MONEY = 5000
 
 global struct BoostStoreData
 {
@@ -324,10 +324,9 @@ bool function ClientCommand_Withdraw( entity player, array<string> args )
 	if ( player.IsPhaseShifted() || !IsAlive( player ) || player.IsTitan() || !IsPlayerNearbyAnyBoostStore( player ) )
 		return true
 
-	if ( GetPlayerMoney( player ) >= MAX_MONEY )
-		return true
-
-	int withdrawAmount = minint( file.teamReserveAmount, minint( BOOST_STORE_DEFAULT_EXCHANGE, MAX_MONEY - GetPlayerMoney( player ) ) )
+	int withdrawAmount = minint( file.teamReserveAmount, BOOST_STORE_DEFAULT_EXCHANGE )
+	if ( GAMETYPE != "fd" ) withdrawAmount = minint( withdrawAmount, maxint( 0, ARENA_MAX_MONEY - GetPlayerMoney( player ) ) )
+	if ( withdrawAmount == 0 ) return true
 	file.teamReserveAmount -= withdrawAmount
 	AddMoneyToPlayer( player, withdrawAmount )
 	FDRL_TransferWaveMoney( player, "withdraw", withdrawAmount )
@@ -348,15 +347,22 @@ void function AddMoneyToPlayer( entity player, int points )
 
 void function SetMoneyForPlayer( entity player, int points )
 {
-	file.playerBonusData[ player ] = int( Clamp( float( points ), 0, MAX_MONEY ) )
+	file.playerBonusData[ player ] = GAMETYPE == "fd" ? maxint( points, 0 ) : minint( ARENA_MAX_MONEY, maxint( points, 0 ) )
 	FDRL_MoneyChanged( player, file.playerBonusData[ player ] )
 
 	int bonusPoints = file.playerBonusData[ player ]
-	int bonusPointStack = int( max( ( bonusPoints - ( bonusPoints % 256 ) ) / 256, 0 ) )
+	int bonusPointStack = ( bonusPoints / 256 ) % 256
 	int bonusPointRemainder = ( bonusPoints % 256 )
 
 	player.SetPlayerNetInt( "FD_money", bonusPointRemainder )
 	player.SetPlayerNetInt( "FD_money256", bonusPointStack )
+	// Native unsigned script integers carry one byte. Keep all four bytes;
+	// the HUD combines them without a float conversion or a wallet cap.
+	if ( GAMETYPE == "fd" )
+	{
+		player.SetPlayerNetInt( "FD_money65536", ( bonusPoints / 65536 ) % 256 )
+		player.SetPlayerNetInt( "FD_money16777216", bonusPoints / 16777216 )
+	}
 	player.SetTitle( "$" + bonusPoints )
 
 	Remote_CallFunction_UI( player, "ServerCallback_UpdateMoney", file.playerBonusData[ player ] )
@@ -705,7 +711,8 @@ int function GetPlayerMoney( entity player )
 	#if CLIENT
 	int money = player.GetPlayerNetInt( "FD_money" )
 	int money256 = player.GetPlayerNetInt( "FD_money256" )
-	return ( money256 * 256 ) + money
+	if ( GAMETYPE != "fd" ) return money256 * 256 + money
+	return player.GetPlayerNetInt( "FD_money16777216" ) * 16777216 + player.GetPlayerNetInt( "FD_money65536" ) * 65536 + money256 * 256 + money
 	#endif
 
 	#if UI

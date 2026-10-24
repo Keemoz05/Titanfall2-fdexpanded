@@ -32,6 +32,7 @@ void function FDRate_Wait()
                 if(GetConVarInt("fd_catalog_presentation_done")==1)
                 {
                     FDRate_Verify(player)
+                    SetConVarInt("fd_catalog_done",1)
                     return
                 }
             }

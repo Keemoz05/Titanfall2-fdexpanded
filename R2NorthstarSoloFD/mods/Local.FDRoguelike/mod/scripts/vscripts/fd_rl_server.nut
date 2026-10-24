@@ -608,7 +608,7 @@ string function FDRL_BuyBlocked( var run, string id )
     if ( FDRL_IsBorrowedPower(id) && FDRL_BorrowedPowerCount(run.shared)>=FDRL_POWER_LIMIT ) return "9 borrowed powers max."
     if ( id=="multi_missiles" && run.equipped=="vanguard" ) return "Inactive on Monarch."
     if ( FDRL_IsPilotCombo(id) )
-        foreach ( owned in run.pilotAugments ) if ( FDRL_IsPilotCombo(owned) ) return "Pilot combo chosen."
+        foreach ( owned in run.pilotAugments ) if ( FDRL_IsPilotCombo(owned) ) return "Pilot abilities already chosen."
     if ( !FDRL_IsPilotAugment(id) && run.titanless ) return "Unavailable with Titanless."
     if ( id == "afterburner" && !run.shared.augments.contains("ion_flight") ) return "Requires Northstar's Flight."
     return ""
@@ -874,7 +874,7 @@ void function FDRL_FailWave()
     {
         local r = live.run
         int refund = FDRL_RetryRefundRun(r)
-        r.cash = minint(5000, maxint( 0, expect int( r.cash ) + refund - expect int( r.waveEarnings ) ))
+        r.cash = maxint( 0, expect int( r.cash ) - expect int( r.waveEarnings ) + refund )
         r.waveEarnings = 0
     }
     foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
@@ -958,12 +958,12 @@ void function FDRL_WriteCheckpoint( entity player, table snapshot )
     {
         file.documents[uid] = snapshot
         print( "[FDRL] CHECKPOINT VERIFIED generation=" + snapshot.generation + " completed=" + snapshot.run.completed )
-        if ( IsValidPlayer( player ) ) FDRL_Message( player, "Wave-end checkpoint saved." )
+        if ( IsValidPlayer( player ) ) FDRL_Message( player, "Run saved." )
     }
     else
     {
         print( "[FDRL] CHECKPOINT NOT VERIFIED; previous file retained" )
-        if ( IsValidPlayer( player ) ) FDRL_Message( player, "Checkpoint write not verified. Check server log." )
+        if ( IsValidPlayer( player ) ) FDRL_Message( player, "Could not confirm the run was saved. Check the server log." )
     }
 }
 

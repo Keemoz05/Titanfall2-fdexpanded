@@ -191,7 +191,6 @@ void function FDRL_DrawCatalog( var menu, table state, bool active )
     {
         string category=categories[i]
         int count=category=="Pilot"?0:expect int(state.counts[category])
-        if(category=="Pilot") foreach(var id in state.pilotAugments) if(FDRL_IsPilotCombo(id)) count=1
         FDRL_ButtonText(menu,"Category"+i,"")
         Hud_SetText(Hud_GetChild(menu,"CategoryName"+i),category)
         FDRL_Tint(menu,"CategoryFill"+i,FDRL_MenuColor(),catalogUI.category==i?0.28:0.08)
@@ -225,6 +224,12 @@ void function FDRL_DrawCatalog( var menu, table state, bool active )
             var description=FDRL_CatalogChild("CatalogDescription"+i)
             Hud_SetY(description,Hud_GetY(FDRL_CatalogChild("Catalog"+i))+int(112*catalogUI.scale))
             Hud_SetHeight(description,int(catalogUI.cardHeight-164*catalogUI.scale))
+        }
+        if(id=="titanless")
+        {
+            var description=FDRL_CatalogChild("CatalogDescription"+i)
+            Hud_SetY(description,Hud_GetY(FDRL_CatalogChild("Catalog"+i))+int(72*catalogUI.scale))
+            Hud_SetHeight(description,int(catalogUI.cardHeight-120*catalogUI.scale))
         }
         foreach(string prefix in ["CatalogTitle","CatalogDescription","CatalogState"]) Hud_SetColor(FDRL_CatalogChild(prefix+i),dim?140:226,dim?140:229,dim?140:230,255)
         Hud_SetText(FDRL_CatalogChild("CatalogState"+i),blocked!=""?blocked:state.augmentPrice+" coins")
@@ -335,15 +340,15 @@ void function FDRL_LayoutReward( var menu )
     for ( int i=0; i<3; i++ )
     {
         float x = left+i*(cardWidth+gap)
-        foreach ( string prefix in ["CardBorder","Select"] ) FDRL_UIRect(Hud_GetChild(menu,prefix+i),x,160*s,cardWidth,770*s)
-        FDRL_UIRect(Hud_GetChild(menu,"CardFill"+i),x+4*s,164*s,cardWidth-8*s,762*s)
+        foreach ( string prefix in ["CardBorder","Select"] ) FDRL_UIRect(Hud_GetChild(menu,prefix+i),x,160*s,cardWidth,550*s)
+        FDRL_UIRect(Hud_GetChild(menu,"CardFill"+i),x+4*s,164*s,cardWidth-8*s,542*s)
         FDRL_UIRect(Hud_GetChild(menu,"CardAccent"+i),x+4*s,164*s,cardWidth-8*s,7*s)
-        FDRL_UIRect(Hud_GetChild(menu,"CardIcon"+i),x+cardWidth/2-58*s,194*s,116*s,116*s)
-        FDRL_UIRect(Hud_GetChild(menu,"CardCategory"+i),x+22*s,334*s,cardWidth-44*s,40*s)
-        FDRL_UIRect(Hud_GetChild(menu,"CardTitle"+i),x+22*s,384*s,cardWidth-44*s,88*s)
-        FDRL_UIRect(Hud_GetChild(menu,"CardDetail"+i),x+22*s,490*s,cardWidth-44*s,174*s)
-        FDRL_UIRect(Hud_GetChild(menu,"CardExtra"+i),x+22*s,680*s,cardWidth-44*s,174*s)
-        FDRL_UIRect(Hud_GetChild(menu,"CardProgress"+i),x+22*s,874*s,cardWidth-44*s,44*s)
-        foreach ( string prefix in ["Reroll","RerollIcon"] ) FDRL_UIRect(Hud_GetChild(menu,prefix+i),x+cardWidth/2-24*s,946*s,48*s,48*s)
+        FDRL_UIRect(Hud_GetChild(menu,"CardIcon"+i),x+cardWidth/2-52*s,190*s,104*s,104*s)
+        FDRL_UIRect(Hud_GetChild(menu,"CardCategory"+i),x+22*s,310*s,cardWidth-44*s,36*s)
+        FDRL_UIRect(Hud_GetChild(menu,"CardTitle"+i),x+22*s,352*s,cardWidth-44*s,76*s)
+        FDRL_UIRect(Hud_GetChild(menu,"CardDetail"+i),x+22*s,440*s,cardWidth-44*s,180*s)
+        FDRL_UIRect(Hud_GetChild(menu,"CardExtra"+i),x+22*s,632*s,cardWidth-44*s,30*s)
+        FDRL_UIRect(Hud_GetChild(menu,"CardProgress"+i),x+22*s,674*s,cardWidth-44*s,30*s)
+        foreach ( string prefix in ["Reroll","RerollIcon"] ) FDRL_UIRect(Hud_GetChild(menu,prefix+i),x+cardWidth/2-24*s,726*s,48*s,48*s)
     }
 }

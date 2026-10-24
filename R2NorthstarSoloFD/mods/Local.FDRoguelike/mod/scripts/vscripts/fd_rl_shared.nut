@@ -97,7 +97,7 @@ string function FDRL_CategoryBonusText( string category, int count )
         case "Mobility": return step == 4 ? "Dash recharge time is 50% shorter." : step == 2 ? "Dash recharge time is 25% shorter." : "Normal dash recharge time."
         case "Firepower": return step == 4 ? "Deal 30% more damage." : step == 2 ? "Deal 15% more damage." : "No extra damage yet."
         case "Core": return step == 4 ? "Hold up to 400% Core charge." : step == 2 ? "Hold up to 200% Core charge." : "Hold up to 100% Core charge."
-        case "Pilot": return count > 0 ? "Pilot combo chosen." : "Choose one Pilot combo."
+        case "Pilot": return ""
     }
     return ""
 }
@@ -107,31 +107,23 @@ string function FDRL_AugmentDetails( string id )
     switch ( id )
     {
 
-        case "multi_missiles": return "Hold/release; 9s recharge + 1s delay."
-        case "melee_repair": return "Works with sword attacks and Auto-Titan melee, including while doomed. Healing keeps doom active."
-        case "field_repair": return "Removed augment; no effect."
-        case "afterburner": return "Requires Northstar's Flight. Inactive on Northstar."
-        case "ion_flight": return "6 seconds; 18-second recharge. Inactive on Northstar."
-        case "legion_wall": return "6 seconds; 10-second recharge."
+        case "multi_missiles": return "Recharge: 9s + 1s delay"
+        case "afterburner": return "Requires Northstar's Flight"
+        case "ion_flight": return "Cooldown: 18s after landing"
+        case "legion_wall": return "Cooldown: 10s"
         case "heat_shield":
-        case "vortex_shield": return "Hold to use. Up to 4 seconds; 12-second recharge."
+        case "vortex_shield": return "Hold to block | Cooldown: 12s"
         case "energy_siphon":
         case "tether_trap":
         case "phase_dash":
         case "cluster_missile":
-        case "tripwire": return "12-second recharge."
+        case "tripwire": return "Cooldown: 12s"
         case "arc_wave":
         case "fire_wall":
-        case "laser_shot": return "10-second recharge."
-        case "backup_xo16": return "Normal weapon controls. Inactive on Monarch."
-        case "backup_leadwall": return "Normal weapon controls. Inactive on Ronin."
-        case "movement_demon": return "4: Stim (6s/25s). 5: Grapple (15s recharge). One Pilot combo."
-        case "cloak_phase": return "4: Cloak (8s/25s). 5: Phase Shift (2s/20s). One Pilot combo."
-        case "pulse_holo": return "4: Pulse Blade (25s). 5: Holo Pilot (20s). One Pilot combo."
-        case "titanless": return "No Titan drops. Double health/tactical recharge; Amped Weapons; 50% faster reload. Hard+: unlimited reserves."
-        case "encore": return "Half duration/damage. Monarch: half shields, no heal or upgrade. No chain."
-        case "core_guard": return "Timed Core: while active. Instant Core: 3 seconds."
-        case "core_aftershock": return "400-unit radius; 2-second slow. Encore: half damage."
+        case "laser_shot": return "Cooldown: 10s"
+        case "movement_demon": return "4: Stim | 5: Grapple"
+        case "cloak_phase": return "4: Cloak | 5: Phase Shift"
+        case "pulse_holo": return "4: Pulse Blade | 5: Holo Pilot"
     }
     return ""
 }
@@ -156,7 +148,7 @@ bool function FDRL_RunMetadataValid( var data )
             if ( !("run" in entry) || typeof entry.run!="table" || typeof entry.inventory!="array" || typeof entry.shields!="int" || typeof entry.rodeo!="int" || typeof entry.aegis!="table" ) return false
             table run=expect table(entry.run)
             if(typeof identity!="string" || !FDRL_MortarCheckpointValid(entry,expect string(identity))) return false
-            if ( typeof run.shared!="table" || typeof run.builds!="table" || typeof run.pilotAugments!="array" || typeof run.reward!="table" || typeof run.cash!="int" || run.cash<0 || run.cash>5000 ||
+            if ( typeof run.shared!="table" || typeof run.builds!="table" || typeof run.pilotAugments!="array" || typeof run.reward!="table" || typeof run.cash!="int" || run.cash<0 ||
                 run.nextWave!=wave || run.completed!=wave || typeof run.unfinished!="bool" || !run.unfinished ) return false
             table shared=expect table(run.shared)
             if(!FDRL_EvolutionDataValid(shared)) return false
@@ -262,24 +254,24 @@ string function FDRL_Description( var id )
     switch ( id )
     {
 
-        case "multi_missiles": return "Fire up to 10 guided missiles."
+        case "multi_missiles": return "Hold to lock on, then release to fire up to 10 missiles."
         case "dash_reserve": return "Carry one extra dash charge."
         case "combat_strafe": return "Reduce movement penalties while aiming or firing by 70%."
         case "slipstream": return "After a dash, sprint 50% faster for 3 seconds."
         case "vector_thrusters": return "Dash 40% farther."
         case "core_guard": return "Take 20% less damage during your Core, or for 3 seconds after an instant Core."
         case "core_conduit": return "Gain 50% more Core charge."
-        case "core_aftershock": return "When your Core ends, hit nearby Titans for 500 damage and other enemies for 50 damage."
-        case "melee_repair": return "Each Titan melee hit on an enemy restores 5% of your maximum Titan health."
+        case "core_aftershock": return "After your Core, hit nearby Titans for 500 damage and other enemies for 50. Slow them for 2 seconds."
+        case "melee_repair": return "Titan melee hits restore 5% of maximum Titan health, even while doomed."
         case "last_stand": return "Refill shields when first doomed; take 30% less damage while doomed."
-        case "execution_cover": return "Completing a Titan execution releases Electric Smoke where the execution ends."
+        case "execution_cover": return "Titan executions leave Electric Smoke."
         case "energy_siphon": return "Use Monarch's Energy Siphon as an additional ability."
         case "heat_shield": return "Use Scorch's Heat Shield as an additional ability."
         case "vortex_shield": return "Use Ion's Vortex Shield as an additional ability."
         case "tether_trap": return "Use Northstar's Tether Trap as an additional ability."
         case "phase_dash": return "Use Ronin's Phase Dash as an additional ability."
-        case "backup_xo16": return "Add an XO-16 as a second weapon."
-        case "backup_leadwall": return "Add a Leadwall as a second weapon."
+        case "backup_xo16": return "Add an extra XO-16."
+        case "backup_leadwall": return "Add an extra Leadwall shotgun."
         case "arc_wave": return "Use Ronin's Arc Wave as an additional ability."
         case "fire_wall": return "Use Scorch's Fire Wall as an additional ability."
         case "laser_shot": return "Add Ion's Laser Shot. Gain 25% Core charge when a shot hits an enemy."
@@ -290,20 +282,20 @@ string function FDRL_Description( var id )
         case "overdrive": return "Your Core deals 50% more damage."
         case "extended_operation": return "Your Core lasts 50% longer."
         case "emergency_activation": return "Removed augment; no effect."
-        case "encore": return "After using your Core, use it once more without spending charge."
+        case "encore": return "Repeat your Core once for free at half power."
         case "movement_demon": return "Use Stim and Grapple as additional abilities."
         case "cloak_phase": return "Use Cloak and Phase Shift as additional abilities."
         case "pulse_holo": return "Add Pulse Blade and Holo Pilot, and enter your Titan faster."
-        case "ion_flight": return "Use Northstar's Flight as an additional ability. Ion can fly and dash during Laser Core."
+        case "ion_flight": return "Use VTOL Flight"
         case "legion_wall": return "Use Tone's Particle Wall as an additional ability."
         case "field_repair": return "Removed augment; no effect."
         case "second_wind": return "Using your Core refills your Titan's shields."
         case "emergency_thrusters": return "Removed augment; no effect."
         case "shield_gate": return "When your shields break, take 80% less damage for 3 seconds."
         case "afterburner": return "Dash while using Northstar's Flight."
-        case "titanless": return "Play as a Pilot for the rest of the run."
+        case "titanless": return "Give up Titans for double Pilot health and tactical recharge, Amped Weapons and 50% faster reloads. Hard and above give unlimited reserve ammo."
         case "cash": return "Gain 100 coins."
-        case "battery_raider": return "Steal enemy Titan batteries twice as fast, carry two extra batteries, and deal twice as much rodeo damage."
+        case "battery_raider": return "Steal batteries twice as fast and carry two more. Deal twice as much rodeo damage."
     }
     return ""
 }

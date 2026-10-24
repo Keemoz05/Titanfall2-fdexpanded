@@ -52,6 +52,7 @@ var function OnWeaponPrimaryAttack_power_shot( entity weapon, WeaponPrimaryAttac
     {
         array<string> shotgunMods=primaryWeapon.GetMods()
         shotgunMods.fastremovebyvalue("fd_evo_shotgun")
+        shotgunMods.fastremovebyvalue("fd_evo_shotgun_cost")
         bool returnLong=weaponOwner.IsPlayer() && weaponOwner.GetPlayerNetBool("fdrlShotgunLong")
         #if SERVER
             if(!weaponOwner.IsPlayer()) returnLong="fdEvoReturnLong" in primaryWeapon.s && expect bool(primaryWeapon.s.fdEvoReturnLong)
@@ -63,6 +64,7 @@ var function OnWeaponPrimaryAttack_power_shot( entity weapon, WeaponPrimaryAttac
 	{
 		array<string> mods = primaryWeapon.GetMods()
 		mods.fastremovebyvalue("fd_evo_shotgun")
+		mods.fastremovebyvalue("fd_evo_shotgun_cost")
 		mods.fastremovebyvalue( "LongRangeAmmo" )
 		mods.append( "fd_powershot_common" )
 		mods.append( "LongRangePowerShot" )
@@ -76,6 +78,7 @@ var function OnWeaponPrimaryAttack_power_shot( entity weapon, WeaponPrimaryAttac
 	{
 		array<string> mods = primaryWeapon.GetMods()
 		mods.fastremovebyvalue("fd_evo_shotgun")
+		mods.fastremovebyvalue("fd_evo_shotgun_cost")
 		mods.append( "fd_powershot_common" )
 		mods.append( "CloseRangePowerShot" )
 		if ( mods.contains( "fd_closerange_helper" ) )

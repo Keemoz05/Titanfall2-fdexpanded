@@ -107,10 +107,10 @@ void function FDCatalog_Model()
         FDRL_Check(run.cash==500 && GetTeamReserve()==200,"Repeated real failure cannot refund or deduct twice")
         run.retry=FDRL_NewRetryRecord(0)
         run.retry.paid=[{kind="armory",ref="burnmeter_arc_trap",cost=1000}]
-        run.cash=5000
+        run.cash=10000
         run.waveEarnings=1000
         FDRL_FailWave()
-        FDRL_Check(run.cash==5000,"Cash cap applies after combined earnings/refund rollback")
+        FDRL_Check(run.cash==10000,"Large balance survives combined earnings/refund rollback")
         delete file.stateByUID["catalog_refund_fixture"]
         foreach(string category in ["Defense","Mobility","Firepower","Core"])
         {
@@ -378,9 +378,9 @@ void function FDCatalog_Server()
         FDRL_Check(GetPlayerMoney(player)==cash,"Free claim cannot repeat")
         FDRL_RetryFreeze()
         FDRL_FailWave()
-        FDRL_Check(GetPlayerMoney(player)==5000 && run.shared.augments.len()==0 && run.pilotAugments.len()==0 && run.claimed==run.prepared,"Break purchases refund actual normal prices up to cap; free cash claim remains")
+        FDRL_Check(GetPlayerMoney(player)==5100 && run.shared.augments.len()==0 && run.pilotAugments.len()==0 && run.claimed==run.prepared,"Break purchases refund actual normal prices and retain the free 100-coin claim above 5000")
         FDRL_FailWave()
-        FDRL_Check(GetPlayerMoney(player)==5000,"Repeated refund is idempotent")
+        FDRL_Check(GetPlayerMoney(player)==5100,"Repeated refund is idempotent")
         FDRL_Check(FDRL_BuyBlocked(run,"ion_flight")=="" && FDRL_OfferEligible(run,type,"ion_flight"),"Refunded augment becomes eligible again")
         print("[FD-CATALOG] PASS catalog purchases, all nine Titans, ready/old cards, prices, requirements, exhaustion and once-only rewards")
         player.s.fdCatalogEquipmentPassed <- false
@@ -669,6 +669,12 @@ void function FDCatalog_MenuModel()
         if(GetConVarBool("fd_catalog_component")) print("[FD-CATALOG] PASS COMPONENT all 38 cards, fixed 4x3 layout and current bonus; no graphics-frame, physical-input or screenshot verification")
         else print("[FD-CATALOG] PASS UI all 38 native cards, bounds, categories, owned input, fixed grid and current bonus")
         SetConVarInt("fd_catalog_presentation_done",1)
+        if(GetConVarBool("fd_catalog_menu_only") && GetConVarBool("fd_catalog_direct"))
+        {
+            float deadline=Time()+30.0
+            while(GetConVarInt("fd_catalog_done")!=1 && Time()<deadline) wait 0.1
+            if(GetConVarInt("fd_catalog_done")!=1) throw "Native Aegis summary checks did not finish before UI teardown"
+        }
         for(int i=0;i<250;i++) print("[FD-CATALOG] UI flush "+i)
         if(GetConVarBool("fd_catalog_menu_only")) ClientCommand("quit")
     }
@@ -680,7 +686,12 @@ void function FDCatalog_CheckStyledText( var textOwner, string name )
     if(GetConVarBool("fd_catalog_plain_text")) return
     string paneName=name
     if(name.find("CatalogDetails")==0) paneName="CatalogDescription"+name.slice(14)
-    if(name.find("CardExtra")==0) paneName="CardDetail"+name.slice(9)
+    if(name.find("CardExtra")==0)
+    {
+        var metadata=Hud_GetChild(textOwner,name)
+        if(Hud_IsVisible(metadata) && Hud_GetTextWidth(metadata)>Hud_GetWidth(metadata)+1) throw "Reward metadata clipped: "+name
+        return
+    }
     var pane=Hud_GetChild(textOwner,paneName+"Styled")
     string joined=""
     array<var> painted
@@ -737,13 +748,22 @@ void function FDCatalog_Presentation( table state )
     CloseActiveMenu()
     AdvanceMenu(reward)
     int checked=0
-    foreach(string id in FDRL_POOL)
+    array<string> rewardIDs=clone FDRL_POOL
+    rewardIDs.extend(FDRL_GOLD_BUNDLES)
+    foreach(string id in rewardIDs)
     {
         state.offers[0]=id
         FDRL_UIState(EncodeJSON(state))
         if(Hud_GetUTF8Text(Hud_GetChild(reward,"CardDetail0"))!=FDRL_Description(id) || Hud_GetUTF8Text(Hud_GetChild(reward,"CardExtra0"))!=FDRL_AugmentDetails(id)) throw "Reward text disagrees with shop: "+id
         FDCatalog_CheckStyledText(reward,"CardDetail0")
         FDCatalog_CheckStyledText(reward,"CardExtra0")
+        var card=Hud_GetChild(reward,"Select0")
+        var roll=Hud_GetChild(reward,"Reroll0")
+        if(Hud_GetY(roll)<Hud_GetY(card)+Hud_GetHeight(card)) throw "Reroll overlaps shorter card"
+        if(Hud_GetHeight(card)!=Hud_GetHeight(Hud_GetChild(reward,"Select1")) || Hud_GetHeight(card)!=Hud_GetHeight(Hud_GetChild(reward,"Select2"))) throw "Reward cards have unequal heights"
+        if(Hud_GetHeight(card)>=int(600*Hud_GetHeight(reward)/1080.0)) throw "Reward card still too tall"
+        if((FDRL_IsGold(id) || FDRL_Category(id)=="Pilot") && Hud_IsVisible(Hud_GetChild(reward,"CardProgress0"))) throw "Removed reward footer is still visible"
+        if((id=="core_guard" || id=="melee_repair" || id=="encore") && Hud_IsVisible(Hud_GetChild(reward,"CardExtra0"))) throw "Removed details paragraph is still visible"
         foreach(string name in ["CardTitle0","CardDetail0","CardExtra0","CardProgress0"])
         {
             var label=Hud_GetChild(reward,name)
@@ -771,9 +791,35 @@ void function FDCatalog_Presentation( table state )
     wait 0.5
     ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-reward-long")
     wait 0.5
-    print("[FD-CATALOG] PASS reward description/details match all "+checked+" shop entries; text bounds and short header")
+    state.offers=["gold_legion","gold_northstar","gold_ronin"]
+    FDRL_UIState(EncodeJSON(state))
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-reward-gold")
+    wait 0.5
+    CloseActiveMenu()
+    AdvanceMenu(shop)
+    foreach(array owned in [[],["battery_raider","titanless"],["movement_demon","battery_raider","titanless"]])
+    {
+        state.pilotAugments=owned
+        catalogUI.category=4
+        FDRL_DrawCatalog(shop,state,true)
+        if(Hud_GetUTF8Text(Hud_GetChild(shop,"CategoryBonus4"))!="" || Hud_GetUTF8Text(Hud_GetChild(shop,"CategoryCount4"))!="") throw "Pilot sidebar still mentions combos"
+    }
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-shop-pilot")
+    wait 0.5
+    print("[FD-CATALOG] PASS shorter rewards, all 44 normal/gold summaries, single-line metadata, hidden Pilot/gold footers and blank Pilot sidebar")
+    print("[FD-CATALOG] PASS reward descriptions match all "+checked+" normal/gold entries; text bounds and short header")
     CloseActiveMenu()
     if(!IsFullyConnected()) return // Aegis assets/persistence require a connected native client.
+    float rankStart=float(FD_TitanGetXPForLevel("ion",3))
+    float nextRank=float(FD_TitanGetXPForLevel("ion",4))
+    if(FDRL_AegisProgressText(rankStart+6.265)!="8 XP to rank 4") throw "Fractional Aegis example did not round up"
+    if(FDRL_AegisProgressText(nextRank-0.001)!="1 XP to rank 4") throw "Aegis remainder rounded down to zero"
+    if(FDRL_AegisProgressText(nextRank).find("XP to rank 5")==null) throw "Aegis rank boundary is stale"
+    if(FDRL_AegisProgressText(float(FD_TitanGetMaxXP("ion")))!="Max Aegis rank") throw "Max Aegis text is wrong"
+    if(FDRL_AegisProgressText(float(FD_TitanGetXPForLevel("ion",FD_TitanGetMaxLevel("ion"))))!="Max Aegis rank") throw "Max-rank text waits for the stored XP cap"
+    print("[FD-CATALOG] PASS Aegis display rounding, rank boundaries and maximum")
     var menu=GetMenu("EditTitanLoadoutsMenu")
     var panel=Hud_GetChild(Hud_GetChild(menu,"TitanLoadoutDisplay"),"TitanLoadoutFD")
     table xp
@@ -819,8 +865,17 @@ void function FDCatalog_Presentation( table state )
     wait 0.5
     ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-aegis-locked")
     wait 0.5
-    FDRL_SetLocalAegis(FDRL_HexEncode(EncodeJSON({brute4=FD_TitanGetXPForLevel("ion",20)})))
+    FDRL_SetLocalAegis(FDRL_HexEncode(EncodeJSON({brute4=rankStart+6.265})))
     FDFW_PreviewDirect(menu,ref)
+    FDRL_AegisMenuLabel(menu,"brute4")
+    if(Hud_GetUTF8Text(Hud_GetChild(menu,"FDFWAegisProgress"))!="8 XP to rank 4") throw "Native fractional Aegis label mismatch"
+    wait 0.5
+    ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-aegis-progress")
+    wait 0.5
+    FDRL_SetLocalAegis(FDRL_HexEncode(EncodeJSON({brute4=FD_TitanGetMaxXP("ion")})))
+    FDFW_PreviewDirect(menu,ref)
+    FDRL_AegisMenuLabel(menu,"brute4")
+    if(Hud_GetUTF8Text(Hud_GetChild(menu,"FDFWAegisProgress"))!="Max Aegis rank") throw "Native max Aegis label mismatch: "+Hud_GetUTF8Text(Hud_GetChild(menu,"FDFWAegisProgress"))
     FDFW_ShowAegisDetail(panel,"#DEFAULT_TITAN_6",brute)
     Hud_SetFocused(FDFW_AegisButton(Hud_GetChild(panel,"BtnSub0"),brute,"#DEFAULT_TITAN_6",0))
     wait 0.5

@@ -13,9 +13,9 @@ int function FDRL_TextStyle( string text, int start, string word )
 {
     // Inline emphasis uses real Default/DefaultBold labels. Keep penalties
     // neutral so a drawback is never presented as a gold benefit.
-    array<string> abilities = ["Northstar's Flight","Tone's Particle Wall","Monarch's Energy Siphon","Scorch's Heat Shield","Ion's Vortex Shield","Northstar's Tether Trap","Ronin's Phase Dash","Ronin's Arc Wave","Scorch's Fire Wall","Ion's Laser Shot","Northstar's Cluster Missile","Ion's Tripwire","Electric Smoke","Amped Weapons","Pulse Blade","Holo Pilot","Phase Shift","Stim","Grapple","Cloak","XO-16","Leadwall"]
+    array<string> abilities = ["VTOL Flight","Northstar's Flight","Tone's Particle Wall","Monarch's Energy Siphon","Scorch's Heat Shield","Ion's Vortex Shield","Northstar's Tether Trap","Ronin's Phase Dash","Ronin's Arc Wave","Scorch's Fire Wall","Ion's Laser Shot","Northstar's Cluster Missile","Ion's Tripwire","Electric Smoke","Amped Weapons","Pulse Blade","Holo Pilot","Phase Shift","Stim","Grapple","Cloak","XO-16","Leadwall"]
     array<string> buffs = ["one extra dash charge","50% longer","50% faster","40% farther","less damage for","10% more","50% more damage","two extra batteries","twice as fast","twice as much","refills your Titan's shields","refill its shields","two friendly rocket drones","one battery","once more without spending charge","Double health/tactical recharge","unlimited reserves","3 throws"]
-    array<string> penalties = ["25% less damage","25% less time","Half duration/damage","half damage","half shields","no heal or upgrade"]
+    array<string> penalties = ["25% less damage","25% less time","Half duration/damage","half damage","half shields","half power","no heal or upgrade"]
     int style = word.find("%")!=null ? 2 : 0
     foreach ( int index, array<string> phrases in [abilities,buffs,penalties] )
         foreach ( string phrase in phrases )

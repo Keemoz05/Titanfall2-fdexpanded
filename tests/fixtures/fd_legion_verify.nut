@@ -4,7 +4,7 @@ globalize_all_functions
 #if CLIENT
 void function FDLegion_ClientInit()
 {
-    if(GetConVarString("fd_next_mode")!="legion") return
+    if(!["legion","combat-fixes"].contains(GetConVarString("fd_next_mode"))) return
     AddServerToClientStringCommandCallback("fd_legion_input",void function(array<string> args)
     {
         entity player=GetLocalClientPlayer()

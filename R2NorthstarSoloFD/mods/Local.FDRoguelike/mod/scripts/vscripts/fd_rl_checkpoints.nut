@@ -310,7 +310,7 @@ void function FDRL_VerifiedLeave( entity player, bool save )
         print("[FDRL-CHECKPOINT] LEAVE effects cleared; disconnect")
         FDSolo_EndLocalMatch()
     }
-    catch(ex) { print("[FDRL-CHECKPOINT] LEAVE FAILED " + ex); FDRL_LeaveFailed(player,"Save failed. You are still in the match; existing files were preserved.") }
+    catch(ex) { print("[FDRL-CHECKPOINT] LEAVE FAILED " + ex); FDRL_LeaveFailed(player,"Save failed. You are still in the match; your saved files were kept.") }
 }
 
 void function FDRL_FinishCheckpoint()

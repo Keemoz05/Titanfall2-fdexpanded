@@ -1,4 +1,19 @@
 // Appended to the copied shop script: callback coverage, not physical input.
+void function FDNext_MoneyUI(int expected)
+{
+    FDNext_Check(GetPlayerMoney(null)==expected,"Native shop money transport differs at "+expected)
+    print("[FD-NEXT] PASS native shop money="+expected)
+}
+
+void function FDNext_ReadyCapture()
+{
+    if(GetTopNonDialogMenu()==GetMenu("FDRLRewardMenu")) FDRL_RewardBack()
+    CloseAllInGameMenus()
+    int index=GetConVarInt("fd_next_capture")
+    SetConVarInt("fd_next_capture",index+1)
+    ClientCommand("jpeg fd_next_"+GetConVarString("fd_next_label")+"-ready-"+index)
+}
+
 void function FDNext_ShopUI()
 {
     while(GetConVarInt("fd_next_shop")!=1) wait 0.1

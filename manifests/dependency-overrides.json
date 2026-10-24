@@ -31,6 +31,16 @@
         "path": "mod/scripts/vscripts/ui/menu_lobby.nut",
         "before_sha256_lf": "0e130e11e068b32b7029250bbbe6b1efe13263d2d39cff8d69d07b388856b2eb",
         "after_sha256_lf": "be55dd0b85859a256cd67f11474cb6ce3d73b9b0f0cc28cd00e2169d2bc7bbdf"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/menu_postgame.nut",
+        "before_sha256_lf": null,
+        "after_sha256_lf": "a8998253cd8032d9a8713f9ea1e25af32ac34b37353fa28e943728ad936051b1"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/panel_pve.nut",
+        "before_sha256_lf": null,
+        "after_sha256_lf": "1a5855cf6ed4677adced9163693538f824bf39c216d966a1a62e0940f011f1ae"
       }
     ]
   },
@@ -40,17 +50,17 @@
       {
         "path": "mod/scripts/vscripts/burnmeter/sh_boost_store.gnut",
         "before_sha256_lf": "3761b5d55e974b3ac8d645f4968195a1573e1bce4801c7a7d0496a1610835ec4",
-        "after_sha256_lf": "66e2021cc3efa3e8667e66591f470470c02778de738440ecb792109a77f040fb"
+        "after_sha256_lf": "4c5ecd9985a08d15609ea3f45bdc38f45640d175b92e51f0c94e41a1ba5a24fe"
       },
       {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
         "before_sha256_lf": "885ae07b86b9bb0b8329f11a5df83135f563dae1f164cbc5105102855b8de5b4",
-        "after_sha256_lf": "3f1a5b35d65c44e9f1d6e4c56a726272146fbeedd24099ed986b94db25c7d31c"
+        "after_sha256_lf": "1ea8b677cdedc9988af5af4f466e833b930de639ebaef35572b8adc067c9e9ec"
       },
       {
         "path": "mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut",
         "before_sha256_lf": "526903c0771908894cbd737b8998d0003da4be16ed4f0392843c2110fb7fe855",
-        "after_sha256_lf": "64c7128db6e0f22394dad7df0e77ca8809bf7db4d6c4f886f7859d3f933e0151"
+        "after_sha256_lf": "b83149b956999af63da4653ec7d4b575cf76fde7ce838d42856e88d9d2229368"
       },
       {
         "path": "mod/scripts/vscripts/melee/_melee_synced_titan.gnut",
@@ -196,6 +206,11 @@
         "path": "mod/scripts/vscripts/mp/_gamestate_mp.nut",
         "before_sha256_lf": "856be8ce42b413eb95f7f353b05adcbbb3ef6c9064fa2e7cf9a34b418ef166f0",
         "after_sha256_lf": "0162020a8fe57de0a2273b0fabc3dd56495c7790b0abfd4a7dde7a45de8fda25"
+      },
+      {
+        "path": "mod/scripts/vscripts/_remote_functions_mp.gnut",
+        "before_sha256_lf": "2891b7d1f5b1e7492f7d3a7543533a53d69060588d4c42e57eb5a0d88a79bf47",
+        "after_sha256_lf": "f64e654b8564d014aa0fa0515c2d815be92cf86119b94831a31725596e34ae2c"
       }
     ]
   },
@@ -370,7 +385,7 @@
       {
         "path": "mod/scripts/vscripts/mp_entity_status.gnut",
         "before_sha256_lf": "ccdae281245a683ddb55a144afad07a88741a06cb6bfad73d54886225b1616b6",
-        "after_sha256_lf": "615be8f0182b03a287782aa243a911690314a3ecbc8a0cc1ed07e483c4c59479"
+        "after_sha256_lf": "5179ee16bb552f5f69eef6d8e84cf1f2414a484a8c19b6fa5c25792aa4e80640"
       },
       {
         "path": "mod/scripts/vscripts/ui/modsettings_entity_status.nut",

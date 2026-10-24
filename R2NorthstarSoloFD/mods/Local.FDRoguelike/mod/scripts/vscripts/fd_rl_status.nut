@@ -14,6 +14,12 @@ table function FDRL_AegisProgress( float xp )
     return {rank=rank, xp=xp, earned=xp-start, needed=goal-start, remaining=max(0.0,goal-xp), fraction=capped ? 1.0 : clamp((xp-start)/max(1.0,goal-start),0.0,1.0), capped=capped}
 }
 
+string function FDRL_AegisProgressText( float xp )
+{
+    table p = FDRL_AegisProgress(xp)
+    return p.capped ? "Max Aegis rank" : format("%d XP to rank %d",int(ceil(p.remaining)),p.rank+1)
+}
+
 #if SERVER
 void function FDRL_StatusServerInit()
 {
@@ -110,9 +116,7 @@ void function FDRL_AegisMenuLabel( var menu, string type )
     Hud_SetVisible(label,visible)
     fdrlAegisMenus[menu] <- type
     if ( !visible ) return
-    table p = FDRL_AegisProgress(FDRL_AegisExactXP(GetUIPlayer(),type))
-    string progress = p.capped ? format("MAX RANK  |  %.3f total XP",p.xp) : format("%.3f / %.0f XP  |  %.1f%%  |  %.3f XP to rank %d",p.earned,p.needed,p.fraction*100.0,p.remaining,p.rank+1)
-    Hud_SetText(label,progress)
+    Hud_SetText(label,FDRL_AegisProgressText(FDRL_AegisExactXP(GetUIPlayer(),type)))
     if ( Hud_HasChild(menu,"TitanName") && Hud_HasChild(menu,"BtnSub0") )
     {
         var name = Hud_GetChild(menu,"TitanName")

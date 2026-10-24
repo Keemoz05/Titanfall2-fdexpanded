@@ -1,13 +1,64 @@
 # Tests
 
-`runners/Test-FDPolish.ps1` uses a fresh disposable profile. It checks report UI
-assembly, actual occupied Ion versus queued Tone XP, same-run Resume ledger,
+Tone/coins/Ready follow-up: use `Test-FDNext.ps1 -Mode combat-fixes
+-EvolutionToneOnly` for failed held-Q presses, real primary/Reaper tagging,
+normal expiry, six/eight rockets, new marks, target loss and simultaneous primary
+fire. A longer volley moves and turns the Titan above 1,200 units/second while
+checking native viewmodel position/rotation and the actual aiming direction. Capture normal
+Tone, the gold pod and the moving pod. The fire animation follows actual server
+launches instead of a separate estimated volley timer.
+
+`-Mode economy` checks native payouts, client/shop balances at 5,001, 10,000,
+65,536 and 16,777,217, actual bank commands above 5,000, retry rollback and verified
+saving. `-Mode ready-waves` uses a controlled empty first wave to reach the real
+next break. Both breaks wait 80 seconds, check no timer/duplicate rewards/free
+wave-1 Titan and use actual native Ready commands to start combat. It captures
+the native Ready HUD. This is a focused wave-flow test, not a full combat match.
+
+Run `Test-FDResume.ps1 -ReadyGate` in the existing `write`, `read-combat` and
+`read-intermission` order, with one shared synthetic `-Records` folder under
+`.fd-preparation/testing`. It checks 10,001/70,101-coin saves in new processes,
+80-second Resume pauses, stable claims/waves and waiting checkpoints. Keep the
+records as local test evidence, then remove the temporary records folder.
+Use `Test-FDPolish.ps1` for native victory and `-Defeat -PartialReport` for defeat,
+save retry, Titan pages, holding results and Continue. Run these native game
+checks sequentially; parallel report rechecks failed before entering a map.
+
+The catalog presentation fixture now checks 38 normal and six gold reward
+summaries, shorter equal-height cards, rerolls below the selection areas,
+single-line metadata, removed Pilot/gold footers and the blank Pilot sidebar.
+It checks Aegis fractional rounding, rank boundaries and max text, and captures
+long normal/gold rewards plus the Pilot shop. Use `Test-FDCatalog.ps1 -MenuOnly
+-DirectLaunch` at 1920x1080 and 1280x720 for actual frames and Aegis menu labels.
+Review screenshots as well as assertions; physical selection remains a player check.
+The connected menu-only path waits for the existing native Aegis summary suite
+to acknowledge completion before quitting, so a UI pass cannot hide an unfinished
+required server check. Its maximum-label fixture uses native max XP rather than
+rank 20; all seven upgrades unlock before the maximum rank of 24.
+
+`runners/Test-FDPolish.ps1` uses a fresh disposable profile. It checks native
+PostGameMenu/FD panel assembly and all nine Titan selections, actual occupied Ion versus queued Tone XP, same-run Resume ledger,
 post-summary extra Aegis payment, verified terminal save, report hold beyond the
 native map timer, and Continue back to Solo setup. `-SeedSave PATH -Defeat`
 also checks validated cached values during early sync and a test-only forced
 verification failure before a successful Continue retry. It captures the report,
 keeps save/log evidence, checks for native script errors, and removes its own
-profile. It drives production functions; it is not a natural full five-wave run.
+profile. `-Defeat` tests save-failure retry without needing a seed. `-UIOnly`
+checks native menu/footer assembly only; it does not check a connected rank panel,
+saving or gameplay. `-PartialReport` checks the older-save limitation footer.
+It drives production functions; it is not a natural full five-wave run.
+
+`Test-FDNext.ps1 -Mode combat-fixes` checks gold Tone's zero/partial-mark rejection,
+first-rocket mark removal, fresh marks during missiles, committed target-loss
+volleys and primary input after rockets begin. It counts valid missile entities
+at creation because a rocket can collide before the next polling frame. The
+Reaper check uses real native 40mm projectiles and normal 15-second mark expiry.
+Legion checks 35-round blasts, low-ammo rejection, native damage/knockback and free
+Smart Core ammo from a 30-round magazine, plus two real Smart Cores and numbered
+borrowed powers after each expiry. It also checks the maximum fire-rate rank and
+all normal/extended FD magazine ranks within the engine's 31-name mod limit.
+`-EvolutionLegionOnly` focuses this mode on Legion. Pod asset probes
+are separate from the actual cockpit/combat checks and do not prove gameplay.
 
 `Test-InstallProfile.ps1` uses fake game files in a fresh scratch folder. It checks
 WhatIf, fresh install, overwrite refusal, backed-up update, save/config retention,
@@ -484,7 +535,7 @@ The native speed API does not expose stance speeds, so sprint/walk/dash measurem
 stays manual. Three card rerolls use opening/revision/ID tokens and separate targets.
 
 The listen fixture also checks failed-attempt cash removal, retained purchases/
-cash rewards, repeated failures, native cash-cap credit, bank bookkeeping,
+cash rewards, repeated failures, native cash credit, bank bookkeeping,
 disconnected state and permanent cleared-wave earnings. It uses the real Monarch
 Upgrade Core attack callback at paid levels 1/4/10 and the cap, then checks Encore's
 half-shield restoration, unchanged health/progression/seed, retained charge,
@@ -676,7 +727,7 @@ weapons/storage. Pilot ordnance checks cover all six types at ranks 0-5 with
 Ordnance Expert on/off, repeated refresh, rank removal, spent ammo, native cost
 and recharge (96 cases). The asset validator also checks each required capacity
 modifier; Arc Grenades need bit 8 at Pilot ranks 4/5.
-Model checks also cover refunds, spent earnings, bank/cash caps, old reward
+Model checks also cover refunds, spent earnings, bank transfers and large balances, old reward
 tokens, ownership, prerequisites, nine chassis, normal/test prices, checkpoint
 records, semantic backup recovery and legacy cleanup. Menu-only checks run
 during native UI initialization and cover all 38 card controls, bounds, scroll,

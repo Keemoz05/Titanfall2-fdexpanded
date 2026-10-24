@@ -24,12 +24,31 @@ void function FDNext_Economy(entity player)
         file.harvesterWasDamaged=!bonuses
         waitthread WaveBreak_ShowPlayerBonus()
         // MVP is always one native 100-coin bonus for the only human.
-        int expected=minint(5000,FD_ScaleWavePayout(basePayout,1)+(bonuses ? 300 : 100))
+        int expected=FD_ScaleWavePayout(basePayout,1)+(bonuses ? 300 : 100)
         FDNext_Check(GetPlayerMoney(player)==expected,"Native payout or unchanged achievement bonuses differ: expected="+expected+" actual="+GetPlayerMoney(player))
         print("[FD-NEXT] PASS real wave payout="+expected+" optional bonuses="+bonuses)
     }
-    // Spend if necessary to leave room below the cap for combat/transfer checks.
-    if(GetPlayerMoney(player)>4000) AddMoneyToPlayer(player,-1000)
+    foreach(int balance in [5001,10000,65536,16777217])
+    {
+        SetMoneyForPlayer(player,balance)
+        wait 0.4
+        ServerToClientStringCommand(player,"fd_next_money "+balance)
+        float deadline=Time()+3.0
+        while(Time()<deadline && (!("fdNextMoneyAck" in player.s) || player.s.fdNextMoneyAck!=balance)) wait 0.05
+        FDNext_Check("fdNextMoneyAck" in player.s && player.s.fdNextMoneyAck==balance,"Native client money check did not finish")
+    }
+    SetMoneyForPlayer(player,10000)
+    UpdateTeamReserve(200)
+    player.SetOrigin(GetBoostStores()[0].GetOrigin()+<0,0,32>)
+    ServerToClientStringCommand(player,"fd_next_bank TeamReserveWithdraw")
+    float bankDeadline=Time()+3.0
+    while(GetPlayerMoney(player)!=10100 && Time()<bankDeadline) wait 0.05
+    FDNext_Check(GetPlayerMoney(player)==10100 && GetTeamReserve()==100,"Native bank withdrawal still caps the wallet")
+    ServerToClientStringCommand(player,"fd_next_bank TeamReserveDeposit")
+    bankDeadline=Time()+3.0
+    while(GetPlayerMoney(player)!=10000 && Time()<bankDeadline) wait 0.05
+    FDNext_Check(GetPlayerMoney(player)==10000 && GetTeamReserve()==200,"Native large-wallet deposit lost money")
+    print("[FD-NEXT] PASS native bank withdraw/deposit above 5000")
     int kept=GetPlayerMoney(player)
     AddMoneyToPlayer(player,17)
     FDNext_Check(GetPlayerMoney(player)==kept+17,"Ordinary positive cash must not be multiplied")
@@ -60,7 +79,7 @@ void function FDNext_Economy(entity player)
     FDNext_Check(loaded.ok && FDRL_JSONEqual(loaded.payload,snapshot) && GetPlayerMoney(player)==kept,"Verified save/read must preserve cash without paying again")
     SetMoneyForPlayer(player,4900)
     AddMoneyToPlayer(player,FD_ScaleWavePayout(basePayout,1))
-    FDNext_Check(GetPlayerMoney(player)==5000,"Native 5000-coin cap changed")
-    print("[FD-NEXT] PASS 1/2/3/4-human payout math, native solo payout/bonuses, NPC exclusion, unchanged income/prices/cap, retry/bank rollback and verified checkpoint")
+    FDNext_Check(GetPlayerMoney(player)==4900+FD_ScaleWavePayout(basePayout,1),"Wave payout still has a wallet cap")
+    print("[FD-NEXT] PASS uncapped wallet/client/shop, 1/2/3/4-human payouts, unchanged prices, retry/bank rollback and verified checkpoint")
     SetConVarInt("fd_next_done",1)
 }

@@ -5,7 +5,9 @@ param(
     [ValidateRange(1024,2560)][int]$Width=1920,
     [ValidateRange(720,1440)][int]$Height=1080,
     [string]$SeedSave="",
-    [switch]$Defeat
+    [switch]$Defeat,
+    [switch]$UIOnly,
+    [switch]$PartialReport
 )
 $ErrorActionPreference='Stop'
 $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
@@ -35,7 +37,7 @@ try {
     [IO.File]::WriteAllText($fdScript,$fdSource,[Text.UTF8Encoding]::new($false))
     $fdMeta=Get-Content -LiteralPath (Join-Path $fdMod 'mod.json') -Raw|ConvertFrom-Json
     ($fdMeta.Scripts|Where-Object Path -eq 'fd_solo.nut')|Add-Member -NotePropertyName UICallback -NotePropertyValue @{After='FDPolish_UIInit'}
-    $fdMeta.ConVars+=@{Name='fd_polish_label';DefaultValue=$Label},@{Name='fd_polish_port';DefaultValue=[string]$Port},@{Name='fd_polish_stage';DefaultValue='0'},@{Name='fd_polish_defeat';DefaultValue=[string][int][bool]$Defeat},@{Name='fd_polish_seed';DefaultValue=[string][int][bool]($SeedSave -ne '')},@{Name='fd_polish_early';DefaultValue='0'},@{Name='fd_polish_fail';DefaultValue='0'}
+    $fdMeta.ConVars+=@{Name='fd_polish_partial';DefaultValue=[string][int][bool]$PartialReport},@{Name='fd_polish_ui_only';DefaultValue=[string][int][bool]$UIOnly},@{Name='fd_polish_label';DefaultValue=$Label},@{Name='fd_polish_port';DefaultValue=[string]$Port},@{Name='fd_polish_stage';DefaultValue='0'},@{Name='fd_polish_defeat';DefaultValue=[string][int][bool]$Defeat},@{Name='fd_polish_seed';DefaultValue=[string][int][bool]($SeedSave -ne '')},@{Name='fd_polish_early';DefaultValue='0'},@{Name='fd_polish_fail';DefaultValue='0'}
     ($fdMeta.Scripts|Where-Object Path -eq 'fd_solo.nut').ServerCallback.After='FDPolish_ServerInit'
     if($SeedSave -ne '') { Copy-Item -LiteralPath (Resolve-Path -LiteralPath $SeedSave).Path -Destination (Join-Path $fdProfile 'save_data') -Recurse }
     $fdCheckpointPath=Join-Path $fdProfile 'mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_checkpoints.nut'
@@ -94,7 +96,8 @@ try {
         elseif($fdText -match '\[FD-POLISH\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){'Native UI check or script failed; inspect the retained log.'}
         else{'Native UI fixture did not reach its completion marker before exit or timeout.'}
     }
-    @{label=$Label;scenario='solo-report';pass=$fdPass;failure=$fdFailure;width=$Width;height=$Height;actualWidth=if($fdViewport.Success){[int]$fdViewport.Groups[1].Value}else{$null};actualHeight=if($fdViewport.Success){[int]$fdViewport.Groups[2].Value}else{$null};profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
+    $fdScope=if($UIOnly){'Native menu/footer assembly only; no connected progression, rendering or save checks'}else{'Connected native results, progression and save components; natural matches and physical controls remain player checks'}
+    @{label=$Label;scenario='solo-report';uiOnly=[bool]$UIOnly;scope=$fdScope;pass=$fdPass;failure=$fdFailure;width=$Width;height=$Height;actualWidth=if($fdViewport.Success){[int]$fdViewport.Groups[1].Value}else{$null};actualHeight=if($fdViewport.Success){[int]$fdViewport.Groups[2].Value}else{$null};profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
 }
 $fdText -split "`n"|Where-Object {$_ -match '\[FD-POLISH\]|COMPILE ERROR|SCRIPT ERROR' -and $_ -notmatch '\] flush'}
 if(-not $fdPass){throw $fdFailure}

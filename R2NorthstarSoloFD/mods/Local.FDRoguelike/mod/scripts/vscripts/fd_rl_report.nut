@@ -135,6 +135,7 @@ void function FDRL_ReportClientInit()
 void function FDRL_ReportPacket(array<string> args)
 {
     if(args.len()!=3) return
+    if(args[0]=="0") FDRL_TabHide()
     if(args[0]=="0") print("[FDRL-REPORT] Client transfer begins; chunks="+args[1])
     try { RunUIScript("FDRL_ReportReceive",args[0].tointeger(),args[1].tointeger(),args[2]) }
     catch(ex) { print("[FDRL-REPORT] Invalid packet: "+ex) }
@@ -142,23 +143,22 @@ void function FDRL_ReportPacket(array<string> args)
 #endif
 
 #if UI
-var fdrlReportMenu
 table fdrlReportChunks
 int fdrlReportTotal=0
 table fdrlReportView
+int fdrlReportTitanIndex=0
+bool fdrlReportContinuing=false
 
 void function FDRL_ReportUIInit()
 {
-    AddMenu("FDRLReportMenu",$"resource/ui/menus/fd_rl_report.menu",FDRL_ReportInitMenu)
+    AddUICallback_OnLevelInit(void function() { fdrlReportView.clear(); fdrlReportContinuing=false })
 }
-void function FDRL_ReportInitMenu()
-{
-    fdrlReportMenu=GetMenu("FDRLReportMenu")
-    AddButtonEventHandler(Hud_GetChild(fdrlReportMenu,"Continue"),UIE_CLICK,FDRL_ReportContinueUI)
-    AddMenuEventHandler(fdrlReportMenu,eUIEvent.MENU_OPEN,FDRL_ReportDraw)
-    // The completed report remains open until its explicit Continue action.
-    AddMenuEventHandler(fdrlReportMenu,eUIEvent.MENU_NAVIGATE_BACK,void function() {})
-}
+bool function FDRL_ReportActive() { return fdrlReportView.len()>0 }
+void function FDRL_ReportClear() { fdrlReportView.clear(); fdrlReportContinuing=false }
+bool function FDRL_ReportPending() { return fdrlReportContinuing }
+table function FDRL_ReportView() { return fdrlReportView }
+string function FDRL_ReportTitan() { return FDRL_REPORT_TYPES[fdrlReportTitanIndex] }
+void function FDRL_ReportNextTitan() { fdrlReportTitanIndex=(fdrlReportTitanIndex+1)%FDRL_REPORT_TYPES.len() }
 void function FDRL_ReportReceive(int index,int total,string chunk)
 {
     if(index==0) print("[FDRL-REPORT] UI transfer begins; chunks="+total)
@@ -176,62 +176,33 @@ void function FDRL_ReportReceive(int index,int total,string chunk)
     fdrlReportView=report
     uiGlobal.EOGOpenInLobby=false
     CloseAllDialogs()
-    AdvanceMenu(fdrlReportMenu)
-}
-void function FDRL_ReportDraw()
-{
-    if(!fdrlReportView.len()) return
-    var menu=fdrlReportMenu
-    float sx=Hud_GetWidth(menu)/1920.0
-    float sy=Hud_GetHeight(menu)/1080.0
-    FDRL_Tint(menu,"Backdrop",<0.035,0.045,0.055>,1.0)
-    table layout={Title=[150,100,1620,70],Summary=[150,178,1620,48],Columns=[150,255,1620,45],Note=[150,837,1620,65],Continue=[1470,930,300,55]}
-    foreach(string name,array rect in layout)
-    {
-        var child=Hud_GetChild(menu,name)
-        Hud_SetPos(child,int(rect[0]*sx),int(rect[1]*sy)); Hud_SetSize(child,int(rect[2]*sx),int(rect[3]*sy))
-    }
-    Hud_SetText(Hud_GetChild(menu,"Title"),fdrlReportView.won ? "VICTORY" : "DEFEAT")
-    array<string> playlists=["fd_easy","fd_normal","fd_hard","fd_master","fd_insane"]
-    array<string> difficulties=["Easy","Regular","Hard","Master","Insane"]
-    int diff=playlists.find(expect string(fdrlReportView.playlist))
-    // Use local values here; the completed run no longer relies on lobby persistence.
-    string difficulty=diff>=0 ? difficulties[diff] : expect string(fdrlReportView.playlist)
-    Hud_SetText(Hud_GetChild(menu,"Summary"),Localize(GetMapDisplayName(expect string(fdrlReportView.map)))+"  |  "+difficulty+"  |  Waves "+fdrlReportView.completed+" / "+fdrlReportView.total+"  |  Credits earned "+fdrlReportView.credits)
-    Hud_SetText(Hud_GetChild(menu,"Columns"),"TITAN                         TITAN XP / LEVEL                                    AEGIS XP / RANK")
-    array<string> names=["Ion","Scorch","Northstar","Ronin","Tone","Legion","Monarch","Archon","Brute4"]
-    for(int i=0;i<FDRL_REPORT_TYPES.len();i++)
-    {
-        string type=FDRL_REPORT_TYPES[i]
-        local row=fdrlReportView.rows[type]
-        int titanEnd=expect int(row.titanStart)+expect int(row.titanGain)
-        float aegisEnd=FDRL_AegisNumber(row.aegisStart)+FDRL_AegisNumber(row.aegisGain)
-        string normal=("levelStart" in row && "levelEnd" in row) ? format("+%d XP    Level %d > %d",row.titanGain,row.levelStart,row.levelEnd) : format("+%d XP",row.titanGain)
-        string aegis=("rankStart" in row && "rankEnd" in row) ? format("+%.3f XP    Rank %d > %d",FDRL_AegisNumber(row.aegisGain),row.rankStart,row.rankEnd) : format("+%.3f XP",FDRL_AegisNumber(row.aegisGain))
-        array<string> fields=[names[i],normal,aegis]
-        for(int column=0;column<3;column++)
-        {
-            var label=Hud_GetChild(menu,"Row"+i+"Col"+column)
-            int x=column==0 ? 150 : column==1 ? 490 : 1120
-            Hud_SetPos(label,int(x*sx),int((320+i*54)*sy)); Hud_SetSize(label,int((column==0 ? 300 : 620)*sx),int(47*sy))
-            Hud_SetText(label,fields[column])
-        }
-    }
-    Hud_SetText(Hud_GetChild(menu,"Note"),fdrlReportView.partial ? "Earlier XP totals are unavailable for this older save. Your permanent progress is kept." : "Entire run, including resumed sessions and retained retry XP. Extra Aegis rewards are included.")
-    FDRL_ButtonText(menu,"Continue","Continue")
-    Hud_SetEnabled(Hud_GetChild(menu,"Continue"),true)
-    Hud_SetFocused(Hud_GetChild(menu,"Continue"))
+    fdrlReportTitanIndex=0
+    fdrlReportContinuing=false
+    // RunUIScript packets arrive with a null environment. Native menu opening
+    // registers input through that environment, so enter it with the UI table.
+    var openNative=AdvanceMenu.bindenv(getroottable())
+    openNative(GetMenu("PostGameMenu"))
 }
 void function FDRL_ReportContinueUI(var button)
 {
-    if(!fdrlReportView.len() || !Hud_IsEnabled(button)) return
-    Hud_SetEnabled(button,false)
+    if(!FDRL_ReportActive() || fdrlReportContinuing) return
+    fdrlReportContinuing=true
     ClientCommand("cmd fd_rl_report_continue "+fdrlReportView.identity)
 }
 void function FDRL_ReportRetry()
 {
-    if(!fdrlReportView.len()) return
-    Hud_SetText(Hud_GetChild(fdrlReportMenu,"Note"),"Saving did not finish. Your report is kept. Press Continue to try again.")
-    Hud_SetEnabled(Hud_GetChild(fdrlReportMenu,"Continue"),true)
+    var retryUI=FDRL_ReportRetryUI.bindenv(getroottable())
+    retryUI()
+}
+void function FDRL_ReportRetryUI()
+{
+    if(!FDRL_ReportActive()) return
+    fdrlReportContinuing=false
+    print("[FDRL-REPORT] Saving did not finish; Continue can be retried")
+    DialogData data
+    data.header="Saving did not finish"
+    data.message="Your progress is kept. Press Continue to try again."
+    AddDialogButton(data,"#OK")
+    OpenDialog(data)
 }
 #endif

@@ -1,5 +1,31 @@
 # Titanfall 2: Solo Frontier Defense
 
+**Tone, coins and wave readiness, 2026-10-24.** Gold Tracker Rockets now require
+a fresh ordnance press with a full lock. A failed press cannot fire later when
+primary hits complete a lock. The native pod follows the aiming viewmodel
+so fast movement and turns do not leave it behind. Run coins no longer have the
+5,000 limit, including bank withdrawals, refunds, saving and Resume. Every wave,
+including a resumed wave, waits for the native Ready control without a buy-time
+countdown. Native results remain installed. Focused native checks pass; see
+[verification](docs/VERIFICATION.md) and [player checks](docs/MANUAL_TEST.md).
+
+**Less in-game text, 2026-10-24.** Aegis shows only XP needed for the next rank.
+Reward cards are shorter, with one main description and short controls/cooldowns.
+Pilot combo messages and Pilot/gold reward footers are removed. Flight says
+`Use VTOL Flight`; selected augment and save messages are simpler. See the
+[text review](docs/design/FD-Text-Review.md#installed-text-cleanup-2026-10-24),
+[verification](docs/VERIFICATION.md) and [player checks](docs/MANUAL_TEST.md).
+
+**Tone, Legion and native results, 2026-10-24.** Gold Tracker Rockets require a
+full enemy lock and clear that enemy's marks on its first missile launch. New
+hits can build the next lock during the volley; normal mark expiry stays.
+The rocket pod uses its native animation while primary fire remains available.
+Legion clears its borrowed-power lock when Smart Core ends. Normal shotgun
+blasts cost 35 rounds; Smart Core keeps free ammo and its existing damage ramp.
+The whole-run report now uses the game's native FD results panel, with Next
+Titan and Continue. See [verification](docs/VERIFICATION.md) for test limits and
+[player checks](docs/MANUAL_TEST.md) for remaining combat and control checks.
+
 **Solo distribution polish, 2026-10-24.** Victory and final defeat now use a
 whole-run report that stays open until Continue. Continue verifies the save and
 returns directly to Solo setup. The report includes per-Titan XP and Aegis ranks,
@@ -84,8 +110,9 @@ human defenders: x4 for one, x2 for two, x4/3 for three and normal for four.
 For a 600-coin base, that is 2,400 / 1,200 / 800 / 600 coins each. The actual base
 comes from the current playlist. NPC Titans and bots do not reduce the multiplier.
 Kill/damage income,
-achievement bonuses and all shop prices stay the same. The 5,000-coin wallet cap
-still applies. Natural matches and LAN balance need player testing.
+achievement bonuses and all shop prices stay the same. The original wallet cap
+was removed in the October 24 follow-up. Natural matches and LAN balance need
+player testing.
 
 **Arc Trap Resume fix, 2026-10-21.** Restoring deployed Arc Traps now reuses an
 already equipped Arc Trap instead of giving the same weapon in another slot.

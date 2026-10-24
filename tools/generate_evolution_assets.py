@@ -47,13 +47,13 @@ def main():
             # intentionally returns null. Keep it intact; do not count it twice.
             text = replace(text, '\tbool hasLongRangePowerShot = weapon.HasMod( "LongRangePowerShot" )', '''\tif ( weapon.HasMod("fd_evo_shotgun") && !weapon.HasMod("LongRangePowerShot") && !weapon.HasMod("CloseRangePowerShot") )
     {
-        if ( weapon.GetWeaponPrimaryClipCount()<10 && !weapon.HasMod("Smart_Core") ) return 0
+        if ( weapon.GetWeaponPrimaryClipCount()<35 && !weapon.HasMod("Smart_Core") ) return 0
         #if SERVER
             if(owner.IsPlayer()) owner.Anim_PlayGesture("ACT_SCRIPT_CUSTOM_ATTACK2",0.2,0.2,-1.0)
         #endif
         ShotgunBlast(weapon,attackParams.pos,attackParams.dir,16,DF_GIB | DF_EXPLOSION | DF_KNOCK_BACK,1.0,10.0)
         weapon.EmitWeaponSound_1p3p("Weapon_Predator_Powershot_ShortRange_1P","Weapon_Predator_Powershot_ShortRange_3P")
-        return 10
+        return 35
     }
 \tbool hasLongRangePowerShot = weapon.HasMod( "LongRangePowerShot" )''')
             text += '''
@@ -109,10 +109,14 @@ var function OnWeaponPrimaryAttack_titanweapon_predator_cannon(entity weapon,Wea
 {
     if(weapon.HasMod("fd_evo_tone"))
     {
+        // Instant offhands do not pass through the native switch guard.
+        if(!OnWeaponAttemptOffhandSwitch_titanweapon_tracker_rockets(weapon)) return 0
         #if SERVER
             return FDRL_EvolutionToneAttack(weapon,attackParams)
         #else
-            return weapon.GetWeaponSettingInt(eWeaponVar.ammo_per_shot)
+            // The server consumes one fresh ordnance press. Native lock/burst
+            // continuation callbacks must not predict another ammo payment.
+            return 0
         #endif
     }''')
         elif path.endswith('mp_titanweapon_flightcore_rockets.nut'):
@@ -137,8 +141,6 @@ var function OnWeaponPrimaryAttack_titanweapon_predator_cannon(entity weapon,Wea
 {
 // Match close-range Power Shot's base damage and retain the repeat-fire timing.
 "fire_rate" "3.333333"
-"ammo_per_shot" "10"
-"ammo_min_to_fire" "10"
 "anim_alt_idleAttack" "1"
 "fire_rumble" "rumble_titan_leadwall"
 "fx_muzzle_flash_view" "P_muzzleflash_predator_PS_FP"
@@ -158,12 +160,18 @@ var function OnWeaponPrimaryAttack_titanweapon_predator_cannon(entity weapon,Wea
 "spread_crouch_ads" "16.0"
 "spread_air_ads" "16.0"
 }
+fd_evo_shotgun_cost
+{
+"ammo_per_shot" "35"
+"ammo_min_to_fire" "35"
+}
 ''',
         'mp_titanweapon_sticky_40mm.txt': 'fd_evo_tone\n{\n"fire_rate" "*1.5"\n}\n',
         'mp_titanweapon_tracker_rockets.txt': '''fd_evo_tone
 {
 "fire_mode" "offhand_instant"
 "fire_rate" "*1.5"
+"smart_ammo_always_do_burst" "0"
 }
 ''',
         'mp_titanability_laser_trip.txt': 'fd_evo_tripwire\n{\n}\n',

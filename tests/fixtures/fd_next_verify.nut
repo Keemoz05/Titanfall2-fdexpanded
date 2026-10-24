@@ -2,6 +2,30 @@ untyped
 globalize_all_functions
 
 void function FDNext_Check(var ok,string message) { if(!ok) throw message }
+#if CLIENT
+void function FDNext_ClientInit()
+{
+    AddServerToClientStringCommandCallback("fd_next_money",void function(array<string> args)
+    {
+        if(args.len()!=1) return
+        int expected=args[0].tointeger()
+        FDNext_Check(GetPlayerMoney(GetLocalClientPlayer())==expected,"Client money replication differs at "+expected)
+        RunUIScript("FDNext_MoneyUI",expected)
+        GetLocalClientPlayer().ClientCommand("fd_next_money_ack "+expected)
+        print("[FD-NEXT] PASS client money="+expected)
+    })
+    AddServerToClientStringCommandCallback("fd_next_ready",void function(array<string> args)
+    {
+        if(args.len()!=1) return
+        if(args[0]=="capture") { RunUIScript("FDNext_ReadyCapture"); return }
+        GetLocalClientPlayer().ClientCommand("FD_ToggleReady "+args[0])
+    })
+    AddServerToClientStringCommandCallback("fd_next_bank",void function(array<string> args)
+    {
+        if(args.len()==1 && ["TeamReserveWithdraw","TeamReserveDeposit"].contains(args[0])) GetLocalClientPlayer().ClientCommand(args[0])
+    })
+}
+#endif
 #if UI
 bool fdNextStarted=false
 void function FDNext_UIInit()
@@ -49,6 +73,8 @@ void function FDNext_Start()
 #if SERVER
 void function FDNext_ServerInit()
 {
+    AddClientCommandCallback("fd_next_money_ack",bool function(entity player,array<string> args)
+    { if(args.len()==1) player.s.fdNextMoneyAck <- args[0].tointeger(); return true })
     // These checks cover progression and deployed NPCs, not dropship presentation.
     // Skip only the disposable copy's intro using the native supported setup.
     ClassicMP_SetCustomIntro(ClassicMP_DefaultNoIntro_Setup,ClassicMP_DefaultNoIntro_GetLength())
@@ -74,7 +100,7 @@ void function FDNext_Run()
         if(GetConVarString("fd_next_mode")=="shop-rework") {waitthread FDRework_Server(player); return}
         if(GetConVarString("fd_next_mode")=="upgrade-clicks") {waitthread FDClick_Server(player); return}
         if(GetConVarString("fd_next_mode")=="ion-core") waitthread FDIonCore_Verify(player)
-        else if(GetConVarString("fd_next_mode")=="evolutions") {waitthread FDEvolution_Verify(player);FDNext_Check("fdEvoVerifyPassed" in player.s && player.s.fdEvoVerifyPassed,"Evolution child checks failed");SetConVarInt("fd_next_done",1)}
+        else if(["evolutions","combat-fixes"].contains(GetConVarString("fd_next_mode"))) {waitthread FDEvolution_Verify(player);FDNext_Check("fdEvoVerifyPassed" in player.s && player.s.fdEvoVerifyPassed,"Evolution child checks failed");SetConVarInt("fd_next_done",1)}
         else if(GetConVarString("fd_next_mode")=="aegis") waitthread FDNext_Aegis(player)
         else if(GetConVarString("fd_next_mode")=="squad") waitthread FDNext_Squad(player)
         else if(GetConVarString("fd_next_mode")=="legion") waitthread FDNext_Legion(player)
@@ -82,6 +108,7 @@ void function FDNext_Run()
         else if(GetConVarString("fd_next_mode")=="ability-hud") waitthread FDNext_AbilityHUD(player)
         else if(GetConVarString("fd_next_mode")=="monarch-missiles") waitthread FDNext_MonarchMissiles(player)
         else if(GetConVarString("fd_next_mode")=="economy") waitthread FDNext_Economy(player)
+        else if(GetConVarString("fd_next_mode")=="ready-waves") waitthread FDNext_Ready(player)
         else if(GetConVarString("fd_next_mode")=="final-wave") waitthread FDNext_FinalWave(player)
         else waitthread FDNext_Drone(player)
         FDNext_Check(GetConVarInt("fd_next_done")==1,"Child verification did not complete")
@@ -108,8 +135,8 @@ void function FDNext_FinalWave(entity player)
     FDRL_Command(player,["choose",string(wave),"0",FDRL_Type(player),string(run.reward.opening),string(run.reward.revisions[0]),expect string(run.reward.cards[0])])
     FDNext_Check(run.claimed==wave,"Final-wave reward claim failed")
     float deadline=Time()+10.0
-    while(Time()<deadline && (GetGlobalNetInt("FD_waveState")!=WAVE_STATE_BREAK || GetGlobalNetTime("FD_nextWaveStartTime")<=Time())) wait 0.1
-    FDNext_Check(GetGlobalNetInt("FD_waveState")==WAVE_STATE_BREAK && GetGlobalNetTime("FD_nextWaveStartTime")>Time(),"No opening shop time before final-wave combat")
+    while(Time()<deadline && !GetGlobalNetBool("FD_waitingForReady")) wait 0.1
+    FDNext_Check(GetGlobalNetInt("FD_waveState")==WAVE_STATE_BREAK && GetGlobalNetBool("FD_waitingForReady"),"No Ready gate before final-wave combat")
     FDRL_Command(player,["upgrade","shared","magazine",FDRL_Type(player)])
     FDNext_Check(GetPlayerMoney(player)==4800 && run.shared.ranks.magazine==1,"Starting coins cannot buy normal-price upgrades")
     table snapshot=FDRL_CaptureCheckpoint()

@@ -739,7 +739,7 @@ void function SetBarValues(int panelIndex, entity ent)
 	if (IsValid(ent) && ent.IsPlayer() && IsAlive(ent) && GameRules_GetGameMode() == FD) {
 		int numShieldBoosts = ent.GetPlayerNetInt( "numHarvesterShieldBoost" )
 		int numCoreOverload = ent.GetPlayerNetInt( "numSuperRodeoGrenades" )
-		int money = ent.GetPlayerNetInt( "FD_money256" ) * 256 + ent.GetPlayerNetInt( "FD_money256" )
+		int money = GetPlayerMoney( ent )
 		
 		var shieldBoostHud = Hud_GetChild(entityBar, "ShieldBoostCount")
 		shieldBoostHud.Hide()

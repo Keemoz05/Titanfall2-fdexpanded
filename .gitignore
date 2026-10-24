@@ -39,7 +39,9 @@
 !/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/menu_ingame.nut
 !/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/menu_lobby.nut
 !/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/menu_main.nut
+!/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/menu_postgame.nut
 !/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/panel_mainmenu.nut
+!/R2NorthstarSoloFD/mods/Northstar.Client/mod/scripts/vscripts/ui/panel_pve.nut
 
 # Modified source only: Northstar.Custom
 !/R2NorthstarSoloFD/mods/Northstar.Custom/
@@ -85,6 +87,7 @@
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_anim.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_loadouts_mp.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_on_spawned.gnut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_remote_functions_mp.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/_ai_mortar_spectres.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/_ai_turret.gnut

@@ -1,6 +1,10 @@
 untyped
 globalize_all_functions
 
+// Native viewmodel placement and the pod's measured firing muzzle.
+global const vector FDRL_TONE_POD_OFFSET = <0,-12,0>
+global const vector FDRL_TONE_MUZZLE_OFFSET = <54,-16,14>
+
 
 
 global const array<string> FDRL_EVOLUTIONS = [ "sword_arc", "phase_fire", "legion_shotgun", "smart_ramp", "laser_charge", "permanent_tripwire", "flight_clusters", "railgun_nuke", "tone_barrage", "super_salvo", "thermite_shields", "heat_heal" ]
@@ -48,7 +52,7 @@ string function FDRL_GoldDescription(string id)
     switch(id)
     {
         case "gold_ronin": return "Swing your sword 25% faster and send an Arc Wave after every Sword Core swing. Phase Dash leaves a trail of fire."
-        case "gold_legion": return "Gain a shotgun with full close-range Power Shot damage and knockback. Smart Core damage builds up to double as you fire."
+        case "gold_legion": return "Gain a shotgun that spends 35 rounds for full close-range Power Shot damage and knockback. Smart Core damage builds up to double as you fire."
         case "gold_ion": return "Each Laser Shot that hits an enemy grants 50% Core charge. Keep up to three Tripwire sets that rearm after 10 seconds."
         case "gold_northstar": return "Flight Core missiles leave cluster explosions. Railgun hits deal 30% more weak-point damage to Titans and Reapers, and Titan weak-point kills cause nuclear ejection."
         case "gold_tone": return "Fire your primary and Tracker Rockets 50% faster, including together. Salvo Core deals 50% more damage with larger rockets and explosions."

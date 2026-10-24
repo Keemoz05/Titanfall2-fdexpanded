@@ -703,8 +703,8 @@ void function mainGameLoop()
 	}
 
 	thread FD_AlivePlayersMonitor()
-	bool showShop = FDRL_ResumeIntermission() || FDRL_TestFinalWaveStart()
-	if ( showShop ) SetGlobalNetTime( "FD_nextWaveStartTime", Time() + GetCurrentPlaylistVarFloat( "fd_wave_buy_time", 60 ) )
+	bool showShop = true
+	SetGlobalNetTime( "FD_nextWaveStartTime", 0.0 )
 	for ( currentWave = GetGlobalNetInt( "FD_currentWave" ); currentWave < WaveSpawnEvents.len(); currentWave++ )
 	{
 		//Wait per wave as well
@@ -714,7 +714,6 @@ void function mainGameLoop()
 			{
 				ShowWaitingForMorePlayers()
 				warntime = Time() + 45.0
-				SetGlobalNetTime( "FD_nextWaveStartTime", Time() + 45.0 ) //Keep postponing if nobody joins
 			}
 			WaitFrame()
 		}
@@ -724,7 +723,6 @@ void function mainGameLoop()
 			if ( currentWave > 0 )
 			{
 				showShop = true
-				SetGlobalNetTime( "FD_nextWaveStartTime", Time() + GetCurrentPlaylistVarFloat( "fd_wave_buy_time", 60 ) )
 			}
 			
 			WaveRestart_ResetDropshipState()
@@ -857,16 +855,20 @@ bool function runWave( int waveIndex, bool shouldDoBuyTime )
 	}
 	
 	FDRL_PreWave( waveIndex, retryWave )
+	if ( GetGameState() != eGameState.Playing ) return false
 	if ( shouldDoBuyTime )
 	{
 		print( "Opening Shop" )
 		SetGlobalNetInt( "FD_waveState", WAVE_STATE_BREAK )
+		SetGlobalNetTime( "FD_nextWaveStartTime", 0.0 )
+		SetGlobalNetBool( "FD_waitingForReady", true )
 		OpenBoostStores()
 		entity parentCrate = GetBoostStores()[0].GetParent()
 		parentCrate.Minimap_AlwaysShow( TEAM_MILITIA, null )
 		Minimap_PingForTeam( TEAM_MILITIA, file.shopPosition, 150, 5, TEAM_COLOR_YOU / 255.0, 5 )
 		foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
 		{
+			player.SetPlayerNetBool( "FD_readyForNextWave", false )
 			Remote_CallFunction_NonReplay( player, "ServerCallback_FD_NotifyStoreOpen" )
 			player.s.extracashnag = Time() + 30
 		}
@@ -874,12 +876,16 @@ bool function runWave( int waveIndex, bool shouldDoBuyTime )
 		foreach ( entity player in GetPlayerArrayOfTeam( TEAM_IMC ) )
 			player.SetPlayerNetBool( "FD_readyForNextWave", true )
 		
-		while( Time() < GetGlobalNetTime( "FD_nextWaveStartTime" ) )
+		while( GetPlayerArrayOfTeam( TEAM_MILITIA ).len() < GetConVarInt( "ns_fd_min_numplayers_to_start" ) || !FD_CheckPlayersReady() )
 		{
-			if ( FD_CheckPlayersReady() )
-				SetGlobalNetTime( "FD_nextWaveStartTime", Time() )
+			if ( GetGameState() != eGameState.Playing )
+			{
+				SetGlobalNetBool( "FD_waitingForReady", false )
+				return false
+			}
 			WaitFrame()
 		}
+		SetGlobalNetBool( "FD_waitingForReady", false )
 		wait 0.6
 		MessageToTeam( TEAM_MILITIA, eEventNotifications.FD_StoreClosing )
 		print( "Closing Shop" )
@@ -1155,7 +1161,7 @@ bool function runWave( int waveIndex, bool shouldDoBuyTime )
 
 	print( "Waiting buy time" )
 	if ( waveIndex < WaveSpawnEvents.len() )
-		SetGlobalNetTime( "FD_nextWaveStartTime", Time() + GetCurrentPlaylistVarFloat( "fd_wave_buy_time", 60 ) + 15.0 ) //Vanilla has built-in extra 15s
+		SetGlobalNetTime( "FD_nextWaveStartTime", 0.0 )
 	
 	return true
 }
@@ -1425,8 +1431,6 @@ void function GamemodeFD_InitPlayer( entity player )
 	
 	thread UpdateEarnMeter_ByPlayersInMatch()
 	
-	if ( GetGlobalNetInt( "FD_waveState" ) == WAVE_STATE_BREAK && Time() + 30.0 > GetGlobalNetTime( "FD_nextWaveStartTime" ) && GetGlobalNetTime( "FD_nextWaveStartTime" ) > Time() )
-		SetGlobalNetTime( "FD_nextWaveStartTime", Time() + 40.0 )
 	
 	//Reset victory summary panel in here because dude just joined and prolly match havent finished
 	player.SetPersistentVar( "fd_match[" + eFDXPType.WAVES_COMPLETED + "]", 0 )
@@ -1613,7 +1617,7 @@ bool function FD_CheckPlayersReady()
 
 bool function ClientCommandCallbackToggleReady( entity player, array<string> args )
 {
-	if ( !args.len() )
+	if ( !args.len() || GetGameState() != eGameState.Playing || player.GetTeam() != TEAM_MILITIA || !GetGlobalNetBool( "FD_waitingForReady" ) )
 		return true
 	
 	if ( args[0] == "true" )
@@ -1717,7 +1721,7 @@ void function TryDisableTitanSelectionForPlayerAfterDelay( entity player )
 				
 				UnMuteAll( player ) //I've got reports of people having problems with muted audio when joining midgame
 		
-				if ( GetGlobalNetInt( "FD_waveState" ) == WAVE_STATE_BREAK )
+				if ( GetGlobalNetBool( "FD_waitingForReady" ) )
 				{
 					Remote_CallFunction_NonReplay( player, "ServerCallback_FD_NotifyStoreOpen" )
 					player.s.extracashnag = Time() + 30
@@ -1736,7 +1740,7 @@ void function TryDisableTitanSelectionForPlayerAfterDelay( entity player )
 				if ( PlayerEarnMeter_Enabled() )
 				{
 					DisableTitanSelectionForPlayer( player )
-					if ( GetGlobalNetInt( "FD_waveState" ) == WAVE_STATE_BREAK && !FDRL_SkipResumeIntro() ) //On wave break, let joiners have their Titan instantly
+					if ( GetGlobalNetInt( "FD_waveState" ) == WAVE_STATE_BREAK && ( waveNumber > 0 || FDRL_RetryRefillPending( player ) ) && !FDRL_SkipResumeIntro() ) //Keep the normal between-wave/retry Titan; fresh wave 1 and Resume start with normal meter.
 						GiveTitanToPlayer( player )
 				}
 				else if ( waveNumber > 0 && !PlayerEarnMeter_Enabled() && !file.isLiveFireMap ) //Let joiners know why their Titan Meter is not building up if they joined during a Titanfall Block event

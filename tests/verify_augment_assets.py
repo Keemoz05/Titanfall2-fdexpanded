@@ -45,8 +45,21 @@ if __name__ == '__main__':
     for path in (FOLDER / 'weapons').glob('*.txt'):
         tree = parse(path.read_text(encoding='utf-8-sig'))
         mods = find(tree, 'Mods') or []
-        if len(mods) > 32 or entries(mods) >= 200:
+        if len(mods) > 31 or entries(mods) >= 200:
             failures.append(f'{path.name}: {len(mods)} mods, {entries(mods)} entries')
+        if path.stem == 'mp_titanweapon_predator_cannon':
+            base = find(tree, 'MP_BASE') or []
+            capacities = {int(find(base, 'ammo_clip_size'))}
+            for _, definition in mods:
+                value = find(definition, 'ammo_clip_size')
+                if value and value.isdigit(): capacities.add(int(value))
+            names = {key for key, _ in mods}
+            for capacity in capacities:
+                for rank in range(6):
+                    extra = int(capacity * (1 + .2 * rank) + .5) - capacity
+                    for bit in range(extra.bit_length()):
+                        if extra & (1 << bit) and f'fdrl_clip_{bit}' not in names:
+                            failures.append(f'{path.name}: {capacity=} {rank=} needs fdrl_clip_{bit}')
         if path.stem in {'mp_weapon_grenade_emp', 'mp_weapon_frag_grenade',
                          'mp_weapon_thermite_grenade', 'mp_weapon_satchel',
                          'mp_weapon_grenade_gravity', 'mp_weapon_grenade_electric_smoke'}:

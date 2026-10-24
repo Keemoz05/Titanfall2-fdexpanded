@@ -23,41 +23,64 @@ void function FDPolish_Start()
         wait 2.0
         table rows
         foreach(string type in ["ion","scorch","northstar","ronin","tone","legion","vanguard","archon","brute4"])
-            rows[type] <- {titanStart=0,titanGain=3,aegisStart=0.0,aegisGain=15.0}
+            rows[type] <- {titanStart=0,titanGain=3,aegisStart=0.0,aegisGain=15.0,levelStart=1,levelEnd=1,rankStart=1,rankEnd=2}
         table sample={schema=1,identity="ui_smoke",map="mp_homestead",playlist="fd_normal",finished=true,won=true,partial=false,completed=5,total=5,credits=3,rows=rows}
         FDPolish_Check(FDRL_RunReportValid(sample),"Valid UI report fixture was rejected")
         string encoded=FDRL_HexEncode(EncodeJSON(sample))
         int chunks=int(ceil(encoded.len()/400.0))
         for(int i=0;i<chunks;i++) FDRL_ReportReceive(i,chunks,encoded.slice(i*400,minint(encoded.len(),(i+1)*400)))
-        wait 0.5
-        FDPolish_Check(GetTopNonDialogMenu()==GetMenu("FDRLReportMenu"),"UI report smoke test did not open")
-        print("[FD-POLISH] PASS UI report validation, assembly and rendering")
+        wait 0.4
+        FDPolish_Check(GetTopNonDialogMenu()==GetMenu("PostGameMenu"),"Native footer smoke test did not open")
         CloseActiveMenu()
+        FDRL_ReportClear()
+        print("[FD-POLISH] PASS native post-match menu opening and footer registration")
+        if(GetConVarBool("fd_polish_ui_only"))
+        {
+            print("[FD-POLISH] PASS finished; UI assembly only, no connected rank rendering or saves checked")
+            wait 0.5
+            ClientCommand("quit")
+            return
+        }
+        // Native FD rank tables are loaded by the connected map. Exercise real
+        // packet assembly and rendering below, after the server finishes a run.
+        print("[FD-POLISH] PASS UI report schema; native rendering checked in match")
         FDSolo_Open(null)
         SetConVarInt("fd_solo_port",GetConVarInt("fd_polish_port"))
         SetConVarString("fd_solo_map","mp_homestead")
         SetConVarString("fd_solo_playlist","fd_normal")
         FDSolo_Start()
         float deadline=Time()+220.0
-        while(GetTopNonDialogMenu()!=GetMenu("FDRLReportMenu") && Time()<deadline) wait 0.1
-        FDPolish_Check(GetTopNonDialogMenu()==GetMenu("FDRLReportMenu"),"Final report did not open")
+        while(GetTopNonDialogMenu()!=GetMenu("PostGameMenu") && Time()<deadline) wait 0.1
+        FDPolish_Check(GetTopNonDialogMenu()==GetMenu("PostGameMenu"),"Native final report did not open")
+        print("[FD-POLISH] VIEWPORT "+Hud_GetWidth(GetMenu("PostGameMenu"))+"x"+Hud_GetHeight(GetMenu("PostGameMenu")))
         FDPolish_Check(uiGlobal.loadedLevel=="mp_homestead" && !uiGlobal.EOGOpenInLobby,"Wrong map or pending native lobby report")
+        FDPolish_Check(FDRL_NativePartialReport()==GetConVarBool("fd_polish_partial"),"Native older-save limitation footer is incorrect")
+        wait 2.0 // Allow the native panel's layout and entrance animation to render.
         ClientCommand("jpeg fd_polish_"+GetConVarString("fd_polish_label")+"-report")
         // Wait beyond native rotation time with no input. The report must stay.
         wait 12.0
-        FDPolish_Check(GetTopNonDialogMenu()==GetMenu("FDRLReportMenu") && uiGlobal.loadedLevel=="mp_homestead","Report timed out or native map rotation escaped")
+        FDPolish_Check(GetTopNonDialogMenu()==GetMenu("PostGameMenu") && uiGlobal.loadedLevel=="mp_homestead","Report timed out or native map rotation escaped")
+        string displayed=EncodeJSON(FDRL_ReportView())
+        foreach(string type in ["ion","scorch","northstar","ronin","tone","legion","vanguard","archon","brute4"])
+        {
+            FDPolish_Check(FDRL_ReportTitan()==type,"Native next-Titan order changed")
+            FDRL_NativeRunNext(null)
+            wait 0.3
+        }
+        FDPolish_Check(FDRL_ReportTitan()=="ion" && displayed==EncodeJSON(FDRL_ReportView()),"Browsing native Titan results changed the ledger")
         print("[FD-POLISH] PASS report stayed open past native transition timer")
         if(GetConVarBool("fd_polish_defeat"))
         {
             SetConVarInt("fd_polish_fail",1)
-            FDRL_ReportContinueUI(Hud_GetChild(GetMenu("FDRLReportMenu"),"Continue"))
+            FDRL_ReportContinueUI(null)
             wait 3.0
-            FDPolish_Check(GetTopNonDialogMenu()==GetMenu("FDRLReportMenu") && Hud_IsEnabled(Hud_GetChild(GetMenu("FDRLReportMenu"),"Continue")),"Failed save did not keep the report with a retryable Continue")
+            FDPolish_Check(GetTopNonDialogMenu()==GetMenu("PostGameMenu") && !FDRL_ReportPending(),"Failed save did not keep the native report with a retryable Continue")
+            CloseAllDialogs()
             SetConVarInt("fd_polish_fail",0)
             print("[FD-POLISH] PASS failed terminal verification held report and allowed retry")
         }
         SetConVarInt("fd_polish_stage",3)
-        FDRL_ReportContinueUI(Hud_GetChild(GetMenu("FDRLReportMenu"),"Continue"))
+        FDRL_ReportContinueUI(null)
         deadline=Time()+60.0
         while((IsFullyConnected() || GetTopNonDialogMenu()!=GetMenu("FDSoloMenu")) && Time()<deadline) wait 0.1
         FDPolish_Check(!IsFullyConnected() && GetTopNonDialogMenu()==GetMenu("FDSoloMenu"),"Continue did not return directly to Solo setup")
@@ -143,6 +166,7 @@ void function FDPolish_Run()
         bool defeat=GetConVarBool("fd_polish_defeat")
         FDRL_AddAegisXP(player,"ion",defeat ? 4.0 : 8.0)
         table report=FDRL_ProfileRunReport(player)
+        if(GetConVarBool("fd_polish_partial")) report.partial=true
         FDRL_RestoreAegisState(player,{interval={ion=100.0},damage={ion=100.0},awarded=defeat ? 5 : 9,attempt=1,summary=false})
         if(defeat) FDRL_AegisFail()
         FDRL_AegisSummary(player,defeat ? 6 : 14)

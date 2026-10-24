@@ -249,6 +249,7 @@ fd_evo_tone
 {
 "fire_mode" "offhand_instant"
 "fire_rate" "*1.5"
+"smart_ammo_always_do_burst" "0"
 }
 // FD evolutions END
 

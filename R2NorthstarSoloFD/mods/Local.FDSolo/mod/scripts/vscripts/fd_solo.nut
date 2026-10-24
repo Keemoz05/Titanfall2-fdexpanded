@@ -271,10 +271,10 @@ void function FDSolo_ReviewNewRun()
     soloUI.checkingSave = true
     table previous = FDRL_StoreLoad("run",true)
     soloUI.checkingSave = false
-    if ( !previous.ok ) { soloUI.message="Saved run could not be read. Existing files were preserved."; FDSolo_Draw(); return }
+    if ( !previous.ok ) { soloUI.message="Could not read your saved run. Your saved files were kept."; FDSolo_Draw(); return }
     if ( previous.absent ) { FDSolo_StartFresh(); return }
     if ( !("unfinished" in previous.payload) || typeof previous.payload.unfinished != "bool" )
-    { soloUI.message="Unknown saved run format. Existing files were preserved."; FDSolo_Draw(); return }
+    { soloUI.message="This saved run uses an unsupported format. Your saved files were kept."; FDSolo_Draw(); return }
     if ( !previous.payload.unfinished ) { FDSolo_StartFresh(); return }
     soloUI.replacing = expect string(previous.identity)
     DialogData data
@@ -293,7 +293,7 @@ void function FDSolo_ReplaceSavedRun()
     soloUI.checkingSave=true
     bool ok = FDRL_StoreFinish(soloUI.replacing)
     soloUI.checkingSave=false
-    if ( !ok ) { soloUI.message="Replacement could not be verified. The previous run was kept."; FDSolo_Draw(); return }
+    if ( !ok ) { soloUI.message="Could not replace your saved run. Your previous run was kept."; FDSolo_Draw(); return }
     FDSolo_StartFresh()
 }
 
@@ -330,7 +330,7 @@ void function FDSolo_VerifyResumeSelection()
     table current=FDRL_StoreLoad("run",true)
     soloUI.checkingSave=false
     if ( !current.ok || current.absent || current.identity!=soloUI.resuming || !FDRL_RunMetadataValid(current.payload) || !current.payload.unfinished )
-    { soloUI.message="Saved run changed or could not be validated. Select Resume again."; FDSolo_Draw(); return }
+    { soloUI.message="Your saved run changed or could not be checked. Select Resume again."; FDSolo_Draw(); return }
     FDSolo_StartFresh(true)
 }
 
@@ -509,8 +509,13 @@ void function FDSolo_LeaveFailed(string message)
 
 void function FDSolo_ReturnToMainMenu()
 {
+    var returnUI=FDSolo_ReturnToMainMenuUI.bindenv(getroottable())
+    returnUI()
+}
+void function FDSolo_ReturnToMainMenuUI()
+{
     // Completed reports return to setup through the existing main-menu hook.
-    bool reportReturn = GetTopNonDialogMenu() == GetMenu("FDRLReportMenu")
+    bool reportReturn = FDRL_ReportActive() && GetTopNonDialogMenu() == GetMenu("PostGameMenu")
     soloUI.leaving = false
     soloUI.returnPending = reportReturn
     SetConVarBool("fd_solo_return",reportReturn)

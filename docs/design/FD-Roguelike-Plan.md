@@ -1,5 +1,94 @@
 # Current run plan
 
+## Tone, uncapped coins and manual wave starts: 2026-10-24
+
+The user approved implementation after investigation. Gold Tone requires a fresh
+native ordnance press with a full enemy lock. Reaching three marks while firing
+primary, holding a failed Q press and old native burst callbacks must not start
+a volley. Keep normal mark expiry, six/eight rockets per committed target,
+simultaneous primary fire and one mark reset at each target's first missile.
+
+Use the native pod's draw/fire/holster sequences, attached to the native aiming
+viewmodel. CAMERA_BASE does not follow the live aim frame.
+Detach only while changing a sequence, then reattach in the same frame; this
+model has no REF tag. Check placement against normal Tone and fast moving/turning
+volleys. Resolve each missile's launch position from the current pose, including
+pitch, and keep wall clearance checks. Drive the firing animation from actual
+server launches, so a slow server cannot outlast a separate client volley timer.
+
+Remove the 5,000 wallet limit from payments, withdrawals, retry refunds and saved
+run validation. Keep integer balances, prices and earnings/retry rules. Extend
+native money replication beyond two bytes and show the same total in HUD, shop
+and friendly status. Preserve old saves; test large balances across Resume.
+
+All waves, including combat/intermission Resume, wait for the existing native
+Ready control without an automatic buy-time countdown. Keep reward choices,
+shops, retries and short wave-start announcements. Reset Ready for each break;
+reject combat/post-match Ready input. Saving while waiting keeps the same wave
+and claimed rewards. The new wave-1 break must not grant a free Titan; retain
+normal meter, between-wave Titans and the existing retry refill. Verify native
+victory/final-defeat results and Continue.
+Focused results and remaining player checks go in verification/manual tests.
+
+## Reduce in-game text clutter: 2026-10-24
+
+The user approved implementation after the audit, with these final changes:
+Flight says `Use VTOL Flight`; Encore says `Repeat your Core once for free at
+half power.`; remove all combo wording from the sidebar and control notes;
+remove both gold reward footer sentences, not just shorten them. The one-combo
+gameplay limit still applies. Blocked purchases say `Pilot abilities already chosen.`
+
+The custom Aegis line shows only whole XP needed for the next rank, rounded up
+for display, such as `8 XP to rank 4`. The cap says `Max Aegis rank`. Exact XP,
+native rank calculations, rank labels, bars and stock upgrade descriptions stay.
+
+The three reward cards are equally reduced from 770 to 550 units at 1080p,
+retaining native fonts/icons, main descriptions and category progress where
+applicable. Remove the second mechanics paragraph and its large reserved area.
+Useful cooldown/control text uses one short metadata row. Rerolls remain below
+the cards, with matching visible-card and selection bounds. Pilot and gold
+reward footers are hidden. The shop retains its fixed 4x3 grid; Titanless's
+existing card gets more description space to show its main benefits.
+
+Apply the requested Melee Repair, Core Aftershock, Execution Cover, Battery
+Raider, backup-gun, missile and owned Shield Gate wording. Titanless's main text
+states that Titans are given up and lists the Pilot benefits. Its detailed
+mechanics and Encore's Monarch exception stay in the catalog. Simplify custom
+menu/save messages without changing their failure handling or save checks.
+
+The [text review](FD-Text-Review.md#installed-text-cleanup-2026-10-24) records the
+final wording and the earlier audit. Verification and remaining player checks
+are recorded in [verification](../VERIFICATION.md) and [manual checks](../MANUAL_TEST.md).
+
+## Tone, Legion and native results follow-up: 2026-10-24
+
+The user approved coding after clarification. Gold Tone's Tracker Rockets must
+require a living enemy with three marks. Clear each committed target's marks when
+its first missile launches, once only; later primary hits build fresh marks.
+Keep normal mark expiry, committed volleys after target death, 1.5x firing rates,
+simultaneous primary fire and native rocket-pod animation/launch placement. Check
+actual 40mm hits on Reapers; directly inserted marks are not tagging evidence.
+
+Legion's log shows rejected numbered inputs with native Core inactive but the
+custom Core flag active. Smart Core's native deactivation path must finish custom
+Core state on expiry and interruption. Keep the lock during active Smart Core,
+and verify repeated real activations followed by numbered borrowed powers.
+Normal shotgun mode now costs and requires 35 rounds per blast. Preserve its
+damage, knockback and timing, and Smart Core's free ammo and damage ramp.
+Use a separate normal-shotgun ammo modifier; remove it during Smart Core and
+normal Power Shot. Stay within 31 weapon-mod names by removing the unused
+two-round capacity bit. Multiplayer FD's 100/140-round magazines still support
+all five upgrade ranks; the 150-round single-player base is not used by FD.
+Focused native checks pass two real Core/key cycles, free firing from 30 rounds,
+normal Power Shot, maximum fire-rate rank and all FD magazine ranks.
+
+Replace the custom report table with the existing native PostGameMenu and FD
+panel/RUIs. Use the frozen whole-run ledger for each Titan's normal and Aegis XP;
+offer native footer navigation between Titans. Keep Continue, verified saving,
+manual Resume, retained retry XP and the extra victory Aegis payment. Viewing
+results must never award XP again. Natural gameplay and visible controls still
+need player testing; focused evidence is recorded in verification.
+
 ## Solo distribution polish: 2026-10-24
 
 The user approved implementation and these choices: hold the final report until
@@ -454,12 +543,12 @@ historic solo multipliers. The existing final-wave finish path is unchanged.
 Keep combat earnings, MVP/no-death/flawless bonuses, free reward choices, prices,
 refunds, bank transfers, saves, permanent progression and native retry rules.
 Restored money must not receive another multiplier or replay a completed payout.
-The wallet remains capped at 5,000; this first balance change does not increase
-the cap or automatically bank overflow. Do not rebalance NPC kill credit here.
+The original 5,000 wallet cap was removed in the October 24 follow-up above.
+Do not rebalance NPC kill credit or automatically bank money here.
 
 Check native solo payments and unchanged bonuses, 1–4-player calculations,
 NPC exclusion, failed-attempt bank rollback and durable checkpoint balances in a
-fresh copy. Natural matches, cap pressure and real LAN population changes remain
+fresh copy. Natural matches, large balances and real LAN population changes remain
 player checks before further economy tuning.
 
 ## Arc Trap Resume crash: 2026-10-21

@@ -294,9 +294,7 @@ void function FDRL_DrawReward()
         vector color = gold ? <1.0,0.65,0.05> : FDRL_MenuColor()
         string detail = FDRL_AugmentDetails(id)
         string progress = ""
-        if(gold) progress="Two Titan effects. No category bonus."
-        else if ( category == "Pilot" ) progress = "Pilot augment. Kept when changing Titans."
-        else if ( id != "cash" )
+        if ( !gold && category != "Pilot" && id != "cash" )
         {
             int count = expect int( file.state.counts[category] )
             progress = category + ": " + count + " -> " + ( count + 1 )
@@ -311,8 +309,11 @@ void function FDRL_DrawReward()
         Hud_SetText( Hud_GetChild( menu, "CardCategory" + i ), gold ? "TITAN POWER-UP" : category.toupper() )
         Hud_SetColor( Hud_GetChild( menu, "CardCategory" + i ), int( color.x * 255 ), int( color.y * 255 ), int( color.z * 255 ), 255 )
         Hud_SetText( Hud_GetChild( menu, "CardTitle" + i ), FDRL_Name( id ) )
-        FDRL_DrawCardText(menu,"CardDetail"+i,"CardExtra"+i,FDRL_Description(id),detail)
+        FDRL_DrawStyledText(menu,"CardDetail"+i,FDRL_Description(id))
+        Hud_SetText(Hud_GetChild(menu,"CardExtra"+i),detail)
+        Hud_SetVisible(Hud_GetChild(menu,"CardExtra"+i),detail!="")
         Hud_SetText( Hud_GetChild( menu, "CardProgress" + i ), progress )
+        Hud_SetVisible(Hud_GetChild(menu,"CardProgress"+i),progress!="")
         FDRL_ButtonText( menu, "Select" + i, "" )
         var button = Hud_GetChild( menu, "Select" + i )
         bool enabled = !file.choosing && !file.state.claimed && expect bool( file.state.rewardActive )

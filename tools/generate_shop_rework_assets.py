@@ -68,10 +68,11 @@ def main():
         path = MOD / f'scripts/weapons/mp_titanweapon_{gun}.txt'
         text = path.read_text(encoding='utf-8-sig')
         # The engine reserves a bit: only 31 named weapon mods are usable.
-        # Native Legion capacities (100/140/150) give even magazine increments;
-        # the 256-round bit and a one-round flag are unnecessary. Monarch needs
+        # FD Legion capacities (100/140) give increments divisible by four;
+        # the one-, two- and 256-round bits are unnecessary. The 150-round
+        # SP_BASE is not used in multiplayer FD. Monarch needs
         # at most 127 added rounds. Preserve all reachable kit/Aegis capacities.
-        remove_bits = [0, 8] if gun == 'predator_cannon' else [7, 8] if gun == 'xo16_vanguard' else []
+        remove_bits = [0, 1, 8] if gun == 'predator_cannon' else [7, 8] if gun == 'xo16_vanguard' else []
         for bit in remove_bits:
             text = re.sub(r'\nfdrl_clip_' + str(bit) + r'\s*\{[^{}]*\}', '', text)
         text = re.sub(r'\n// FD primary fire rate BEGIN.*?// FD primary fire rate END\n', '', text, flags=re.S)
@@ -82,7 +83,7 @@ def main():
             raise RuntimeError(f'{gun}: weapon mod budget or duplicate name: {names}')
         # Every reachable magazine increase must still be representable after
         # freeing slots for the five ranks. Kit and Aegis capacities are included.
-        capacities = [100, 140, 150] if gun == 'predator_cannon' else [40, 50] if gun == 'xo16_vanguard' else []
+        capacities = [100, 140] if gun == 'predator_cannon' else [40, 50] if gun == 'xo16_vanguard' else []
         for capacity in capacities:
             for rank in range(6):
                 extra = int(capacity * (1 + .2 * rank) + .5) - capacity

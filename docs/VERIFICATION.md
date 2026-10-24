@@ -1,5 +1,160 @@
 # Verification status
 
+## Tone, coins and manual Ready: 2026-10-24/25
+
+Installed in the live mods. Final Tone acceptance is `tone-input-movement13`.
+A fresh native ordnance press with a full living enemy lock is required. Holding
+a failed Q press while actual primary hits finish a lock does not launch rockets.
+Normal Reaper marking/expiry, six/eight rockets, first-missile mark consumption,
+fresh marks during the volley, primary overlap and target-loss completion pass.
+
+The pod uses the native model/sequences and is parented to the native aiming
+viewmodel. CAMERA_BASE did not follow the live aim frame; camera-parent position
+checks alone missed that visual failure. Each sequence changes while detached,
+then reattaches in the same frame with explicit local position/rotation. Actual
+server launches drive the firing animation. The missile offset is matched to
+the measured firing muzzle, rounded to world units; every rocket uses current
+position, aim/pitch and wall clearance. A four-target kit volley launches all
+32 rockets. Position, rotation and aim checks record 121 samples at 1,601.76
+units/second. Reviewed aimed and moving hip-fire captures keep the pod at the
+right shoulder, clear of the centre. Velocity/turning are scripted in the real
+engine; physical dash/jump/Flight feel remains a player check.
+
+Earlier Tone attempts remain failures or component-only evidence. A kit modifier
+conflict was removed, moving fixtures now commit targets before leaving the
+lock cone and wait for the actual volley to finish, and the client no longer
+uses a separate estimated firing timer. Captures 06-08 failed visual review;
+09's stronger eye-frame check caught the attachment mismatch; 10 caught a
+reserved field-name compile error. Run 11 tracked correctly but cropped the pod
+above the screen. Run 12 passed visual review; 13 also uses the measured muzzle.
+Automatic pass flags from rejected visual runs are qualified in their records.
+
+`uncapped-coins03` passes native client/shop transport at 5,001, 10,000, 65,536
+and 16,777,217 coins, actual bank commands above 5,000, unchanged payouts/prices,
+retry/bank rollback, repeat-failure guards and verified save/read. Money now
+uses four bytes; HUD, shop and friendly status use the full balance. Arena keeps
+its unrelated native limit. `uncapped-refund-model01` passes actual-price/mixed-
+price refunds, large cash rollback, snapshot/card/reward rules, semantic backup
+recovery and the existing native model suite. This model run does not test UI.
+
+`ready-coins-write01`, `ready-coins-combat01` and `ready-coins-break01` pass in
+separate processes with synthetic 10,001/70,101-coin saves. Both Resume phases
+wait 80 seconds without enemies, a countdown, changed claims or repeated cash.
+Waiting checkpoints retain the same wave and balance. Fresh Pilot/zero meter,
+inventory, friendly/world state, retained XP, failed-write preservation, verified
+leave and finished-run safeguards also pass.
+
+`manual-ready02` passes the first two real native wave gates. Each waits 80
+seconds, then starts only after a client Ready command. Fresh wave 1 gets no
+free Titan; normal between-wave meter stays. Combat rejects Ready for the next
+break. Reviewed captures show the native Ready prompt and no countdown. The
+first run's temporary log-lock cleanup failure has a separate recovery record;
+all temporary profiles and the synthetic records folder were removed.
+
+Native results pass in `ready-summary-victory02` at 1080p and
+`ready-summary-defeat02` at 720p. Reviewed captures show the native FD panel,
+rank/unlock bars, Titan pages and Continue. Defeat also checks the older-save
+footer and failed-save retry. Both keep the whole-run ledger/extra Aegis payment,
+hold past the native transition time, return directly to Solo setup and block
+Resume of a finished run. Initial parallel rechecks opened the frontend smoke
+menu but never entered a map; those remain failures. Sequential checks using
+the report runner's original launch settings pass.
+
+Evidence is indexed under `.fd-preparation/test-results/fd-tone-coins-ready-2026-10-24`.
+Original logs/screenshots remain in the existing FD Next, Resume, Catalog and
+Polish result folders. Source/override hashes, the new override's pinned base,
+asset/mod limits and whitespace checks pass. Physical controls, natural combat,
+high-speed movement feel, retries, Save/Resume, full matches and LAN still need
+player testing. Focused checks do not prove a natural full match.
+
+## Less in-game text: 2026-10-24
+
+The final native catalog runs are `text-1080-05` and `text-720-04`, using fresh
+copies under `.fd-preparation/testing`. They check the actual 1920x1080 and
+1280x720 menus, all 38 normal and six gold reward descriptions, styled text
+bounds, equal shorter cards, matching selection rectangles, rerolls below cards,
+short metadata, removed Pilot/gold footers and the blank Pilot sidebar with
+different Pilot ownership states. Main descriptions, card art and existing
+native fonts remain readable in the reviewed screenshots, including Titanless
+and gold Legion/Northstar. The shop remains a fixed 4x3 grid; Titanless's full
+benefits fit its existing card.
+
+Native Aegis checks cover the exact `8 XP to rank 4` example, a small positive
+fraction showing 1 XP, rank transitions, max-rank/stored-cap text, and 882 native
+upgrade lock/tooltip checks across nine Titans. Rank 20 is not the native maximum:
+it unlocks all upgrades, while rank 24 is the maximum. Saved fractional XP,
+native thresholds and award rules are unchanged. The harness also waits for its
+existing 60 native summary cases before quitting, retaining duplicate-award,
+fractional contribution and permanent retry-XP checks.
+
+Earlier attempts remain failures. `text-1080-01` produced no startup log inside
+the sandbox; only that test-owned process was stopped after identity checks.
+`text-1080-02` used rank 20 incorrectly for its max-rank test. `text-720-01` tried
+reading native XP tables before a client had loaded them. `text-1080-03` and
+`text-720-02` exposed a typo in the new test assertion. `text-1080-04` and
+`text-720-03` passed the relevant UI/Aegis components but quit before the runner's
+required native summary checks; the fixture now acknowledges those checks before
+teardown. None of those failed attempts is counted as a full pass.
+
+Logs, status files and screenshots are under
+`.fd-preparation/test-results/fd-catalog-2026-10-14`; the text-cleanup evidence
+index is under `.fd-preparation/test-results/fd-text-cleanup-2026-10-24`.
+Source hashes/document links, native asset limits and whitespace checks pass.
+Only custom strings/layout changed; no saving, progression or combat behavior
+was changed. Player checks remain for physical selection, readability in normal
+combat, the owned-augment list, natural saving/Resume, full matches and LAN.
+
+## Tone, Legion and native results: 2026-10-24
+
+Gold Tone's native combat checks in `combat-fixes31` passed zero/partial-lock
+rejection, actual missile creation, clearing marks at the first launch, keeping
+new marks during the volley, simultaneous primary fire, six-rocket completion
+after target death and cleanup. The captured cockpit shows the native rocket
+pod firing beside the primary. A real 40mm projectile damaged and tagged a
+Reaper, and those marks expired after 15 seconds. This does not reproduce or
+close the reported intermittent Reaper failure.
+
+`combat-fixes32` is a complete passing Legion run. It checked 35-round normal
+blasts and low-ammo rejection, normal Power Shot with its one-round requirement,
+mode return, full native damage/knockback, free Core firing from 30 rounds, the
+five-second firing ramp and 2x damage. Two actual Smart Cores blocked borrowed
+powers during Core, cleared the tracked lock at expiry, and allowed the actual
+numbered client input to activate Phase Dash afterward. All six normal and
+extended-magazine ranks and the maximum fire-rate rank passed.
+
+Earlier combat runs remain failures. They exposed conflicting ammo replacements,
+an incorrect refill assumption and cooldown-table assertion in the fixture, and
+the engine's 31-name weapon-mod limit. The final ammo modifier replaces an unused
+two-round capacity bit; FD's 100/140-round bases only need multiples of four.
+Static checks now enforce 31 names and every reachable FD magazine rank.
+`combat-fixes31` passed Tone and both Core/key cycles, then failed the modifier
+limit check; it is component evidence for Tone, not a complete passing suite.
+
+Native FD results checks passed in fresh profiles: `native-summary10` at 720p
+(defeat and forced failed-save retry), `native-summary11` at 1080p (victory), and
+`native-summary12` at 720p (victory with native next-rank unlocks). They checked
+occupied-Titan XP attribution, resumed ledger totals, extra/retained Aegis,
+all nine Titan pages without duplicate awards, holding beyond the native map
+timer, verified Continue directly to Solo setup and matching saved totals.
+`native-summary13` passed the final 720p defeat rendering, difficulty/waves/credits,
+older-save limitation footer, all nine pages, failed-save retry and direct return.
+Screenshots were reviewed at 720p and 1080p. The final logs for `combat-fixes32`
+and `native-summary13` contain no native script or compile errors. Source hashes,
+72 dependency overrides, asset limits and changed runner syntax checks pass.
+
+`native-summary-menu01` is only menu/footer assembly evidence; it does not prove
+connected progression, rendering or saving. Earlier failed UI attempts exposed
+typed callbacks, packet entry environments, early render timing and old custom
+menu references; those issues were corrected before the connected passes.
+Launch timeouts are retained as failures, not gameplay evidence.
+
+Evidence: `.fd-preparation/test-results/fd-next-2026-10-18/` and
+`.fd-preparation/test-results/fd-polish-2026-10-24/`. Runners stop only their own
+verified processes and remove their disposable profiles. They do not play full
+matches naturally. Physical controls, natural multi-target/Reaper combat, Core
+interruptions and extended use, high ranks/caps, full matches and LAN still need
+player testing. The older packaged ZIP below predates these changes.
+
 ## Solo distribution polish: 2026-10-24
 
 Passing native checks in fresh disposable profiles:

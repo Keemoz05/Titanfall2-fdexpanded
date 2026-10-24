@@ -1,5 +1,55 @@
 # Remaining work
 
+## Tone, uncapped coins and manual wave starts: 2026-10-24
+
+- [x] Investigate lock-triggered fire, pod placement, wallet limits, Resume and
+  native results; receive coding approval.
+- [x] Add a fresh-press guard, remove burst continuation prediction, attach the
+  native animated pod to the aiming viewmodel and retain primary fire.
+- [x] Remove wallet/refund/save caps and extend native money replication/display.
+- [x] Add native Ready gates for every wave/Resume without an automatic countdown.
+- [x] Verify held failed Q through real primary lock acquisition, six/eight rocket
+  counts, normal Tone placement and fast moving/turning volleys.
+- [x] Verify large wallet/bank/refund/save balances and process-restarted Resume.
+- [x] Verify fresh and between-wave waits beyond 75 seconds, both Resume phases,
+  actual Ready commands, once-only rewards and waiting checkpoints.
+- [x] Rerun native victory/final-defeat results and Continue/save safeguards.
+- [ ] Player-test natural Tone/Reaper combat, fast dashes/jumps/turns, physical
+  Ready, retries, Save/Resume, full matches and LAN.
+
+## Text clutter plan: 2026-10-24
+
+- [x] Review the supplied Aegis/reward screenshots and live custom text; list
+  findings and draft replacements in the [text audit](FD-Text-Review.md#text-clutter-audit-2026-10-24-proposal-only).
+- [x] Record the four requested changes as planning only; identify Encore and
+  Titanless information that must survive removal of the details paragraph.
+- [x] Receive the coding request and final wording: `Use VTOL Flight`, Encore
+  `half power`, no combo wording, and no gold or Pilot reward footer sentences.
+- [x] Apply the shorter equal reward cards, one-line metadata, simplified custom
+  Aegis progress and selected descriptions/save messages; retain stock text and
+  gameplay/save rules, and refresh source hashes.
+- [x] Check Aegis display rounding/max rank, blank Pilot sidebar, longest normal/
+  gold cards, equal heights, rerolls and click areas at 720p and 1080p.
+- [ ] Player-test readability and physical reward/shop selection during normal play.
+
+## Tone, Legion and native results follow-up: 2026-10-24
+
+- [x] Verify gold Tone rejects zero/partial marks, clears each target once at its
+  first rocket, keeps new marks, completes target-loss volleys, and retains native
+  rocket-pod animation/placement and simultaneous primary input.
+- [x] Verify real 40mm Reaper tagging and normal mark expiry in a native fixture.
+- [ ] Reproduce the reported intermittent Reaper tagging failure in natural combat.
+- [x] Verify repeated native Smart Cores reject powers during Core and allow
+  numbered borrowed powers afterward, without a stale Core lock.
+- [x] Verify 35-round normal shotgun blasts, rejection below 35 and free Smart
+  Core ammo with the existing timing/damage ramp.
+- [x] Keep normal Power Shot's one-round requirement and verify the highest
+  fire-rate rank and all normal/extended FD magazine ranks within 31 mod names.
+- [x] Verify native post-match rendering for all nine Titans, stable saved totals,
+  hold until Continue, save-failure retry and return to Solo setup.
+- [ ] Player-test natural Tone/Reaper combat, native rocket animation, prolonged
+  Legion use, Core interruptions, native results navigation, full matches and LAN.
+
 ## Solo distribution polish: 2026-10-24
 
 - [x] Add a whole-run per-Titan report, preserve its ledger across Resume and
@@ -210,10 +260,10 @@ lists all 38 current augments with effects, cooldowns, limits and category bonus
 - [x] Scale only the current playlist's base between-wave payout by human count:
   x4 / x2 / x4/3 / x1 for one / two / three / four humans.
 - [x] Exclude NPCs/bots from the count; preserve native bonuses, late-join catch-up,
-  prices, refunds, transfers, saves, progression and the 5,000-coin wallet cap.
+  prices, refunds, transfers, saves, progression and the then-current wallet cap.
 - [x] Verify native solo payments/bonuses, all count calculations, unchanged combat
-  cash/prices/cap, retry/bank rollback and verified checkpoint balances.
-- [ ] Player-test full-match purchasing power, payouts near the wallet cap,
+  cash/prices, retry/bank rollback and verified checkpoint balances.
+- [ ] Player-test full-match purchasing power, large balances,
   natural retries/Resume and two-to-four-human LAN population changes.
 
 ## Arc Trap Resume crash: 2026-10-21

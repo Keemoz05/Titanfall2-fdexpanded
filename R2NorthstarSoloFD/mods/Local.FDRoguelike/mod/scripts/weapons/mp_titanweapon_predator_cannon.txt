@@ -453,8 +453,6 @@ fd_evo_shotgun
 {
 // Match close-range Power Shot's base damage and retain the repeat-fire timing.
 "fire_rate" "3.333333"
-"ammo_per_shot" "10"
-"ammo_min_to_fire" "10"
 "anim_alt_idleAttack" "1"
 "fire_rumble" "rumble_titan_leadwall"
 "fx_muzzle_flash_view" "P_muzzleflash_predator_PS_FP"
@@ -474,6 +472,11 @@ fd_evo_shotgun
 "spread_crouch_ads" "16.0"
 "spread_air_ads" "16.0"
 }
+fd_evo_shotgun_cost
+{
+"ammo_per_shot" "35"
+"ammo_min_to_fire" "35"
+}
 // FD evolutions END
 
 
@@ -481,11 +484,6 @@ fd_evo_shotgun
 
 
 
-
-fdrl_clip_1
-{
-"ammo_clip_size" "2++"
-}
 
 fdrl_clip_2
 {

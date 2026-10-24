@@ -1,6 +1,7 @@
 untyped
 global function FDRL_TabInit
 global function FDRL_TabState
+global function FDRL_TabHide
 
 struct
 {
@@ -96,24 +97,25 @@ string function FDRL_TabDescription( string id )
         case "gold_northstar": return "Flight Core clusters, stronger weak-point hits and nuclear Titan kills."
         case "gold_tone": return "Faster primary and Tracker Rockets, with stronger Salvo Core."
         case "gold_scorch": return "Own thermite restores shields; Heat Shield damage heals."
-        case "multi_missiles": return "10 missiles; 9s recharge + 1s delay."
-        case "ion_flight": return "Fly 6s. Base cooldown 18s."
+        case "multi_missiles": return FDRL_Description(id)
+        case "ion_flight": return "Use VTOL Flight"
         case "legion_wall": return "Wall 6s. Base cooldown 10s."
         case "field_repair": return "Removed augment; no effect."
         case "melee_repair": return "Melee hits restore 5% health, even while doomed."
         case "second_wind": return "Core use: 100% shield."
         case "emergency_thrusters": return "Removed augment; no effect."
-        case "shield_gate": return "Shield break: -80% damage, 3s."
+        case "shield_gate": return "Take 80% less damage for 3 seconds after shields break."
         case "afterburner": return "Normal dashes while flying."
         case "titanless": return "Double Pilot health and ability recharge, with Amped Weapons."
-        case "battery_raider": return "Steal batteries twice as fast and carry two more."
-        case "encore": return "Use a free Core at half strength. Monarch restores half its shields without healing or upgrades."
+        case "battery_raider": return FDRL_Description(id)
+        case "encore": return FDRL_Description(id)
     }
     return FDRL_Description( id )
 }
 
 void function FDRL_TabShow()
 {
+    if(GetGameState()>=eGameState.Postmatch) { FDRL_TabHide(); return }
     Hud_Show( file.title )
     Hud_Show( file.background )
     for ( int i = 0; i < 9; i++ )

@@ -1,5 +1,64 @@
 # Manual player checks
 
+## Tone, coins and Ready follow-up: 2026-10-24
+
+- With gold Tone, hold primary until a new enemy reaches three marks. Rockets
+  should wait for a fresh Q press. Hold Q with zero/partial marks, then complete
+  the lock; release and press Q again to fire. Also check rebound ordnance keys.
+- Fire while dashing, jumping, flying and turning with movement upgrades. The
+  pod should stay at the shoulder and each missile should use the current pose.
+  Check aiming up/down, walls, normal expiry and fresh marks during a volley.
+- Carry more than 5,000 coins. Use the bank, buy items, retry, Save and Leave,
+  then Resume. Check cash, earlier purchases and failed-wave rollback.
+- Leave fresh, between-wave and resumed breaks idle beyond one minute. Combat
+  should wait for Ready and reward choices. Save while waiting and Resume again;
+  check the same wave, choices and cash.
+- Finish a natural victory and final defeat. Native FD results must appear,
+  offer each Titan and stay until Continue returns to Solo setup.
+
+## Less in-game text: 2026-10-24
+
+- Check Aegis in the Titan menu: only XP needed for the next rank under the bar;
+  a small fractional remainder must show 1 XP, and the cap says `Max Aegis rank`.
+- Check all three shorter reward cards at 720p and 1080p. Read Titanless and gold
+  Northstar/Legion fully, with no clipped lines or overlap. Rerolls stay below
+  their cards; test mouse edges, keyboard/controller focus and one normal claim.
+- Confirm no long second paragraph, Pilot combo sentence/counter, Pilot reward
+  footer or `No category bonus` / `Two Titan effects` footer. The normal category
+  progress remains; cooldowns and Pilot keys use short labels where needed.
+- Confirm `Use VTOL Flight`, Encore's `half power` summary, the revised Shield
+  Gate owned summary and readable Titanless benefits in the existing shop grid.
+- Check normal Save/Leave and manual Resume messages during play. Failure text
+  must remain clear; saves, progression and the one-Pilot-pair limit still work.
+
+## Tone, Legion and native results: 2026-10-24
+
+- With gold Tone, press Q with no marked enemy, then with only one or two marks.
+  No rockets or cooldown should be spent. At three marks, fire Q: clear that
+  target to zero when its first missile launches. Shoot it during the volley:
+  new marks must remain. Each target in a multi-target volley clears only once.
+- Check normal 15-second expiry on partial marks. Hit Reapers with actual 40mm
+  rounds, including splash and moving targets; record any hit that fails to tag.
+  The reported intermittent Reaper failure has not been reproduced in fixtures.
+- Watch the rocket pod open, fire and close while aiming, turning and firing
+  the primary. Rockets should leave the shoulder without clipping nearby walls.
+  Kill a locked enemy during the volley; its remaining missiles should finish.
+  Check the normal six rockets and eight with Rocket Barrage.
+- Use Legion for several waves. Borrowed powers must stay blocked during Smart
+  Core, then work by their assigned numbers after every Core ends. Check death,
+  ejection, executions, Save/Resume and Core extension/extra charges as well.
+- Normal shotgun blasts require and spend 35 rounds. At 34 or fewer, reload
+  before firing. Start Smart Core with fewer than 35 rounds: shotgun mode should
+  still fire freely. Check shotgun toggling, the existing damage ramp,
+  and normal mode/Power Shot return.
+  Shotgun pellets still follow your aim during Core.
+- Finish victory and final defeat. Use the native FD results screen's Next Titan
+  control to view all nine Titans; check XP, level/rank changes, map, difficulty,
+  waves and credits. Viewing results must not award XP again. Leave it open past
+  the normal map timer, then Continue to Solo setup with progress saved.
+- Check mouse, keyboard and controller navigation at 720p and 1080p, older saves,
+  resumed runs, retained retry XP, high ranks/caps, full matches and LAN.
+
 ## Solo distribution acceptance: 2026-10-24
 
 - With an existing save, open first Titan selection. Saved Aegis ranks, player

@@ -1,5 +1,150 @@
 # Player text review
 
+## Installed text cleanup: 2026-10-24
+
+The user approved implementation after the audit below, with corrections that
+take priority over those draft tables. Flight now says `Use VTOL Flight` in the
+main and owned summaries. Encore says `Repeat your Core once for free at half
+power.` The Pilot sidebar is blank, with no combo wording or counter. Pilot
+control notes show only keys and abilities. The gameplay one-combo limit stays;
+its blocked state says `Pilot abilities already chosen.`
+
+The added Aegis line now shows only rounded-up remaining XP and the next rank,
+or `Max Aegis rank`. Fractional saved XP and native progression stay unchanged.
+Three equal reward cards are 550 rather than 770 units tall at 1080p. They keep
+the existing fonts, icons, gold styling and three-choice layout. The long second
+paragraph is gone. Controls/cooldowns use one short row; Flight says its cooldown
+starts after landing. Pilot and gold reward footers are removed completely,
+including `No category bonus` and `Two Titan effects`.
+
+The selected Melee Repair, Core Aftershock, Execution Cover, Battery Raider,
+backup-gun, missile and owned Shield Gate descriptions use the requested simple
+wording. Titanless says `Give up Titans for double Pilot health and tactical
+recharge, Amped Weapons and 50% faster reloads. Hard and above give unlimited
+reserve ammo.` Its full mechanics and Encore's exact behavior remain in the
+[catalog](FD-Augment-Catalog.md). Custom save/menu messages use plain wording
+while keeping failures visible. Stock descriptions and gameplay values stay.
+
+See [verification](../VERIFICATION.md) for results and [manual checks](../MANUAL_TEST.md)
+for player testing. The original audit below is a historical comparison; its
+proposed combo counter, Ion Flight note and gold footer were not adopted.
+
+## Text clutter audit: 2026-10-24 (proposal only)
+
+The user requested planning and a list of unclear or crowded text, using the
+Aegis menu and three reward cards as examples. No game code, strings or layouts
+were changed for this audit. The replacements below are drafts, not approved
+implementation. Review the live source rather than the older comparison tables
+later in this file.
+
+Use one or two simple sentences for each custom description. Keep the main
+benefit, useful values and important costs or limits. Remove repeated explanation.
+Full mechanics belong in documentation. Stock weapon, kit and Aegis upgrade
+descriptions stay unchanged; the added Aegis XP line is custom text and is in scope.
+
+### The four reported items
+
+| Item | Current text or problem | Proposed change |
+| --- | --- | --- |
+| Added Aegis progress line | `6.265 / 14 XP | 44.8% | 7.735 XP to rank 4` reports the same progress three ways, with unnecessary decimal places. | Keep the existing rank and bar. Show only `8 XP to rank 4`; at the cap, show `Max Aegis rank`. Round remaining XP up for display only, so a small positive remainder never displays as zero. Keep exact stored XP and rank thresholds. |
+| Reward-card second paragraph and height | The separate details area repeats information or adds a long mechanics note. The three reward cards are 770 units tall at 1080p, with large fixed gaps. | Remove the second paragraph and its reserved space. Use shorter equal-height cards containing the existing icon, category, title, main description and short footer, with reroll below. Keep three choices and native styling. Size the cards around the longest revised description, including gold rewards, without shrinking fonts. |
+| Northstar's Flight | `Use Northstar's Flight as an additional ability. Ion can fly and dash during Laser Core.` repeats the title and adds an Ion-only rule for every chassis. | Main description: `Fly for 6 seconds.` If the Ion exception needs an in-game reminder, show `Usable during Laser Core.` only for Ion; keep the full dash/Afterburner rule in documentation. |
+| Pilot sidebar | `Choose one Pilot combo.` / `Pilot combo chosen.` explains only three of the five Pilot augments. | Replace the sentence with `Combo: 0/1` or `Combo: 1/1`. Count only the three combos; Titanless and Battery Raider do not use that slot. Keep all five Pilot augments and the existing one-combo rule. |
+
+Removing the second paragraph must not hide the terms of a choice. Encore's
+half-strength rule and Titanless's benefits need to move into their main
+descriptions first. If ability controls or cooldowns remain on reward cards,
+use one short metadata row, not another explanatory paragraph. For example:
+`Cooldown: 12s` or `Hold to block`. Flight's cooldown starts after landing;
+do not make it look like a cooldown from activation. Metadata must clearly use
+base or current values rather than presenting base values as upgraded values.
+
+The shop already hides its separate details area in the fixed 4x3 grid. This
+height proposal applies to the three-choice reward screen, not a new shop layout.
+
+### Other descriptions and labels to revise
+
+Some entries below are already simple but are included because removing the
+details paragraph would hide important information. Others have repeated words,
+unclear shorthand or dense clauses. These are text changes only, not balance changes.
+
+| Location / item | Current wording or problem | Draft replacement or action |
+| --- | --- | --- |
+| Melee Repair details | `Works with sword attacks and Auto-Titan melee, including while doomed. Healing keeps doom active.` adds two sentences to the main description. | Main text: `Titan melee hits restore 5% of maximum Titan health, even while doomed.` Keep sword/Auto-Titan coverage and doom behavior in the catalog. |
+| Core Guard details | `Timed Core: while active. Instant Core: 3 seconds.` repeats the main sentence. | Delete this details text. The existing main description already explains both timings clearly. |
+| Ronin's Phase Dash details | `12-second recharge.` occupies a full paragraph. Other borrowed powers have the same problem with 10- or 12-second recharge text. | Remove the paragraph; if retained on the card, use a short `Cooldown: 12s` field. Do the same for Siphon, Tether Trap, Cluster Missile, Tripwire, Arc Wave, Fire Wall and Laser Shot with their actual timings. |
+| Encore | Main text promises a free repeat; the half-duration/damage and Monarch exception are buried in `Half duration/damage. Monarch: half shields, no heal or upgrade. No chain.` | `Repeat your Core once for free at half duration or damage. Monarch restores half its shields instead.` Keep the precise no-chain/no-upgrade/no-heal rules in documentation. |
+| Titanless | `Play as a Pilot for the rest of the run.` hides the benefits, while the details use a dense semicolon list. | `Give up your Titan and Titan calls for double Pilot health, twice as fast tactical recharge, Amped Weapons and 50% faster reloads. Hard and above also give unlimited reserve ammo.` Keep this full summary before selection; verify that both sentences fit. |
+| Core Aftershock | The main sentence lists damage; the second paragraph adds `400-unit radius; 2-second slow. Encore: half damage.` Engine units and the Encore note crowd the card. | `After your Core, hit nearby Titans for 500 damage and other enemies for 50. Slow them for 2 seconds.` Keep radius, exact triggers, obstruction and Encore scaling in the catalog. |
+| Pilot combo details | `4: Stim (6s/25s). 5: Grapple (15s recharge). One Pilot combo.` and the Cloak/Phase and Pulse/Holo versions mix controls, ambiguous slash timings and the repeated limit. | If controls remain on the card, use `4: Stim | 5: Grapple`, `4: Cloak | 5: Phase Shift` or `4: Pulse Blade | 5: Holo Pilot`. Keep separate active/cooldown information in the existing HUD and full timings in the catalog. |
+| Pilot reward footer | `Pilot augment. Kept when changing Titans.` repeats the category and a shared-ownership rule. | Remove this footer sentence. The Pilot sidebar can show the combo-slot state. |
+| Gold reward footer | `Two Titan effects. No category bonus.` repeats the bundle description. | Shorten to `No category bonus`. Keep this limit visible. |
+| Battery Thief | `Completing a Titan execution gives your Titan the benefits of one battery.` is indirect. | `Titan executions give your Titan one battery's benefits.` |
+| Execution Cover | `Completing a Titan execution releases Electric Smoke where the execution ends.` repeats execution. | `Titan executions leave Electric Smoke.` |
+| Battery Raider | One long sentence lists three effects. The owned-list version omits the rodeo damage bonus. | `Steal batteries twice as fast and carry two more. Deal twice as much rodeo damage.` Reuse a clear summary in the owned list. |
+| Last Stand | `Refill shields when first doomed; take 30% less damage while doomed.` compresses a lifetime trigger into a semicolon. | `Refill shields the first time your Titan is doomed. Take 30% less damage while doomed.` |
+| Backup Gun: XO-16 / Leadwall | `Add an ... as a second weapon.` is misleading when both backup guns are owned. | `Add an extra XO-16.` / `Add an extra Leadwall shotgun.` Keep native-duplicate restrictions in the locked state. |
+| Monarch's Multi-Target Missiles details | `Hold/release; 9s recharge + 1s delay.` does not say what hold/release does. | Main text: `Hold to lock on, then release to fire up to 10 missiles.` Keep recharge in a short labeled field if needed, and partial-lock rules in the catalog. |
+| Owned-list Flight / Wall | `Fly 6s. Base cooldown 18s.` / `Wall 6s. Base cooldown 10s.` use clipped fragments and repeat cooldown information available in the HUD. | `Fly for 6 seconds.` / `Deploy a wall for 6 seconds.` Preserve cooldown information in the ability HUD. |
+| Owned-list Shield Gate | `Shield break: -80% damage, 3s.` can look like an outgoing-damage penalty. | `Take 80% less damage for 3 seconds after shields break.` |
+| Owned-list Second Wind | `Core use: 100% shield.` uses clipped shorthand. | `Using your Core refills shields.` |
+| Pilot upgrade | `Carry up to three grenades and shorten Pilot reload and ability recharge times by 8% per point.` combines a final capacity with a per-rank effect. | `Each point cuts Pilot reload and tactical recharge times by 8%. Higher ranks let you carry up to three grenades.` Verify the final text against the existing rank rules; do not imply three throws at rank one. |
+
+### Optional shortening, not writing-rule failures
+
+The generic `Use [Titan]'s [ability] as an additional ability.` descriptions are
+already simple and follow an earlier approved pattern. They repeat the title,
+but do not need a full rewrite for this pass. `Add [ability].` is an optional
+shorter pattern if the player wants it. Keep useful differences such as Laser
+Shot's Core-charge reward.
+
+The gold descriptions already meet the two-sentence limit. Legion and Northstar
+are the densest and should be included in the smaller-card fit checks. Keep both
+bundled effects, Legion's 35-round cost, Northstar's 30% weak-point bonus against
+Titans/Reapers, and Titan-only nuclear ejection. Do not shorten them by hiding a
+cost or changing a target restriction.
+
+The other normal descriptions and category-bonus sentences are already short
+and direct. In particular, live Core Conduit says `Gain 50% more Core charge.`;
+the older `Gain a 1.5x core multiplier .` wording in earlier design notes is not
+the live description and should not be reported as a current UI problem.
+
+### Menu and save-message follow-up
+
+These messages are outside the reward screen, but still use technical or repeated
+wording. Keep failures visible and retain the distinction between existing saved
+data and new changes that have not been saved.
+
+| Current text | Draft replacement |
+| --- | --- |
+| `Saved run could not be read. Existing files were preserved.` | `Could not read your saved run. Your saved files were kept.` This wording already exists in another path; use it consistently. |
+| `Unknown saved run format. Existing files were preserved.` | `This saved run uses an unsupported format. Your saved files were kept.` |
+| `Replacement could not be verified. The previous run was kept.` | `Could not replace your saved run. Your previous run was kept.` |
+| `Saved run changed or could not be validated. Select Resume again.` | `Your saved run changed or could not be checked. Select Resume again.` |
+| `Wave-end checkpoint saved.` | `Run saved.` Consider suppressing routine success text only in a later approved UI change; keep failures visible. |
+| `Checkpoint write not verified. Check server log.` | `Could not confirm the run was saved. Check the server log.` Do not claim that new progress was saved. |
+| `Local profile could not load. Existing files were preserved.` / `Local profile was rejected. Existing files were preserved.` | `Could not load your saved progress. Your saved files were kept.` |
+| `Your edits are still pending. Use Retry Save or edit again to retry. Existing saved files were kept.` | `Your changes are not saved yet. Choose Retry Save; your previous save was kept.` |
+
+### Source locations and later checks
+
+- `fd_rl_shared.nut`: main descriptions, details and sidebar bonus text.
+- `ui/fd_rl_menu.nut`: reward details and footers.
+- `ui/fd_rl_catalog.nut`: reward-card height/spacing and the existing shop grid.
+- `fd_rl_status.nut`: the custom Aegis XP line.
+- `fd_rl_tab.nut`: owned-list descriptions.
+- `ui/fd_rl_upgrades.nut`: Pilot upgrade summary.
+- `fd_rl_evolution_shared.nut`: gold bundle descriptions.
+- `Local.FDSolo/.../fd_solo.nut`, `fd_rl_profile.nut` and `fd_rl_server.nut`:
+  menu and save messages.
+
+After a coding request, check 720p and 1080p with the longest Pilot and gold
+descriptions, equal reward-card heights, reroll placement and matching click
+areas. Check Aegis fractional XP near rank boundaries and max rank without
+changing stored XP. Check Pilot combo state with Titanless/Battery Raider and
+both empty/filled combo slots. The player still needs to confirm readability,
+physical mouse/controller selection and clear choices during normal play.
+
 ## New text request: 2026-10-23
 
 Applied in the 2026-10-23 rework. The user confirmed one or two simple sentences per custom in-game

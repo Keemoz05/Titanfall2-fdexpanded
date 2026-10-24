@@ -11,6 +11,7 @@ param(
  [switch]$SquadCheckpoint,
  [switch]$ArcTrapCheckpoint,
  [switch]$ArcTrapBaseline,
+ [switch]$ReadyGate,
  [switch]$Interactive
 )
 $ErrorActionPreference='Stop'
@@ -171,6 +172,7 @@ $fdMeta.Scripts+=@{Path='fd_resume_verify.nut';RunOn='UI || CLIENT';UICallback=@
 $fdMeta.ConVars+=@{Name='fd_resume_stage';DefaultValue=$Stage},@{Name='fd_resume_port';DefaultValue=[string]$Port},@{Name='fd_resume_done';DefaultValue='0'},@{Name='fd_resume_fail_write';DefaultValue='0'}
 $fdMeta.ConVars+=@{Name='fd_resume_abandon';DefaultValue='0'},@{Name='fd_resume_no_launch';DefaultValue='0'},@{Name='fd_resume_new_start';DefaultValue='0'}
 $fdMeta.ConVars+=@{Name='fd_resume_weapons';DefaultValue='0'}
+$fdMeta.ConVars+=@{Name='fd_resume_ready_gate';DefaultValue=[string][int][bool]$ReadyGate}
 if($AegisAudit){$fdMeta.ConVars+=@{Name='fd_aegis_fail_profile';DefaultValue='0'}}
 if($ProfileBatching){$fdMeta.ConVars+=@{Name='fd_profile_fail_write';DefaultValue='0'}}
 if($ReviewFixes){$fdMeta.ConVars+=@{Name='fd_review_fail_lobby';DefaultValue='0'},@{Name='fd_review_edit_during_write';DefaultValue='0'}}
@@ -179,11 +181,11 @@ $fdSolo=Join-Path $fdProfile 'mods\Local.FDSolo\mod\scripts\vscripts\fd_solo.nut
 [IO.File]::WriteAllText((Join-Path $fdMod 'mod.json'),($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
 $fdProcess=$null; $fdLog=$null; $fdText=''; $fdPass=$false; $fdStarted=Get-Date
 try {
- $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w','1280','-h','900','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0')
+ $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w','1280','-h','900','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+fps_max','60','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0')
  $fdWindowStyle=if($Interactive){'Normal'}else{'Hidden'}
  $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle $fdWindowStyle -PassThru
  Write-Output "Started test-owned PID $($fdProcess.Id)"
- $fdDeadline=(Get-Date).AddSeconds($(if($ProfileBatching){360}else{260}))
+ $fdDeadline=(Get-Date).AddSeconds($(if($ProfileBatching -or $ReadyGate){420}else{260}))
  do {
   Start-Sleep -Seconds 1
   $fdProcess.Refresh()

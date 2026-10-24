@@ -311,9 +311,31 @@ void function FD_OverrideMinimapPackages( entity player )
 		return
 
 	var rui = CreateCockpitRui( $"ui/fd_score_splash.rpak", 500 )
-	RuiTrackInt( rui, "pointValue", player, RUI_TRACK_SCRIPT_NETWORK_VAR_INT, GetNetworkedVariableIndex( "FD_money" ) )
-	RuiTrackInt( rui, "pointStack", player, RUI_TRACK_SCRIPT_NETWORK_VAR_INT, GetNetworkedVariableIndex( "FD_money256" ) )
 	file.scoreSplashRui = rui
+	FD_MoneyChanged( player, 0, 0, false )
+}
+
+void function FD_MoneyChanged( entity player, int old, int new, bool actuallyChanged )
+{
+	if ( player != GetLocalClientPlayer() || !IsValid( player ) || file.scoreSplashRui == null ) return
+	int money = GetPlayerMoney( player )
+	RuiSetInt( file.scoreSplashRui, "pointValue", money % 256 )
+	RuiSetInt( file.scoreSplashRui, "pointStack", money / 256 )
+}
+
+void function FD_WaitingForReadyChanged( entity player, bool old, bool new, bool actuallyChanged )
+{
+	FD_WaveStateChanged( null, 0, 0, false )
+	if ( !new && actuallyChanged ) clGlobal.levelEnt.Signal( "FD_StoreClosing" )
+}
+
+void function FD_WaveStateChanged( entity player, int old, int new, bool actuallyChanged )
+{
+	if ( ClGameState_GetRui() == null ) return
+	// The native NONE state has no buy-time countdown. Ready keeps its own
+	// native prompt; the server still uses BREAK for shops and wave saves.
+	int state = GetGlobalNetBool( "FD_waitingForReady" ) ? WAVE_STATE_NONE : GetGlobalNetInt( "FD_waveState" )
+	RuiSetInt( ClGameState_GetRui(), "waveState", state )
 }
 
 void function FD_NPCTurretSentryInit( entity ent, var rui )
@@ -354,6 +376,10 @@ void function CLFD_RegisterNetworkFunctions()
 	RegisterNetworkedVariableChangeCallback_int( "numSuperRodeoGrenades", UpdateSuperRodeoBatteryCount )
 	RegisterNetworkedVariableChangeCallback_int( "numHarvesterShieldBoost", UpdateHarvesterShieldCount )
 	RegisterNetworkedVariableChangeCallback_bool( "FD_readyForNextWave", ReadyForNextWaveChanged )
+	foreach ( string name in ["FD_money", "FD_money256", "FD_money65536", "FD_money16777216"] )
+		RegisterNetworkedVariableChangeCallback_int( name, FD_MoneyChanged )
+	RegisterNetworkedVariableChangeCallback_bool( "FD_waitingForReady", FD_WaitingForReadyChanged )
+	RegisterNetworkedVariableChangeCallback_int( "FD_waveState", FD_WaveStateChanged )
 }
 
 void function UpdateSuperRodeoBatteryCount( entity player, int old, int new, bool actuallyChanged )
@@ -525,7 +551,7 @@ void function ActiveHarvesterChanged( entity player, entity oldEnt, entity newEn
 	RuiTrackFloat( ClGameState_GetRui(), "nextWaveStartTime", null, RUI_TRACK_SCRIPT_NETWORK_VAR_GLOBAL, GetNetworkedVariableIndex( "FD_nextWaveStartTime" ) )
 	RuiTrackInt( ClGameState_GetRui(), "currentWave", null, RUI_TRACK_SCRIPT_NETWORK_VAR_GLOBAL_INT, GetNetworkedVariableIndex( "FD_currentWave" ) )
 	RuiTrackInt( ClGameState_GetRui(), "maxWaves", null, RUI_TRACK_SCRIPT_NETWORK_VAR_GLOBAL_INT, GetNetworkedVariableIndex( "FD_totalWaves" ) )
-	RuiTrackInt( ClGameState_GetRui(), "waveState", null, RUI_TRACK_SCRIPT_NETWORK_VAR_GLOBAL_INT, GetNetworkedVariableIndex( "FD_waveState" ) )
+	FD_WaveStateChanged( null, 0, 0, false )
 
 	RuiTrackInt( ClGameState_GetRui(), "restartsRemaining", null, RUI_TRACK_SCRIPT_NETWORK_VAR_GLOBAL_INT, GetNetworkedVariableIndex( "FD_restartsRemaining" ) )
 

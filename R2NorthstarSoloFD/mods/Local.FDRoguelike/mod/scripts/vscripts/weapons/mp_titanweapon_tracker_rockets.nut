@@ -42,10 +42,15 @@ var function OnWeaponPrimaryAttack_titanweapon_tracker_rockets( entity weapon, W
 {
     if(weapon.HasMod("fd_evo_tone"))
     {
+        // Instant offhands can reach this callback without the normal switch
+        // guard. Reject empty/partial locks on both sides before spending ammo.
+        if(!OnWeaponAttemptOffhandSwitch_titanweapon_tracker_rockets(weapon)) return 0
         #if SERVER
             return FDRL_EvolutionToneAttack(weapon,attackParams)
         #else
-            return weapon.GetWeaponSettingInt(eWeaponVar.ammo_per_shot)
+            // The server consumes one fresh ordnance press. Native lock/burst
+            // continuation callbacks must not predict another ammo payment.
+            return 0
         #endif
     }
 	bool shouldPredict = weapon.ShouldPredictProjectiles()

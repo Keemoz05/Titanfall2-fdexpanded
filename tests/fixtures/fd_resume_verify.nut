@@ -91,7 +91,11 @@ void function FDResume_UI()
 #endif
 
 #if CLIENT
-void function FDResume_ClientInit() { thread FDResume_PilotControls() }
+void function FDResume_ClientInit()
+{
+    AddServerToClientStringCommandCallback("fd_resume_ready",void function(array<string> args) { GetLocalClientPlayer().ClientCommand("FD_ToggleReady true") })
+    thread FDResume_PilotControls()
+}
 void function FDResume_PilotControls()
 {
     while(GetConVarInt("fd_resume_weapons")==0) wait 0.1
@@ -194,6 +198,7 @@ void function FDResume_Run()
             print("[FD-RESUME] PASS verified profile delta full="+EncodeJSON(changed).len()+" delta="+EncodeJSON(delta).len())
             run.shared.ranks.magazine=2
             SetMoneyForPlayer(player,301)
+            if(GetConVarBool("fd_resume_ready_gate")) SetMoneyForPlayer(player,10001)
             UpdateTeamReserve(47)
             player.SetPlayerNetInt("numHarvesterShieldBoost",2)
             PlayerInventory_PushInventoryItemByBurnRef(player,"burnmeter_ap_turret_weapon_infinite")
@@ -211,6 +216,11 @@ void function FDResume_Run()
             string type=FDRL_Type(player)
             FDRL_HandleCommand(player,["card_reroll",string(run.prepared),"0",type,string(run.reward.opening),string(run.reward.revisions[0]),expect string(run.reward.cards[0])])
             FDRL_HandleCommand(player,["choose",string(run.prepared),"0",type,string(run.reward.opening),string(run.reward.revisions[0]),expect string(run.reward.cards[0])])
+            float readyDeadline=Time()+15.0
+            while(!GetGlobalNetBool("FD_waitingForReady") && Time()<readyDeadline) wait 0.1
+            FDResume_Check(GetGlobalNetBool("FD_waitingForReady"),"Fresh wave did not wait for Ready")
+            ServerToClientStringCommand(player,"fd_resume_ready")
+            deadline=Time()+15.0
             while(!fdrlCheckpoint.combat && Time()<deadline) wait 0.1
             FDResume_Check(fdrlCheckpoint.combat,"real wave never froze its checkpoint")
             table first=DecodeJSON(EncodeJSON(fdrlCheckpoint.start),true)
@@ -254,11 +264,34 @@ void function FDResume_Run()
             array gear=FDRL_CaptureEquipment()
             FDResume_Check(gear.len()==saved.payload.equipment.len(),"deployed sentry returns with the rest of the checkpoint")
             if(gear.len()) FDResume_Check(gear[0].owner==saved.payload.equipment[0].owner && gear[0].body.health==saved.payload.equipment[0].body.health && gear[0].body.shield==saved.payload.equipment[0].body.shield && gear[0].kills==saved.payload.equipment[0].kills,"restored sentry retains ownership, spent health/shields and kill accounting")
+            if(GetConVarBool("fd_resume_ready_gate"))
+            {
+                // Covers both combat and intermission saves in a restarted process.
+                if(run.claimed!=run.prepared)
+                {
+                    FDRL_HandleCommand(player,["reward_open"])
+                    FDRL_HandleCommand(player,["choose",string(run.prepared),"0",FDRL_Type(player),string(run.reward.opening),string(run.reward.revisions[0]),expect string(run.reward.cards[0])])
+                }
+                float readyDeadline=Time()+15.0
+                while(!GetGlobalNetBool("FD_waitingForReady") && Time()<readyDeadline) wait 0.1
+                int pausedCash=GetPlayerMoney(player)
+                int pausedClaim=expect int(run.claimed)
+                for(int second=0;second<80;second++)
+                {
+                    FDResume_Check(GetGlobalNetBool("FD_waitingForReady") && !fdrlCheckpoint.combat && !GetGlobalNetBool("FD_waveActive") && GetGlobalNetTime("FD_nextWaveStartTime")==0.0,"Resume wave started without Ready")
+                    wait 1.0
+                }
+                FDResume_Check(GetPlayerMoney(player)==pausedCash && run.claimed==pausedClaim,"Resume waiting duplicated rewards or cash")
+                table paused=FDRL_CaptureCheckpoint()
+                FDResume_Check(FDRL_CheckpointValid(paused) && paused.phase=="intermission" && paused.wave==saved.payload.wave && paused.players[FDRL_PlayerIdentity(player)].run.cash==pausedCash,"Paused Resume cannot save the same wave and large balance")
+                print("[FD-RESUME] PASS "+stage+" waits 80 seconds for Ready; same wave, cash, rewards and checkpoint")
+            }
             if(stage=="read-combat")
             {
                 FDResume_Check(run.shared.ranks.magazine==2 && GetPlayerMoney(player)>=301 && GetTeamReserve()==47,"combat changes were rolled back")
                 FDRL_WaveEnd(0,false)
                 SetMoneyForPlayer(player,401)
+                if(GetConVarBool("fd_resume_ready_gate")) SetMoneyForPlayer(player,70101)
                 UpdateTeamReserve(67)
                 SetGlobalNetInt("FD_restartsRemaining",2)
                 FDRL_HandleCommand(player,["reward_open"])
@@ -266,7 +299,7 @@ void function FDResume_Run()
             }
             else
             {
-                FDResume_Check(saved.payload.phase=="intermission" && saved.payload.wave==1 && run.claimed==0 && GetPlayerMoney(player)==401 && GetTeamReserve()==67,"intermission choices restore at the next wave")
+                FDResume_Check(saved.payload.phase=="intermission" && saved.payload.wave==1 && run.claimed==(GetConVarBool("fd_resume_ready_gate") ? 1 : 0) && GetPlayerMoney(player)>=(GetConVarBool("fd_resume_ready_gate") ? 70101 : 401) && GetTeamReserve()==67,"intermission choices restore at the next wave")
                 FDRL_WaveEnd(WaveSpawnEvents.len()-1,true)
                 FDResume_Check(FDRL_VerifyTerminalCheckpoint(),"finished run and permanent progress verify")
                 FDResume_Check(!FDRL_StoreLoad("run").payload.unfinished,"finished run cannot resume")

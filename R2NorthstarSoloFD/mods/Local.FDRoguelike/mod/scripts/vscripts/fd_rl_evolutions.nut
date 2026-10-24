@@ -5,6 +5,9 @@ globalize_all_functions
 void function FDRL_EvolutionClientInit()
 {
     if ( GAMETYPE != "fd" ) return
+    PrecacheModel($"models/weapons/titan_bt_rocket_pod/atpov_titan_bt_rocket_pod_right.mdl")
+    RegisterSignal("FDRL_TonePodStop")
+    AddServerToClientStringCommandCallback("fd_rl_tone_pod",FDRL_TonePodCommand)
     // Observe B without writing a bind or changing the user's controls.
     RegisterButtonPressedCallback( KEY_B, void function(entity player)
     {
@@ -13,6 +16,81 @@ void function FDRL_EvolutionClientInit()
         if ( GetKeyBinding(KEY_B) != "" ) return
         player.ClientCommand("fd_shotgun")
     } )
+}
+
+void function FDRL_TonePodCommand(array<string> args)
+{
+    entity player=GetLocalViewPlayer()
+    if(args.len()<2 || !IsValid(player)) return
+    int serial=args[1].tointeger()
+    if(args[0]=="begin" && args.len()==3)
+    {
+        if(!IsAlive(player) || !player.IsTitan() || GetGameState()>=eGameState.Postmatch) return
+        float rate=args[2].tofloat()
+        if(rate<1.0 || rate>100.0) return
+        player.Signal("FDRL_TonePodStop")
+        table state={serial=serial,rate=rate,pod=null,anchor=null,finished=false}
+        player.s.fdEvoTonePod <- state
+        thread FDRL_TonePodAnimation(player,state)
+        return
+    }
+    if(!("fdEvoTonePod" in player.s)) return
+    table state=expect table(player.s.fdEvoTonePod)
+    if(state.serial!=serial) return
+    if(args[0]=="end") { state.finished=true; return }
+    if(args[0]!="shot" || state.finished || !IsValid(state.pod) || !IsValid(state.anchor)) return
+    entity pod=expect entity(state.pod)
+    FDRL_TonePodSequence(pod,expect entity(state.anchor),"attack_seq")
+    pod.SetPlaybackRate(expect float(state.rate)/14.0)
+    pod.SetCycle(0.0)
+    int muzzle=pod.LookupAttachment("muzzle_flash")
+    if(muzzle>0) StartParticleEffectOnEntity(pod,GetParticleSystemIndex($"P_wpn_muzzleflash_smr_FP"),FX_PATTACH_POINT_FOLLOW,muzzle)
+}
+
+void function FDRL_TonePodAnimation(entity player,table state)
+{
+    player.EndSignal("OnDestroy")
+    player.EndSignal("OnDeath")
+    player.EndSignal("FDRL_TonePodStop")
+    entity cockpit=player.GetCockpit()
+    if(!IsValid(cockpit)) return
+    cockpit.EndSignal("OnDestroy")
+    entity viewmodel=player.GetViewModelEntity()
+    if(!IsValid(viewmodel)) return
+    viewmodel.EndSignal("OnDestroy")
+    state.anchor=viewmodel
+    entity pod=CreateClientSidePropDynamic(player.EyePosition(),<0,0,0>,$"models/weapons/titan_bt_rocket_pod/atpov_titan_bt_rocket_pod_right.mdl")
+    state.pod=pod
+    OnThreadEnd(void function() : (pod,player,state)
+    {
+        if(IsValid(pod)) pod.Destroy()
+        if(IsValid(player) && "fdEvoTonePod" in player.s && player.s.fdEvoTonePod==state) delete player.s.fdEvoTonePod
+    })
+    pod.RenderWithViewModels(true)
+    FDRL_TonePodSequence(pod,viewmodel,"draw_seq")
+    wait 0.25
+    // Actual server launches drive the fire sequence. A long multi-target
+    // volley must not lose its pod when server frames take longer than 1/rate.
+    while(!state.finished)
+    {
+        if(!player.IsTitan() || GetGameState()>=eGameState.Postmatch || player.ContextAction_IsActive() || player.IsPhaseShifted() || TitanCoreInUse(player)) return
+        WaitFrame()
+    }
+    pod.SetPlaybackRate(1.0)
+    FDRL_TonePodSequence(pod,viewmodel,"holster_seq")
+    wait 0.2
+}
+
+void function FDRL_TonePodSequence(entity pod,entity viewmodel,string sequence)
+{
+    // Change the bone sequence while detached: this asset has no REF tag.
+    // Reattach in the same frame so the engine follows the current render
+    // viewmodel, including fast dashes and turns, without a script-frame delay.
+    if(IsValid(pod.GetParent())) pod.ClearParent()
+    pod.Anim_NonScriptedPlay(sequence)
+    pod.SetParent(viewmodel,"",false)
+    pod.SetAttachOffsetOrigin(FDRL_TONE_POD_OFFSET)
+    pod.SetAttachOffsetAngles(<0,0,0>)
 }
 #endif
 
@@ -110,8 +188,16 @@ void function FDRL_EvolutionWeapon(entity titan,entity weapon)
         if(!owned && weapon.HasMod("fd_evo_shotgun")) FDRL_EvolutionShotgunOff(weapon)
         if(active && !powerShot) FDRL_EvolutionMod(weapon,"LongRangeAmmo",false)
         FDRL_EvolutionMod(weapon,"fd_evo_shotgun",active && !powerShot)
+        // Core uses native free ammo; only normal shotgun fire requires 35.
+        FDRL_EvolutionMod(weapon,"fd_evo_shotgun_cost",active && !powerShot && !weapon.HasMod("Smart_Core"))
     }
     if(name=="mp_titanweapon_sticky_40mm" || name=="mp_titanweapon_tracker_rockets") FDRL_EvolutionMod(weapon,"fd_evo_tone",FDRL_EvolutionHas(titan,"tone_barrage"))
+    if(name=="mp_titanweapon_tracker_rockets" && titan.IsPlayer() && !("fdEvoToneInput" in titan.s))
+    {
+        AddButtonPressedPlayerInputCallback(titan,IN_OFFHAND0,FDRL_EvolutionTonePressed)
+        AddButtonReleasedPlayerInputCallback(titan,IN_OFFHAND0,FDRL_EvolutionToneReleased)
+        titan.s.fdEvoToneInput <- true
+    }
     if(name=="mp_titancore_salvo_core") FDRL_EvolutionMod(weapon,"fd_evo_salvo",FDRL_EvolutionHas(titan,"super_salvo"))
     if(name=="mp_titanability_laser_trip") FDRL_EvolutionMod(weapon,"fd_evo_tripwire",FDRL_EvolutionHas(titan,"permanent_tripwire"))
 }
@@ -152,6 +238,7 @@ void function FDRL_EvolutionModeSwitch(entity owner)
 void function FDRL_EvolutionShotgunOff(entity weapon)
 {
     weapon.s.fdEvoShotgun <- false
+    FDRL_EvolutionMod(weapon,"fd_evo_shotgun_cost",false)
     bool restore="fdEvoReturnLong" in weapon.s && expect bool(weapon.s.fdEvoReturnLong)
     FDRL_EvolutionMod(weapon,"fd_evo_shotgun",false)
     if(restore) FDRL_EvolutionMod(weapon,"LongRangeAmmo",true)
@@ -440,45 +527,91 @@ void function FDRL_EvolutionCleanup()
     FDRL_EvolutionTripClear()
 }
 
+void function FDRL_EvolutionToneReleased(entity owner)
+{
+    entity weapon=owner.GetOffhandWeapon(OFFHAND_RIGHT)
+    if(IsValid(weapon) && "fdEvoTonePress" in weapon.s) delete weapon.s.fdEvoTonePress
+}
+
+void function FDRL_EvolutionTonePressed(entity owner)
+{
+    FDRL_EvolutionToneReleased(owner)
+    if(!IsAlive(owner) || !owner.IsTitan() || owner.ContextAction_IsActive() || owner.IsPhaseShifted() || TitanCoreInUse(owner) || FDRL_IsCleanup()) return
+    entity weapon=owner.GetOffhandWeapon(OFFHAND_RIGHT)
+    if(!IsValid(weapon) || !weapon.HasMod("fd_evo_tone") || "fdEvoToneVolley" in weapon.s || weapon.GetWeaponPrimaryClipCount()<weapon.GetWeaponSettingInt(eWeaponVar.ammo_per_shot)) return
+    // A failed press cannot arm a future lock, even if Q remains held.
+    if(OnWeaponAttemptOffhandSwitch_titanweapon_tracker_rockets(weapon)) weapon.s.fdEvoTonePress <- Time()
+}
+
 var function FDRL_EvolutionToneAttack(entity weapon,WeaponPrimaryAttackParams attack)
 {
     entity owner=weapon.GetWeaponOwner()
     if(!IsValid(owner) || !IsAlive(owner) || "fdEvoToneVolley" in weapon.s || attack.burstIndex>0) return 0
+    if(owner.IsPlayer())
+    {
+        if(!("fdEvoTonePress" in weapon.s)) return 0
+        float pressed=expect float(weapon.s.fdEvoTonePress)
+        delete weapon.s.fdEvoTonePress
+        if(Time()-pressed>0.2 || !owner.IsInputCommandHeld(IN_OFFHAND0)) return 0
+    }
     array targets
     foreach(var target in weapon.SmartAmmo_GetTargets())
-        if(IsValid(target.ent) && IsAlive(expect entity(target.ent)) && SmartAmmo_EntHasEnoughTrackedMarks(weapon,expect entity(target.ent)))
+        if(IsValid(target.ent) && IsAlive(expect entity(target.ent)) && IsEnemyTeam(target.ent.GetTeam(),owner.GetTeam()) && SmartAmmo_EntHasEnoughTrackedMarks(weapon,expect entity(target.ent)))
             targets.append({ent=target.ent,position=target.ent.GetWorldSpaceCenter()})
     if(targets.len()==0) return 0
     weapon.s.fdEvoToneVolley <- true
     weapon.SetWeaponChargeFractionForced(1.0)
-    thread FDRL_EvolutionToneVolley(weapon,owner,targets,weapon.GetWeaponSettingInt(eWeaponVar.smart_ammo_max_targeted_burst))
+    int serial="fdEvoToneSerial" in owner.s ? expect int(owner.s.fdEvoToneSerial)+1 : 1
+    owner.s.fdEvoToneSerial <- serial
+    if(owner.IsPlayer()) ServerToClientStringCommand(owner,"fd_rl_tone_pod begin "+serial+" "+weapon.GetWeaponSettingFloat(eWeaponVar.fire_rate))
+    thread FDRL_EvolutionToneVolley(weapon,owner,targets,weapon.GetWeaponSettingInt(eWeaponVar.smart_ammo_max_targeted_burst),serial)
     return weapon.GetWeaponSettingInt(eWeaponVar.ammo_per_shot)
 }
 
-void function FDRL_EvolutionToneVolley(entity weapon,entity owner,array targets,int count)
+void function FDRL_EvolutionToneVolley(entity weapon,entity owner,array targets,int count,int serial)
 {
     weapon.EndSignal("OnDestroy")
     owner.EndSignal("OnDestroy")
     owner.EndSignal("OnDeath")
     owner.EndSignal("TitanEjectionStarted")
     owner.EndSignal("DisembarkingTitan")
-    OnThreadEnd(void function() : (weapon) {if(IsValid(weapon) && "fdEvoToneVolley" in weapon.s) delete weapon.s.fdEvoToneVolley})
+    OnThreadEnd(void function() : (weapon,owner,serial)
+    {
+        if(IsValid(weapon) && "fdEvoToneVolley" in weapon.s) delete weapon.s.fdEvoToneVolley
+        if(IsValidPlayer(owner)) ServerToClientStringCommand(owner,"fd_rl_tone_pod end "+serial)
+    })
     owner.Signal("TrackerRocketsFired")
+    wait 0.25 // Match the native pod opening before the first rocket.
     foreach(var target in targets)
     {
+        bool marksConsumed=false
         for(int shot=0;shot<count;shot++)
         {
             if(FDRL_IsCleanup() || owner.ContextAction_IsActive() || owner.IsPhaseShifted() || TitanCoreInUse(owner) || weapon.GetWeaponOwner()!=owner) return
-            vector direction=Normalize(expect vector(target.position)-owner.EyePosition())
-            entity missile=weapon.FireWeaponMissile(owner.EyePosition(),direction,1800,damageTypes.projectileImpact,damageTypes.explosive,false,false)
+            vector angles=VectorToAngles(owner.GetPlayerOrNPCViewVector())
+            vector offset=FDRL_TONE_POD_OFFSET+FDRL_TONE_MUZZLE_OFFSET
+            vector launch=owner.EyePosition()+AnglesToForward(angles)*offset.x-AnglesToRight(angles)*offset.y+AnglesToUp(angles)*offset.z
+            TraceResults clearance=TraceLine(owner.EyePosition(),launch,[owner],TRACE_MASK_SHOT,TRACE_COLLISION_GROUP_NONE)
+            if(clearance.fraction<1.0) launch=clearance.endPos
+            vector direction=owner.GetPlayerOrNPCViewVector()
+            entity missile=weapon.FireWeaponMissile(launch,direction,1800,damageTypes.projectileImpact,damageTypes.explosive,false,false)
             if(IsValid(missile))
             {
                 missile.SetOwner(owner)
                 SetTeam(missile,owner.GetTeam())
                 FDRL_CaptureDamageSource(missile,owner)
                 missile.SetHomingSpeeds(200,200)
+                missile.InitMissileForRandomDriftFromWeaponSettings(launch,direction)
+                // Consume only this target's old marks, once its first missile exists.
+                // New primary hits during the volley belong to the next lock.
+                if(!marksConsumed)
+                {
+                    if(IsValid(target.ent)) weapon.SmartAmmo_UntrackEntity(expect entity(target.ent))
+                    marksConsumed=true
+                }
                 if(IsValid(target.ent) && IsAlive(expect entity(target.ent))) missile.SetMissileTarget(expect entity(target.ent),<0,0,0>)
                 else missile.SetMissileTargetPosition(target.position)
+                if(owner.IsPlayer()) ServerToClientStringCommand(owner,"fd_rl_tone_pod shot "+serial)
             }
             wait 1.0/weapon.GetWeaponSettingFloat(eWeaponVar.fire_rate)
         }

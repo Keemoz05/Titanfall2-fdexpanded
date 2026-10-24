@@ -135,13 +135,13 @@ var function FDRL_EvolutionPredatorNative( entity weapon, WeaponPrimaryAttackPar
 
 	if ( weapon.HasMod("fd_evo_shotgun") && !weapon.HasMod("LongRangePowerShot") && !weapon.HasMod("CloseRangePowerShot") )
     {
-        if ( weapon.GetWeaponPrimaryClipCount()<10 && !weapon.HasMod("Smart_Core") ) return 0
+        if ( weapon.GetWeaponPrimaryClipCount()<35 && !weapon.HasMod("Smart_Core") ) return 0
         #if SERVER
             if(owner.IsPlayer()) owner.Anim_PlayGesture("ACT_SCRIPT_CUSTOM_ATTACK2",0.2,0.2,-1.0)
         #endif
         ShotgunBlast(weapon,attackParams.pos,attackParams.dir,16,DF_GIB | DF_EXPLOSION | DF_KNOCK_BACK,1.0,10.0)
         weapon.EmitWeaponSound_1p3p("Weapon_Predator_Powershot_ShortRange_1P","Weapon_Predator_Powershot_ShortRange_3P")
-        return 10
+        return 35
     }
 	bool hasLongRangePowerShot = weapon.HasMod( "LongRangePowerShot" )
 	bool hasCloseRangePowerShot = weapon.HasMod( "CloseRangePowerShot" )

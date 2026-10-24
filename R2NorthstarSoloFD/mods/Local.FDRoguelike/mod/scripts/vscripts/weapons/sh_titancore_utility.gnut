@@ -244,6 +244,9 @@ void function CoreDeactivate( entity player, entity weapon )
 			SoulTitanCore_SetNextAvailableTime( soul, Time() + GetTitanCoreBuildTimeFromWeapon( weapon ) )
 		}
 	}
+    // Smart Core ends here without calling the shared CoreEnd path.
+    // Finish our tracked state for both normal expiry and interrupted cleanup.
+    if ( GAMETYPE == "fd" && IsValid( weapon ) && weapon.GetWeaponClassName() == "mp_titancore_siege_mode" ) FDRL_CoreEnd( player )
 }
 
 bool function CoreBegin( entity player, entity titan, entity weapon )

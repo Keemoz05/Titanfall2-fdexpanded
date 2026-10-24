@@ -4,6 +4,19 @@ globalize_all_functions
 #if CLIENT
 void function FDEvolution_VerifyClientInit()
 {
+    if(GetConVarString("fd_next_mode")=="combat-fixes") thread FDEvolution_PodProbe()
+    AddServerToClientStringCommandCallback("fd_evo_test_capture",void function(array<string> args)
+    { if(args.len()==1) GetLocalClientPlayer().ClientCommand("jpeg "+args[0]) })
+    AddServerToClientStringCommandCallback("fd_evo_test_motion",void function(array<string> args)
+    { thread FDEvolution_PodMotion() })
+    AddServerToClientStringCommandCallback("fd_evo_test_native_pose",void function(array<string> args)
+    {
+        entity player=GetLocalClientPlayer()
+        entity vm=player.GetViewModelEntity()
+        print("[FD-NEXT] native pod pose origin="+(vm.GetOrigin()-player.EyePosition())+" angles="+vm.GetAngles()+" eye="+player.EyeAngles())
+        entity cockpit=player.GetCockpit()
+        print("[FD-NEXT] cockpit camera-base angles="+cockpit.GetAttachmentAngles(cockpit.LookupAttachment("CAMERA_BASE")))
+    })
     AddServerToClientStringCommandCallback("fd_evo_test_input",void function(array<string> args)
     {
         if(args.len()==1)
@@ -20,6 +33,60 @@ void function FDEvolution_VerifyClientInit()
         player.ClientCommand(args[0]=="on"?"+zoom":"-zoom")
         player.ClientCommand(args[0]=="on"?"+attack -8":"-attack -8")
     })
+}
+
+void function FDEvolution_PodMotion()
+{
+    entity player=GetLocalClientPlayer()
+    float deadline=Time()+2.0
+    int samples=0
+    float speed=0.0
+    while(Time()<deadline)
+    {
+        if("fdEvoTestPod" in player.s && IsValid(player.s.fdEvoTestPod))
+        {
+            entity pod=expect entity(player.s.fdEvoTestPod)
+            entity viewmodel=player.GetViewModelEntity()
+            FDNext_Check(pod.GetParent()==viewmodel,"Pod lost its native viewmodel parent")
+            vector angles=viewmodel.GetAngles()
+            vector expected=viewmodel.GetOrigin()+AnglesToForward(angles)*FDRL_TONE_POD_OFFSET.x-AnglesToRight(angles)*FDRL_TONE_POD_OFFSET.y+AnglesToUp(angles)*FDRL_TONE_POD_OFFSET.z
+            FDNext_Check(Distance(pod.GetOrigin(),expected)<1.0,"Pod lagged behind the moving viewmodel")
+            FDNext_Check(DotProduct(AnglesToForward(pod.GetAngles()),AnglesToForward(angles))>0.999 && DotProduct(AnglesToUp(pod.GetAngles()),AnglesToUp(angles))>0.999,"Pod rotation did not follow the turning viewmodel")
+            FDNext_Check(DotProduct(AnglesToForward(pod.GetAngles()),AnglesToForward(player.EyeAngles()))>0.995,"Pod did not follow the player's actual aim")
+            if(samples==0)
+            {
+                vector muzzle=pod.GetAttachmentOrigin(pod.LookupAttachment("muzzle_flash"))-viewmodel.GetOrigin()
+                print("[FD-NEXT] Pod muzzle local="+<DotProduct(muzzle,AnglesToForward(angles)),-DotProduct(muzzle,AnglesToRight(angles)),DotProduct(muzzle,AnglesToUp(angles))>)
+            }
+            speed=max(speed,Length(player.GetVelocity()))
+            samples++
+            if(samples==60)
+            {
+                vector muzzle=pod.GetAttachmentOrigin(pod.LookupAttachment("muzzle_flash"))-viewmodel.GetOrigin()
+                print("[FD-NEXT] Firing pod muzzle local="+<DotProduct(muzzle,AnglesToForward(angles)),-DotProduct(muzzle,AnglesToRight(angles)),DotProduct(muzzle,AnglesToUp(angles))>)
+                player.ClientCommand("jpeg fd_next_"+GetConVarString("fd_next_label")+"-tone-moving")
+            }
+        }
+        WaitFrame()
+    }
+    FDNext_Check(samples>=3 && speed>1200.0,"Pod movement check did not observe high speed; samples="+samples+" speed="+speed)
+    print("[FD-NEXT] PASS render-camera pod attachment through movement/turns; samples="+samples+" speed="+speed)
+    player.ClientCommand("fd_evo_motion_ack")
+}
+
+void function FDEvolution_PodProbe()
+{
+    wait 1.0
+    entity pod=CreateClientSidePropDynamic(<0,0,0>,<0,0,0>,$"models/weapons/titan_bt_rocket_pod/atpov_titan_bt_rocket_pod_right.mdl")
+    OnThreadEnd(void function() : (pod) { if(IsValid(pod)) pod.Destroy() })
+    pod.RenderWithViewModels(true)
+    foreach(string anim in ["draw_seq","attack_seq","holster_seq"])
+    {
+        print("[FD-NEXT] Native pod animation probe "+anim+" available="+pod.Anim_HasSequence(anim))
+        pod.Anim_NonScriptedPlay(anim)
+        wait 0.3
+    }
+    print("[FD-NEXT] PASS native pod sequence playback (asset component only)")
 }
 #endif
 
@@ -55,6 +122,24 @@ entity function FDEvolution_Titan(entity player,string type)
 
 void function FDEvolution_Verify(entity player)
 {
+    if(GetConVarString("fd_next_mode")=="combat-fixes")
+    {
+        AddClientCommandCallback("fd_evo_motion_ack",bool function(entity p,array<string> args) { p.s.fdEvoMotionPassed <- true; return true })
+        FDRL_EvolutionCommand(player,["all"])
+        GetGlobalNetEnt("FD_activeHarvester").SetInvulnerable()
+        if(!GetConVarBool("fd_evo_legion_only"))
+        {
+            waitthread FDEvolution_Tone(player)
+            FDEvolution_Check("fdEvoTonePassed" in player.s && player.s.fdEvoTonePassed,"Tone child check failed")
+        }
+        if(!GetConVarBool("fd_evo_tone_only"))
+        {
+            waitthread FDEvolution_Legion(player)
+            FDEvolution_Check("fdEvoLegionPassed" in player.s && player.s.fdEvoLegionPassed,"Legion child check failed")
+        }
+        player.s.fdEvoVerifyPassed <- true
+        return
+    }
     waitthread FDEvolution_NPCLegion(player)
     FDEvolution_Check("fdEvoNPCLegionPassed" in player.s && player.s.fdEvoNPCLegionPassed,"NPC Legion child check did not complete")
     var run=FDRL_Run(player)
@@ -181,7 +266,7 @@ void function FDEvolution_Legion(entity player)
     ServerToClientStringCommand(player,"fd_evo_test_primary off")
     wait 0.3
     int spent=100-gun.GetWeaponPrimaryClipCount()
-    FDEvolution_Check(spent>=20 && spent<=60 && spent%10==0,"native shotgun input/ammo failed; spent="+spent)
+    FDEvolution_Check(spent==70 && gun.GetWeaponPrimaryClipCount()==30,"native shotgun must spend 35 per blast and stop below 35; spent="+spent)
     FDRL_EvolutionShotgunCommand(player,[])
     FDRL_EvolutionMod(gun,"LongRangeAmmo",true)
     FDRL_EvolutionShotgunCommand(player,[])
@@ -191,12 +276,12 @@ void function FDEvolution_Legion(entity player)
     attack.dir=<0,0,1>
     attack.burstIndex=0
     OnWeaponPrimaryAttack_power_shot(player.GetOffhandWeapon(OFFHAND_RIGHT),attack)
-    FDEvolution_Check(gun.HasMod("LongRangePowerShot") && !gun.HasMod("fd_evo_shotgun"),"normal long Power Shot lost in shotgun mode")
+    FDEvolution_Check(gun.HasMod("LongRangePowerShot") && !gun.HasMod("fd_evo_shotgun") && !gun.HasMod("fd_evo_shotgun_cost") && gun.GetWeaponSettingInt(eWeaponVar.ammo_min_to_fire)==1,"normal long Power Shot lost in shotgun mode or kept its 35-round requirement")
     wait 2.0
     FDEvolution_Check(gun.HasMod("fd_evo_shotgun") && !gun.HasMod("LongRangePowerShot"),"Power Shot failed to return shotgun mode")
     FDRL_EvolutionShotgunCommand(player,[])
     FDEvolution_Check(gun.HasMod("LongRangeAmmo") && !gun.HasMod("fd_evo_shotgun"),"shotgun exit did not restore long-range mode")
-    print("[FD-NEXT] PASS native Legion shotgun firing, ten-round ammo, long-mode return and normal Power Shot")
+    print("[FD-NEXT] PASS native Legion shotgun firing, 35-round ammo, low-ammo block, long-mode return and normal Power Shot")
     FDRL_EvolutionMod(gun,"LongRangeAmmo",false)
     FDRL_EvolutionShotgunCommand(player,[])
     entity soul=player.GetTitanSoul()
@@ -229,6 +314,80 @@ void function FDEvolution_Legion(entity player)
     FDRL_EvolutionShotgunOff(gun)
     FDEvolution_Check(soul.s.fdEvoFiring==0.0,"Core end did not reset ramp")
     print("[FD-NEXT] PASS native Smart Core shotgun ammo, five-second firing ramp, pause, 2x damage and cleanup")
+    if(GetConVarString("fd_next_mode")=="combat-fixes")
+    {
+        var run=FDRL_Run(player)
+        if(!run.shared.augments.contains("phase_dash")) run.shared.augments.append("phase_dash")
+        FDRL_Apply(player)
+        entity core=player.GetOffhandWeapon(OFFHAND_EQUIPMENT)
+        for(int activation=0;activation<2;activation++)
+        {
+            run.shared.powerReady.clear()
+            soul.SetNextCoreChargeAvailable(1.0)
+            soul.SetCoreChargeExpireTime(0.0)
+            gun.SetWeaponPrimaryClipCount(30)
+            FDEvolution_Check(gun.GetWeaponPrimaryClipCount()==30,"Low-ammo Core setup failed")
+            WeaponPrimaryAttackParams useCore
+            useCore.pos=player.EyePosition()
+            useCore.dir=player.GetPlayerOrNPCViewVector()
+            FDEvolution_Check(OnWeaponPrimaryAttack_titancore_siege_mode(core,useCore)>0,"Native Smart Core rejected")
+            wait 0.3
+            FDEvolution_Check(gun.HasMod("Smart_Core") && FDRL_CoreControlsWeapons(player),"Active Smart Core lost its borrowed-power lock")
+            FDRL_EvolutionShotgunCommand(player,[])
+            FDEvolution_Check(gun.HasMod("fd_evo_shotgun"),"Shotgun toggle during real Smart Core was rejected; reloading="+gun.IsReloading())
+            wait 0.2
+            int coreAmmo=gun.GetWeaponPrimaryClipCount()
+            FDEvolution_Check(coreAmmo==30 && !gun.HasMod("fd_evo_shotgun_cost"),"Core shotgun did not retain its low magazine with native free-ammo settings; clip="+coreAmmo)
+            int shots="fdEvoTestShots" in gun.s ? expect int(gun.s.fdEvoTestShots.len()) : 0
+            ServerToClientStringCommand(player,"fd_evo_test_primary on")
+            wait 1.5
+            ServerToClientStringCommand(player,"fd_evo_test_primary off")
+            wait 0.3
+            FDEvolution_Check(gun.GetWeaponPrimaryClipCount()==coreAmmo && gun.s.fdEvoTestShots.len()>shots,"Smart Core shotgun failed after a low-ammo activation or spent ammo; clip="+gun.GetWeaponPrimaryClipCount()+" shots="+gun.s.fdEvoTestShots.len()+" before="+shots)
+            FDRL_EvolutionShotgunCommand(player,[])
+            FDRL_ExpansionPower(player,"phase_dash",false)
+            FDEvolution_Check(!("phase_dash" in run.shared.powerReady),"Borrowed power bypassed active Smart Core")
+            float deadline=Time()+core.GetCoreDuration()+3.0
+            while((gun.HasMod("Smart_Core") || IsTitanCoreFiring(player)) && Time()<deadline) wait 0.1
+            FDEvolution_Check(!gun.HasMod("Smart_Core") && !soul.s.fdrlCoreActive && !FDRL_CoreControlsWeapons(player),"Smart Core expiry left the reported stuck lock")
+            int slot=FDRL_AbilityKey(player,"phase_dash")
+            FDEvolution_Check(slot>0,"Borrowed Phase Dash key missing")
+            ServerToClientStringCommand(player,"fd_legion_cast "+slot+" down")
+            deadline=Time()+3.0
+            while(Time()<deadline && !("phase_dash" in run.shared.powerReady && player.IsPhaseShifted())) wait 0.01
+            FDEvolution_Check("phase_dash" in run.shared.powerReady && player.IsPhaseShifted(),"Real numbered borrowed key failed after native Smart Core")
+            ServerToClientStringCommand(player,"fd_legion_cast "+slot+" up")
+            wait 1.2
+        }
+        print("[FD-NEXT] PASS two actual Smart Core activations/expiry, active-Core rejection and numbered borrowed powers after each Core")
+        // The separate ammo modifier uses the last available weapon-mod slot.
+        // Check the highest fire-rate rank still resolves with all 31 names.
+        var ranks=run.shared.ranks
+        int previousRate=expect int(ranks.fire_rate)
+        ranks.fire_rate=5
+        FDRL_Apply(player)
+        FDRL_EvolutionShotgunCommand(player,[])
+        FDEvolution_Check(gun.HasMod("fdrl_fire_rate_5") && gun.HasMod("fd_evo_shotgun_cost") && fabs(gun.GetWeaponSettingFloat(eWeaponVar.fire_rate)-5.0)<0.001,"31-name modifier set lost the highest fire-rate rank or shotgun ammo")
+        FDRL_EvolutionShotgunCommand(player,[])
+        ranks.fire_rate=previousRate
+        FDRL_Apply(player)
+        int previousMagazine=expect int(ranks.magazine)
+        bool hadKit=gun.HasMod("pas_legion_weapon")
+        foreach(bool kit in [false,true])
+        {
+            FDRL_EvolutionMod(gun,"pas_legion_weapon",kit)
+            for(int rank=0;rank<=5;rank++)
+            {
+                ranks.magazine=rank
+                FDRL_Apply(player)
+                FDEvolution_Check(gun.GetWeaponSettingInt(eWeaponVar.ammo_clip_size)==FDRL_MagazineCapacity(kit?140:100,rank,false),"Legion lost an FD magazine rank after freeing a modifier slot")
+            }
+        }
+        FDRL_EvolutionMod(gun,"pas_legion_weapon",hadKit)
+        ranks.magazine=previousMagazine
+        FDRL_Apply(player)
+        print("[FD-NEXT] PASS 31-name Legion modifiers, maximum fire-rate rank and all normal/extended magazine ranks")
+    }
     player.s.fdEvoLegionPassed <- true
 }
 
@@ -371,11 +530,91 @@ void function FDEvolution_Tone(entity player)
     entity primary=player.GetMainWeapons()[0]
     entity rockets=player.GetOffhandWeapon(OFFHAND_RIGHT)
     FDEvolution_Check(primary.HasMod("fd_evo_tone") && rockets.HasMod("fd_evo_tone") && fabs(rockets.GetWeaponSettingFloat(eWeaponVar.fire_rate)-21.0)<0.001,"Tone fire rate modifiers missing")
+    OnWeaponActivate_titanweapon_tracker_rockets(rockets)
+    if(GetConVarString("fd_next_mode")=="combat-fixes")
+    {
+        entity reaper=CreateNPCFromAISettings("npc_super_spectre",TEAM_IMC,player.GetOrigin()+<900,0,0>,<0,180,0>)
+        DispatchSpawn(reaper)
+        reaper.EnableNPCFlag(NPC_IGNORE_ALL)
+        reaper.SetMaxHealth(500000)
+        reaper.SetHealth(500000)
+        reaper.SetNPCMoveSpeedScale(0.01)
+        wait 1.0
+        WeaponPrimaryAttackParams hit
+        hit.burstIndex=0
+        int health=reaper.GetHealth()
+        // The native NPC entry point creates the same real primary projectile
+        // without requesting client prediction from a server test thread.
+        foreach(float height in [150.0,100.0,190.0])
+        {
+            hit.pos=reaper.GetOrigin()+< -300,0,height>
+            hit.dir=Normalize(reaper.GetOrigin()+<0,0,height>-hit.pos)
+            OnWeaponNpcPrimaryAttack_titanweapon_40mm(primary,hit)
+            wait 0.5
+            if(reaper.GetHealth()<health) break
+        }
+        print("[FD-NEXT] Reaper 40mm hit health="+reaper.GetHealth()+" marks="+rockets.SmartAmmo_GetNumTrackersOnEntity(reaper))
+        FDEvolution_Check(reaper.GetHealth()<health && rockets.SmartAmmo_GetNumTrackersOnEntity(reaper)>0,"Actual 40mm hit failed to tag a Reaper")
+        wait 15.5
+        FDEvolution_Check(rockets.SmartAmmo_GetNumTrackersOnEntity(reaper)==0,"Normal Reaper mark expiry changed")
+        reaper.Destroy()
+        print("[FD-NEXT] PASS actual Reaper primary projectile tagging and normal 15-second expiry")
+    }
+    if(GetConVarBool("fd_evo_tone_only"))
+    {
+        FDRL_EvolutionCommand(player,["tone_barrage","off"])
+        entity nativeTarget=FDEvolution_Enemy(player,<1500,0,0>)
+        player.SnapEyeAngles(VectorToAngles(nativeTarget.GetWorldSpaceCenter()-player.EyePosition()))
+        for(int i=0;i<3;i++) rockets.SmartAmmo_TrackEntity(nativeTarget,60.0)
+        wait 0.4
+        ServerToClientStringCommand(player,"fd_evo_test_input +offhand0")
+        wait 0.35
+        ServerToClientStringCommand(player,"fd_evo_test_native_pose")
+        ServerToClientStringCommand(player,"fd_evo_test_capture fd_next_"+GetConVarString("fd_next_label")+"-tone-stock")
+        wait 0.7
+        ServerToClientStringCommand(player,"fd_evo_test_input -offhand0")
+        nativeTarget.Destroy()
+        FDRL_EvolutionCommand(player,["tone_barrage","on"])
+        rockets.SetWeaponPrimaryClipCount(200)
+        rockets.SetWeaponChargeFractionForced(0.0)
+        wait 0.4
+    }
+    WeaponPrimaryAttackParams emptyAttack
+    emptyAttack.pos=player.EyePosition()
+    emptyAttack.dir=player.GetPlayerOrNPCViewVector()
+    emptyAttack.burstIndex=0
+    FDEvolution_Check(!OnWeaponAttemptOffhandSwitch_titanweapon_tracker_rockets(rockets) && FDRL_EvolutionToneAttack(rockets,emptyAttack)==0,"Tone fired without marks")
+    int readyAmmo=rockets.GetWeaponPrimaryClipCount()
+    ServerToClientStringCommand(player,"fd_evo_test_input +offhand0")
+    wait 0.2
+    ServerToClientStringCommand(player,"fd_evo_test_input -offhand0")
+    wait 0.3
+    FDEvolution_Check(!("fdEvoToneVolley" in rockets.s) && rockets.GetWeaponPrimaryClipCount()==readyAmmo,"Empty native Q press started a volley or spent charge")
     entity target=FDEvolution_Enemy(player,<1500,0,0>)
     player.SnapEyeAngles(VectorToAngles(target.GetWorldSpaceCenter()-player.EyePosition()))
     OnWeaponActivate_titanweapon_tracker_rockets(rockets)
-    for(int i=0;i<3;i++) rockets.SmartAmmo_TrackEntity(target,60.0)
+    rockets.SmartAmmo_TrackEntity(target,60.0)
+    wait 0.3
+    FDEvolution_Check(!OnWeaponAttemptOffhandSwitch_titanweapon_tracker_rockets(rockets) && FDRL_EvolutionToneAttack(rockets,emptyAttack)==0 && rockets.SmartAmmo_GetNumTrackersOnEntity(target)==1,"Partial Tone marks allowed a volley or were consumed")
+    // Hold a failed Q press and primary while actual 40mm projectiles create
+    // the rest of a lock. That must never turn into a delayed rocket launch.
+    ServerToClientStringCommand(player,"fd_evo_test_input +offhand0")
+    ServerToClientStringCommand(player,"fd_evo_test_primary on")
+    WeaponPrimaryAttackParams markHit
+    markHit.burstIndex=0
+    for(int i=0;i<3;i++)
+    {
+        markHit.pos=target.GetWorldSpaceCenter()-<300,0,0>
+        markHit.dir=<1,0,0>
+        OnWeaponNpcPrimaryAttack_titanweapon_40mm(primary,markHit)
+        wait 0.25
+    }
     wait 0.5
+    ServerToClientStringCommand(player,"fd_evo_test_primary off")
+    FDEvolution_Check(SmartAmmo_EntHasEnoughTrackedMarks(rockets,target),"Actual primary projectiles did not create a full lock")
+    FDEvolution_Check(!("fdEvoToneVolley" in rockets.s) && !("fdEvoTestToneShots" in rockets.s),"A full lock fired without a fresh ordnance press")
+    ServerToClientStringCommand(player,"fd_evo_test_input -offhand0")
+    wait 0.25
     array<entity> existing=GetProjectileArray()
     array<entity> launched
     int ammo=primary.GetWeaponPrimaryClipCount()
@@ -383,24 +622,78 @@ void function FDEvolution_Tone(entity player)
     float deadline=Time()+2.0
     while(Time()<deadline && !("fdEvoToneVolley" in rockets.s)) wait 0.01
     FDEvolution_Check("fdEvoToneVolley" in rockets.s,"native Tone missile input did not start evolved volley")
-    ServerToClientStringCommand(player,"fd_evo_test_primary on")
     bool primaryDuring=false
     bool removed=false
+    bool reset=false
+    bool newMark=false
     deadline=Time()+2.0
     while(Time()<deadline)
     {
         foreach(entity missile in GetProjectileArray())
             if(missile.GetOwner()==player && missile.ProjectileGetWeaponClassName()=="mp_titanweapon_tracker_rockets" && !existing.contains(missile) && !launched.contains(missile)) launched.append(missile)
         if("fdEvoToneVolley" in rockets.s && primary.GetWeaponPrimaryClipCount()<ammo) primaryDuring=true
-        if(!removed && launched.len()>=2) {target.Destroy();removed=true}
+        if(!reset && launched.len()>=1)
+        {
+            FDEvolution_Check(rockets.SmartAmmo_GetNumTrackersOnEntity(target)==0,"First Tone rocket did not consume its target's marks")
+            reset=true
+            ApplyTrackerMark(player,target)
+            newMark=true
+            // Press primary after a rocket exists, proving overlap with the
+            // missile burst rather than only the pod-opening animation.
+            ServerToClientStringCommand(player,"fd_evo_test_primary on")
+            ServerToClientStringCommand(player,"fd_evo_test_capture fd_next_"+GetConVarString("fd_next_label")+"-tone")
+        }
+        if(!removed && launched.len()>=3)
+        {
+            FDEvolution_Check(rockets.SmartAmmo_GetNumTrackersOnEntity(target)>=1,"Tone volley erased new marks")
+            target.Destroy();removed=true
+        }
         wait 0.01
     }
     ServerToClientStringCommand(player,"fd_evo_test_primary off")
     ServerToClientStringCommand(player,"fd_evo_test_input -offhand0")
     FDEvolution_Check(primaryDuring,"Tone primary did not fire during rocket volley")
-    FDEvolution_Check(launched.len()==6 && removed,"Tone committed six-rocket volley lost shots after target death; actual="+launched.len())
+    int spawned="fdEvoTestToneShots" in rockets.s ? expect int(rockets.s.fdEvoTestToneShots) : 0
+    FDEvolution_Check(spawned==6 && removed && reset && newMark,"Tone committed six-rocket volley lost shots or failed mark reset; spawned="+spawned+" observed="+launched.len())
     FDEvolution_Check(player.GetActiveWeapon()==primary && !("fdEvoToneVolley" in rockets.s),"Tone failed to finish with its original primary")
     print("[FD-NEXT] PASS Tone native offhand input, simultaneous primary firing, faster six-rocket volley, target-loss completion and cleanup")
+    if(GetConVarBool("fd_evo_tone_only"))
+    {
+        // A second, longer volley covers high-speed travel, elevation and
+        // changing aim. Use native kit size and several committed targets.
+        rockets.AddMod("pas_tone_rockets")
+        array<entity> targets
+        for(int i=0;i<4;i++)
+        {
+            entity enemy=FDEvolution_Enemy(player,<1000,i*55.0,0>)
+            targets.append(enemy)
+            for(int mark=0;mark<3;mark++) rockets.SmartAmmo_TrackEntity(enemy,60.0)
+        }
+        rockets.SetWeaponPrimaryClipCount(200)
+        rockets.SetWeaponChargeFractionForced(0.0)
+        player.SnapEyeAngles(VectorToAngles(targets[1].GetWorldSpaceCenter()-player.EyePosition()))
+        wait 0.6
+        ServerToClientStringCommand(player,"fd_evo_test_input +offhand0")
+        float volleyDeadline=Time()+2.0
+        while(!("fdEvoToneVolley" in rockets.s) && Time()<volleyDeadline) wait 0.01
+        FDEvolution_Check("fdEvoToneVolley" in rockets.s,"Repeated native Q input did not commit the moving volley")
+        player.SetOrigin(player.GetOrigin()+<0,0,600>)
+        ServerToClientStringCommand(player,"fd_evo_test_motion")
+        float movingUntil=Time()+2.2
+        while(Time()<movingUntil)
+        {
+            player.SetVelocity(<0,1600,100>)
+            player.SnapEyeAngles(<sin(Time()*3)*15,Time()*35,0>)
+            wait 0.02
+        }
+        ServerToClientStringCommand(player,"fd_evo_test_input -offhand0")
+        player.SetVelocity(<0,0,0>)
+        volleyDeadline=Time()+10.0
+        while("fdEvoToneVolley" in rockets.s && Time()<volleyDeadline) wait 0.05
+        FDEvolution_Check("fdEvoMotionPassed" in player.s && player.s.fdEvoMotionPassed,"Client movement/attachment check did not finish")
+        FDEvolution_Check(rockets.s.fdEvoTestToneShots==38,"Eight-rocket kit / multiple-target volley lost or added rockets")
+        foreach(entity enemy in targets) if(IsValid(enemy)) enemy.Destroy()
+    }
     player.s.fdEvoTonePassed <- true
 }
 

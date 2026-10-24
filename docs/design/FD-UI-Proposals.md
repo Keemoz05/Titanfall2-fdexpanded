@@ -6,8 +6,20 @@ Older review/proposal tables below are retained comparisons. They do not restore
 removed augments or override the 38-augment pool, 70% Combat Strafe, Pilot Titanless
 or 1.5x Core Conduit.
 
-Updated 2026-10-23. Reuse native fonts, icons, menus and input. Category Sidebar is
+Updated 2026-10-24. Reuse native fonts, icons, menus and input. Category Sidebar is
 selected for the shop rework; implementation was requested after clarification.
+
+## Shorter reward cards: 2026-10-24
+
+The user approved removing the second description paragraph and reducing the
+three equal reward cards. Their height is now 550 units instead of 770 at 1080p,
+with the same native fonts, three choices and gold styling. Main text uses one
+or two simple sentences; useful controls/cooldowns use one short row. Rerolls
+remain below each card and the whole visible card stays the selection target.
+Remove the Pilot footer and both gold footer sentences. The Pilot sidebar has
+no combo sentence or counter. Keep the shop's category sidebar and 4x3 grid.
+The [final text rules](FD-Text-Review.md#installed-text-cleanup-2026-10-24) supersede
+the earlier audit proposals. See verification for checks and player-test limits.
 
 ## Shop mockups: 2026-10-23
 

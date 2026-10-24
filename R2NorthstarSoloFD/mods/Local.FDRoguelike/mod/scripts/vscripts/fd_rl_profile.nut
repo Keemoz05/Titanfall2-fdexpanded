@@ -200,7 +200,7 @@ void function FDRL_ProfileRequest( entity player )
     }
     if ( !( player in fdrlProfiles.profiles ) )
     {
-        FDRL_Message( player, "Local profile could not load. Existing files were preserved." )
+        FDRL_Message( player, "Could not load your saved progress. Your saved files were kept." )
         print( "[FDRL-PROFILE] LOAD FAILED; player=" + player.GetPlayerName() )
     }
 }
@@ -250,7 +250,7 @@ void function FDRL_ProfileComplete(entity player, table transfer)
     {
         if ( player in fdrlProfiles.profiles ) delete fdrlProfiles.profiles[player]
         print( "[FDRL-PROFILE] REJECTED: " + ex )
-        FDRL_Message( player, "Local profile was rejected. Existing files were preserved." )
+        FDRL_Message( player, "Could not load your saved progress. Your saved files were kept." )
     }
 }
 
@@ -702,7 +702,7 @@ void function FDRL_LoadProfileAegisUI()
     OnThreadEnd(void function()
     {
         if(!fdrlLobbyProfile.ready && fdrlLobbyProfile.error=="")
-            fdrlLobbyProfile.error="Saved loadouts could not be prepared. Restart and try again. Existing files were kept."
+            fdrlLobbyProfile.error="Could not load your saved loadouts. Restart and try again; your saved files were kept."
     })
     Progression_SetPreference(true)
     table loaded = FDRL_StoreLoad( "profile" )
@@ -749,7 +749,7 @@ void function FDRL_CommitLobbyEdits()
     {
         fdrlLobbyProfile.committing = false
         if (fdrlLobbyProfile.slots.len() && !IsConnected() && fdrlLobbyProfile.error=="")
-            fdrlLobbyProfile.error="Loadout save did not finish. Edits are pending. Retry Save."
+            fdrlLobbyProfile.error="Your loadout changes are not saved yet. Choose Retry Save."
     })
     int failures = 0
     while ( fdrlLobbyProfile.slots.len() && !IsFullyConnected() )
@@ -759,7 +759,7 @@ void function FDRL_CommitLobbyEdits()
         table loaded = FDRL_StoreLoad( "profile" )
         if (!loaded.ok)
         {
-            fdrlLobbyProfile.error = "Loadout save failed: the existing profile could not be read. Retry Save."
+            fdrlLobbyProfile.error = "Could not read your saved loadouts. Choose Retry Save."
             print("[FDRL-PROFILE] LOBBY READ FAILED; edits remain pending")
             return
         }
@@ -804,12 +804,12 @@ void function FDRL_CommitLobbyEdits()
         else profile.customXP = {}
         if ( !FDRL_ProfileValid( profile ) || !FDRL_StoreSave( "profile", expect string( profile.identity ), expect table( profile ) ) )
         {
-            fdrlLobbyProfile.error = "Loadout save failed. Edits are pending. Retry Save before starting a match."
+            fdrlLobbyProfile.error = "Your loadout changes are not saved yet. Choose Retry Save before starting a match."
             print( "[FDRL-PROFILE] LOBBY EDIT SAVE FAILED; edits remain pending; existing backup preserved" )
             if (++failures < 3) { wait 1.0; continue }
             DialogData dialog
             dialog.header = "LOADOUT SAVE FAILED"
-            dialog.message = "Your edits are still pending. Use Retry Save or edit again to retry. Existing saved files were kept."
+            dialog.message = "Your changes are not saved yet. Choose Retry Save; your previous save was kept."
             AddDialogButton(dialog,"#OK")
             OpenDialog(dialog)
             return
