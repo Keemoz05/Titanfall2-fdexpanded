@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37022,
-    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy","final-wave","evolutions","shop-rework","upgrade-clicks","normal-start")][string]$Mode="aegis",
+    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy","final-wave","evolutions","shop-rework","upgrade-clicks","normal-start","ion-core")][string]$Mode="aegis",
     [switch]$MonarchMissileBaseline,
     [ValidateRange(1024,2560)][int]$Width=1920,
     [ValidateRange(720,1440)][int]$Height=1080,
@@ -36,12 +36,13 @@ try {
         Copy-Item -LiteralPath (Join-Path $fdRoot ('R2NorthstarSoloFD/mods/'+$fdName)) -Destination (Join-Path $fdProfile 'mods') -Recurse
     }
     $fdMod=Join-Path $fdProfile 'mods/Local.FDRoguelike'
-    if($Mode -ne 'normal-start'){
+    if($Mode -notin @('normal-start','ion-core')){
         # Development helpers stay disabled in live files. Enable only this copy.
         $fdShared=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
         [IO.File]::WriteAllText($fdShared,[IO.File]::ReadAllText($fdShared).Replace('const bool FDRL_DEVELOPMENT_ENABLED = false','const bool FDRL_DEVELOPMENT_ENABLED = true'),[Text.UTF8Encoding]::new($false))
     }
     [IO.File]::Copy((Join-Path $PSScriptRoot '../fixtures/fd_normal_start_verify.nut'),(Join-Path $fdMod 'mod/scripts/vscripts/fd_normal_start_verify.nut'))
+    [IO.File]::Copy((Join-Path $PSScriptRoot '../fixtures/fd_ion_core_verify.nut'),(Join-Path $fdMod 'mod/scripts/vscripts/fd_ion_core_verify.nut'))
     $fdAbilityPath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_ability_hud.nut'
     [IO.File]::AppendAllText($fdAbilityPath,"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_ability_hud_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
     if($Mode -eq 'ability-hud'){
@@ -138,6 +139,7 @@ try {
     # Normal-start deliberately requests the old setting to prove it is inactive.
     ($fdMeta.ConVars|Where-Object Name -eq 'fd_rl_test_final_wave').DefaultValue=$(if($Mode -in @('final-wave','shop-rework','upgrade-clicks','normal-start')){'1'}else{'0'})
     $fdMeta.Scripts+=@{Path='fd_normal_start_verify.nut';RunOn='UI || MP'}
+    $fdMeta.Scripts+=@{Path='fd_ion_core_verify.nut';RunOn='MP';ClientCallback=@{After='FDIonCore_ClientInit'}}
     $fdMeta.Scripts+=@{Path='fd_next_verify.nut';RunOn='UI || MP';UICallback=@{After='FDNext_UIInit'};ServerCallback=@{After='FDNext_ServerInit'}}
     if($Mode -eq 'evolutions'){
         $fdEvolutionRuntime=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_evolutions.nut'

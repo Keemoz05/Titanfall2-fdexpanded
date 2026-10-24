@@ -1,5 +1,42 @@
 # Remaining work
 
+## Solo distribution polish: 2026-10-24
+
+- [x] Add a whole-run per-Titan report, preserve its ledger across Resume and
+  checkpoint rollback, and mark old saves with unavailable earlier totals.
+- [x] Freeze victory after the approved extra Aegis award; stop native rotation.
+- [x] Hold victory/final-defeat reports until Continue; verify saves before exit
+  and allow retry after a verification failure; return directly to Solo setup.
+- [x] Credit normal XP to the living Titan rather than the next queued chassis.
+- [x] Use validated saved progression during sync and suppress premature status.
+- [x] Preserve pinned upstream licenses/credits and add MIT for original work.
+- [x] Add separate-profile installation/update backups and clean local packaging.
+- [x] Omit three unused EntityStatus bitmaps from clean builds (~22.4 MiB).
+- [x] Record passing native victory at 1080p, seeded defeat/save-failure checks
+  at 720p, installer preservation checks and clean ZIP/hash verification.
+- [ ] Player-test natural five-wave victory, exhausted retries/final defeat,
+  Save/Resume across sessions, all Titan XP/ranks and physical Continue input.
+- [ ] Obtain TitanFramework/EntityStatus permissions and review adapted native
+  game material before public redistribution. Do not treat original MIT as
+  permission for dependencies.
+- [ ] Profile real combat before making CPU/FPS performance claims.
+- [ ] Later: test existing Northstar private hosting/password workflow and decide
+  whether a shared-code service adds enough value to justify its upkeep.
+
+## Ion Laser Core movement: 2026-10-23
+
+- [x] Skip Ion's native Laser Core dash lock in FD while keeping native offhand
+  locks and symmetric dash-lock cleanup; record the changed upstream file.
+- [x] Let owned, assigned Borrowed Flight use its number during Ion's Laser Core;
+  preserve normal cooldowns and other borrowed attack restrictions.
+- [x] Preserve native air dash bursts during Ion's Laser Core without Afterburner.
+- [x] Fresh native input checks pass: Core/dash/Flight in both orders, normal
+  dash charges and burst speed, blocked other attacks, unchanged Core expiry,
+  cancel/gravity, actual cooldown, post-Core dash and enabled saving. Source and
+  pinned override-base checks pass; failed attempts and passing evidence retained.
+- [ ] Player-test aim/beam damage, physical controls, charge and extended Cores,
+  interruptions, retries, manual Resume, full matches and LAN.
+
 ## Normal starts and upgrade button clarity: 2026-10-23
 
 - [x] Disable live development helpers, command registration and test messages;

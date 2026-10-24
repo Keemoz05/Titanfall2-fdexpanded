@@ -385,7 +385,7 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
     player.kv.airSpeed = FD_POWER_FLIGHT_SPEED
     player.kv.airAcceleration = 540
     player.kv.gravity = 0.0
-    // Do not change the native offhand/dodge lock flags: Laser Core owns those while firing.
+    // Flight leaves native locks alone. Ion's Laser Core keeps its own dash lock off.
     // Check each attachment separately; Ion does not promise Northstar's full thruster set.
     array<string> attachments = [ "FX_L_BOT_THRUST", "FX_R_BOT_THRUST", "FX_L_TOP_THRUST", "FX_R_TOP_THRUST" ]
     foreach ( int i, string name in attachments )
@@ -409,13 +409,13 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
         entity harvester = GetGlobalNetEnt( "FD_activeHarvester" )
         if ( IsValid( harvester ) && !IsHarvesterAlive( harvester ) )
             break
-        bool afterburner = FDRL_HasAugment( player, "afterburner" )
+        bool allowDash = FDRL_HasAugment( player, "afterburner" ) || FDRL_IonLaserCoreActive( player )
         vector velocity = player.GetVelocity()
         // Keep native dash bursts; ordinary flight still uses its cruise limit.
         float dashPower = player.GetDodgePower()
-        if ( afterburner && dashPower < previousDashPower - 0.1 ) state.dashUntil = Time() + 0.3
+        if ( allowDash && dashPower < previousDashPower - 0.1 ) state.dashUntil = Time() + 0.3
         previousDashPower = dashPower
-        if ( afterburner && Time() < state.dashUntil ) velocity.z = 0.0
+        if ( allowDash && Time() < state.dashUntil ) velocity.z = 0.0
         else velocity = FDPowers_FlightVelocity( velocity, Time() - startedAt )
         player.SetVelocity( velocity )
         WaitFrame()

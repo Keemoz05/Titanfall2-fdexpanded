@@ -73,7 +73,8 @@ void function FDNext_Run()
         if(GetConVarString("fd_next_mode")=="paused-exit") {waitthread FDNext_PausedExit(player); return}
         if(GetConVarString("fd_next_mode")=="shop-rework") {waitthread FDRework_Server(player); return}
         if(GetConVarString("fd_next_mode")=="upgrade-clicks") {waitthread FDClick_Server(player); return}
-        if(GetConVarString("fd_next_mode")=="evolutions") {waitthread FDEvolution_Verify(player);FDNext_Check("fdEvoVerifyPassed" in player.s && player.s.fdEvoVerifyPassed,"Evolution child checks failed");SetConVarInt("fd_next_done",1)}
+        if(GetConVarString("fd_next_mode")=="ion-core") waitthread FDIonCore_Verify(player)
+        else if(GetConVarString("fd_next_mode")=="evolutions") {waitthread FDEvolution_Verify(player);FDNext_Check("fdEvoVerifyPassed" in player.s && player.s.fdEvoVerifyPassed,"Evolution child checks failed");SetConVarInt("fd_next_done",1)}
         else if(GetConVarString("fd_next_mode")=="aegis") waitthread FDNext_Aegis(player)
         else if(GetConVarString("fd_next_mode")=="squad") waitthread FDNext_Squad(player)
         else if(GetConVarString("fd_next_mode")=="legion") waitthread FDNext_Legion(player)

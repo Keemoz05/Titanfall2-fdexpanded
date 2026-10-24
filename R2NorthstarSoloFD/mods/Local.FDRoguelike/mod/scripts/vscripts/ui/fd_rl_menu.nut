@@ -50,6 +50,7 @@ void function FDRL_ClearSessionUI()
 
 void function FDRL_AddMenus()
 {
+    FDRL_ReportUIInit()
     AddMenu( "FDRLRewardMenu", $"resource/ui/menus/fd_rl_reward.menu", FDRL_InitReward )
     AddMenu( "FDRLShopMenu", $"resource/ui/menus/fd_rl_shop.menu", FDRL_InitShop )
 }

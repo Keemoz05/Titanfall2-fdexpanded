@@ -1,5 +1,27 @@
 # Titanfall 2: Solo Frontier Defense
 
+**Solo distribution polish, 2026-10-24.** Victory and final defeat now use a
+whole-run report that stays open until Continue. Continue verifies the save and
+returns directly to Solo setup. The report includes per-Titan XP and Aegis ranks,
+resumed sessions and the approved extra Aegis victory payment. Normal Titan XP
+credits the living Titan in use. Validated saved progression is shown while the
+first profile sync finishes. Older saves without a report ledger show a clear
+earlier-session limitation.
+
+The clean solo package has a separate-profile installer and update backup. It
+keeps upstream license notices and omits about 22.4 MiB of unused EntityStatus
+bitmaps. Original work is MIT, copyright Keemoz05. Public distribution remains
+blocked by unresolved TitanFramework/EntityStatus permissions and review of
+adapted game material. See [installation](docs/INSTALLATION.md),
+[verification](docs/VERIFICATION.md) and [notices](THIRD_PARTY_NOTICES.md).
+No public upload or multiplayer service is included.
+
+**Ion Laser Core movement, 2026-10-23.** Ion can dash and use owned Borrowed
+Flight during Laser Core, including starting Core while already flying. Dashes
+use normal charges; Flight keeps its normal duration and cooldown. Other borrowed
+attacks keep their Core lock. See [verification](docs/VERIFICATION.md) for checks
+and remaining player testing.
+
 **Normal starts and clearer upgrade buttons, 2026-10-23.** New runs start at
 wave 1 with normal earnings. Development helpers and their messages are disabled,
 including final-wave starts, free Titan/Core helpers and effect-grant commands.
@@ -31,7 +53,7 @@ See the [current plan](docs/design/FD-Roguelike-Plan.md) and
 The reported Save and Leave crash has not been reproduced; save-stage logging
 and active-effect cleanup were added. Saving and manual Resume remain enabled.
 
-Older dated entries describe earlier versions; the 2026-10-23 rules above take priority.
+Older dated entries describe earlier versions; the latest dated rules above take priority.
 
 **Titan evolutions, 2026-10-22.** Twelve powered-up effects are implemented for
 testing. Unlock rules, normal-augment prerequisites and prices remain deferred.

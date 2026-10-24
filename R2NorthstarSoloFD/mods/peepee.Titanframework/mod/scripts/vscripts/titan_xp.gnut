@@ -3,13 +3,14 @@ global function AddFDTitanXP
 
 void function AddTitanXP( entity player, int amount )
 {
-	string titan = GetActiveTitanLoadout( player ).titanClass
+	string titan = FDRL_ProgressionTitan(player)
 	int oldLevel = TitanGetLevel( player, titan )
 	if(GetModdedTitanClasses().contains(titan))
 	{
 		print("Modded titan detected, using clientside xp")
 		ServerToClientStringCommand(player, "AddModdedTitanXP " + titan + " " + amount)
 		FDRL_AwardXPCredits(player, 0, amount)
+        FDRL_ReportEarn(player,FDFW_Type(titan),amount,0.0)
 		return
 	}
 	int TitanXPMatch = player.GetPersistentVarAsInt( "xp_match[" + XP_TYPE.TITAN_LEVELED + "]" )
@@ -18,6 +19,7 @@ void function AddTitanXP( entity player, int amount )
 	// increment xp
 	player.SetPersistentVar( "titanXP[" + titan + "]", min( TitanGetXP( player, titan ) + amount, TitanGetMaxXP( titan ) ) )
 	FDRL_AwardXPCredits(player, oldXp, TitanGetXP(player, titan))
+    FDRL_ReportEarn(player,FDFW_Type(titan),maxint(0,TitanGetXP(player,titan)-oldXp),0.0)
 	Remote_CallFunction_NonReplay( player, "ServerCallback_TitanXPAdded", shTitanXP.titanClasses.find( titan ), TitanGetXP( player, titan ), amount )
 	
 	// level up notif

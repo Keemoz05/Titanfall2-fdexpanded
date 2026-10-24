@@ -1,64 +1,68 @@
 # Installation and recovery
 
-Requirements: Windows, your own Titanfall 2 installation with Northstar 1.31.13,
-and Python 3.10+ for source builds. Dependencies and exact hashes are in
-`dependencies.lock.json`. Game/runtime binaries and asset bundles are not in Git.
+The solo build is a private review candidate. Public redistribution is not yet
+cleared; read `THIRD_PARTY_NOTICES.md` and `distribution-status.json` in the build.
+Original code is MIT. That does not license third-party or adapted game material.
 
-## Fresh player installation
+## Quick player installation
 
-1. Download/clone this repository into a temporary folder outside your game folder.
-   The checkout contains selected source under `R2NorthstarSoloFD/mods`; it is not
-   a complete installed Northstar profile yet.
-2. Open PowerShell in that checkout and build the complete profile:
+Requires Windows, your own Titanfall 2 installation (tested 2.0.11.0), and
+Northstar 1.31.13 already installed. The candidate contains its matched mod
+profile. Players do not need Python or Git.
 
-   ```powershell
-   py -3 tools/build_profile.py --download
-   ```
+1. Extract the candidate ZIP outside the game folder.
+2. Close the game and local dedicated server normally.
+3. Double-click `Install.cmd` and choose the Titanfall 2 folder.
+4. Open `Solo Frontier Defense.lnk` in that game folder.
+5. Choose Solo Frontier Defense, map/difficulty and Start New Run. To continue a
+   saved run, choose Resume Previous Run manually.
 
-   The builder validates six pinned archives, copies the matched dependencies,
-   overlays the tracked source files and produces `.local/build/R2NorthstarSoloFD`.
-   It does not change the game. Downloads/extractions stay in ignored `.cache`.
-3. Close the game and local dedicated server normally. Review a fresh installation:
+The shortcut passes `-nostartupargs -profile=R2NorthstarSoloFD -noplugins -novid
+-port 37016 +hostport 37016`. It does not force a display resolution. The
+installer leaves normal `R2Northstar` and shared startup arguments alone. It does
+not change antivirus, firewall, router or Steam/EA settings.
 
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File tools/Install-Profile.ps1 -GameRoot 'D:\Games\Titanfall2' -WhatIf
-   ```
+## Updates and recovery
 
-4. Run the same command without `-WhatIf` when ready, then open
-   **NorthstarLauncher.exe** → **Solo Frontier Defense**.
+The folder picker detects an existing Solo FD profile and requests a backed-up
+update. The lower-level installer requires explicit `-Update`; a fresh install
+refuses to overwrite an existing profile. Saves, profile-root CFG files and
+plugins are copied from the backup; generated runtime code is rebuilt. Plugins
+remain disabled by the shortcut. The full old profile is retained in a dated
+`FD-install-backup-*` folder. Do not delete it before checking your saves.
 
-The installer refuses an existing FD destination or default-profile junction.
-It preserves the original default profile/startup arguments in a dated local
-backup and creates the `R2Northstar` junction. It does not configure antivirus,
-firewall, router or official Steam/EA settings. No player release is published yet.
+If installation fails, the installer keeps the incomplete copy in the backup
+and restores the old profile. To roll back later, close the game/server, preserve
+your newest `save_data` separately, rename the current Solo profile to keep it,
+then restore the backed-up `R2NorthstarSoloFD` folder to its original name.
+Do not replace or recursively delete a linked folder.
 
-## Direct development in the game folder
+## Source build
 
-The current owner's game folder is the repository root and is already installed.
-Edit the tracked live files once; restart and test. Do not run the fresh installer
-against this setup. The ignored `R2Northstar` alias points to the real FD profile.
+Source builders also need Python 3.10+. Use a checkout outside the game folder:
 
-For another developer, first complete a fresh installation, then place/attach the
-Git checkout at the game-folder root. Preserve existing profiles and personal data;
-compare any overlapping tracked files before replacing them. Git cloning into a
-non-empty game directory is not a one-command fresh clone: use a temporary checkout
-to review/copy tracked content and its Git metadata into the installed folder.
+```powershell
+py -3 tools/build_profile.py --download
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/Install-Profile.ps1 -GameRoot 'D:\Games\Titanfall2' -WhatIf
+```
 
-Branch changes alter installed source. Close the game/server normally first.
-Native runners test fresh copies, not the player's running process. Updating
-Northstar/TitanFramework can overwrite modified source; review against the pinned versions.
+Review the preview, then run the installer without `-WhatIf`. For an existing
+Solo profile add `-Update`. The builder validates six pinned archives, verifies
+all recorded upstream overrides and creates `.local/build/R2NorthstarSoloFD`.
+Use `--output PATH` for another fresh build; existing output is refused. Cached
+archives can be supplied through `--archives PATH`; no download occurs unless
+`--download` is requested. The build omits personal saves/logs/runtime cache and
+three unused EntityStatus bitmaps, and includes upstream license/credit files.
 
-## Builds, updates and recovery
+`tools/package_solo_candidate.py --root ROOT --profile BUILT_PROFILE --output
+FRESH_FOLDER` adds the folder picker, installer, checksums and ZIP integrity
+check. It creates a private candidate only and never uploads or publishes it.
 
-Use a fresh `--output PATH` for another release build; existing output is refused.
-Previously downloaded archives can be supplied with `--archives PATH`, and no
-network download occurs unless `--download` is requested.
+## Current owner's development installation
 
-To update an existing player installation, back up the current profile/personal
-data, close the game/server, and deploy only reviewed mod/configuration files from
-the clean build. This project supplies a fresh installer, not an in-place updater.
-
-To undo a fresh install, close the game, remove only the `R2Northstar` junction,
-restore the original default profile and its startup file from the recorded backup.
-Never recursively delete a junction or its target. Keep saves/preferences/framework
-loadouts when updating. Checkpoint files currently remain ignored, not deleted.
+The owner's game folder is already installed. Edit live tracked source once in
+`R2NorthstarSoloFD/mods`; `R2Northstar` remains its existing local alias. Do not
+run the player installer against this checkout as part of source editing.
+Close game/server normally before branch or dependency changes. Tests use fresh
+copies and stop only their own verified processes. Keep the matched dependency
+versions and review updates that could overwrite local upstream overrides.

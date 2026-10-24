@@ -168,7 +168,11 @@ void function FDRL_CheckpointInit()
 void function FDRL_CheckpointBeforeMatch()
 {
     fdrlCheckpoint.ready = true
-    if ( !FDRL_RunStorageAvailable() || !GetConVarBool( "fd_rl_resume" ) ) return
+    if ( !FDRL_RunStorageAvailable() || !GetConVarBool( "fd_rl_resume" ) )
+    {
+        foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA)) FDRL_ReportBegin(player,fdrlCheckpoint.identity,false)
+        return
+    }
     table loaded = FDRL_StoreLoad( "run", true )
     if ( !loaded.ok || loaded.absent || !FDRL_CheckpointValid( loaded.payload ) || !loaded.payload.unfinished || loaded.payload.map != GetMapName() || loaded.payload.playlist != GetCurrentPlaylistName() || loaded.payload.wave >= WaveSpawnEvents.len() )
         throw "Saved run could not be validated; existing files were preserved"
@@ -183,6 +187,7 @@ void function FDRL_CheckpointBeforeMatch()
     {
         if ( !(FDRL_PlayerIdentity(player) in loaded.payload.players) ) throw "Saved run belongs to another local profile"
         FDRL_ResumePlayerState( player )
+        FDRL_ReportBegin(player,fdrlCheckpoint.identity,true)
     }
 }
 

@@ -49,16 +49,19 @@
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/weapons/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/burnmeter/
+!/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/earn_meter/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/melee/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/rodeo/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/weapons/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/burnmeter/sh_boost_store.gnut
+!/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/earn_meter/cl_earn_meter.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/_gamemode_fd.nut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/melee/_melee_synced_titan.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/rodeo/_rodeo_titan.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/sh_message_utils.gnut
+!/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/weapons/mp_titancore_lasercannon.nut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/weapons/sh_stim.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/weapons/mp_titanweapon_arc_cannon.txt
 
@@ -91,6 +94,7 @@
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_base_gametype.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_changemap.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_codecallbacks.gnut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_gamestate_mp.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_score.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/rodeo/_rodeo_titan.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/superbar/smokescreen.nut

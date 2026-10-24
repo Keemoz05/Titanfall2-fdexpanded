@@ -1194,7 +1194,7 @@ void function RefreshCreditsAvailable( int creditsOverride = -1 )
 
 	foreach ( elem in file.creditsAvailableElems )
 	{
-		SetUIPlayerCreditsInfo( elem, credits, GetLocalClientPlayer().GetXP(), GetGen(), GetLevel(), GetNextLevel( GetLocalClientPlayer() ), isPVE, pveCredits, pveTitle )
+		SetUIPlayerCreditsInfo( elem, credits, FDRL_ProfileInt(player,"xp"), FDRL_ProfilePlayerGen(player), FDRL_ProfilePlayerLevel(player), FDRL_ProfilePlayerLevel(player)+1, isPVE, pveCredits, pveTitle )
 	}
 }
 

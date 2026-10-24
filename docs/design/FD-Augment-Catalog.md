@@ -100,8 +100,8 @@ Player lifecycle timing and combat balance remain pending.
 | Combat Strafe | Removes 70% of movement penalties while aiming or firing. | Reduces the penalty rather than adding 70% movement speed. Ammunition and fire rate stay the same. |
 | Slipstream | After a dash, sprint 50% faster for 3 seconds. | Another dash refreshes the timer; the bonus does not stack with itself. |
 | Vector Thrusters | Increases dash distance by 40%. | Normal dash cost and recharge rules remain. |
-| Northstar's Flight | Adds a 6-second flight ability. | 18-second cooldown after flight ends. Inactive on Northstar. |
-| Afterburner | Allows normal dash bursts during the added Flight ability. | Requires Northstar's Flight and spends normal dash charges. Inactive on Northstar. |
+| Northstar's Flight | Adds a 6-second flight ability. Ion can fly and dash during Laser Core. | 18-second cooldown after flight ends. Inactive on Northstar. |
+| Afterburner | Allows normal dash bursts during the added Flight ability. | Requires Northstar's Flight and spends normal dash charges. Inactive on Northstar. Ion's Laser Core allows flight dashes without this augment. |
 | Ronin's Phase Dash | Adds Ronin's phase movement for 1 second. | Independent 12-second cooldown. |
 
 ## Firepower

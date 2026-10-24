@@ -1,5 +1,26 @@
 # Tests
 
+`runners/Test-FDPolish.ps1` uses a fresh disposable profile. It checks report UI
+assembly, actual occupied Ion versus queued Tone XP, same-run Resume ledger,
+post-summary extra Aegis payment, verified terminal save, report hold beyond the
+native map timer, and Continue back to Solo setup. `-SeedSave PATH -Defeat`
+also checks validated cached values during early sync and a test-only forced
+verification failure before a successful Continue retry. It captures the report,
+keeps save/log evidence, checks for native script errors, and removes its own
+profile. It drives production functions; it is not a natural full five-wave run.
+
+`Test-InstallProfile.ps1` uses fake game files in a fresh scratch folder. It checks
+WhatIf, fresh install, overwrite refusal, backed-up update, save/config retention,
+unchanged default Northstar/startup arguments and the separate launch shortcut.
+It does not prove launch on another player's game installation.
+
+`Test-FDNext.ps1 -Mode ion-core` keeps live development disabled in a fresh profile.
+It transfers the player into Ion, uses actual client Core/dash/numbered Flight
+input, checks ground/air dash charge use and burst speed without Afterburner,
+Flight-before/after-Core order, blocked borrowed attacks, unchanged Core expiry,
+Flight cancel/gravity/cooldown and post-Core dash. Physical controls, aiming/beam
+damage, natural interruptions, full matches and LAN remain player checks.
+
 `Test-FDNext.ps1 -Mode normal-start` uses the live disabled-development flag and
 deliberately sets the old final-wave console setting to 1 in its disposable copy.
 It checks wave 1, normal cash/fresh builds, ignored effect grants, enabled saving

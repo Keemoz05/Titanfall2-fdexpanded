@@ -294,7 +294,7 @@ string function FDRL_Description( var id )
         case "movement_demon": return "Use Stim and Grapple as additional abilities."
         case "cloak_phase": return "Use Cloak and Phase Shift as additional abilities."
         case "pulse_holo": return "Add Pulse Blade and Holo Pilot, and enter your Titan faster."
-        case "ion_flight": return "Use Northstar's Flight as an additional ability."
+        case "ion_flight": return "Use Northstar's Flight as an additional ability. Ion can fly and dash during Laser Core."
         case "legion_wall": return "Use Tone's Particle Wall as an additional ability."
         case "field_repair": return "Removed augment; no effect."
         case "second_wind": return "Using your Core refills your Titan's shields."

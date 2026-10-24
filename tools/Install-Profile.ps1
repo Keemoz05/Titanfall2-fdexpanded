@@ -1,74 +1,55 @@
 [CmdletBinding(SupportsShouldProcess=$true)]
 param(
     [Parameter(Mandatory=$true)][string]$GameRoot,
-    [string]$BuiltProfile = (Join-Path $PSScriptRoot '../.local/build/R2NorthstarSoloFD')
+    [string]$BuiltProfile=(Join-Path $PSScriptRoot '../.local/build/R2NorthstarSoloFD'),
+    [switch]$Update
 )
-$ErrorActionPreference = 'Stop'
-$fdInstallRoot = (Resolve-Path -LiteralPath $GameRoot).Path.TrimEnd('\')
-$fdBuildRoot = (Resolve-Path -LiteralPath $BuiltProfile).Path
-$fdTarget = Join-Path $fdInstallRoot 'R2NorthstarSoloFD'
-$fdDefault = Join-Path $fdInstallRoot 'R2Northstar'
-$fdStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$fdBackup = Join-Path $fdInstallRoot ('FD-install-backup-' + $fdStamp)
-$fdOriginalProfile = Join-Path $fdBackup 'R2Northstar'
-$fdStartup = Join-Path $fdInstallRoot 'ns_startup_args.txt'
-
+$ErrorActionPreference='Stop'
+$fdInstallRoot=(Resolve-Path -LiteralPath $GameRoot).Path.TrimEnd('\')
+$fdBuildRoot=(Resolve-Path -LiteralPath $BuiltProfile).Path
+$fdTarget=Join-Path $fdInstallRoot 'R2NorthstarSoloFD'
+$fdBackup=Join-Path $fdInstallRoot ('FD-install-backup-'+(Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+$fdOldProfile=Join-Path $fdBackup 'R2NorthstarSoloFD'
+$fdShortcut=Join-Path $fdInstallRoot 'Solo Frontier Defense.lnk'
 function Assert-FDInstallChild([string]$Candidate) {
-    $fdFullCandidate = [IO.Path]::GetFullPath($Candidate)
-    if (-not $fdFullCandidate.StartsWith($fdInstallRoot + '\', [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Install path escapes the game folder: $fdFullCandidate"
-    }
+    $fdResolved=[IO.Path]::GetFullPath($Candidate)
+    if(-not $fdResolved.StartsWith($fdInstallRoot+'\',[StringComparison]::OrdinalIgnoreCase)){throw "Path escapes game folder: $fdResolved"}
 }
-foreach ($fdPath in @($fdTarget,$fdDefault,$fdBackup,$fdOriginalProfile,$fdStartup)) {
-    Assert-FDInstallChild $fdPath
+foreach($fdPath in @($fdTarget,$fdBackup,$fdOldProfile,$fdShortcut)){Assert-FDInstallChild $fdPath}
+if(-not (Test-Path -LiteralPath (Join-Path $fdInstallRoot 'Titanfall2.exe')) -or -not (Test-Path -LiteralPath (Join-Path $fdInstallRoot 'NorthstarLauncher.exe'))){throw 'Choose a Titanfall 2 folder with Northstar already installed.'}
+if(-not (Test-Path -LiteralPath (Join-Path $fdBuildRoot 'fd-source-build.json')) -or -not (Test-Path -LiteralPath (Join-Path $fdBuildRoot 'Northstar.dll'))){throw 'A verified built Solo FD profile is required.'}
+if(Test-Path -LiteralPath $fdTarget){
+    $fdItem=Get-Item -LiteralPath $fdTarget -Force
+    if(-not $fdItem.PSIsContainer -or ($fdItem.Attributes -band [IO.FileAttributes]::ReparsePoint)){throw 'Refusing to replace a linked/non-directory Solo FD profile.'}
+    if(-not $Update){throw 'Solo FD already exists. Use -Update to back it up and preserve its saves.'}
 }
-if (-not (Test-Path -LiteralPath (Join-Path $fdInstallRoot 'Titanfall2.exe')) -or
-    -not (Test-Path -LiteralPath (Join-Path $fdInstallRoot 'NorthstarLauncher.exe'))) {
-    throw 'Choose a Titanfall 2 folder with Northstar already installed.'
-}
-if (-not (Test-Path -LiteralPath (Join-Path $fdBuildRoot 'fd-source-build.json')) -or
-    -not (Test-Path -LiteralPath (Join-Path $fdBuildRoot 'Northstar.dll'))) {
-    throw 'A verified source-built profile is required. Run tools/build_profile.py first.'
-}
-if (Test-Path -LiteralPath $fdTarget) {
-    throw 'FD profile already exists. Fresh installation refuses to overwrite it; review the update instructions.'
-}
-if (Test-Path -LiteralPath $fdBackup) { throw 'Backup destination already exists.' }
-if (Test-Path -LiteralPath $fdDefault) {
-    $fdDefaultItem = Get-Item -LiteralPath $fdDefault -Force
-    if (-not $fdDefaultItem.PSIsContainer -or ($fdDefaultItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-        throw 'Default profile is not a regular directory. Fresh installation refuses to replace a junction/link.'
-    }
-}
-$fdRunning = @(Get-Process -Name NorthstarLauncher,Titanfall2 -ErrorAction SilentlyContinue |
-    Where-Object { -not $_.Path -or [IO.Path]::GetDirectoryName($_.Path) -eq $fdInstallRoot })
-if ($fdRunning.Count -gt 0) { throw 'Close the game and local dedicated server normally before installation.' }
-
-if ($PSCmdlet.ShouldProcess($fdInstallRoot, 'Copy verified FD profile, preserve original default profile/startup arguments, and create the FD default junction')) {
+$fdRunning=@(Get-Process -Name NorthstarLauncher,Titanfall2 -ErrorAction SilentlyContinue | Where-Object {-not $_.Path -or [IO.Path]::GetDirectoryName($_.Path) -eq $fdInstallRoot})
+if($fdRunning.Count){throw 'Close the game and local dedicated server normally before installation.'}
+if($PSCmdlet.ShouldProcess($fdInstallRoot,'Install a separate Solo FD profile and shortcut, backing up existing Solo FD and preserving saves')){
     New-Item -ItemType Directory -Path $fdBackup | Out-Null
-    Copy-Item -LiteralPath $fdBuildRoot -Destination $fdTarget -Recurse
-    if (Test-Path -LiteralPath $fdStartup) {
-        Copy-Item -LiteralPath $fdStartup -Destination (Join-Path $fdBackup 'ns_startup_args.txt')
-    }
-    if (Test-Path -LiteralPath $fdDefault) {
-        Move-Item -LiteralPath $fdDefault -Destination $fdOriginalProfile
-    }
+    if(Test-Path -LiteralPath $fdShortcut){Copy-Item -LiteralPath $fdShortcut -Destination (Join-Path $fdBackup 'Solo Frontier Defense.lnk')}
+    if(Test-Path -LiteralPath $fdTarget){Move-Item -LiteralPath $fdTarget -Destination $fdOldProfile}
     try {
-        New-Item -ItemType Junction -Path $fdDefault -Target $fdTarget | Out-Null
-    } catch {
-        # If junction creation failed, restore the original directory. Keep the
-        # copied FD folder and backup for inspection rather than deleting them.
-        if (-not (Test-Path -LiteralPath $fdDefault) -and (Test-Path -LiteralPath $fdOriginalProfile)) {
-            Move-Item -LiteralPath $fdOriginalProfile -Destination $fdDefault
+        Copy-Item -LiteralPath $fdBuildRoot -Destination $fdTarget -Recurse
+        foreach($fdPersonal in @('save_data','plugins')){
+            $fdSource=Join-Path $fdOldProfile $fdPersonal
+            if(Test-Path -LiteralPath $fdSource){Copy-Item -LiteralPath $fdSource -Destination (Join-Path $fdTarget $fdPersonal) -Recurse -Force}
         }
+        foreach($fdConfig in Get-ChildItem -LiteralPath $fdOldProfile -File -Filter '*.cfg' -ErrorAction SilentlyContinue){Copy-Item -LiteralPath $fdConfig.FullName -Destination $fdTarget -Force}
+        $fdShell=New-Object -ComObject WScript.Shell
+        $fdLink=$fdShell.CreateShortcut($fdShortcut)
+        $fdLink.TargetPath=Join-Path $fdInstallRoot 'NorthstarLauncher.exe'
+        $fdLink.WorkingDirectory=$fdInstallRoot
+        $fdLink.Arguments='-nostartupargs -profile=R2NorthstarSoloFD -noplugins -novid -port 37016 +hostport 37016'
+        $fdLink.Description='Play Solo Frontier Defense with its separate mod profile'
+        $fdLink.Save()
+        @{gameRoot=$fdInstallRoot;profile=$fdTarget;backup=$fdBackup;installedAt=(Get-Date).ToString('o');separateProfile=$true}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdBackup 'installation.json') -Encoding UTF8
+    } catch {
+        # Keep both the old profile and any partial new copy; never delete saves.
+        if(Test-Path -LiteralPath $fdTarget){Move-Item -LiteralPath $fdTarget -Destination (Join-Path $fdBackup 'incomplete-new-profile')}
+        if(Test-Path -LiteralPath $fdOldProfile){Move-Item -LiteralPath $fdOldProfile -Destination $fdTarget}
+        if(Test-Path -LiteralPath (Join-Path $fdBackup 'Solo Frontier Defense.lnk')){Copy-Item -LiteralPath (Join-Path $fdBackup 'Solo Frontier Defense.lnk') -Destination $fdShortcut -Force}
         throw
     }
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../ns_startup_args.txt') -Destination $fdStartup -Force
-    $fdRecord = @{
-        gameRoot=$fdInstallRoot; profile=$fdTarget; defaultJunction=$fdDefault
-        backup=$fdBackup; originalProfile=$fdOriginalProfile
-        startupBackup=(Join-Path $fdBackup 'ns_startup_args.txt'); installedAt=(Get-Date).ToString('o')
-    }
-    $fdRecord | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $fdBackup 'installation.json') -Encoding UTF8
-    Write-Output "Installed. Open NorthstarLauncher.exe and choose Solo Frontier Defense. Backup: $fdBackup"
+    Write-Output "Installed. Open 'Solo Frontier Defense.lnk' in the game folder. Backup: $fdBackup"
 }

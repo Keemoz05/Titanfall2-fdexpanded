@@ -1,5 +1,40 @@
 # Manual player checks
 
+## Solo distribution acceptance: 2026-10-24
+
+- With an existing save, open first Titan selection. Saved Aegis ranks, player
+  level and credits should appear during sync, then remain correct after import.
+- Start a fresh run and complete all five waves naturally. Record XP before and
+  after for every used Titan. Queue a different next Titan while piloting Ion:
+  normal XP should still credit Ion. Check damage-shared Aegis separately.
+- Victory: no automatic Kodai/new match or Northstar lobby. The report must show
+  the original map/difficulty, five completed waves and all final awards. Leave
+  it open beyond a minute. Press Continue: return to Solo setup with saved gains.
+- Save and Leave, restart and manually Resume. Finish the run: the report should
+  include both sessions. An older save without a ledger must explain the missing
+  earlier totals while keeping permanent progress.
+- Exhaust normal retries (two on Easy-Master, zero on Insane). Intermediate
+  retries must keep their normal flow. Final defeat must show completed waves
+  and earned progression, wait for Continue and return to Solo setup.
+- Check physical mouse/controller Continue and readable report text at 720p and
+  1080p. Check all nine Titans, fractional Aegis, high ranks and capped XP.
+- On another Windows game installation with Northstar already installed, extract
+  the private candidate, use Install.cmd, then use its Solo shortcut. Update it
+  with a saved run and verify the backup, manual Resume and normal Northstar.
+  Keep permission-pending candidates private; do not publish them.
+
+## Ion Laser Core movement: 2026-10-23
+
+- Start Laser Core as Ion and dash in each direction. Spend normal dash charges;
+  keep firing the beam, its normal damage and its Core time/charge use.
+- With Borrowed Flight owned, use its assigned number during Laser Core. Check
+  takeoff and air dash, including without Afterburner. Also start Laser Core while
+  already flying. Other borrowed attacks should stay blocked during Core.
+- Cancel Flight during Core: fall normally, keep the beam and pay the normal
+  Flight cooldown. Check both effects ending naturally, death, ejection, execution
+  and Save/Resume cleanup; retain other movement locks and normal dash behavior.
+- Check base and extended/extra-charge/Encore Cores, full matches and LAN.
+
 ## Normal starts and plus buttons: 2026-10-23
 
 - Use Start New Run: begin at wave 1 with normal cash and no test message or

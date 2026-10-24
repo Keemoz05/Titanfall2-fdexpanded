@@ -101,7 +101,7 @@ def build(archive_directory, cache, output, download):
     for key, name in [('titanframework', 'peepee.Titanframework'), ('archon', 'Moblin.Archon'), ('brute4', 'Dinorush.Brute4')]:
         shutil.copytree(find_mod(dependencies[key], name), output / 'mods' / name)
     shutil.copytree(find_mod(dependencies['entity-status'], 'Raintrap341.EntityStatus'),
-                    output / 'mods/Raintrap341.EntityStatus', ignore=shutil.ignore_patterns('.git'))
+                    output / 'mods/Raintrap341.EntityStatus', ignore=shutil.ignore_patterns('.git', 'bg.bmp', 'temp.bmp', 'PixPin_2024-10-23_17-39-30.bmp'))
     overrides = dependency_overrides()
     for group in overrides:
         mod = output / 'mods' / group['mod']
@@ -119,6 +119,25 @@ def build(archive_directory, cache, output, download):
         source = source_mods / name
         shutil.copytree(source, output / 'mods' / name,
                         ignore=shutil.ignore_patterns('__pycache__', '*.log', '*.tmp', '*.bak'))
+    # Preserve package-root legal notices/credits when copying only mod folders.
+    legal = output / 'licenses'
+    legal.mkdir()
+    for key in ['frontier-defense', 'archon', 'brute4']:
+        matches = list(dependencies[key].rglob('LICENSE'))
+        if len(matches) != 1:
+            raise RuntimeError('Expected one pinned upstream license: ' + key)
+        shutil.copy2(matches[0], legal / (key + '-MIT.txt'))
+    for key in ['archon', 'brute4', 'titanframework', 'entity-status']:
+        candidates = [p for p in dependencies[key].rglob('README.md') if len(p.relative_to(dependencies[key]).parts) <= 2]
+        for index, source in enumerate(candidates):
+            shutil.copy2(source, legal / (key + '-credits-' + str(index) + '.md'))
+    for filename in ['LICENSE', 'THIRD_PARTY_NOTICES.md']:
+        shutil.copy2(ROOT / filename, output / filename)
+    (output / 'distribution-status.json').write_text(json.dumps({
+        'public_release_ready': False,
+        'pending': ['TitanFramework modification/redistribution permission', 'EntityStatus modification/redistribution permission', 'Adapted native game material distribution review', 'Natural full-match player acceptance'],
+        'original_code_license': 'MIT', 'personal_data_included': False
+    }, indent=2) + '\n', encoding='utf-8', newline='\n')
     # enabledmods is runtime state, generated from the actual current metadata.
     enabled = {'Version': 1}
     versions = {}

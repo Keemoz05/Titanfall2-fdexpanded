@@ -9,8 +9,16 @@ global function FDRL_CoreEnd
 global function FDRL_CoreMinimum
 global function FDRL_CoreStarted
 global function FDRL_CoreControlsWeapons
+global function FDRL_IonLaserCoreActive
 global function FDRL_CoreGainRate
 global function FDRL_DurationCore
+
+bool function FDRL_IonLaserCoreActive( entity titan )
+{
+    if ( GAMETYPE != "fd" || !IsValidPlayer( titan ) || !IsAlive( titan ) || !titan.IsTitan() || FDRL_TitanType( titan ) != "ion" ) return false
+    entity core = titan.GetOffhandWeapon( OFFHAND_EQUIPMENT )
+    return IsValid( core ) && core.GetWeaponClassName() == "mp_titancore_laser_cannon" && FDRL_CoreControlsWeapons( titan )
+}
 
 bool function FDRL_CoreControlsWeapons( entity titan )
 {

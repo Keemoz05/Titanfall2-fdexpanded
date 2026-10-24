@@ -30,7 +30,7 @@
       {
         "path": "mod/scripts/vscripts/ui/menu_lobby.nut",
         "before_sha256_lf": "0e130e11e068b32b7029250bbbe6b1efe13263d2d39cff8d69d07b388856b2eb",
-        "after_sha256_lf": "03b3f838d7aaef0bde11ac7fd368431df63e73a3488b0ac3f509c6470c59a843"
+        "after_sha256_lf": "be55dd0b85859a256cd67f11474cb6ce3d73b9b0f0cc28cd00e2169d2bc7bbdf"
       }
     ]
   },
@@ -76,6 +76,16 @@
         "path": "mod/scripts/weapons/mp_titanweapon_arc_cannon.txt",
         "before_sha256_lf": "ca98cc3cfdffc130d7469e41d57a244000cb2bce3b16956655991a0f3fc1e980",
         "after_sha256_lf": "3bb36a58f5484f8e48ed2efb9813a831873c9cec17479b85397e79e48238e9b9"
+      },
+      {
+        "path": "mod/scripts/vscripts/weapons/mp_titancore_lasercannon.nut",
+        "before_sha256_lf": "341a8a79032243597a7f77059bf72fd84cbe5682945ebe1e1ae81a3fdc83e335",
+        "after_sha256_lf": "a3110b3244de5560e625e1815ce3ad35027f0ebd79f7296ea3a52c29910d95b9"
+      },
+      {
+        "path": "mod/scripts/vscripts/earn_meter/cl_earn_meter.gnut",
+        "before_sha256_lf": "602e28d57657b969b6c1635b2ed1774cc28423489bd9a5eec45ed1875854ee6a",
+        "after_sha256_lf": "b16bb85e1d533c9eec1b5793824531a0e3486937c4bef045e24243cbf9db3643"
       }
     ]
   },
@@ -181,6 +191,11 @@
         "path": "mod/scripts/vscripts/ai/_ai_turret.gnut",
         "before_sha256_lf": "0b876ce0c93b36b41072370358a83353bb56ca6fcd7c6a362b065e5268abfd01",
         "after_sha256_lf": "40391374dc076b153e6935ddcae01a48eed92f9ad3fae865542475e7fe996521"
+      },
+      {
+        "path": "mod/scripts/vscripts/mp/_gamestate_mp.nut",
+        "before_sha256_lf": "856be8ce42b413eb95f7f353b05adcbbb3ef6c9064fa2e7cf9a34b418ef166f0",
+        "after_sha256_lf": "0162020a8fe57de0a2273b0fabc3dd56495c7790b0abfd4a7dde7a45de8fda25"
       }
     ]
   },
@@ -295,7 +310,7 @@
       {
         "path": "mod/scripts/vscripts/titan_xp.gnut",
         "before_sha256_lf": "79d8a81c2b0f69887ee389a39b60c6f754f4d293b8b11d10f0e07fa02e3d0f1e",
-        "after_sha256_lf": "7de2b095f85d6f557a79c080ee83c9b45f39629f36b5afb60ba83f24ce45ee05"
+        "after_sha256_lf": "111cd31bf37f57b6bafb104cb1ca6685502fadaf46788a47787e25b1579157d0"
       },
       {
         "before_sha256_lf": "b6ace3cd8d45c5774f0e17e5cdf082bf08ff6a37a2aeba87ac667e09276a8e1b",

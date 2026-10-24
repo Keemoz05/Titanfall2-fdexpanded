@@ -1,5 +1,60 @@
 # Current run plan
 
+## Solo distribution polish: 2026-10-24
+
+The user approved implementation and these choices: hold the final report until
+Continue; cover the entire run across Resume; credit normal XP to the living
+Titan in use; show validated saved values during sync; keep the extra Aegis
+victory payment; apply MIT to original work only.
+
+After the final wave succeeds, pay all awards, freeze a per-Titan report, finish
+the checkpoint and verify permanent progress. After the native result interval,
+show that report in the current map and stop native map rotation. Final defeat
+uses the same path after normal retries are exhausted. A retry is not a final
+defeat report. Continue verifies the save again, cleans up and returns directly
+to Solo setup. Failed verification keeps the report open for another attempt.
+
+The report ledger is permanent-profile data keyed by run identity. Checkpoint
+rollback does not erase earned permanent XP. Resume reuses that ledger; an older
+save without a ledger starts a partial report with an explicit limitation.
+Normal Titan XP and Aegis XP remain separate. Aegis follows damage contributions,
+keeps fractional XP, native thresholds and caps, retained retry XP, and the extra
+completion award. Report ranks are calculated on the server after all awards.
+
+The first Titan selection uses the validated local profile while replication
+finishes. Server status cannot replace it with default zero values before import.
+This removes the misleading initial level 1 / 20 credits display; it does not
+claim the roughly ten-second profile transport has been accelerated.
+
+Solo comes first: a clean ZIP, a folder picker installer, a separate profile and
+a launch shortcut. Updates back up the old profile and preserve saves/configs.
+Northstar must already be installed. No player saves or logs enter the package.
+No public release until dependency permissions and game-material review clear.
+Private lobbies remain a later phase; prefer existing Northstar browser/password
+features before building a code service. A host PC or dedicated gameplay server
+is still needed. No networking settings or services are changed here.
+
+## Ion Laser Core movement: 2026-10-23
+
+The user requested dashes and Borrowed Flight while Ion uses Laser Core. The
+native Laser Core script now skips acquiring its dash lock for player Ion in
+FD, and only releases a dash lock it acquired. Keep normal dash charges and
+recharge, native offhand locks, Core movement/turn slow, damage, duration and
+charge use. Other chassis and game modes keep their native Laser Core locks.
+
+The numbered ability handler lets only owned, assigned Borrowed Flight pass
+Ion's Laser Core lock. Other borrowed attacks remain blocked. Keep Flight's
+six-second duration and 18-second cooldown after landing/cancel, with existing
+cooldown modifiers and cleanup. Either Core or Flight can start first. During
+Ion's active Laser Core, Flight preserves native dash bursts without requiring
+Afterburner; outside this exception, Afterburner keeps its existing role.
+Death, ejection, executions, phase and other movement checks still apply. Saving,
+normal starts and disabled developer helpers remain as before.
+
+Fresh native checks use real Core/dash/numbered-ability input in a disposable
+profile. Player checks cover aiming, beam damage during movement, control feel,
+extended Cores, natural interruption/retry/Resume, full matches and LAN.
+
 ## Normal starts and upgrade button clarity: 2026-10-23
 
 The user requested normal play again. New runs start at wave 1 with normal

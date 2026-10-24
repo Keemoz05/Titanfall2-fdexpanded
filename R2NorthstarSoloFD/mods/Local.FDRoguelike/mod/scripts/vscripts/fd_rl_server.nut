@@ -819,7 +819,7 @@ void function FDRL_WaveEnd( int wave, bool won )
         doc.generation++
         thread FDRL_WriteCheckpoint( player, DecodeJSON( EncodeJSON( doc ), true ) )
     }
-    if ( won ) { FDRL_MortarClearAll(); FDRL_FinishCheckpoint() }
+    if ( won ) { FDRL_ReportFinish(true); FDRL_MortarClearAll(); FDRL_FinishCheckpoint() }
 }
 
 void function FDRL_MoneyChanged( entity player, int money )
@@ -890,6 +890,7 @@ void function FDRL_FailWave()
 
 void function FDRL_Defeat()
 {
+    FDRL_ReportFinish(false)
     FDRL_MortarClearAll()
     FDRL_FinishCheckpoint()
     if ( !FDRL_LOCAL_CHECKPOINTS_ENABLED ) return

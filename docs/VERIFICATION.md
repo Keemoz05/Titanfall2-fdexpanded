@@ -1,5 +1,88 @@
 # Verification status
 
+## Solo distribution polish: 2026-10-24
+
+Passing native checks in fresh disposable profiles:
+
+- `report-native14` (1920x1080): report packet validation/assembly/rendering,
+  normal XP to occupied Ion while Tone is queued, same-identity Resume ledger,
+  retained extra Aegis payment, duplicate completion protection, verified final
+  profile, report hold past the native map timer, Continue directly to Solo
+  setup, matching report XP on disk and a finished run that cannot be resumed.
+- `report-native16` (1280x720, seeded profile, defeat): all of the above, plus
+  validated saved Aegis/credits/player level before server replication and a
+  test-only failed terminal verification. Failure kept the report open and
+  re-enabled Continue; retry verified the save and returned to Solo setup.
+- Both final logs contain no native script/compile errors. Report screenshots
+  were reviewed at both sizes. Each runner stopped only its verified owned
+  process, retained log/save evidence and removed its disposable profile.
+
+These fixtures call production progression/report functions. They do not play
+five waves naturally or perform a full process-restart Resume. Native wave
+retry rules are preserved by source inspection; natural acceptance remains open.
+
+Earlier failed checks remain in the same evidence folder. They found profile
+delta handling of a new optional report field, early menu registration and
+unavailable UI progression tables, now corrected. `report-native11` exposed
+late Titan HUD weapon-data lookups during disconnect: the earn-meter override
+now stops those updates while the client leaves. `12` exposed the final return
+destination, corrected before `14`. `13` stalled during map launch with an early
+test observer and was stopped by verified PID. `15` replaced rather than wrapped
+the native menu-open handler; that test-only mistake was corrected before `16`.
+
+Installer checks pass with fake game files: WhatIf, fresh installation, refusal
+to overwrite without Update, complete backup, preserved saves/root CFG files,
+discarded stale generated runtime, untouched default profile/startup arguments
+and a separate shortcut without forced display resolution. This does not prove
+installation on another person's game setup.
+
+The clean build validates six pinned archives and 70 upstream overrides. It
+includes runtime legal text, the three upstream MIT notices, package credits,
+original MIT and a permission-pending distribution flag. The private ZIP has
+1,330 files, 121,699,529 compressed bytes and SHA-256
+`2aa549b3a35540c1fa68cddee6c06a76385dead285210552d385034284c60b58`.
+Every listed file hash was independently rechecked. Personal/runtime folders
+are absent. Three unused EntityStatus bitmaps (~22.4 MiB) are excluded.
+
+Evidence: `.fd-preparation/test-results/fd-polish-2026-10-24/` (native logs,
+screenshots, saved test profiles and status JSON). The installer fixture and
+clean-build/package verification are retained in the current chat's workspace.
+No commit, upload, public release, hosted service or networking-setting change.
+
+Remaining: natural five-wave victory, exhausted retries/defeat, full Save/Resume
+across sessions, all nine Titans/high ranks/caps, physical controls and another
+Windows installation. No FPS/CPU improvement is claimed without combat profiling.
+Public redistribution needs TitanFramework/EntityStatus permission and review
+of adapted native game material. Multiplayer/private-code hosting is deferred.
+
+## Ion Laser Core dash and Borrowed Flight: 2026-10-23
+
+`ion-core-03` passes with live development disabled in a fresh native profile.
+The fixture uses real client Core, dash and numbered borrowed-ability input.
+During the sustained Laser Core, Ion spends normal dash charges on the ground
+and during Borrowed Flight without Afterburner. Both dash bursts reached about
+700 units/second; Flight's cruise clamp did not suppress them. A different
+borrowed attack remains blocked. Core expiry and primary ammo stay unchanged.
+
+Flight starts and cancels through its assigned number while Core fires. Cancel
+restores gravity and starts the normal 18-second cooldown. The fixture waits
+through that actual cooldown, then starts Flight before Laser Core and confirms
+both remain active. Canceling Flight keeps Core active; Core ends normally and
+post-Core dash works. Saving remains enabled. Its own process ended and its
+temporary profile was removed; user saves and processes were left alone.
+
+Source/manifest/link and whitespace checks pass. The new Laser Core override's
+base hash matches the pinned Frontier Defense archive. Its offhand lock and
+other chassis/mode behavior remain native; cleanup releases only an acquired
+dash lock. Evidence is in `.fd-preparation/test-results/fd-next-2026-10-18/`
+as `ion-core-03-native.log` and `ion-core-03-status.json`. Earlier failures remain:
+`01` found strict native-script table typing, now fixed; `02` confirmed the real
+dashes and Flight but had a fixture-only string/float gravity readout error.
+
+Physical controls, beam damage/aiming while moving, longer/extra-charge/Encore
+Cores, death/ejection/execution, natural retries/Resume, full matches and LAN
+still need player testing. Native input checks do not prove full gameplay.
+
 ## Normal starts and upgrade button backgrounds: 2026-10-23
 
 `normal-start-04` passes in a fresh 1920x1080 native profile. Development stays

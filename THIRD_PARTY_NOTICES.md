@@ -25,6 +25,16 @@ material or every community package.
 The repository keeps runtime-required native weapon/player/UI overrides.
 Original game archives, executables, extracted baseline libraries and community
 asset bundles are not included. Verify the applicable distribution terms for any
-material you choose to publish. No new license has been assigned to the project's
-original code; the repository owner should choose one explicitly before an
-open-source release. Retain all applicable upstream notices.
+material you choose to publish. Original Solo Frontier Defense contributions are licensed under MIT by Keemoz05;
+see LICENSE for its limited scope. Retain all applicable upstream notices.
+
+Public distribution is not cleared yet. TitanFramework and EntityStatus have no
+license in the pinned packages; permission for modified redistribution remains
+unresolved. Adapted native game material requires separate review. Downloading a
+dependency separately is not a substitute for permission to publish modifications.
+
+The profile builder preserves the pinned NorthstarMods, Archon and Brute4 MIT
+notices, runtime LEGAL.txt and upstream package readmes/credits. The prepared
+player candidate excludes personal saves, settings, logs, caches and debug symbols.
+
+This project is not endorsed by or affiliated with EA or its licensors.

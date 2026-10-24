@@ -45,6 +45,7 @@ bool function FDRL_ProfileValid( var data )
         foreach ( string type in FDRL_PROFILE_TYPES )
             if ( !( type in data.aegis ) || !["int","float"].contains( typeof data.aegis[type] ) || data.aegis[type] < 0 || data.aegis[type] > 10000000 ) return false
         if ( typeof data.customXP != "table" || typeof data.selectedCustom != "string" ) return false
+        if ( "runReport" in data && !FDRL_RunReportValid(data.runReport) ) return false
         foreach ( key, value in data.customXP ) if ( typeof key != "string" || typeof value != "int" || value < 0 ) return false
         foreach ( key, value in data.custom ) if ( !FDFW_ValidSnapshot( value ) || !value.len() || key != value.fileName ) return false
         if ( data.selectedCustom != "" && !( data.selectedCustom in data.custom ) ) return false
@@ -76,7 +77,7 @@ bool function FDRL_LobbyLoadoutPath(string path)
 int function FDRL_ProfileInt( entity player, string path )
 {
     #if UI
-    if ( GetConVarBool("fd_rl_local_progression") && !IsFullyConnected() && path in fdrlProfileView )
+    if ( GetConVarBool("fd_rl_local_progression") && (!IsFullyConnected() || !fdrlProgressionUIReady) && path in fdrlProfileView )
         return expect int(fdrlProfileView[path])
     #endif
     return player.GetPersistentVarAsInt(path)
@@ -90,7 +91,7 @@ table function FDRL_ProfileDelta(table snapshot, table baseline, int serial)
     foreach ( key, value in snapshot )
     {
         if ( key == "values" ) continue
-        if ( !FDRL_JSONEqual(value,baseline[key]) ) packet.fields[key] <- value
+        if ( !(key in baseline) || !FDRL_JSONEqual(value,baseline[key]) ) packet.fields[key] <- value
     }
     foreach ( index, value in snapshot.values )
         if ( !FDRL_JSONEqual(value,baseline.values[index]) ) packet.values[string(index)] <- value
@@ -104,8 +105,8 @@ table function FDRL_ExpandProfileDelta(table packet, table baseline, int serial)
     table result = DecodeJSON(EncodeJSON(baseline),true)
     foreach ( key, value in packet.fields )
     {
-        if ( key == "values" || key == "identity" || !(key in result) ) throw "Invalid profile delta field"
-        result[key] = value
+        if ( key == "values" || key == "identity" || (!(key in result) && !["runReport","lobbyEdits"].contains(expect string(key))) ) throw "Invalid profile delta field"
+        result[key] <- value
     }
     foreach ( key, value in packet.values )
     {
@@ -120,7 +121,7 @@ table function FDRL_ExpandProfileDelta(table packet, table baseline, int serial)
 int function FDRL_ProfilePlayerLevel( entity player )
 {
     #if UI
-    if ( GetConVarBool("fd_rl_local_progression") && !IsFullyConnected() && "xp" in fdrlProfileView )
+    if ( GetConVarBool("fd_rl_local_progression") && (!IsFullyConnected() || !fdrlProgressionUIReady) && "xp" in fdrlProfileView )
         return GetLevelForXP(expect int(fdrlProfileView.xp))
     #endif
     return player.GetLevel()
@@ -129,7 +130,7 @@ int function FDRL_ProfilePlayerLevel( entity player )
 int function FDRL_ProfilePlayerGen( entity player )
 {
     #if UI
-    if ( GetConVarBool("fd_rl_local_progression") && !IsFullyConnected() && "gen" in fdrlProfileView )
+    if ( GetConVarBool("fd_rl_local_progression") && (!IsFullyConnected() || !fdrlProgressionUIReady) && "gen" in fdrlProfileView )
         return expect int(fdrlProfileView.gen)
     #endif
     return player.GetGen()
@@ -147,7 +148,7 @@ void function FDRL_AwardXPCredits(entity player, int before, int after)
     // including the capped final increment, and save both in the same profile.
     if (!FDRL_ImmediateCreditsEnabled() || !(player in fdrlProfiles.profiles)) return
     int earned = maxint(0, after - before)
-    if (earned > 0) Player_GiveCredits(player, earned)
+    if (earned > 0) { Player_GiveCredits(player, earned); FDRL_ReportEarn(player,"",0,0.0,earned) }
 }
 
 void function FDRL_PayMatchCredits()
@@ -342,6 +343,7 @@ table function FDRL_ProfileCapture( entity player, bool spread = false )
     }
     foreach ( string type in FDRL_PROFILE_TYPES ) result.aegis[type] = profile.aegis[type]
     result.customXP = clone expect table( profile.customXP )
+    if("runReport" in profile) result.runReport <- DecodeJSON(EncodeJSON(profile.runReport),true)
     if ( player in frameworkPlayerLoadouts.playerLoadouts )
         foreach ( string key, frameworkPersistentTitanLoadout loadout in frameworkPlayerLoadouts.playerLoadouts[player] ) result.custom[key] <- FDFW_Snapshot( loadout )
     if ( PlayerHasModdedTitanLoadout( player ) ) result.selectedCustom = GetPlayerActiveModdedLoadout( player ).fileName
@@ -523,6 +525,7 @@ void function FDRL_AddAegisXP( entity player, string type, float amount )
     int before = FD_TitanGetLevelForXP( "ion", int( floor( previous + 0.00001 ) ) )
     profile.aegis[type] = min( FDRL_Number( FD_TitanGetMaxXP( "ion" ) ), previous + amount )
     int after = FDRL_EarnedAegisRank( player, type )
+    FDRL_ReportEarn(player,type,0,FDRL_Number(profile.aegis[type])-previous)
     if ( !["archon","brute4"].contains( type ) )
     {
         player.SetPersistentVar( "fdTitanXP[" + type + "]", FDRL_ServerAegisXP( player, type ) )
@@ -687,7 +690,7 @@ void function FDRL_PilotConnectionWatch()
     while(true)
     {
         bool current=IsFullyConnected()
-        if(connected && !current) { fdrlPilotCacheReady=null; fdrlPilotUIReady=false; fdrlTitanCacheReady=null; fdrlTitanUIReady=false; fdrlPilotCacheSerial++ }
+        if(connected && !current) { fdrlProgressionUIReady=false; fdrlPilotCacheReady=null; fdrlPilotUIReady=false; fdrlTitanCacheReady=null; fdrlTitanUIReady=false; fdrlPilotCacheSerial++ }
         connected=current
         wait 0.1
     }
@@ -847,6 +850,7 @@ entity fdrlPilotCacheReady = null
 bool fdrlPilotUIReady = false
 entity fdrlTitanCacheReady = null
 bool fdrlTitanUIReady = false
+bool fdrlProgressionUIReady = false
 
 int fdrlPilotCacheSerial = 0
 string fdrlPilotCacheMismatch = ""
@@ -870,6 +874,7 @@ void function FDRL_ProfileMenusReady()
     fdrlTitanUIReady = false
     fdrlPilotCacheMismatch = ""
     fdrlPilotCacheSerial++
+    thread FDRL_WaitProgressionReplication(fdrlPilotCacheSerial)
     thread FDRL_WaitPilotMenuReplication(fdrlPilotCacheSerial)
 }
 
@@ -1050,10 +1055,30 @@ void function FDRL_DeriveLocalTitan(TitanLoadoutDef loadout)
     loadout.setFileMods=GetSetFileModsForSettingType("titan",[loadout.passive1,loadout.passive2,loadout.passive3,loadout.passive4,loadout.passive5,loadout.passive6])
 }
 
+void function FDRL_WaitProgressionReplication(int serial)
+{
+    #if UI
+    fdrlProgressionUIReady=false
+    while(serial==fdrlPilotCacheSerial)
+    {
+        entity player=GetUIPlayer()
+        if(IsFullyConnected() && IsValid(player))
+        {
+            bool ready=true
+            foreach(string field in ["xp","credits","gen"])
+                if(field in fdrlProfileView && player.GetPersistentVarAsInt(field)!=fdrlProfileView[field]) ready=false
+            if(ready) { fdrlProgressionUIReady=true; RefreshCreditsAvailable(); return }
+        }
+        wait 0.1
+    }
+    #endif
+}
+
 void function FDRL_SetProfileView(string encoded)
 {
     table profile=DecodeJSON(FDRL_HexDecode(encoded),true)
     if(!FDRL_ProfileValid(profile)) return
+    FDRL_SetLocalAegis(FDRL_HexEncode(EncodeJSON(profile.aegis)))
     fdrlProfileView.clear()
     if(profile.initialized)
     {
@@ -1139,4 +1164,26 @@ void function FDRL_ApplyLocalCustomXP( string encoded )
     FrameworkModdedXP.xpTable.clear()
     foreach ( key, value in data ) FrameworkModdedXP.xpTable[expect string( key )] <- expect int( value )
 }
+#endif
+
+#if SERVER
+table function FDRL_ProfileRunReport(entity player)
+{
+    if(!(player in fdrlProfiles.profiles) || !("runReport" in fdrlProfiles.profiles[player])) return {}
+    return expect table(fdrlProfiles.profiles[player].runReport)
+}
+void function FDRL_SetProfileRunReport(entity player,table report)
+{
+    if(player in fdrlProfiles.profiles) fdrlProfiles.profiles[player].runReport <- report
+}
+int function FDRL_ReportCurrentTitanXP(entity player,string type)
+{
+    if(["archon","brute4"].contains(type))
+        return player in fdrlProfiles.profiles && (type=="archon" ? "#DEFAULT_TITAN_1" : "#DEFAULT_TITAN_6") in fdrlProfiles.profiles[player].customXP ? expect int(fdrlProfiles.profiles[player].customXP[type=="archon" ? "#DEFAULT_TITAN_1" : "#DEFAULT_TITAN_6"]) : 0
+    return player.GetPersistentVarAsInt("titanXP["+type+"]")
+}
+#endif
+
+#if SERVER
+bool function FDRL_ServerProfileReady(entity player) { return player in fdrlProfiles.ready && fdrlProfiles.ready[player] }
 #endif

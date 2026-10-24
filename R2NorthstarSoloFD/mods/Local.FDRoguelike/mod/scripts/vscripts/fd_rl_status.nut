@@ -29,6 +29,7 @@ void function FDRL_StatusManager()
         array friendlies = FDTitanTeam_Status()
         foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
         {
+            if (!FDRL_ServerProfileReady(player)) continue
             if ( !(player in sent) ) sent[player] <- {xp={}, friendly=["","",""], refreshed=0.0}
             local previous = sent[player]
             bool refresh = Time() >= previous.refreshed

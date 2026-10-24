@@ -31,21 +31,82 @@
     }
   ],
   "Scripts": [
-    { "Path": "fd_rl_evolution_shared.nut", "RunOn": "UI || MP", "ServerCallback": { "Before": "FDRL_EvolutionNetworkInit" }, "ClientCallback": { "Before": "FDRL_EvolutionNetworkInit" } },
-    { "Path": "fd_rl_evolution_projectiles.nut", "RunOn": "MP" },
-    { "Path": "fd_rl_evolutions.nut", "RunOn": "MP", "ClientCallback": { "After": "FDRL_EvolutionClientInit" } },
-    { "Path": "fd_rl_evolution_traps.nut", "RunOn": "SERVER && MP" },
-    { "Path": "fd_rl_missiles.nut", "RunOn": "MP" },
-    { "Path": "fd_rl_mortar.nut", "RunOn": "SERVER && MP", "ServerCallback": { "After": "FDRL_MortarInit" } },
-    { "Path": "fd_rl_status.nut", "RunOn": "UI || MP", "ServerCallback": { "After": "FDRL_StatusServerInit" }, "ClientCallback": { "After": "FDRL_StatusClientInit" } },
-    { "Path": "fd_rl_friendlies.nut", "RunOn": "CLIENT && MP", "ClientCallback": { "After": "FDRL_FriendlyNamesInit" } },
-    { "Path": "ui/fd_rl_style.nut", "RunOn": "UI" },
-    { "Path": "ui/fd_rl_offline_loadouts.nut", "RunOn": "UI" },
+    {
+      "Path": "fd_rl_report.nut",
+      "RunOn": "UI || MP",
+      "ClientCallback": {
+        "After": "FDRL_ReportClientInit"
+      }
+    },
+    {
+      "Path": "fd_rl_evolution_shared.nut",
+      "RunOn": "UI || MP",
+      "ServerCallback": {
+        "Before": "FDRL_EvolutionNetworkInit"
+      },
+      "ClientCallback": {
+        "Before": "FDRL_EvolutionNetworkInit"
+      }
+    },
+    {
+      "Path": "fd_rl_evolution_projectiles.nut",
+      "RunOn": "MP"
+    },
+    {
+      "Path": "fd_rl_evolutions.nut",
+      "RunOn": "MP",
+      "ClientCallback": {
+        "After": "FDRL_EvolutionClientInit"
+      }
+    },
+    {
+      "Path": "fd_rl_evolution_traps.nut",
+      "RunOn": "SERVER && MP"
+    },
+    {
+      "Path": "fd_rl_missiles.nut",
+      "RunOn": "MP"
+    },
+    {
+      "Path": "fd_rl_mortar.nut",
+      "RunOn": "SERVER && MP",
+      "ServerCallback": {
+        "After": "FDRL_MortarInit"
+      }
+    },
+    {
+      "Path": "fd_rl_status.nut",
+      "RunOn": "UI || MP",
+      "ServerCallback": {
+        "After": "FDRL_StatusServerInit"
+      },
+      "ClientCallback": {
+        "After": "FDRL_StatusClientInit"
+      }
+    },
+    {
+      "Path": "fd_rl_friendlies.nut",
+      "RunOn": "CLIENT && MP",
+      "ClientCallback": {
+        "After": "FDRL_FriendlyNamesInit"
+      }
+    },
+    {
+      "Path": "ui/fd_rl_style.nut",
+      "RunOn": "UI"
+    },
+    {
+      "Path": "ui/fd_rl_offline_loadouts.nut",
+      "RunOn": "UI"
+    },
     {
       "Path": "fd_rl_shared.nut",
       "RunOn": "UI || MP"
     },
-    { "Path": "fd_rl_ability_hud.nut", "RunOn": "MP" },
+    {
+      "Path": "fd_rl_ability_hud.nut",
+      "RunOn": "MP"
+    },
     {
       "Path": "fd_rl_progression.nut",
       "RunOn": "UI || MP"
@@ -100,7 +161,10 @@
       "Path": "ui/fd_rl_catalog.nut",
       "RunOn": "UI"
     },
-    { "Path": "ui/fd_rl_upgrades.nut", "RunOn": "UI" },
+    {
+      "Path": "ui/fd_rl_upgrades.nut",
+      "RunOn": "UI"
+    },
     {
       "Path": "fd_rl_tab.nut",
       "RunOn": "CLIENT && MP"

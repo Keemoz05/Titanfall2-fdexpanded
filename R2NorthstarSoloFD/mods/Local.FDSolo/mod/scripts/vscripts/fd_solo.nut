@@ -509,9 +509,11 @@ void function FDSolo_LeaveFailed(string message)
 
 void function FDSolo_ReturnToMainMenu()
 {
+    // Completed reports return to setup through the existing main-menu hook.
+    bool reportReturn = GetTopNonDialogMenu() == GetMenu("FDRLReportMenu")
     soloUI.leaving = false
-    soloUI.returnPending = false
-    SetConVarBool("fd_solo_return",false)
+    soloUI.returnPending = reportReturn
+    SetConVarBool("fd_solo_return",reportReturn)
     SetConVarBool("fd_solo_active",false)
     soloUI.starting = false
     soloUI.attempt++
@@ -545,6 +547,7 @@ void function FDSolo_ServerInit()
     SetConVarBool( "ns_should_return_to_lobby", false )
     AddClientCommandCallback( "fd_solo_info", FDSolo_InfoCommand )
     AddClientCommandCallback( "fd_solo_stop", FDSolo_StopCommand )
+    AddClientCommandCallback( "fd_rl_report_continue", FDRL_ReportContinue )
     AddCallback_OnClientConnected( void function( entity p ) { thread FDSolo_InfoDelayed( p ) } )
     AddCallback_GameStateEnter( eGameState.Postmatch, FDSolo_Postmatch )
     print( "[FDSOLO] New local run " + GetConVarInt( "fd_solo_session" ) + " " + GetMapName() + " / " + GetCurrentPlaylistName() )
@@ -589,7 +592,13 @@ void function FDSolo_Finish()
 {
     // Preserve native result/fade time, then leave before native lobby/rotation.
     wait GAME_POSTMATCH_LENGTH
-    if ( !FDRL_CanFinishExit() ) return
+    bool saved=FDRL_CanFinishExit()
+    if ( FDRL_ReportOwnsEnd() )
+    {
+        foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA)) thread FDRL_ReportShow(player)
+        return
+    }
+    if(!saved) return
     FDSolo_EndLocalMatch()
 }
 
@@ -629,11 +638,23 @@ void function FDSolo_DisconnectHost()
 #endif
 
 #if CLIENT
+bool soloClientLeaving = false
+
+bool function FDSolo_ClientLeaving()
+{
+    return soloClientLeaving
+}
+
 void function FDSolo_ClientInit()
 {
     if ( GAMETYPE != "fd" ) return
     AddServerToClientStringCommandCallback( "FDSoloInfo", FDSolo_InfoReceived )
-    AddServerToClientStringCommandCallback( "FDSoloReturn", void function( array<string> args ) { RunUIScript( "FDSolo_ReturnToMainMenu" ) } )
+    AddServerToClientStringCommandCallback( "FDSoloReturn", void function( array<string> args )
+    {
+        // Netvar callbacks can arrive while the UI disconnects this client.
+        soloClientLeaving = true
+        RunUIScript( "FDSolo_ReturnToMainMenu" )
+    } )
     AddServerToClientStringCommandCallback( "FDSoloLeaveFailed", void function( array<string> args )
     { if ( args.len()==1 ) RunUIScript("FDSolo_LeaveFailed",FDRL_HexDecode(args[0])) } )
     // The server also sends after connect; no unsupported command sent to other FD servers.
