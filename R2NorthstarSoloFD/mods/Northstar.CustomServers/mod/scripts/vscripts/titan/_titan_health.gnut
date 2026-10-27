@@ -960,8 +960,16 @@ void function AddCreditToTitanCoreBuilderForDoomEntered( entity titanVictim )
 		AddCreditToTitanCoreBuilder( titanVictim, credit )
 }
 
-void function FDRL_AddEvolutionCoreCredit( entity titan, float fraction )
+void function FDRL_AddEvolutionCoreCredit( entity titan, float fraction, bool flatGrant = false )
 {
+	// Gold Ion grants fixed percentage points, with the normal earning guards,
+	// storage caps and ready notifications but no gain multipliers.
+	if ( fraction <= 0.0 ) return
+	if ( flatGrant )
+	{
+		AddCreditToTitanCoreBuilder(titan,fraction,false)
+		return
+	}
 	// Fixed grants are already fractions of a full Core, not raw damage/score.
 	// Cancel only the playlist baseline; the native gain path keeps bonuses,
 	// Core-in-use restrictions, storage caps, stats and notifications.
@@ -969,7 +977,7 @@ void function FDRL_AddEvolutionCoreCredit( entity titan, float fraction )
 	AddCreditToTitanCoreBuilder(titan,fraction/file.earn_meter_titan_multiplier)
 }
 
-void function AddCreditToTitanCoreBuilder( entity titan, float credit )
+void function AddCreditToTitanCoreBuilder( entity titan, float credit, bool applyGainMultipliers = true )
 {
 	entity fdOwner = FDRL_TitanOwner( titan )
 	if ( IsValid( fdOwner ) && FDRL_Titanless( fdOwner ) ) return
@@ -999,19 +1007,22 @@ void function AddCreditToTitanCoreBuilder( entity titan, float credit )
 	if ( !IsAlive( titan ) )
 		return
 
-	if ( SoulHasPassive( soul, ePassives.PAS_VANGUARD_COREMETER ) )
-		credit *= 1.10
-
-	if ( credit > 0.0 && IsValidPlayer( fdOwner ) ) credit *= FDRL_CoreGainRate( titan )
-	credit *= file.earn_meter_titan_multiplier
-	#if MP
-	if ( titan.IsPlayer() )
+	if ( applyGainMultipliers )
 	{
-		float coreModifier = titan.GetPlayerNetFloat( "coreMeterModifier" )
-		if ( coreModifier >= 0.5 )
-			credit *= FD_HOT_STREAK_MULTIPLIER
+		if ( SoulHasPassive( soul, ePassives.PAS_VANGUARD_COREMETER ) )
+			credit *= 1.10
+
+		if ( credit > 0.0 && IsValidPlayer( fdOwner ) ) credit *= FDRL_CoreGainRate( titan )
+		credit *= file.earn_meter_titan_multiplier
+		#if MP
+		if ( titan.IsPlayer() )
+		{
+			float coreModifier = titan.GetPlayerNetFloat( "coreMeterModifier" )
+			if ( coreModifier >= 0.5 )
+				credit *= FD_HOT_STREAK_MULTIPLIER
+		}
+		#endif
 	}
-	#endif
 
 	bool coreWasAvailable = false
 

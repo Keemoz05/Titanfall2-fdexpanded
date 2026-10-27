@@ -93,7 +93,7 @@ string function FDRL_TabDescription( string id )
     {
         case "gold_ronin": return "Faster sword swings, Sword Core Arc Waves and Phase Dash fire."
         case "gold_legion": return "Shotgun mode and stronger Smart Core fire."
-        case "gold_ion": return "Laser hits grant 50% Core charge; Tripwire sets rearm."
+        case "gold_ion": return "Laser hits grant flat 50% Core charge; Tripwire sets rearm."
         case "gold_northstar": return "Flight Core clusters, stronger weak-point hits and nuclear Titan kills."
         case "gold_tone": return "Faster primary and Tracker Rockets, with stronger Salvo Core."
         case "gold_scorch": return "Own thermite restores shields; Heat Shield damage heals."

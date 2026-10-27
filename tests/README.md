@@ -1,5 +1,13 @@
 # Tests
 
+`Test-FDNext.ps1 -Mode laser-jump` checks actual client jump input at fast,
+normal and slow cadences, next-frame lift, fourth-jump rejection, landing reset,
+horizontal momentum, fresh-press ordering and ownership. It also runs native and
+borrowed Laser Shot checks with/without meter ranks and Core Conduit: gold adds
+flat 50 points, normal borrowed remains multiplied, misses add nothing and
+storage caps remain. Movement feel, wallrun transitions and audible jumpjet sound
+remain player checks (the automated runner uses `-nosound`).
+
 Release package: `Test-FDNext.ps1 -Mode normal-start -PackageZip PATH -GameRoot
 ROOT -Label FRESH_LABEL` extracts the actual ZIP into a disposable profile,
 injects component fixtures, then loads its mods through the native `packages/`

@@ -111,6 +111,7 @@ void function FDRevision_Server(entity player)
     player.SetVelocity(<100,0,0>)
     wait 0.05
     FDRL_PilotDoubleJump(player)
+    FDRL_PilotJumpReleased(player)
     wait 0.07
     FDRL_PilotJumpPressed(player)
     FDRevision_Check(player.s.fdrlTripleUsed && player.GetVelocity().z>250.0,"third-jump impulse missing")

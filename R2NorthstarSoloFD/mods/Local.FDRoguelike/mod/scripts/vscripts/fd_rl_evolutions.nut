@@ -307,7 +307,7 @@ void function FDRL_EvolutionPostDamage(entity victim,var info,float shieldDamage
         if(IsValid(weapon) && "fdEvoLaserSerial" in weapon.s && !("fdEvoLaserAward" in weapon.s && weapon.s.fdEvoLaserAward==weapon.s.fdEvoLaserSerial))
         {
             weapon.s.fdEvoLaserAward <- weapon.s.fdEvoLaserSerial
-            FDRL_AddEvolutionCoreCredit(attacker,evolvedLaser?0.5:0.25) // Replace, never add both grants.
+            FDRL_AddEvolutionCoreCredit(attacker,evolvedLaser?0.5:0.25,evolvedLaser) // Gold is flat; replace, never add both grants.
         }
     }
     if(source==eDamageSourceId.mp_titanweapon_heat_shield && FDRL_EvolutionHas(attacker,"heat_heal"))

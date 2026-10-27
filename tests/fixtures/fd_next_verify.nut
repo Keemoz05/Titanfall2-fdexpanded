@@ -102,6 +102,7 @@ void function FDNext_Run()
         if(GetConVarString("fd_next_mode")=="ion-core") waitthread FDIonCore_Verify(player)
         else if(GetConVarString("fd_next_mode")=="afterburner") waitthread FDAfterburner_Verify(player)
         else if(GetConVarString("fd_next_mode")=="augment-revision") waitthread FDRevision_Server(player)
+        else if(GetConVarString("fd_next_mode")=="laser-jump") waitthread FDLaserJump_Server(player)
         else if(["evolutions","combat-fixes"].contains(GetConVarString("fd_next_mode"))) {waitthread FDEvolution_Verify(player);FDNext_Check("fdEvoVerifyPassed" in player.s && player.s.fdEvoVerifyPassed,"Evolution child checks failed");SetConVarInt("fd_next_done",1)}
         else if(GetConVarString("fd_next_mode")=="aegis") waitthread FDNext_Aegis(player)
         else if(GetConVarString("fd_next_mode")=="squad") waitthread FDNext_Squad(player)

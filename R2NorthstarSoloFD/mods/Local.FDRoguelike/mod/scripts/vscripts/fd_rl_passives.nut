@@ -118,6 +118,7 @@ void function FDRL_PilotPassivesReset(entity player)
     foreach(string key in ["fdrlHitRunUntil","fdrlScavengeWeapon","fdrlScavengeFraction","fdrlPassiveKillDone"])
         if(key in player.s) delete player.s[key]
     player.s.fdrlTripleUsed <- false
+    player.s.fdrlTripleArmed <- false
     player.s.fdrlDoubleJumpAt <- -1.0
     player.s.fdrlAirSampleAt <- -1.0
 }
@@ -126,25 +127,49 @@ void function FDRL_PilotPassivesAttach(entity player)
 {
     AddPlayerMovementEventCallback(player,ePlayerMovementEvents.DOUBLE_JUMP,FDRL_PilotDoubleJump)
     AddPlayerMovementEventCallback(player,ePlayerMovementEvents.TOUCH_GROUND,FDRL_PilotLanded)
+    AddPlayerMovementEventCallback(player,ePlayerMovementEvents.JUMP,FDRL_PilotNativeJump)
+    AddPlayerMovementEventCallback(player,ePlayerMovementEvents.BEGIN_WALLRUN,FDRL_PilotNativeJump)
     AddButtonPressedPlayerInputCallback(player,IN_JUMP,FDRL_PilotJumpPressed)
+    AddButtonReleasedPlayerInputCallback(player,IN_JUMP,FDRL_PilotJumpReleased)
     FDRL_PilotPassivesReset(player)
     thread FDRL_PilotMomentumSamples(player)
 }
 
 void function FDRL_PilotDoubleJump(entity player)
 {
-    if(!player.IsTitan()) player.s.fdrlDoubleJumpAt <- Time()
+    if(!player.IsTitan())
+    {
+        player.s.fdrlDoubleJumpAt <- Time()
+        player.s.fdrlTripleArmed <- false
+    }
+}
+
+void function FDRL_PilotNativeJump(entity player)
+{
+    // A wall jump can restore the native double jump. Let that jump run first;
+    // wall contact alone must not refill the extra jump's landing-only budget.
+    player.s.fdrlDoubleJumpAt <- -1.0
+    player.s.fdrlTripleArmed <- false
+}
+
+void function FDRL_PilotJumpReleased(entity player)
+{
+    // Arm on release after the native double jump, not an arbitrary time delay.
+    player.s.fdrlTripleArmed <- player.s.fdrlDoubleJumpAt>=0.0 && !player.s.fdrlTripleUsed
 }
 
 void function FDRL_PilotJumpPressed(entity player)
 {
     if(!IsAlive(player) || player.IsTitan() || player.IsOnGround() || player.IsPhaseShifted() ||
-        player.GetParent()!=null || player.ContextAction_IsActive() || FDRL_IsCleanup() ||
+        player.GetParent()!=null || player.ContextAction_IsActive() || player.IsWallRunning() || player.IsWallHanging() || FDRL_IsCleanup() ||
         !FDRL_PilotHasAugment(player,"triple_jump") || player.s.fdrlTripleUsed ||
-        player.s.fdrlDoubleJumpAt<0.0 || Time()-FDRL_Number(player.s.fdrlDoubleJumpAt)<0.05) return
+        !player.s.fdrlTripleArmed || player.s.fdrlDoubleJumpAt<0.0) return
     player.s.fdrlTripleUsed=true
+    player.s.fdrlTripleArmed=false
     vector velocity=player.GetVelocity()
     player.SetVelocity(<velocity.x,velocity.y,270.0>)
+    EmitSoundOnEntityOnlyToPlayer(player,player,"Jumpjet_Jet_Start_1P")
+    EmitSoundOnEntityExceptToPlayer(player,player,"Jumpjet_Jet_Start_3P")
 }
 
 void function FDRL_PilotMomentumSamples(entity player)
@@ -174,6 +199,7 @@ void function FDRL_PilotMomentumSamples(entity player)
 void function FDRL_PilotLanded(entity player)
 {
     player.s.fdrlTripleUsed <- false
+    player.s.fdrlTripleArmed <- false
     player.s.fdrlDoubleJumpAt <- -1.0
     if(!IsAlive(player) || player.IsTitan() || player.GetParent()!=null || player.ContextAction_IsActive() ||
         FDRL_IsCleanup() || !FDRL_PilotHasAugment(player,"soft_landing") ||

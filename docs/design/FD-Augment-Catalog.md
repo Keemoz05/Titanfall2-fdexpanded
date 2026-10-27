@@ -134,7 +134,7 @@ through its selected third Core or a later unowned-upgrade roll.
 | Backup Gun: Leadwall | Adds a Leadwall shotgun as another primary weapon. | Keeps the original gun and normal ammunition/reloading/switching. Inactive on Ronin. Can coexist with XO-16. |
 | Ronin's Arc Wave | Adds Ronin's native Arc Wave attack. | Independent 10-second cooldown. |
 | Scorch's Fire Wall | Adds Scorch's native Fire Wall attack. | Independent 10-second cooldown. |
-| Ion's Laser Shot | Adds Ion's Laser Shot and grants 25 percentage points of Core charge when it hits an enemy. | Independent 10-second cooldown. Once per shot; the gold Ion effect replaces 25 with 50. Ordinary damage charge and gain modifiers still apply. |
+| Ion's Laser Shot | Adds Ion's Laser Shot and grants 25 percentage points of Core charge when it hits an enemy. | Independent 10-second cooldown. Once per shot; the gold Ion effect replaces the multiplied 25-point grant with a flat 50 points, ignoring all gain multipliers. Ordinary damage charge keeps its gain modifiers. |
 | Northstar's Cluster Missile | Adds Northstar's native Cluster Missile attack. | Independent 12-second cooldown. |
 | Execution Cover | Enemy Titans killed by the player leave damaging Electric Smoke. | One cloud per kill; no execution needed. Five-second cloud, one-second damage delay, 45 Pilot/450 Titan DPS before applicable bonuses. |
 | Weakpoint Specialist | Deal 25% more weak-point damage to Titans and Reapers. | Applies once, including native charged Railgun damage and eligible owned Pilot attacks. No ordinary body-hit or infantry-headshot bonus. |
@@ -152,7 +152,7 @@ borrowed-Core idea is deferred; any future version must retain its native Core.
 | Battery Raider | Double enemy battery-stealing animation speed, two extra carrying slots and 100% more battery-removal/rodeo-grenade damage. | FD carrying capacity becomes three batteries. Native battery use/death drops remain. |
 | Ordnance Scavenger | Pilot kills restore 20% of one ordnance charge. | No cooldown; fractional progress carries until a whole ammo unit can be restored. Normal carrying capacity remains; excess is discarded at full. |
 | Hit and Run | Pilot kills grant 25% more movement speed for three seconds. | Further kills refresh, not stack. Removed on death, embarking or ownership removal. |
-| Triple Jump | Gain one extra midair jump, resetting on landing. | Fresh normal jump input after native double jump; upward velocity 270, horizontal momentum retained. No fourth jump. |
+| Triple Jump | Gain one extra midair jump, resetting on landing. | Release jump after native double jump, then press again; upward velocity 270, horizontal momentum retained, with native jumpjet boost sound. No timing gate or fourth jump; wall contact does not refill it. |
 | Soft Landing | Keep at least 90% of pre-landing horizontal momentum in clear space. | Uses the last airborne velocity sample on a fall landing, with a clearance check. Does not create extra speed or push through obstacles. |
 | Anti-Titan Magazines | Double clip capacity for compatible anti-Titan weapons. | MGL 6/8 -> 12/16; Archer/Thunderbolt 1 -> 2. Charge Rifle has no clip and stays reserve-fed. No free ammo, reserve increase or ordinary primary/Titan magazine change. |
 

@@ -1,6 +1,22 @@
 # Verification status
 
-Updated **2026-10-27**.
+Updated **2026-10-28**.
+
+The Ion/Triple Jump fix passed the focused native `laser-jump05` run on
+2026-10-28. Native and borrowed gold Laser Shot add a flat 50-point bonus with
+meter ranks 0/5 and Core Conduit off/on. Normal borrowed grants, misses, storage
+caps and existing charge were checked. Actual client jump input passed at
+16/80/220 ms gaps, with gravity-adjusted lift, fourth-jump rejection and landing
+reset. Direct checks also cover horizontal momentum, fresh-press ordering,
+wall-jump budget and ownership. Native sound calls ran, but the runner uses
+`-nosound`: boost sound, movement feel and natural wallrun transitions still
+need player testing.
+
+Evidence is under `.fd-preparation/test-results/fd-next-2026-10-18/laser-jump05-*`
+and `.fd-preparation/test-results/fd-ion-jump-20261028/`. The test profile was
+removed. Source hashes, 73 upstream override hashes, the Git allowlist, runner
+syntax and diff whitespace passed. The full repository verifier still stops at
+the pre-existing missing `CONTRIBUTING.md`.
 
 The owner has performed player testing and reports that the game works
 successfully so far. This replaces the earlier general gameplay-testing warnings.

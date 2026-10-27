@@ -18,3 +18,8 @@ separately recorded pass or failure. Keep specific bug reports in the [TODO](des
 
 Detailed earlier procedures remain in [the dated checklist](history/Manual-Checks-2026-10-27.md).
 Old installer and final-wave test instructions there are historical.
+
+For the 2026-10-28 fixes, check fast/slow Triple Jump presses, wallrun transitions
+and the jumpjet boost sound. Check gold Ion with meter upgrades and Core Conduit:
+the card bonus adds a flat 50 percentage points; ordinary damage/kill charge is
+still earned separately.

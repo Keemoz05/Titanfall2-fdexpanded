@@ -466,7 +466,7 @@ void function FDEvolution_Laser(entity player)
     SoulTitanCore_SetNextAvailableTime(soul,0.0)
     OnWeaponPrimaryAttack_titanweapon_laser_lite(laser,attack)
     float evolved=soul.GetNextCoreChargeAvailable()
-    FDEvolution_Check(fabs(evolved-base-1.5)<0.001,"Laser extra gain or once-only multipliers failed; base="+base+" evolved="+evolved)
+    FDEvolution_Check(fabs(evolved-base-0.5)<0.001,"gold Laser bonus was not flat 50%; base="+base+" evolved="+evolved)
     SoulTitanCore_SetNextAvailableTime(soul,0.0)
     attack.dir=<0,0,1>
     OnWeaponPrimaryAttack_titanweapon_laser_lite(laser,attack)
@@ -481,14 +481,44 @@ void function FDEvolution_Laser(entity player)
     FDRL_EvolutionCommand(player,["laser_charge","on"])
     SoulTitanCore_SetNextAvailableTime(soul,0.0)
     OnWeaponPrimaryAttack_titanweapon_laser_lite(borrowed,attack)
-    FDEvolution_Check(soul.GetNextCoreChargeAvailable()>=1.5,"borrowed Laser Shot missed evolution gain")
-    FDEvolution_Check(fabs(soul.GetNextCoreChargeAvailable()-normalBorrowed-0.75)<0.002,"stronger borrowed Laser Shot stacked 25 and 50 instead of replacing")
+    FDEvolution_Check(fabs(soul.GetNextCoreChargeAvailable()-normalBorrowed+0.25)<0.002,"gold borrowed Laser did not replace multiplied 25% with flat 50%")
+    foreach(int rank in [0,5])
+    {
+        foreach(bool conduit in [false,true])
+        {
+            run.shared.ranks.meter=rank
+            run.shared.augments=["core_guard","core_aftershock","overdrive","encore"]
+            if(conduit) run.shared.augments.append("core_conduit")
+            FDRL_Apply(player)
+            foreach(entity gun in [laser,borrowed])
+            {
+                FDRL_EvolutionCommand(player,["laser_charge","off"])
+                SoulTitanCore_SetNextAvailableTime(soul,0.0)
+                OnWeaponPrimaryAttack_titanweapon_laser_lite(gun,attack)
+                float withoutGold=soul.GetNextCoreChargeAvailable()
+                FDRL_EvolutionCommand(player,["laser_charge","on"])
+                SoulTitanCore_SetNextAvailableTime(soul,0.0)
+                OnWeaponPrimaryAttack_titanweapon_laser_lite(gun,attack)
+                float replaced=gun==borrowed?0.25*FDRL_CoreGainRate(player):0.0
+                float withGold=soul.GetNextCoreChargeAvailable()
+                print("[FD-NEXT] Laser rank="+rank+" conduit="+conduit+" gun="+gun.GetWeaponClassName()+" withoutGold="+withoutGold+" withGold="+withGold+" replaced="+replaced)
+                FDEvolution_Check(fabs(withGold-withoutGold+replaced-0.5)<0.002,
+                    "gold Laser scaled or stacked at rank="+rank+" conduit="+conduit+" gun="+gun.GetWeaponClassName()+" withoutGold="+withoutGold+" withGold="+withGold)
+            }
+        }
+    }
+    SoulTitanCore_SetNextAvailableTime(soul,3.8)
+    FDRL_AddEvolutionCoreCredit(player,0.5,true)
+    FDEvolution_Check(fabs(soul.GetNextCoreChargeAvailable()-4.0)<0.001,"flat grant exceeded Core storage cap")
+    SoulTitanCore_SetNextAvailableTime(soul,0.25)
+    FDRL_AddEvolutionCoreCredit(player,0.5,true)
+    FDEvolution_Check(fabs(soul.GetNextCoreChargeAvailable()-0.75)<0.001,"flat grant multiplied existing stored charge")
     FDRL_StopCarriers(player)
     target.Destroy()
     run.shared.augments=[]
     run.shared.ranks.meter=0
     FDRL_Apply(player)
-    print("[FD-NEXT] PASS native/borrowed Laser Shot: normal borrowed 25, stronger 50, hits only, replacement and Conduit/meter once")
+    print("[FD-NEXT] PASS native/borrowed Laser Shot: normal borrowed multiplied 25, gold flat 50, hits only and replacement")
     player.s.fdEvoLaserPassed <- true
 }
 

@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37022,
-    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy","ready-waves","final-wave","evolutions","combat-fixes","shop-rework","upgrade-clicks","normal-start","ion-core","afterburner","augment-revision")][string]$Mode="aegis",
+    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy","ready-waves","final-wave","evolutions","combat-fixes","shop-rework","upgrade-clicks","normal-start","ion-core","afterburner","augment-revision","laser-jump")][string]$Mode="aegis",
     [switch]$MonarchMissileBaseline,
     [ValidateRange(1024,2560)][int]$Width=1920,
     [ValidateRange(720,1440)][int]$Height=1080,
@@ -91,7 +91,7 @@ try {
     }
     [IO.File]::WriteAllText($fdDronePath,(Get-Content -LiteralPath $fdDronePath -Raw).Replace('entity missile=weapon.FireWeaponMissile(', 'drone.s.fdNextShots <- ("fdNextShots" in drone.s ? drone.s.fdNextShots : 0)+1; entity missile=weapon.FireWeaponMissile('),[Text.UTF8Encoding]::new($false))
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_next_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_next_verify.nut')
-    if($Mode -notin @('evolutions','combat-fixes')){
+    if($Mode -notin @('evolutions','combat-fixes','laser-jump')){
         [IO.File]::AppendAllText((Join-Path $fdMod 'mod/scripts/vscripts/fd_next_verify.nut'),"`n#if SERVER`nvoid function FDEvolution_Verify(entity player) { throw `"Evolution fixture is not enabled`" }`n#endif`n",[Text.UTF8Encoding]::new($false))
     }
     if($Mode -eq 'shop-rework'){
@@ -130,7 +130,7 @@ try {
     }
     $fdMenuSource=(Get-Content -LiteralPath $fdMenuPath -Raw).Replace('untyped',"untyped`nglobal function FDNext_ShopUI`nglobal function FDNext_MoneyUI`nglobal function FDNext_ReadyCapture")
     if($UpgradeClickBaseline){$fdMenuSource=$fdMenuSource.Replace('cmd fd_rl upgrade shared','fd_rl upgrade shared').Replace('cmd fd_rl mortar_hunter','fd_rl mortar_hunter')}
-    if($Mode -in @('ability-hud','monarch-missiles','evolutions','combat-fixes','afterburner','augment-revision')){
+    if($Mode -in @('ability-hud','monarch-missiles','evolutions','combat-fixes','afterburner','augment-revision','laser-jump')){
         $fdMenuSource=$fdMenuSource.Replace('global function FDNext_ShopUI',"global function FDNext_ShopUI`nglobal function FDAbility_CloseMenus")
         $fdMenuSource+="`nvoid function FDAbility_CloseMenus() { if(GetTopNonDialogMenu()==GetMenu(""FDRLRewardMenu"")) FDRL_RewardBack(); CloseAllInGameMenus() }`n"
     }
@@ -160,12 +160,23 @@ try {
     $fdMeta.Scripts+=@{Path='fd_afterburner_verify.nut';RunOn='MP';ClientCallback=@{After='FDAfterburner_ClientInit'}}
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_augment_revision_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_augment_revision_verify.nut')
     $fdMeta.Scripts+=@{Path='fd_augment_revision_verify.nut';RunOn='MP';ClientCallback=@{After='FDRevision_ClientInit'}}
+    if($Mode -eq 'laser-jump'){
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_laser_jump_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_laser_jump_verify.nut')
+        $fdMeta.Scripts+=@{Path='fd_laser_jump_verify.nut';RunOn='MP';ClientCallback=@{After='FDLaserJump_ClientInit'}}
+    } else {
+        [IO.File]::AppendAllText((Join-Path $fdMod 'mod/scripts/vscripts/fd_next_verify.nut'),"`n#if SERVER`nvoid function FDLaserJump_Server(entity player) { throw `"Laser/jump fixture is not enabled`" }`n#endif`n",[Text.UTF8Encoding]::new($false))
+    }
     if($Mode -eq 'augment-revision'){
         $fdPassivePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_passives.nut'
         [IO.File]::WriteAllText($fdPassivePath,[IO.File]::ReadAllText($fdPassivePath).Replace('    Smokescreen(smoke)','    Smokescreen(smoke); player.s.fdRevisionSmokeCount <- ("fdRevisionSmokeCount" in player.s?player.s.fdRevisionSmokeCount:0)+1'),[Text.UTF8Encoding]::new($false))
     }
+    if($Mode -eq 'laser-jump'){
+        $fdPassivePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_passives.nut'
+        $fdJumpTrace='player.s.fdTestJumpAt <- Time(); player.s.fdTestJumpBefore <- velocity; player.SetVelocity(<velocity.x,velocity.y,270.0>); player.s.fdTestJumpAfter <- player.GetVelocity()'
+        [IO.File]::WriteAllText($fdPassivePath,[IO.File]::ReadAllText($fdPassivePath).Replace('player.SetVelocity(<velocity.x,velocity.y,270.0>)',$fdJumpTrace),[Text.UTF8Encoding]::new($false))
+    }
     $fdMeta.Scripts+=@{Path='fd_next_verify.nut';RunOn='UI || MP';UICallback=@{After='FDNext_UIInit'};ClientCallback=@{After='FDNext_ClientInit'};ServerCallback=@{After='FDNext_ServerInit'}}
-    if($Mode -in @('evolutions','combat-fixes')){
+    if($Mode -in @('evolutions','combat-fixes','laser-jump')){
         $fdEvolutionRuntime=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_evolutions.nut'
         $fdEvolutionDiagnostic=[IO.File]::ReadAllText($fdEvolutionRuntime).Replace('    entity owner=projectile.GetOwner()','    entity owner=projectile.GetOwner(); print("[FD-NEXT] Flight collision pos="+pos+" owner="+owner+" tagged="+("fdEvoFlightScale" in projectile.s)); if(IsValid(owner) && owner.IsPlayer()) owner.s.fdEvoTestFlightImpact <- pos')
         [IO.File]::WriteAllText($fdEvolutionRuntime,$fdEvolutionDiagnostic,[Text.UTF8Encoding]::new($false))

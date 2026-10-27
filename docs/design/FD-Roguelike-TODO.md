@@ -1,10 +1,12 @@
 # Remaining work
 
-Updated **2026-10-27**. The owner has player-tested the mod and reports that the
+Updated **2026-10-28**. The owner has player-tested the mod and reports that the
 game works successfully so far. Repeated general testing reminders are retired.
 
 ## Release preparation
 
+- [ ] Player-check the 2026-10-28 fixes: gold Ion's flat 50-point Laser Shot
+  bonus with Core gain boosts, and consistent Triple Jump with native boost sound.
 - [ ] Owner finishes the README, screenshots, video and credits review.
 - [ ] Record the promised TitanFramework and EntityStatus permission details;
   permission is owner-reported granted. Finish the adapted-material review.

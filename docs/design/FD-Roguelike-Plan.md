@@ -1,5 +1,22 @@
 # Current run plan
 
+## Ion charge and Triple Jump fix: 2026-10-28
+
+The gold Ion Laser Shot bonus grants a flat 50 percentage points once per shot
+that hits an enemy. It bypasses all gain multipliers, including meter upgrades,
+Core Conduit, native passives, Hot Streak and playlist scaling. This replaces
+the earlier multiplied gold-grant rule below. Ordinary damage/kill charge and
+the normal borrowed Laser Shot's 25-point grant keep their existing gain rules.
+The gold grant replaces the borrowed grant, keeps storage caps and cannot earn
+charge during Core use. Misses give no bonus.
+
+Triple Jump now arms on releasing jump after the native double jump. A fresh
+press gives the extra 270 upward velocity, preserving horizontal momentum,
+without the old 50 ms timing gate. Play the native first/third-person jumpjet
+boost sound on the accepted extra jump. Keep one extra jump per landing and
+normal wallrun, wall-jump, tactical and jump controls. Wall contact does not
+refill the extra jump. Fast/slow input, movement feel and sound need player testing.
+
 ## Current status: 2026-10-27
 
 The owner has player-tested the mod and reports successful gameplay so far.

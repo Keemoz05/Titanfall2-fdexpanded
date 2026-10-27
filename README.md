@@ -35,7 +35,7 @@ The last two waves offer **Titan Evolutions**. These are extremely strong upgrad
 
 - **Ronin:** Swing your sword 25% faster, with each Sword Core swing releasing an Arc Wave. Phase Dash leaves a trail of fire.
 - **Legion:** Gain a repeatable shotgun mode that spends 35 rounds per blast for full close-range Power Shot damage and knockback. Smart Core damage builds up to double as you keep firing.
-- **Ion:** Each Laser Shot that hits an enemy grants 50 percentage points of Core charge. Keep up to three Tripwire sets that rearm after 10 seconds.
+- **Ion:** Each Laser Shot that hits an enemy grants a flat 50 percentage points of Core charge. Keep up to three Tripwire sets that rearm after 10 seconds.
 - **Northstar:** Flight Core missiles create cluster explosions. Railgun weak-point hits deal 30% more damage to Titans and Reapers; Titan weak-point kills trigger nuclear ejection.
 - **Tone:** Fire your primary weapon and Tracker Rockets 50% faster, including firing both together. Salvo Core deals 50% more damage with larger rockets and explosions.
 - **Scorch:** Your own thermite restores shields without hurting you. Dealing damage with Heat Shield restores health.

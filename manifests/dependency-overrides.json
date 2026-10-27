@@ -150,7 +150,7 @@
       {
         "path": "mod/scripts/vscripts/titan/_titan_health.gnut",
         "before_sha256_lf": "58d51695947a93c4c65d5fc788e0e36802b92121391a606449339fcd785a5c64",
-        "after_sha256_lf": "db09209367575b6fa8f03852a3643f74d70919c6ad0affabc80865bcfbb1c22e"
+        "after_sha256_lf": "56d905ef9a8a391bb67ae947c149bce8332ad69b2515c6b0679499a159f706f4"
       },
       {
         "path": "mod/scripts/vscripts/weapons/_vortex.nut",
