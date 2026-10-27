@@ -104,21 +104,5 @@ void function FDRL_ExecutionCompleted( entity attacker, vector origin )
     local build = run.builds[FDRL_TitanType( attacker )]
     if ( build.augments.contains( "battery_thief" ) && !soul.s.fdrlExecutionBatteryApplied )
         Rodeo_GiveExecutingTitanABattery( attacker )
-    if ( build.augments.contains( "execution_cover" ) )
-    {
-        SmokescreenStruct smoke
-        smoke.isElectric = true
-        smoke.ownerTeam = attacker.GetTeam()
-        smoke.attacker = attacker
-        smoke.inflictor = attacker
-        smoke.origin = origin
-        smoke.angles = <0,attacker.GetAngles().y,0>
-        smoke.damageInnerRadius = 320.0
-        smoke.damageOuterRadius = 375.0
-        smoke.dpsPilot = 45
-        smoke.dpsTitan = 450
-        smoke.damageDelay = 1.0
-        smoke.fxOffsets = [ < -200,0,20>, <0,200,20>, <0,-200,20>, <0,0,148>, < -200,0,148> ]
-        Smokescreen( smoke )
-    }
+    // Execution Cover now runs from the once-only enemy Titan kill callback.
 }

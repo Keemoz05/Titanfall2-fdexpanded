@@ -105,7 +105,7 @@ string function FDRL_TabDescription( string id )
         case "second_wind": return "Core use: 100% shield."
         case "emergency_thrusters": return "Removed augment; no effect."
         case "shield_gate": return "Take 80% less damage for 3 seconds after shields break."
-        case "afterburner": return "Normal dashes while flying."
+        case "afterburner": return "Dash during VTOL Flight and steer more easily in the air."
         case "titanless": return "Double Pilot health and ability recharge, with Amped Weapons."
         case "battery_raider": return FDRL_Description(id)
         case "encore": return FDRL_Description(id)

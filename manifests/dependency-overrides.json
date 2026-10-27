@@ -20,7 +20,7 @@
       {
         "path": "mod/scripts/vscripts/ui/panel_mainmenu.nut",
         "before_sha256_lf": "c69c57101fea0acc7622ecc9bfe4b3f9042e240789c0bef4c37a781389c78354",
-        "after_sha256_lf": "89a077af0823b89a1cddb88426c9dc1cd08aa7e08cb5cb9e8ce23b70fd3c56d3"
+        "after_sha256_lf": "6940fbb08f9afc1392ad4b478755a7545d103678003054149a7257096917d63c"
       },
       {
         "path": "mod/scripts/vscripts/ui/menu_edit_pilot_loadouts.nut",
@@ -55,7 +55,7 @@
       {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
         "before_sha256_lf": "885ae07b86b9bb0b8329f11a5df83135f563dae1f164cbc5105102855b8de5b4",
-        "after_sha256_lf": "1ea8b677cdedc9988af5af4f466e833b930de639ebaef35572b8adc067c9e9ec"
+        "after_sha256_lf": "2bf43ee5bae93de27350f8cd76decd99174b80b6a120f120002a7fb1f706f5fb"
       },
       {
         "path": "mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut",
@@ -90,7 +90,7 @@
       {
         "path": "mod/scripts/vscripts/weapons/mp_titancore_lasercannon.nut",
         "before_sha256_lf": "341a8a79032243597a7f77059bf72fd84cbe5682945ebe1e1ae81a3fdc83e335",
-        "after_sha256_lf": "a3110b3244de5560e625e1815ce3ad35027f0ebd79f7296ea3a52c29910d95b9"
+        "after_sha256_lf": "58c9f95b22c3398c54184d78e42c3832ebd07cddf7176d7986ff4124b5c0e243"
       },
       {
         "path": "mod/scripts/vscripts/earn_meter/cl_earn_meter.gnut",
@@ -385,7 +385,7 @@
       {
         "path": "mod/scripts/vscripts/mp_entity_status.gnut",
         "before_sha256_lf": "ccdae281245a683ddb55a144afad07a88741a06cb6bfad73d54886225b1616b6",
-        "after_sha256_lf": "5179ee16bb552f5f69eef6d8e84cf1f2414a484a8c19b6fa5c25792aa4e80640"
+        "after_sha256_lf": "8c205e85f293d3fef242c38a3c79f0a6f076e74d27176dc9867f55ddb8564a47"
       },
       {
         "path": "mod/scripts/vscripts/ui/modsettings_entity_status.nut",

@@ -1,0 +1,17 @@
+{
+  "public_release_ready": false,
+  "original_code_license": "MIT",
+  "personal_data_included": false,
+  "permissions": {
+    "titanframework": {"status": "owner_reported_granted", "reported_on": "2026-10-27", "evidence": null},
+    "entity-status": {"status": "owner_reported_granted", "reported_on": "2026-10-27", "evidence": null}
+  },
+  "pending": [
+    "Record TitanFramework and EntityStatus permission evidence and any required notices",
+    "Adapted native game material distribution review",
+    "Natural full-match, retry, Save/Resume and installation player acceptance",
+    "Owner-requested Titan/Core test helpers remain enabled; public package policy review required",
+    "Push README screenshots to the owner's GitHub repository and verify public image URLs",
+    "Add YouTube showcase URL"
+  ]
+}

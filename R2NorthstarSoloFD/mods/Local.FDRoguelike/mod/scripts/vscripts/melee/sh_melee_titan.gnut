@@ -84,6 +84,10 @@ void function TitanMeleeAttack( entity titan )
 	if ( !IsValid( titan ) )
 		return
 
+    #if SERVER
+        FDRL_EvolutionSwordCut(titan)
+    #endif
+
 	if ( !IsValid( titan.GetTitanSoul() ) ) //JFS defensive fix. Next game clean this up so there are not parts of the frame where NPC Titans have no soul but still exist
 			return
 

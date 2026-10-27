@@ -1,6 +1,6 @@
 {
   "Name": "Local.FDQuickTest",
-  "Description": "Local FD helper module. Development helpers are inactive during normal play.",
+  "Description": "Local FD helper module. Use cmd fd_test_titan to drop your selected Titan for testing.",
   "Version": "0.3.0",
   "LoadPriority": 2,
   "Scripts": [

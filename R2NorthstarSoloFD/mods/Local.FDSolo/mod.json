@@ -1,6 +1,6 @@
 {
   "Name": "Local.FDSolo",
-  "Description": "Native Solo Frontier Defense selection and local listen hosting with LAN friends.",
+  "Description": "Native Frontier Defense Expanded selection and local listen hosting with LAN friends.",
   "Version": "0.1.0",
   "LoadPriority": 6,
   "RequiredOnClient": true,

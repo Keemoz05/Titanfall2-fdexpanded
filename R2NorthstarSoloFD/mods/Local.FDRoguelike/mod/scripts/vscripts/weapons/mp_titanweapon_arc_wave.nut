@@ -49,6 +49,9 @@ void function OnWeaponActivate_titanweapon_arcwave( entity weapon )
 
 void function OnWeaponDeactivate_titanweapon_arcwave( entity weapon )
 {
+    #if SERVER
+        if(weapon.GetWeaponClassName()=="mp_titanweapon_arc_wave") thread FDRL_RoninArcReturn(weapon.GetWeaponOwner())
+    #endif
 	if ( weapon.HasMod( "modelset_prime" ) )
 		weapon.StopWeaponEffect( SWORD_GLOW_PRIME_FP, SWORD_GLOW_PRIME )
 	else

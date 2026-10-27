@@ -56,6 +56,22 @@ try {
     [IO.File]::WriteAllText($fdGameScript,$fdGameSource+"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_aegis_rate_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
     [IO.File]::AppendAllText((Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_server.nut'),"`n"+(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_balance_verify.nut') -Raw),[Text.UTF8Encoding]::new($false))
     $fdFixture=(Get-Content -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_catalog_verify.nut') -Raw).Replace('FDRL_UIState(', 'FDCatalog_RenderUIState(')
+    # Measure the actual live server warnings, not just the normal price footer.
+    $fdCatalogServer=Get-Content -LiteralPath (Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_server.nut') -Raw
+    $fdBuyBlocked=[regex]::Match($fdCatalogServer,'(?s)string function FDRL_BuyBlocked\([^}]+\}').Value
+    $fdWarnings=@([regex]::Matches($fdBuyBlocked,'return "([^"]+)"')|ForEach-Object {$_.Groups[1].Value})
+    if($fdWarnings.Count -lt 7){throw 'Could not read the native catalog warning strings'}
+    $fdWarningJSON=ConvertTo-Json -InputObject $fdWarnings -Compress
+    $fdFixture+="`n#if UI`narray<string> function FDCatalog_BlockedReasons() { return $fdWarningJSON }`n#endif`n"
+    # A wrapped Label reports its box width. Clone its font into a hidden,
+    # unwrapped metric label only in this test copy.
+    $fdCatalogResource=Join-Path $fdMod 'mod/resource/ui/menus/fd_rl_catalog_content.res'
+    $fdCatalogResourceText=[IO.File]::ReadAllText($fdCatalogResource)
+    $fdFooterMetric=[regex]::Match($fdCatalogResourceText,'(?ms)^CatalogState0\s*\{[^}]*\}').Value
+    if(-not $fdFooterMetric){throw 'Could not clone the catalog footer font for measurement'}
+    $fdFooterMetric=$fdFooterMetric.Replace('CatalogState0','FooterMeasure').Replace('wrap 1','wrap 0').Replace('wide 100','wide 4000')
+    $fdCatalogResourceText=$fdCatalogResourceText.Insert($fdCatalogResourceText.LastIndexOf('}'),$fdFooterMetric+"`n")
+    [IO.File]::WriteAllText($fdCatalogResource,$fdCatalogResourceText,[Text.UTF8Encoding]::new($false))
     if($ComponentOnly){
         $fdFixture=$fdFixture.Replace('wait 0.05','').Replace('wait 0.5','')
         $fdFixture=[regex]::Replace($fdFixture,'(?m)^\s*ClientCommand\("jpeg [^\r\n]+','')
@@ -106,7 +122,7 @@ try {
             if($fdCandidate){$fdLog=$fdCandidate.FullName;$fdText=Get-Content -LiteralPath $fdLog -Raw}
             if($fdText -match '\[FD-CATALOG\] FAIL|\[FD-AEGIS-RATE\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){break}
             $fdRatePassed=(-not($MenuOnly -and $DirectLaunch)) -or $fdText -match '\[FD-AEGIS-RATE\] PASS'
-            $fdMenuPassed=if($ComponentOnly){$fdText -match '\[FD-CATALOG\] PASS COMPONENT'}else{$fdText -match '\[FD-CATALOG\] PASS UI all 38 native cards'}
+            $fdMenuPassed=if($ComponentOnly){$fdText -match '\[FD-CATALOG\] PASS COMPONENT'}else{$fdText -match '\[FD-CATALOG\] PASS UI all 45 native cards'}
             if($fdRatePassed -and (($ModelOnly -and $fdText -match '\[FD-CATALOG\] PASS MODEL') -or ($MenuOnly -and $fdMenuPassed) -or ($fdText -match '\[FD-CATALOG\] PASS SERVER' -and $fdMenuPassed))){ $fdPass=$true;break }
         }
     }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)

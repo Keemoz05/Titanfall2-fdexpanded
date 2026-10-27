@@ -563,6 +563,25 @@ fdrl_titanless_reload
 "reloadempty_time" "*0.666666667"
 }
 
+
+// FD anti-Titan magazines BEGIN
+fdrl_clip_0
+{
+ammo_clip_size "1++"
+}
+fdrl_clip_1
+{
+ammo_clip_size "2++"
+}
+fdrl_clip_2
+{
+ammo_clip_size "4++"
+}
+fdrl_clip_3
+{
+ammo_clip_size "8++"
+}
+// FD anti-Titan magazines END
 }
 
 	"ui1_enable"		"1"

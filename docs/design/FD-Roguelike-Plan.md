@@ -1,5 +1,541 @@
 # Current run plan
 
+## Current status: 2026-10-27
+
+The owner has player-tested the mod and reports successful gameplay so far.
+Use [verification](../VERIFICATION.md) and the short [TODO](FD-Roguelike-TODO.md)
+for current status. Older dated testing reminders below are historical; they do
+not override this report. Detailed feature rules remain here. Packaging stays on hold.
+
+## Approved cleanup: 2026-10-27
+
+Removed the five retired installer scripts/tests, temporary test profiles,
+download cache and old game logs. Retain `.fd-preparation` recovery archives,
+backups, reports, test evidence, asset tool and frozen ZIP. Empty testing/log
+folders remain. Player setup does not need `.fd-preparation`; backups are
+recommended for replacing existing mods or updating, not required for fresh
+setup. This supersedes the earlier instruction to retain old installer tools.
+No source/gameplay changes, save changes, game launch, new ZIP or upload.
+
+## Northstar launch and Core note: 2026-10-27
+
+The owner wants normal Northstar launch and no separate mod shortcut. This
+supersedes the shortcut creation below. Remove shortcut creation from installer
+source; back up and retire either old mod shortcut during updates. Add a short
+README note that the Core charge gain multiplier has been reduced; this task
+does not change gameplay values. Document manual installation into normal
+`R2Northstar/mods` and launching `NorthstarLauncher.exe`. The owner confirmed no
+Install.cmd workflow: exclude all installer scripts from future packages. Keep
+legacy installer source/tests only as retired local workflow reference.
+Do not rebuild the ZIP or run the installer on the owner's live game.
+
+## Public menu and shortcut name: 2026-10-27
+
+Use **Frontier Defense Expanded** for the main-menu entry, setup title, Windows
+shortcut, launcher/installer messages and current documentation. Keep the listing
+title **Frontier Defense Expanded - Roguelike**. Keep internal profile paths,
+module IDs, commands and save IDs unchanged so existing installations can resume.
+Installer updates back up and retire the old shortcut. Historical archives and
+the frozen ZIP retain their original names. Do not rebuild or upload a ZIP.
+Player testing must confirm the longer menu label and title fit on screen.
+
+## Final touches; packaging on hold: 2026-10-27
+
+The owner wants to review the contents and add final touches before packaging.
+Do not create, rebuild or update a ZIP until the owner explicitly requests final
+packaging. Do not upload. The existing local 0.1.0 candidate may remain unchanged
+as an earlier review snapshot; it is not the final release.
+
+Continue editing the source README and documentation. Add self-contained setup
+steps and upstream credits, preserving Keemoz05 as the mod author. Explain the
+existing archive in [Package Contents](../release/Package-Contents.md). README
+changes made after that snapshot are not in its bundled README yet.
+
+## Release preparation: 2026-10-27
+
+The owner approved promoting the edited Thunderstore listing to the root README
+and archiving the previous dated decision record under `docs/history`. Keep
+one active listing. Preserve the owner's screenshots in the repository and use
+public GitHub `main` image links; pushing remains the owner's task.
+
+Package identity: **Frontier Defense Expanded - Roguelike**, package ID
+`Frontier_Defense_Expanded_Roguelike`, version **0.1.0**. The icon uses all three
+cards in the attached screenshot, cropping away the top heading and fitting
+the complete card row into 256x256 with dark padding. No generated replacement.
+
+Disable the final-wave/5,000-coin start: default convar 0 and a separate false
+compile-time gate so stale settings cannot activate it. Keep saving, progression,
+manual Resume, existing saves and normal retries. Explicit test copies can opt
+in through the reusable runner. The owner explicitly kept `fd_test_titan` and
+`fd_power_test_core` enabled; do not disable them in this task.
+
+Prepare a local Thunderstore-format ZIP with root `mods/`, matched upstream FD
+modules and all five local modules. Depend on Northstar 1.31.13; bundle the
+modified dependencies rather than silently substituting stock packages. Keep
+notices and the separate-profile installer with backups/save retention, using
+the already installed verified runtime. Ship no game/runtime binaries.
+
+The owner reports TitanFramework/EntityStatus redistribution permission granted
+and will provide details. Record this accurately; permission evidence/notices,
+adapted native-material review, public screenshots/video, test-helper policy,
+real manager installation and player acceptance remain release tasks. Do not
+upload or commit. Earlier instructions to retain final-wave starts are superseded.
+
+## Titan spawn test enabled: 2026-10-26
+
+Enable `cmd fd_test_titan` independently of the shared developer flag. Keep the
+native selected-Titan replacement point and hotdrop path. Require a living
+Militia Pilot during active FD play, with no parent or existing Titan. Do not
+enable retired bot/mode commands or the developer status command. The Core test
+helper remains enabled. Saving, manual Resume and normal Titan earning stay.
+Player testing must confirm the hotdrop and repeated-call protection.
+
+## Core test command enabled: 2026-10-26
+
+Register `cmd fd_power_test_core` independently of the disabled shared developer
+flag. Keep its existing limits: a living Militia player piloting Monarch in a
+run, or Ion with Borrowed Flight, during active FD play. It readies Core without
+activating it; reject use during a Core or context action and for Titanless.
+Other developer grants stay disabled. Saving and manual Resume stay enabled.
+Player testing must confirm the console command and normal Core activation.
+
+## Shop warning text fix: 2026-10-26
+
+The reported Afterburner purchase warning wrapped below its card. Use the short
+`Requires Flight.` warning; the same prerequisite still applies. Shorten the
+Pilot-combo warning to `Pilot combo owned.` because it also exceeds the footer
+width at 720p. Use `Titanless active.` for the warning that was slightly too
+wide at 1080p. Keep the approved layout, fonts, prices and purchase rules.
+
+The catalog check now reads warning strings from the live server function and
+measures them with an unwrapped copy of the footer's native font in the test
+profile. Include the old Afterburner warning as a negative control. Wrapped
+labels report their box width, so that value cannot prove that text fits.
+
+## Thunderstore listing and README: 2026-10-26
+
+The public mod name is **Frontier Defense Expanded - Roguelike**. The user
+wants a short, direct listing with core features first and in-game screenshots
+beside those features. Do not explain the base game. The owner will supply the
+screenshots and YouTube showcase. Keep detailed mechanics and release checks
+in their separate docs. This supersedes the earlier request for a long draft.
+Move the existing
+dated development/decision record to `docs/history` when the replacement is
+approved, preserving its content and correcting links. This task drafts the
+replacement separately; it does not move the current README yet.
+
+The [player guide draft](../release/Thunderstore-README-Draft.md) describes
+installed features and separates planned work and regression references.
+The [readiness report](../release/Thunderstore-Readiness.md) records current
+publishing requirements and the fresh-build/package audit. The current private
+installer is not an upload-ready Thunderstore package. Media, package metadata,
+installation compatibility, permissions and player acceptance remain open.
+Keep the live final-wave test setting, saving and existing saves unchanged.
+No upload, commit, dependency update or gameplay change is part of this task.
+
+## Afterburner restored: 2026-10-26
+
+The user requested Afterburner back with dashes during VTOL and better movement
+control in flight. This supersedes its removal below. Restore the existing
+`afterburner` ID as a Mobility passive in the paid and free pools. There are now
+**45 normal augments**: Defense 10, Mobility 7, Firepower 11, Core 7 and Pilot 10.
+The price remains 500 coins. No extra ability key or borrowed-power slot is used.
+
+Northstar can obtain and use Afterburner with its native VTOL. Other chassis
+require owned Borrowed Flight before a purchase or offer, and count/apply
+Afterburner only while compatible. Shared saved ownership becomes active again;
+keep old payments, normal refunds, retries, saving and manual Resume.
+
+Both native VTOL and Borrowed Flight use **1,080 air acceleration instead of
+540** while Afterburner is active. This improves steering and direction changes.
+Keep their normal cruise speed, lift curve, flight duration and cooldown. Dashes
+use native charges and recharge. Tag accepted native dash events and sustain
+their direction, kit-adjusted speed, duration and native dash-slow scaling during
+Borrowed Flight, with a 0.3-second window before returning to cruise control.
+Charge rescaling alone cannot start an impulse. Skip only native hover's own dash lock and
+65% dash slow for Afterburner; retain other slows and Core/context locks.
+Borrowed Flight owns and releases only its own dash lock, including when Ion's
+existing Laser Core exception starts or ends during flight. Restore normal
+movement on flight end or interruption without writing onto a replacement body.
+
+Check scope and evidence are in [verification](../VERIFICATION.md).
+
+## Final-wave play testing restored: 2026-10-26
+
+The user requested the final wave with 5,000 coins again. Enable
+`fd_rl_test_final_wave` by default, independently of development grant commands.
+A new run starts at the last wave defined for its map, with exactly 5,000 coins,
+a fresh build, no skipped-wave earnings and the normal opening reward/shop and
+Ready gate. Keep normal retries and saving. Manual Resume restores its saved
+wave, cash and purchases without granting another 5,000 coins. Existing saves
+and progression stay intact. Setting the convar to `0` restores wave-1 starts.
+This supersedes the older retired-test configuration, not normal run rules.
+
+## Approved augment implementation: 2026-10-26
+
+The user confirmed Afterburner removal and requested implementation. This
+supersedes the earlier planning-only instructions and tentative removal status.
+Implement selected entries only; other brainstorm ideas remain unselected.
+No Titan Mobility additions or second new passive Firepower augment were chosen.
+
+The new normal pool has **44 entries**: Defense 10, Mobility 6, Firepower 11,
+Core 7 and Pilot 10. All categories remain below the 12-entry ceiling and keep
+the approved shop layout. Gold bundles remain separate. Normal abilities, the
+nine-borrowed-power limit, shared ownership, prices, saving, manual Resume and
+normal retries remain. Pilot passives do not use the one-combo slot.
+
+| Selected augment | Starting implementation value |
+| --- | --- |
+| Blast Plating | 30% less explosion damage, multiplied with other reductions. |
+| Reaper Salvage | An enemy Reaper kill restores 25% maximum shields to the player's living Titan or Auto-Titan, capped at full. |
+| Shield Recovery | After five seconds without ordinary incoming damage, regenerate 10% maximum shields per second. New damage restarts the delay; no health healing. |
+| Weakpoint Specialist | 25% more actual weak-point damage to Titans and Reapers, including owned Pilot attacks when Titan augments are active. Apply once after native Railgun charged-shot damage. |
+| Ordnance Scavenger | Each enemy kill credited to a living Pilot on foot restores 20% of one ordnance charge, with fractional progress and no cooldown. Cap at normal capacity and discard excess at full. |
+| Hit and Run | Pilot kills grant 25% movement speed for three seconds. Further kills refresh rather than stack the effect. Cancel on death, embarking or ownership removal. |
+| Triple Jump | One extra fresh jump press after native double jump; upward velocity 270, horizontal velocity retained. One extra jump per landing, with native tactical, wallrun and jump controls retained. |
+| Soft Landing | Preserve at least 90% of the horizontal velocity sampled immediately before a fall landing, only with room ahead. No extra speed beyond pre-landing momentum or movement through a blocked route. |
+| Anti-Titan Magazines | Double native kit-adjusted clip capacity for compatible Pilot anti-Titan weapons. MGL 6 -> 12, Extended Ammo 8 -> 16; Archer/Thunderbolt 1 -> 2. Charge Rifle feeds from reserves and stays unchanged. Acquisition/refresh does not grant ammo; reserve counts and primary/Titan magazines stay. |
+
+These are initial balance values chosen for implementation, not measured final
+balance. The MGL gains six/eight extra shots per reload; the one-shot launchers
+gain one. No direct MGL damage increase or extra reserve ammo is included.
+
+Confirmed removals: borrowed **Tripwire**, borrowed **Vortex Shield**, and
+**Afterburner**. Keep their old ownership, cooldown and paid-record data readable,
+but exclude effects, offers, purchases, category progress and active keys.
+Rebuild active keys in acquisition order without gaps, retaining up to nine.
+Retain native Ion abilities and the gold Ion bundle. Borrowed Flight keeps its
+normal no-dash rule, with the already approved Ion Laser Core exception.
+
+Execution Cover keeps its saved ID/name and moves to Firepower. Each credited
+enemy Titan kill creates one five-second Electric Smoke at that Titan's death
+location, with the old 45 Pilot / 450 Titan DPS, 320/375 damage radii and one-second
+damage delay. Executions are not required and no second cloud is granted by the
+execution callback. Keep attack ownership so Firepower applies once.
+Core Guard becomes 30% reduction with the existing timed/instant-Core windows.
+
+Gold Ronin now arms a wave at swing start and releases it from the native melee
+contact animation event, including misses, once per swing. Use Ronin's existing
+Arc Wave offhand without changing inventory or consuming Q ammo. Restore the
+sword after native Q while Sword Core remains active; keep the backup guns.
+
+Solo Pilot respawns route directly to the existing normal ground location and
+native protection cleanup; bypass both ship and pod sequences. Keep normal
+respawn delay, loadout, Titanfall and manual continuation rules. Ground respawns
+do not consume double jump for a dropship sequence that never occurs.
+
+Focused native checks pass in `augment-revision07`, including real damage,
+native input commands, actual death respawn, legacy refunds and checkpoint disk
+round trips. UI component checks pass at 720p/1080p; these are not rendered-frame
+or physical-click checks. See verification/manual tests for exact scope and
+retained failed attempts. Combat feel, balance, natural retries/Resume, full
+matches, other-map placement and LAN still need player testing.
+
+## Pilot selections and removal register: 2026-10-26 (planning only)
+
+No coding has been requested. These selections supersede the earlier Pilot
+shortlist and planned counts below. Keep all previous Ronin, respawn, category
+move and Core Guard requirements pending implementation.
+
+### Planned removals and category changes
+
+| Augment | Planned status |
+| --- | --- |
+| Ion's Tripwire | Confirmed removal of the borrowed Firepower augment. |
+| Ion's Vortex Shield | Confirmed removal of the borrowed Defense augment. |
+| Afterburner | Possible Mobility removal; no final decision yet. |
+| Execution Cover | Keep and move from Defense to Firepower; enemy Titan kills credited to the player create Electric Smoke without requiring an execution. |
+
+Removing borrowed Ion augments does not remove native Ion abilities or the gold
+Ion bundle. Preserve saved ownership and permanent progress; settle inactive
+legacy records, category counts and key compaction before implementation. The
+already retired augments remain retired; this register does not restore them.
+
+### Three additional selected Pilot passives
+
+| Augment | Planned effect |
+| --- | --- |
+| Triple Jump | Gain one extra midair jump, resetting on landing. |
+| Soft Landing | Keep more movement momentum when landing from a fall. |
+| Anti-Titan Magazines (working name) | Increase magazine capacity for compatible Pilot anti-Titan weapons, with the aim of improving MGL sustained fire through fewer reloads. |
+
+Triple Jump and Soft Landing are Pilot passives, not Titan Mobility entries.
+These three join the selected Ordnance Scavenger (explicitly no cooldown) and
+Hit and Run. They use no extra power keys and stay outside the one-combo limit.
+Triple Jump's extra jump is selected; Soft Landing's momentum handling and the
+magazine bonus still need values and compatibility rules.
+
+The user wants the magazine augment to indirectly help the MGL more, describing
+it as the weakest anti-Titan weapon. Treat this as the balance goal, not a measured
+weapon-ranking result. Do not add a direct MGL damage buff. Review bonus size,
+rounding and single-shot weapon handling before claiming the effect favors MGL:
+giving every weapon one extra round could benefit a single-shot weapon more in
+relative terms. Compare MGL, Archer, Thunderbolt and Charge Rifle capacity and
+reload behavior. The bonus is magazine capacity, not reserve ammunition, and does
+not expand ordinary primary or Titan weapon magazines. Stacking with native
+capacity mods, ammo retention and acquisition/retry/Resume handling remain open.
+
+Current planned counts, including all selected additions and confirmed removals:
+Defense **10**, Mobility **7**, Firepower **11**, Core **7**, Pilot **10**;
+**45 normal augments** total. If Afterburner is removed, Mobility becomes 6 and
+the total becomes 44. No new Titan Mobility augment or second passive Firepower
+addition has been selected. Keep the 12-entry ceiling; Pilot has two spaces left.
+Implementation and player checks remain pending.
+
+## Selected augments, Ronin issues and ground respawn: 2026-10-25 (planning only)
+
+The earlier instruction not to code remains in force. The following choices and
+requirements supersede the initial shortlist below. No live mod changes yet.
+
+### Selected additions and revised direction
+
+- Defense: **Blast Plating, Reaper Salvage and Shield Recovery**. Reduction,
+  shield-return amount, regeneration delay/rate and interruption rules are undecided.
+- Firepower: **Weakpoint Specialist**. Its damage bonus and exact weak-point scope
+  are undecided. The earlier name Weak-point Specialist refers to this same idea.
+- Pilot: **Ordnance Scavenger with no cooldown**, and **Hit and Run**. Every valid
+  credited Pilot kill can restore the agreed amount of ordnance recharge, with no
+  timer or hidden rate limit. Retain normal carrying capacity and once-only kill
+  credit; refund amount and full-charge handling remain to be set. Hit and Run's
+  speed, duration and refresh rules remain to be set. Both are passive, outside
+  the one-combo limit, and do not add power keys.
+- Mobility: propose vertical access, airborne control, footing and collision
+  handling rather than more sprint speed, dash capacity or dash recharge.
+  No new Mobility augment is selected. Afterburner removal is still undecided.
+- More Pilot candidates should cover movement and anti-Titan weapons.
+- The earlier Machine Breaker proposal's exclusion of Titans does not have a
+  clear in-game reason. Do not carry that exclusion forward. A reconsidered
+  mechanical-target bonus would include enemy Titans, but that revision is not
+  selected. Prefer effects with understandable physical or tactical triggers.
+- Address Reapers releasing too many Ticks, hiding far away and firing in distant
+  groups. Propose detection, attack disruption, reach and group damage rather
+  than only more damage to a named enemy class.
+
+After the agreed pool changes and these selections, planned counts are Defense
+10, Mobility 7, Firepower 11, Core 7 and Pilot 7. Adding two Mobility choices and
+one more Firepower choice gives **10/9/12/7/7 = 45 normal augments**. Removing
+Afterburner would give Mobility 8 and 44 total. These are future counts, not
+installed counts. Keep the 12-entry ceiling and separate gold bundles.
+
+### Reported Ronin problems
+
+1. Gold Sword Core Arc Waves look late. The player wants the blade to appear to
+   shoot each wave during the cut. The live `FDRL_EvolutionSwordFinish` waits
+   `melee_attack_animtime - 0.03`, with a 0.05-second minimum, before firing from
+   near the Titan's feet. This confirms the timer-based, near-end release, not a
+   measured animation sync. Replace the earlier end-of-animation requirement
+   with release aligned to the visible forward cut, accounting for the 25%
+   sword-speed change. Review an animation event or measured cut timing and
+   a blade-aligned visual origin with safe ground projection. Keep one wave per
+   accepted swing, including misses, correct direction, Core damage ownership
+   and cancellation on interrupted swings, death, phase or Core ending.
+2. Native Q Arc Wave during Sword Core reportedly switches to the backup XO-16.
+   This is a reported gameplay failure, not yet reproduced. Automatic sword
+   waves create temporary main-inventory carriers; full inventories lend a slot,
+   then return the displaced gun. This is a candidate interaction to investigate,
+   not a confirmed cause. Check native offhand return selection and carrier
+   creation/removal during Q and overlapping sword waves. Preserve the active
+   Sword Core sword and the exact backup inventory/ammo. Do not solve it by
+   removing the player's backup weapon or blocking native Q.
+
+### Requested Pilot death respawn
+
+After Pilot death, use a valid normal ground spawn with no drop-pod or dropship
+sequence. Keep the normal respawn wait, loadout and temporary spawn protection;
+the request is to remove the insertion sequence, not grant instant respawns.
+Limit this change to Pilot death respawns; keep Titanfalls and existing New Start,
+retry and manual Resume rules. Verify safe placement on each supported map and
+that protection, camera, input and targeting return to normal.
+
+The installed FD respawn branch in `Northstar.Custom/.../_gamemode_fd.nut` can
+choose `FD_SpawnPlayerDroppod` even when `ns_fd_disable_respawn_dropship` is true.
+That setting alone does not meet the request. A later implementation must route
+Pilot death respawns directly to the ground path and finish normal protection
+cleanup. Record any changed upstream file in the dependency override manifest.
+
+### Mobility alternatives: a different angle
+
+These are proposals requiring source and map feasibility checks, not promises
+that a native Titan animation or movement controller already supports them.
+
+| Candidate | Proposed effect |
+| --- | --- |
+| Jump Jets | Use the normal jump input for a short powered hop over low obstacles. |
+| Air Control | Improve airborne steering without increasing travel speed or flight time. |
+| Descent Brake | Hold crouch while falling to slow descent and line up a landing. |
+| Sure Footing | Step over slightly taller low obstacles without needing a dash. |
+| Impact Stabilizers | Reduce incoming knockback so attacks do not push the Titan out of position. |
+| Friendly Passage | Move through friendly NPC Titans to avoid blocked narrow routes; keep terrain and enemy collision. |
+
+### Ten more passive Firepower alternatives
+
+These are alternatives for the one remaining Firepower slot after Weakpoint
+Specialist. They do not retain Machine Breaker's arbitrary Titan exclusion.
+
+| Candidate | Proposed effect |
+| --- | --- |
+| Counter-Battery | An enemy damaging you is briefly marked and takes more damage from your return fire. Helps locate distant Reapers. |
+| Disruption Rounds | Sustained direct hits briefly interrupt an enemy's firing or deployment action, including Reaper Tick release where supported. |
+| Arc Link | Primary hits arc a portion of damage to a nearby enemy, helping clear Tick packs and grouped enemies. |
+| Penetrating Rounds | Compatible primary shots pass through one enemy to hit another; solid cover still blocks them. |
+| Fragmentation | Weak-point hits throw short-range fragments that damage enemies around the struck target. |
+| Long Barrel | Reduce weapon damage falloff and increase projectile speed where applicable, improving distant engagements. |
+| Blast Reach | Increase explosive attack radius without raising direct-hit damage. |
+| Chambered Shot | The first primary shot after a completed reload deals more damage. |
+| Crossfire | Attacks from an enemy's side or rear deal more damage, rewarding flanking. |
+| Afterburn | Primary hits apply a brief, capped burn that continues damaging an enemy after it moves behind cover. |
+
+Disruption requires a later review of enemy action state and native immunities;
+do not assume damage alone cancels Tick production. Area damage, arcs, fragments
+and burns must not recursively trigger themselves or multiply per pellet/tick.
+Damage through cover is not added to ordinary shots; Afterburn only continues
+damage already applied to a target. Values, compatibility and repeat limits are
+undecided. Recommend Counter-Battery or Arc Link for the remaining slot.
+
+### More passive Pilot alternatives: movement and anti-Titan weapons
+
+These are future alternatives alongside the two selected Pilot passives. They
+retain the native tactical and one-combo limit. All ten are passive and use
+existing movement/weapon inputs rather than adding another power button.
+
+| Candidate | Proposed effect |
+| --- | --- |
+| Triple Jump | Add one extra midair jump, resetting on landing. |
+| Wall Kick | Jumping away from a wall grants extra height; prevent repeated boosts on the same wall. |
+| Air Control | Improve midair steering for dodging and aiming heavy weapons. |
+| Slide Loader | Reload faster while sliding; review stacking with paid reload ranks and Titanless. |
+| Soft Landing | Retain more movement momentum when landing from a fall. |
+| Tank Hunter | Anti-Titan weapons deal more damage to armored targets, including Titans and Reapers. |
+| Quick Shoulder | Draw and put away anti-Titan weapons faster. |
+| Charged Capacitors | Shorten the Charge Rifle's charging delay without speeding up every weapon. |
+| Missile Guidance | Shorten Archer lock-on time. |
+| Heavy Ordnance | Increase blast radius for compatible explosive anti-Titan weapons such as the MGL and Archer. |
+
+Triple Jump + Tank Hunter are the first suggested pair if more Pilot entries are
+wanted beyond the selected two. Names, values, compatibility and stacking remain
+open. Do not add all ten: with the selected passives, Pilot has five free slots.
+
+## Augment rework and brainstorm: 2026-10-25 (initial ideas; choices above)
+
+The user explicitly said not to code yet. These decisions supersede the earlier
+Firepower review below, but the live game still has the installed 38-ID pool.
+
+### Confirmed changes for later implementation
+
+- Move Execution Cover from Defense to Firepower. Each enemy Titan kill credited
+  to the player creates damaging Electric Smoke at that enemy's death location;
+  an execution is not required. Count one cloud per killed Titan. A clearer name,
+  smoke strength/duration and damage-source details remain to be settled.
+- Remove borrowed Ion's Tripwire and borrowed Ion's Vortex Shield from the normal
+  augment pool. This does not remove native Ion abilities or the separate gold
+  Ion bundle. Preserve old saves; settle inactive legacy ownership and keys before
+  implementation rather than deleting saved ownership.
+- Increase Core Guard from 20% to **30%** damage reduction. Keep its existing
+  timed-Core duration and three-second instant-Core window and multiply reductions.
+- Add at least two Defense, two Mobility, two passive offense Firepower and two
+  passive Pilot augments. New passive Pilot augments stay outside the one-combo
+  limit and use no added power keys. Later selections are recorded above; values
+  remain undecided.
+- Afterburner may be removed; this is not a final removal decision.
+- Keep a maximum of 12 normal entries per category. These brainstorm lists are
+  alternatives, not ten additions to each category. Keep gold bundles separate.
+
+After the confirmed moves/removals, the planned baseline is Defense 7, Mobility 7,
+Firepower 10, Core 7 and Pilot 5: **36 normal entries**. Adding two to each requested
+category gives **9/9/12/7/7 = 44**. If Afterburner is removed, Mobility becomes 8 and
+the total becomes 43. Firepower has room for exactly two additions unless another
+entry is moved or removed. Its resulting mix would be five borrowed attacks,
+two backup guns and five passive/triggered effects, including the revised smoke.
+
+### Candidate ideas
+
+All effects below are proposals. Names and balance values are provisional.
+Automatic pulses, reveals, cloak disruption, movement effects and ammo returns
+need a later source/feasibility review. Use existing effects and HUD marks where
+possible; no new UI layout is proposed. Temporary effects need bounded duration,
+repeat limits and cleanup. No candidate grants Harvester protection by default.
+
+| Defense candidate | Proposed effect |
+| --- | --- |
+| Blast Plating | Reduce incoming explosion damage, including Tick blasts and Reaper splash. |
+| Reaper Salvage | Destroying an enemy Reaper restores part of the player's Titan shields. |
+| Tick Sweeper | Automatically pulse damage at nearby hostile Ticks, with a cooldown. |
+| Reactive Armor | Repeated hits from the same attacker briefly build capped damage resistance. |
+| Shield Recovery | Slowly regenerate shields after avoiding damage for a while. |
+| Frontline Plating | Reduce damage from attacks arriving from the Titan's front. |
+| EMP Failsafe | Shield break briefly disrupts nearby Reapers and Cloak Drones, with a cooldown. |
+| Insulated Armor | Reduce the strength and duration of enemy slows. |
+| Hull Patch | Enemy Titan kills restore a small amount of health without clearing doom. |
+| Bulwark | Gain damage resistance after holding position; moving removes it. |
+
+| Mobility candidate | Proposed effect |
+| --- | --- |
+| Skirmisher | Enemy kills return a small amount of dash charge, with a short cooldown. |
+| Breakaway | Dashing clears enemy movement slows; it does not grant invulnerability. |
+| Air Control | Improve steering while airborne without adding flight or hover time. |
+| Reverse Thrusters | Move backward faster, helping maintain distance from Reapers. |
+| Emergency Burn | Shield break restores one dash charge, with a cooldown. |
+| Shockwake | Dashes leave a brief slowing wake for pursuing Ticks and Reapers. |
+| Overrun | Sprinting destroys nearby Ticks within a small radius before they detonate. |
+| Interceptor | Sprint faster while closing on an enemy Reaper or Cloak Drone. |
+| Cruise Control | Sustained sprinting gradually increases sprint speed; damage ends the bonus. |
+| Landing Jets | Remove heavy-landing slowdown and briefly increase movement speed afterward. |
+
+| Passive Firepower candidate | Proposed effect |
+| --- | --- |
+| Weak-point Specialist | Increase weak-point damage without raising ordinary body-hit damage. |
+| Machine Breaker | Deal extra damage to Reapers, Ticks and Cloak Drones, excluding Titans. |
+| Heavy Hands | Increase Titan melee damage and knockback. |
+| Sustained Fire | Consecutive primary hits on one enemy build a capped damage bonus. |
+| Chain Reaction | Destroying a Tick or Reaper creates a small damaging EMP burst. |
+| Anti-Air Rounds | Deal extra weapon damage to airborne enemies, including Cloak Drones. |
+| Signal Disruptor | Damaging a Cloak Drone briefly suppresses its cloak field. |
+| Armor Breach | Repeated hits make that target take more damage from the owner's attacks. |
+| Hunter's Mark | Damaging a cloaked enemy briefly reveals it with an existing HUD mark. |
+| Finishing Blows | Deal more damage to enemies below a low-health threshold. |
+
+| Passive Pilot candidate | Proposed effect |
+| --- | --- |
+| Blastweave | Take less explosion damage while on foot, including Tick blasts. |
+| Threat Sense | Automatically mark nearby Ticks and Cloak Drones within line of sight. |
+| Reaper Saboteur | Deal more Pilot weapon damage to Reaper weak points. |
+| Drone Disruptor | Pilot weapon hits briefly suppress a Cloak Drone's cloak field. |
+| Quick Hands | Switch Pilot weapons faster without changing reload speed. |
+| Field Recovery | Begin Pilot health regeneration sooner after avoiding damage. |
+| Ordnance Scavenger | Enemy kills return a small amount of ordnance recharge, with no cooldown, as later selected. |
+| Hit and Run | Pilot kills briefly increase movement speed. |
+| Airborne Marksman | Reduce Pilot weapon spread while airborne. |
+| Reserve Holster | Holstered Pilot weapons slowly reload using reserve ammunition. |
+
+Initial shortlist, superseded by the selections above: Blast Plating + Reaper Salvage;
+Skirmisher + Breakaway; Weak-point Specialist + Machine Breaker; Blastweave +
+Threat Sense. This covers Tick survival, Reaper pressure and Cloak Drone detection
+without more borrowed power buttons. Review stacking with native kits, Aegis,
+Titanless and paid upgrades before choosing values. Every later implementation
+needs player combat, natural retry/Resume and full-match tests.
+
+## Augment category limit and Firepower review: 2026-10-25
+
+The user set a maximum of **12 normal augment entries per category**, including
+Pilot. This limits the category catalog, not how many augments a player can own.
+Twelve is a ceiling, not a target. Current counts are Defense 9, Mobility 7,
+Firepower 10, Core 7 and Pilot 5. Keep gold Titan bundles separate from normal
+categories and their milestones. The nine-borrowed-power ownership limit remains.
+
+The user raised Firepower's reliance on borrowed powers. Its ten entries contain
+six borrowed attacks, two backup guns and two triggered effects: Salvage Drones
+and Battery Thief. There is no general passive weapon or melee damage augment.
+Battery Thief mainly provides recovery, while Salvage Drones requires Titan death.
+
+Recommendation only: use the two remaining Firepower slots for passive offense,
+such as stronger weak-point hits and stronger melee attacks, before adding more
+borrowed attacks. Names, values, replacements and category moves are undecided.
+Adding two passives would leave six borrowed attacks out of twelve entries;
+a larger change in the mix would require replacing or moving existing entries.
+This review changes documentation only. No augment effect, pool, ownership,
+save data or approved menu layout changes. Future balance changes need player
+combat testing after implementation.
+
 ## Tone, uncapped coins and manual wave starts: 2026-10-24
 
 The user approved implementation after investigation. Gold Tone requires a fresh
@@ -28,7 +564,7 @@ reject combat/post-match Ready input. Saving while waiting keeps the same wave
 and claimed rewards. The new wave-1 break must not grant a free Titan; retain
 normal meter, between-wave Titans and the existing retry refill. Verify native
 victory/final-defeat results and Continue.
-Focused results and remaining player checks go in verification/manual tests.
+Focused results and regression references go in verification/manual tests.
 
 ## Reduce in-game text clutter: 2026-10-24
 
@@ -57,7 +593,7 @@ mechanics and Encore's Monarch exception stay in the catalog. Simplify custom
 menu/save messages without changing their failure handling or save checks.
 
 The [text review](FD-Text-Review.md#installed-text-cleanup-2026-10-24) records the
-final wording and the earlier audit. Verification and remaining player checks
+final wording and the earlier audit. Verification and regression references
 are recorded in [verification](../VERIFICATION.md) and [manual checks](../MANUAL_TEST.md).
 
 ## Tone, Legion and native results follow-up: 2026-10-24
@@ -166,9 +702,9 @@ natural starts, retries, Resume, full matches and LAN.
 
 **Implementation requested on 2026-10-23 after planning and clarification.**
 The layouts, rewards and balance changes are installed. Native checks and
-remaining player checks are recorded in [verification](../VERIFICATION.md).
+regression references are recorded in [verification](../VERIFICATION.md).
 The original Save and Leave crash remains unconfirmed.
-See the [task list](FD-Roguelike-TODO.md#shop-layouts-stronger-rewards-and-balance-2026-10-23)
+See the [task list](../history/TODO-Before-Player-Report-2026-10-27.md#shop-layouts-stronger-rewards-and-balance-2026-10-23)
 and [mockup layout notes](FD-UI-Proposals.md#shop-mockups-2026-10-23).
 
 ### Requested layouts
@@ -263,7 +799,7 @@ The user now allows **one or two simple sentences per custom description**, with
 no jargon. This supersedes the earlier one-sentence/one-display-line restriction
 for this rework; text may wrap to fit the supplied card layout. Keep useful values;
 put keys, price, cooldown, ownership and requirements in separate short fields.
-Full mechanics belong in documentation. Review custom Solo FD shop, reward,
+Full mechanics belong in documentation. Review custom Frontier Defense Expanded shop, reward,
 owned-list, HUD, menu and save/error text; do not rewrite stock weapon, kit or
 Aegis descriptions. Use short wording before making fonts too small to read.
 Gold cards must explain both effects together within the one-or-two-sentence limit.
@@ -300,8 +836,8 @@ the shared primary hook still tracks player shots. See the latest verification
 entry for the crash evidence and NPC regression results.
 Legion uses the preferred true third mode; the replacement fallback was not needed.
 Tripwire keeps native damage once per victim across its three pylons, resetting
-that limit for each new activation. See [verification](../VERIFICATION.md#titan-evolutions-2026-10-22)
-for controlled-test details and remaining player checks.
+that limit for each new activation. See [verification](../history/Verification-Evidence-2026-10-27.md#titan-evolutions-2026-10-22)
+for controlled-test details and regression references.
 
 ### Confirmed effect choices
 
@@ -500,7 +1036,6 @@ to all runs, independently of final-wave testing. Keep one guard and two hunters
 independent slot timers, immediate initial/retry drops and the first-retry refill.
 Old checkpoints still accept waits up to 60 seconds; restoring them caps remaining
 waits at 30 seconds without changing their saved files. Shorter saved waits stay.
-Natural combat, replacements, retries and Save/Resume remain player checks.
 
 ## Retired temporary final-wave testing: 2026-10-21
 
@@ -710,7 +1245,7 @@ The revision is coded: 500/200 prices, fixed Monarch stats/no Core heal, buffed
 tier-3 missiles and a ten-missile augment, Mortar Hunter checkpoint records, and
 manual Save and Leave/Resume. Existing saves and original-price refunds remain
 supported. Focused native verification completed on 2026-10-20; results and
-remaining player checks are tracked in the TODO and verification guide.
+regression references are tracked in the TODO and verification guide.
 Twenty waves and LAN saving remain separate future work.
 
 ### Save and Leave and continuation
@@ -894,7 +1429,7 @@ Corrections and implementation checks:
   faster acquisition; do not shorten retention without a reason. Replace the
   tier-3 large-target-only filter so enemy infantry and NPC drones really qualify.
 - **Use multiplayer/FD values.** The source MP explosion radius is 120, so the
-  expected target is 180; the 200-unit SP branch is not the solo FD baseline.
+  expected target is 180; the 200-unit SP branch is not the Frontier Defense Expanded baseline.
   Preserve the native FD per-missile damage modifier and apply legitimate owned
   Firepower damage once. Confirm effective loaded values before claiming results.
 - **Capacity and balance need separate checks.** Ten missiles is more than the
@@ -966,11 +1501,11 @@ physical controls, full matches and LAN.
 Implementation requested on 2026-10-18. The Teammates placement/toggle and removal
 of live Aegis HUD work are installed; native verification and player checks are
 tracked in the TODO. The drone squad and save-pause repair are installed;
-native audit results and remaining player checks are in verification.
+native audit results and regression references are in verification.
 This section replaces the older HUD placement requirements below.
 The later 2026-10-19 revision above replaces this section's original save pause
 and full-wipe repair rules. Manual continuation and partial squad repairs are now
-installed. The [four-part checklist](FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
+installed. The [four-part checklist](../history/TODO-Before-Player-Report-2026-10-27.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
 tracks implementation, verification and player checks.
 
 1. **Teammates:** place the existing three-Titan panel near the right edge, below
@@ -1113,18 +1648,18 @@ The player approved coding after confirming these rules:
   drop timings. Hide plates during scoreboard, replay, blocked sight and invalid
   viewer/dead entity states. Remove the rejected Label resource.
 
-Focused native results and remaining player checks belong in verification and the
+Focused native results and regression references belong in verification and the
 TODO. Physical controls, full combat, replacements/retries and LAN need players.
 
-## Native Solo FD menu: 2026-10-16
+## Native Frontier Defense Expanded menu: 2026-10-16
 
-The player approved replacing the screen after Solo Frontier Defense with the
+The player approved replacing the screen after Frontier Defense Expanded with the
 private match menu's native controls. Remove team panels and chat. Reuse the
 expandable heading/button rows, start buttons, game fonts, highlights and map
 preview without opening a server lobby or using private-match connection logic.
 
 Keep Start New Run and conditional Resume Previous Run above Match Setup
-(Map/Difficulty) and Settings (Controls/Audio/Video). Use the existing Solo FD
+(Map/Difficulty) and Settings (Controls/Audio/Video). Use the existing Frontier Defense Expanded
 map/difficulty pickers and direct launch/save-check actions. Show the selected
 map and difficulty on the preview. Hide Resume while checking or when no
 supported unfinished run exists, and skip it during navigation. Keep Back/cancel.
@@ -1244,7 +1779,7 @@ at the player's resolution and purchases during a real match remain player tests
 
 ## Save loadouts when changed: 2026-10-15
 
-The player changes Titan kits during a Solo FD match. After a crash and restart,
+The player changes Titan kits during a Frontier Defense Expanded match. After a crash and restart,
 the menu shows Assault Chip again. This reports lost or incorrectly displayed
 choices; it is not a request to change the default kit. Coding was authorized
 after confirming the in-match edit and restarted-menu path.
@@ -1336,8 +1871,7 @@ and three-card reward layout, using existing game labels, fonts, buttons and RUI
 
 Focused native verification covers all 39 descriptions, 882 nine-chassis
 rank/lock/detail checks, 60 real summary-function cases and friendly names/restore.
-Rendered screenshots are local evidence. Natural progression, physical controls,
-combat, retries and full matches remain player checks. See the TODO and verification.
+Rendered screenshots are local evidence. See the TODO and verification.
 
 ## Planned shop, availability and equipment changes: 2026-10-14
 
@@ -1427,13 +1961,13 @@ descriptions. Each Pilot combo still names both added abilities in one sentence.
 - Keep normal abilities. Added Titan powers use 1–9, then Shift+1–9, with separate
   cooldowns. Added Pilot powers keep keys 4/5.
 
-### Remove curses and unlock Solo FD items
+### Remove curses and unlock Frontier Defense Expanded items
 
 - Remove curses completely: wave rules, rolls, rerolls, commands, prices,
   messages, stored state and all damage, movement and weapon penalties.
   Old saves must not bring curse effects back. Preserve existing save files.
 - Make both sentries and Harvester Shield Boost available from the start in
-  Solo FD. Keep their prices, equipment limits and other purchase rules.
+  Frontier Defense Expanded. Keep their prices, equipment limits and other purchase rules.
 - Make all nine Titans available from the start: Ion, Scorch, Northstar, Ronin,
   Tone, Legion, Monarch, Archon and Brute4. Cover selection and editing before
   the first match, fresh and existing profiles, and the game's purchase/spawn checks.
@@ -1610,9 +2144,7 @@ definition rather than changing the shared Archer's type.
 
 Fresh native checks reproduce occupied-slot exhaustion and verify five repeated
 swaps, preserved spare guns, exact original Mastiff/mod restoration, native
-missile creation/mortar controller and the ordinary Archer's Anti-Titan type.
-Natural nearby-enemy switching, mortar damage, hacking/death and full Angel City
-matches remain player checks. Evidence is in [verification](../VERIFICATION.md).
+missile creation/mortar controller and the ordinary Archer's Anti-Titan type. Evidence is in [verification](../VERIFICATION.md).
 
 ## Pilot menus and temporary buff HUD: 2026-10-14
 
@@ -1649,8 +2181,6 @@ cancellation and scoreboard display hide rows. Keep the existing acquisition
 announcements, Shield Gate animation and added-ability cooldown text.
 
 Native evidence and visual checks are in [verification](../VERIFICATION.md).
-Natural menu edits, combat, other resolutions/chassis and full matches remain
-player checks.
 
 ## Slipstream movement and menu diagnosis: 2026-10-13
 
@@ -1689,8 +2219,7 @@ preventing the second error recorded after the match was interrupted.
 
 Focused native checks cover Pilot number/F-key/wheel selection, MGL classification,
 Pilot 4/5 routing, Titan number/both-Shift routing and release order, and all nine
-Titan settings with/without the native mobility kit. Physical keyboard use,
-natural embark/replacement/combat and full matches still need player testing.
+Titan settings with/without the native mobility kit.
 
 ## Gameplay crash and save batching: 2026-10-13
 
@@ -1855,7 +2384,7 @@ Earlier component evidence is `checkpoint-effects06` in
 - Free save/resume rewinds are explicitly accepted. A player can save before
   losing and restart that wave repeatedly without spending a retry. Actual failed
   waves still follow the normal retry rules; finished-run handling remains intact.
-- Add **Resume previous run** to Solo FD with its saved map, difficulty and wave.
+- Add **Resume previous run** to Frontier Defense Expanded with its saved map, difficulty and wave.
   Resume is an explicit action. Keep New Start fresh. Initial design uses one run
   slot per local profile and confirms replacement before starting another run.
 - Verify profile and run writes before disconnecting. On failure, retain the last
@@ -1946,7 +2475,7 @@ reinforcements and Side Objectives remain separate work. Testing prices stay 1.
 ## Final implementation plan: shared upgrades and augments
 
 Confirmed 2026-10-11; implemented 2026-10-12 in Local.FDRoguelike/Local.FDPowers
-0.7.0, schema 9. Focused test evidence and remaining player checks are in
+0.7.0, schema 9. Focused test evidence and regression references are in
 [verification](../VERIFICATION.md). This replaces the earlier shop/shared-build
 drafts. Original raw audit logs through 2026-10-11 were removed in the 2026-10-18
 cleanup; local summaries/status files and reusable tests remain.
@@ -2313,9 +2842,7 @@ The detailed shared rules above are installed, with these lifecycle rules:
 
 The [Barrage fix](FD-Barrage-Control-Workaround.md) protects the temporary launcher,
 restores guns/ability use and keeps wheel/F1/F2/F3 weapon selection. The
-[UI record](FD-UI-Proposals.md) covers menus, placeholders and Tab. Native borrowed
-controller checks passed on Tone, Ion and Monarch; visible playback/combat remain
-player checks. Do not treat startup fixtures as full-match or LAN verification.
+[UI record](FD-UI-Proposals.md) covers menus, placeholders and Tab.
 
 The planned mortar hunter squad above is the next reinforcement work; ordinary
 grunt recruitment and Side Objectives/pacing expansion remain later work. Radio,

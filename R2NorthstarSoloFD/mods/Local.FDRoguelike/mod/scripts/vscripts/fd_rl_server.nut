@@ -97,6 +97,7 @@ void function FDRL_Init()
     FDRL_CheckpointInit()
     FDRL_AugmentInit()
     FDRL_LifelinesInit()
+    FDRL_PassivesInit()
     FDRL_ExpansionInit()
     FDRL_CoreInit()
     FDRL_EvolutionInit()
@@ -389,6 +390,7 @@ void function FDRL_Playing()
 
 void function FDRL_Respawned( entity player )
 {
+    FDRL_PilotPassivesReset(player)
     if ( player in file.baselines ) delete file.baselines[player]
     if ( FDRL_Titanless( player ) && !player.IsTitan() )
     {
@@ -471,7 +473,8 @@ void function FDRL_BeforeMatch()
         }
     }
     FDRL_CheckpointBeforeMatch()
-    if ( FDRL_DEVELOPMENT_ENABLED && GetConVarBool("fd_rl_test_final_wave") && !GetConVarBool("fd_rl_resume") && !FDRL_IsResumedMatch() && WaveSpawnEvents.len() > 0 )
+    // Old console settings cannot re-enable final-wave starts in the live build.
+    if ( FDRL_FINAL_WAVE_TEST_ENABLED && GetConVarBool("fd_rl_test_final_wave") && !GetConVarBool("fd_rl_resume") && !FDRL_IsResumedMatch() && WaveSpawnEvents.len() > 0 )
     {
         int wave = WaveSpawnEvents.len() - 1
         SetGlobalNetInt("FD_currentWave", wave)
@@ -546,7 +549,7 @@ bool function FDRL_Usable( var id, var type, var b )
     {
         case "ion_flight": return type != "northstar"
         case "legion_wall": return true
-        case "afterburner": return type != "northstar" && expect bool( b.augments.contains( "ion_flight" ) )
+        case "afterburner": return type == "northstar" || expect bool( b.augments.contains( "ion_flight" ) )
         case "shield_gate":
         case "second_wind": return true
         case "multi_missiles":
@@ -560,6 +563,10 @@ bool function FDRL_Usable( var id, var type, var b )
         case "core_conduit":
         case "core_aftershock":
         case "melee_repair":
+        case "blast_plating":
+        case "reaper_salvage":
+        case "shield_recovery":
+        case "weakpoint_specialist":
         case "last_stand":
         case "execution_cover":
         case "energy_siphon":
@@ -608,9 +615,9 @@ string function FDRL_BuyBlocked( var run, string id )
     if ( FDRL_IsBorrowedPower(id) && FDRL_BorrowedPowerCount(run.shared)>=FDRL_POWER_LIMIT ) return "9 borrowed powers max."
     if ( id=="multi_missiles" && run.equipped=="vanguard" ) return "Inactive on Monarch."
     if ( FDRL_IsPilotCombo(id) )
-        foreach ( owned in run.pilotAugments ) if ( FDRL_IsPilotCombo(owned) ) return "Pilot abilities already chosen."
-    if ( !FDRL_IsPilotAugment(id) && run.titanless ) return "Unavailable with Titanless."
-    if ( id == "afterburner" && !run.shared.augments.contains("ion_flight") ) return "Requires Northstar's Flight."
+        foreach ( owned in run.pilotAugments ) if ( FDRL_IsPilotCombo(owned) ) return "Pilot combo owned."
+    if ( !FDRL_IsPilotAugment(id) && run.titanless ) return "Titanless active."
+    if ( id == "afterburner" && run.equipped != "northstar" && !run.shared.augments.contains("ion_flight") ) return "Requires Flight."
     return ""
 }
 
@@ -1337,6 +1344,7 @@ void function FDRL_Apply( entity player )
     {
         FDRL_MonarchRestore( player, r )
         FDRL_LifelinesAttach( player, r )
+        FDRL_PassiveTitanThink(player,b)
         FDRL_ExpansionApply( player, r )
         FDRL_CoreAttach( player )
     }
@@ -1352,6 +1360,7 @@ void function FDRL_Apply( entity player )
         {
             FDRL_MonarchRestore( pet, r )
             FDRL_LifelinesAttach( pet, r )
+            FDRL_PassiveTitanThink(pet,r.builds[petType])
             FDRL_ExpansionApply( pet, r )
             FDRL_CoreAttach( pet )
             FDRL_ApplyEntityStats( pet, r.builds[petType].ranks, "", r.builds[petType] )
@@ -1543,11 +1552,12 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
         if ( !titan && ranks.pilot > 0 ) mods.append( "fdrl_reload_" + ranks.pilot )
         if ( titan && "fire_rate" in ranks && ranks.fire_rate > 0 ) mods.append( "fdrl_fire_rate_" + ranks.fire_rate )
         if ( titanless ) mods.append( "fdrl_titanless_reload" )
-        FDRL_ApplyCapacity( weapon, mods, titan ? expect int( ranks.magazine ) : 0, titan && weapon.GetWeaponClassName() == "mp_titanweapon_meteor", false, titan && FDRL_Owns( build, "combat_strafe" ) )
+        bool atMagazine = !titan && player && FDRL_PilotHasAugment(ent,"at_magazines") && FDRL_AntiTitanWeapon(weapon.GetWeaponClassName())
+        FDRL_ApplyCapacity( weapon, mods, titan ? expect int( ranks.magazine ) : 0, titan && weapon.GetWeaponClassName() == "mp_titanweapon_meteor", false, titan && FDRL_Owns( build, "combat_strafe" ), atMagazine )
     }
 }
 
-void function FDRL_ApplyCapacity( entity weapon, array<string> mods, int rank, bool scorch, bool ordnance = false, bool strafe = false )
+void function FDRL_ApplyCapacity( entity weapon, array<string> mods, int rank, bool scorch, bool ordnance = false, bool strafe = false, bool atMagazine = false )
 {
     array<string> nativeMods
     foreach ( string mod in mods ) if ( mod.find( "fdrl_" ) != 0 ) nativeMods.append( mod )
@@ -1572,6 +1582,7 @@ void function FDRL_ApplyCapacity( entity weapon, array<string> mods, int rank, b
         target = FDRL_PilotCharges( maxint( 1, baseline / cost ), rank ) * cost
     }
     else if ( weapon.GetWeaponClassName().find( "mp_titanweapon_" ) == 0 ) target = FDRL_MagazineCapacity( baseline, rank, scorch )
+    else if ( atMagazine && baseline > 0 ) target = baseline * 2
     int extra = maxint( 0, target - baseline )
     for ( int bit = 0; bit < 12; bit++ ) if ( extra & ( 1 << bit ) ) mods.append( "fdrl_clip_" + bit )
     if ( strafe && weapon.s.fdrlNativeStrafe >= 0.0 && weapon.s.fdrlNativeStrafe < 1.0 )
@@ -1792,14 +1803,14 @@ void function FDRL_TestModel()
     r.shared.powerReady.ion_flight <- 123.0
     FDRL_SyncBuilds( r )
     FDRL_Check( r.builds.legion.ranks.magazine == 3 && !("ion_flight" in r.builds.northstar.abilityKeys) && r.builds.northstar.abilityKeys.phase_dash==1 && r.builds.ion.powerReady.ion_flight == 123.0, "Shared ranks/timers and compatible acquisition-order keys without gaps" )
-    FDRL_Check( !r.builds.northstar.augments.contains( "ion_flight" ) && !r.builds.northstar.augments.contains( "afterburner" ) && FDRL_CategoryStep( r.builds.northstar, "Mobility" ) == 2, "Northstar accepted two-only Mobility" )
+    FDRL_Check( !r.builds.northstar.augments.contains( "ion_flight" ) && r.builds.northstar.augments.contains( "afterburner" ) && FDRL_CategoryStep( r.builds.northstar, "Mobility" ) == 2, "Northstar keeps native-VTOL Afterburner and two-only Mobility" )
     FDRL_Check( !r.builds.vanguard.augments.contains( "backup_xo16" ) && !r.builds.ronin.augments.contains( "backup_leadwall" ), "Native backup duplicates inactive" )
     FDRL_Check( FDRL_Usable( "ion_flight", "ion", r.shared ) && !FDRL_OfferEligible( r, "ion", "ion_flight" ), "Ownership and active compatibility are separate" )
     FDRL_Check( FDRL_OfferEligible( r, "legion", "last_stand" ), "Shared ownership leaves other Defense offers open" )
-    FDRL_Check( FDRL_POOL.len() == 38 && !FDRL_POOL.contains( "core_reserve" ), "38 current augment IDs" )
+    FDRL_Check( FDRL_POOL.len() == 45 && !FDRL_POOL.contains( "core_reserve" ), "45 current augment IDs" )
     table totals = { Defense=0, Mobility=0, Firepower=0, Core=0, Pilot=0 }
     foreach ( string id in FDRL_POOL ) totals[FDRL_IsPilotAugment(id) ? "Pilot" : FDRL_Category(id)]++
-    FDRL_Check(totals.Defense==9 && totals.Mobility==7 && totals.Firepower==10 && totals.Core==7 && totals.Pilot==5,"38 IDs: category totals 9/7/10/7 plus five Pilot")
+    FDRL_Check(totals.Defense==10 && totals.Mobility==7 && totals.Firepower==11 && totals.Core==7 && totals.Pilot==10,"45 IDs: category totals 10/7/11/7 plus ten Pilot")
     table other = FDRL_NewRun()
     FDRL_Check( other.shared.augments.len() == 0 && other.shared.ranks.magazine == 0, "New runs and humans are independent" )
     foreach ( string type in FDRL_TYPES )
@@ -1821,9 +1832,9 @@ void function FDRL_TestModel()
                 }
             }
         }
-        int expected = type == "northstar" ? 36 : type == "vanguard" ? 36 : type == "ronin" ? 37 : 38
+        int expected = type == "vanguard" ? 43 : (type == "northstar" || type == "ronin") ? 44 : 45
         FDRL_Check( reachable.len() == expected, "Eligible pool reachability " + type )
-        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( 38 - reachable.len() ) )
+        print( "[FDRL-REWORK] POOL " + type + " reachable=" + reachable.len() + " incompatible=" + ( FDRL_POOL.len() - reachable.len() ) )
     }
     FDRL_Check( FDRL_UpgradePrice() == 200, "Shared point price stays normal during testing" )
     foreach ( int rank in [ 0,1,2,3,4,5 ] )

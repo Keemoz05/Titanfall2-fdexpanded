@@ -1,5 +1,8 @@
 # FD interface layouts
 
+Current status: the owner reports successful player testing on 2026-10-27.
+See [verification](../VERIFICATION.md); dated review notes below are reference.
+
 Current augment values and descriptions are in the [augment catalog](FD-Augment-Catalog.md)
 and [2026-10-21 revision](FD-Roguelike-Plan.md#augment-revision-2026-10-21).
 Older review/proposal tables below are retained comparisons. They do not restore
@@ -116,7 +119,7 @@ After all four die, use the Harvester's sentry-style E interaction to rebuild fr
 during combat or between waves. Keep other Harvester actions usable. Native icons
 and brief text are enough; no detailed drone panel or extra Teammates rows.
 See the [plan](FD-Roguelike-Plan.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
-and [checklist](FD-Roguelike-TODO.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18).
+and [checklist](../history/TODO-Before-Player-Report-2026-10-27.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18).
 
 ## Approved native Armory style, 2026-10-16
 
@@ -184,7 +187,7 @@ Globally owned augments cannot be offered again.
   run/category/tier; switches, embark, retries and reconnect do not replay them.
   Check actual completion and native announcement interruption.
 
-## Solo Frontier Defense: installed menu (2026-10-10)
+## Frontier Defense Expanded: installed menu (2026-10-10)
 
 The title entry beside Launch Northstar offers 12 maps with native artwork and five
 difficulties. Blue labels, native button backgrounds and a larger **Start New Run**

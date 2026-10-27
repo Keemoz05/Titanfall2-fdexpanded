@@ -16,6 +16,7 @@ global function FDRL_ValidAbilityKeys
 global function FDRL_AbilityKey
 global function FDRL_DamageBuild
 global function FDRL_FirepowerDamage
+global function FDRL_WeakpointDamage
 global function FDRL_DamageContext
 global function FDRL_CaptureDamageSource
 global function FDRL_SourceSpawned
@@ -213,6 +214,9 @@ void function FDRL_BeforeTitanDamage( entity titan, var damageInfo )
     local data = FDRL_DamageBuild( titan )
     if ( data == null || DamageInfo_GetForceKill( damageInfo ) || IsInstantDeath( damageInfo ) ) return
     if ( DamageInfo_GetCustomDamageType( damageInfo ) & ( DF_SKIPS_DOOMED_STATE | DF_DOOMED_HEALTH_LOSS ) ) return
+    entity damagedSoul = titan.GetTitanSoul()
+    if ( IsValid(damagedSoul) && DamageInfo_GetDamage(damageInfo)>0.0 ) damagedSoul.s.fdrlLastDamageAt <- Time()
+    if ( (DamageInfo_GetCustomDamageType(damageInfo) & DF_EXPLOSION) && data.build.augments.contains("blast_plating") ) DamageInfo_ScaleDamage(damageInfo,0.70)
     if ( GetDoomedState( titan ) && data.build.augments.contains( "last_stand" ) ) DamageInfo_ScaleDamage( damageInfo, 0.70 )
     int tier = FDRL_CategoryStep( data.build, "Defense" )
     DamageInfo_ScaleDamage( damageInfo, tier >= 4 ? 0.70 : tier >= 2 ? 0.85 : 1.0 )
@@ -220,7 +224,7 @@ void function FDRL_BeforeTitanDamage( entity titan, var damageInfo )
     bool guarded = IsValid(guardSoul) && ( FDRL_DurationCore(titan) ?
         ( "fdrlCoreActive" in guardSoul.s && expect bool(guardSoul.s.fdrlCoreActive) && expect bool(guardSoul.s.fdrlCoreStarted) ) :
         ( "fdrlCoreGuardUntil" in guardSoul.s && guardSoul.s.fdrlCoreGuardUntil > Time() ) )
-    if ( guarded && data.build.augments.contains("core_guard") ) DamageInfo_ScaleDamage(damageInfo,0.8)
+    if ( guarded && data.build.augments.contains("core_guard") ) DamageInfo_ScaleDamage(damageInfo,0.7)
     if ( !data.build.augments.contains( "shield_gate" ) ) return
     entity soul = titan.GetTitanSoul()
     if ( !IsValid( soul ) ) return
@@ -324,5 +328,22 @@ void function FDRL_FirepowerDamage( entity victim, var damageInfo )
     string type = expect string( context.type )
     if ( !( type in run.builds ) ) return
     int tier = FDRL_CategoryStep( run.builds[type], "Firepower" )
+    // Railgun adds charged-shot damage in its native source callback later.
+    if(DamageInfo_GetDamageSourceIdentifier(damageInfo)!=eDamageSourceId.mp_titanweapon_sniper) FDRL_WeakpointDamage(victim,damageInfo)
     DamageInfo_ScaleDamage( damageInfo, tier >= 4 ? 1.30 : tier >= 2 ? 1.15 : 1.0 )
+}
+
+void function FDRL_WeakpointDamage(entity victim,var info)
+{
+    if(GAMETYPE!="fd" || FDRL_IsCleanup() || DamageInfo_GetDamage(info)<=0.0 || DamageInfo_GetForceKill(info) || IsInstantDeath(info)) return
+    if(DamageInfo_GetCustomDamageType(info) & (DF_SKIPS_DOOMED_STATE | DF_DOOMED_HEALTH_LOSS)) return
+    var context=FDRL_DamageContext(DamageInfo_GetInflictor(info))
+    if(context==null) context=FDRL_DamageContext(DamageInfo_GetAttacker(info))
+    if(context==null || context.run.titanless || !(context.type in context.run.builds) ||
+        !context.run.builds[context.type].augments.contains("weakpoint_specialist")) return
+    entity attacker=DamageInfo_GetAttacker(info)
+    if(IsValid(attacker) && IsValid(victim) && (victim.IsTitan() || victim.GetClassName()=="npc_super_spectre") &&
+        IsEnemyTeam(victim.GetTeam(),attacker.GetTeam()) && CritWeaponInDamageInfo(info) &&
+        IsCriticalHit(attacker,victim,DamageInfo_GetHitBox(info),DamageInfo_GetDamage(info),DamageInfo_GetDamageType(info)))
+        DamageInfo_ScaleDamage(info,1.25)
 }

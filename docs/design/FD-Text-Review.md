@@ -1,5 +1,8 @@
 # Player text review
 
+Current status: the owner reports successful player testing on 2026-10-27.
+See [verification](../VERIFICATION.md); dated review notes below are reference.
+
 ## Installed text cleanup: 2026-10-24
 
 The user approved implementation after the audit below, with corrections that
@@ -153,12 +156,12 @@ supersedes earlier one-sentence/one-display-line wording for the rework. Keep ke
 cooldowns, prices, ownership and requirements in separate short fields. Keep
 actual gameplay values and put full mechanics in the design documents.
 
-The scope is custom Solo FD descriptions and messages. Stock weapon, kit and
+The scope is custom Frontier Defense Expanded descriptions and messages. Stock weapon, kit and
 Aegis descriptions are explicitly excluded. Prefer short wording over unreadable
 small fonts. A gold Titan card describes both stronger effects together within
 the same one-or-two-sentence limit; it does not represent only one effect.
 
-The review covers shop, rewards, owned augments, HUD/tooltips, Solo FD
+The review covers shop, rewards, owned augments, HUD/tooltips, Frontier Defense Expanded
 menus, save/error messages and stronger-augment text together. Updated balance
 descriptions must reflect the confirmed answers: normal borrowed Laser Shot grants
 25% Core on an enemy hit, stronger Laser Shot grants 50%; Ronin gets 25% faster
@@ -178,7 +181,7 @@ or 1.5x Core Conduit.
 Approved text applied with the shop rework, 2026-10-14. Old strings below remain
 as a comparison. Native display and physical-input checks remain separate.
 
-This inventory covers the added augment/shop/reward/owned-list/HUD text and Solo FD menu, save and failure messages. Stock game localization and unrelated weapon/kit descriptions are not rewritten here. Existing wording is copied from live source; dynamic values are shown as [placeholders]. Uppercase display style can follow the existing menus.
+This inventory covers the added augment/shop/reward/owned-list/HUD text and Frontier Defense Expanded menu, save and failure messages. Stock game localization and unrelated weapon/kit descriptions are not rewritten here. Existing wording is copied from live source; dynamic values are shown as [placeholders]. Uppercase display style can follow the existing menus.
 
 The right-hand column is the review draft. The player approved one-sentence augment descriptions and Titan names in place of Borrowed on 2026-10-14. New catalog/board messages are marked separately. Curse/paid-reroll text is listed for removal. Current wording and values remain in the middle column for comparison. The approved planned buffs are Combat Strafe from 25% to 50% and Vector Thrusters from 20% to 40%; both gameplay values are now installed.
 
@@ -311,7 +314,7 @@ The other 29 entries currently reuse the main descriptions above. Proposed owned
 | Battery Raider | Pilot: 2x steal/damage. +2 batteries. | Steal batteries twice as fast. |
 | Encore | Free half core. Monarch: half shield, no upgrade/heal. | One free Core use at half strength or duration. |
 
-## Shop, reward and Solo FD menus: existing text
+## Shop, reward and Frontier Defense Expanded menus: existing text
 
 These rows include button labels, helper text, status text and error/confirmation messages. Some current text belongs to older fallback paths; consolidate it only when the implementation work is authorized.
 
@@ -345,7 +348,7 @@ These rows include button labels, helper text, status text and error/confirmatio
 | Owned-list scrolling | UP/DOWN: SCROLL | Up/Down: scroll |
 | Inactive ownership | (inactive) | Inactive on this Titan |
 | Assigned ability key | [name] [[key]] | [name] · Key: [key] |
-| Solo title | SOLO FRONTIER DEFENSE | Solo Frontier Defense |
+| Solo title | FRONTIER DEFENSE EXPANDED | Frontier Defense Expanded |
 | Map label | MAP | Map |
 | Difficulty label | DIFFICULTY | Difficulty |
 | Map selector title | CHOOSE MAP | Choose a Map |
@@ -423,7 +426,7 @@ These messages are drafts for the planned rework, not currently displayed. Categ
 | Pilot controls | Use keys 4 and 5 for your Pilot combo. Your normal tactical stays available. |
 | Titanless restriction | Titan augments are inactive while you are Titanless. |
 | Count label | [count] owned |
-| Fresh availability help | All nine Titans are available from the start in Solo Frontier Defense. |
+| Fresh availability help | All nine Titans are available from the start in Frontier Defense Expanded. |
 | Support-item availability | Sentries and Harvester Shield Boost are available from the start. |
 | No-save button behavior | No Resume button or empty-row text when there is no resumable run. |
 

@@ -12,7 +12,7 @@ Installed 2026-10-11 after the user approved the fix and selected the keys.
 
 F1 replaces the previous Titan-loadout shortcut. Use the loadout menu to select
 Titans. Titan number keys activate added powers. The user settings were updated,
-and the live Solo FD control config reapplies these binds on entering FD.
+and the live Frontier Defense Expanded control config reapplies these binds on entering FD.
 The config is `Local.FDRoguelike/mod/cfg/fd_rl_controls.cfg`.
 
 ## Confirmed crash and installed protection

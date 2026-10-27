@@ -75,6 +75,11 @@ var function OnWeaponPrimaryAttack_titanweapon_predator_cannon(entity weapon,Wea
     #endif
 \tShotgunBlast( weapon, attackParams.pos, attackParams.dir, 1,''')
         elif path.endswith('mp_titanweapon_arc_wave.nut'):
+            text = replace(text, 'void function OnWeaponDeactivate_titanweapon_arcwave( entity weapon )\n{', '''void function OnWeaponDeactivate_titanweapon_arcwave( entity weapon )
+{
+    #if SERVER
+        if(weapon.GetWeaponClassName()=="mp_titanweapon_arc_wave") thread FDRL_RoninArcReturn(weapon.GetWeaponOwner())
+    #endif''')
             text = replace(text, '\t\tentity owner = weapon.GetWeaponOwner()\n', '''\t\tentity owner = weapon.GetWeaponOwner()
         #if SERVER
             if("fdEvoSwordWave" in weapon.s) FDRL_EvolutionTagCore(projectile,owner)
@@ -125,6 +130,14 @@ var function OnWeaponPrimaryAttack_titanweapon_predator_cannon(entity weapon,Wea
             text = replace(text, '\tplayer.PlayerMelee_StartAttack( attackState )', '''\tplayer.PlayerMelee_StartAttack( attackState )
     #if SERVER
         FDRL_EvolutionSword(player)
+    #endif''')
+            text = replace(text, 'void function TitanMeleeAttack( entity titan )\n{\n\tif ( !IsValid( titan ) )\n\t\treturn', '''void function TitanMeleeAttack( entity titan )
+{
+	if ( !IsValid( titan ) )
+		return
+
+    #if SERVER
+        FDRL_EvolutionSwordCut(titan)
     #endif''')
         elif path.endswith('mp_titancore_salvo_core.txt'):
             text = replace(text, '\tMods\n\t{', '''    "OnProjectileCollision" "FDRL_EvolutionSalvoCollision"

@@ -93,7 +93,7 @@ void function InitMainMenuPanel()
 		file.fdButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "#MENU_LAUNCH_NORTHSTAR" )
 		Hud_AddEventHandler( file.fdButton, UIE_CLICK, OnPlayNSButton_Activate )
 		Hud_SetLocked( file.fdButton, true )
-		var soloFDButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Solo Frontier Defense" )
+		var soloFDButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Frontier Defense Expanded" )
 		Hud_AddEventHandler( soloFDButton, UIE_CLICK, FDSolo_Open )
 	#endif
 

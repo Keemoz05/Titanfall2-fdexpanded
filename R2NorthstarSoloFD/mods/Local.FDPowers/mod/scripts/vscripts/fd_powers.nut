@@ -57,7 +57,7 @@ void function FDPowers_Init()
     AddClientCommandCallback( "fd_power_legion", FDPowers_LegionCommand )
     AddClientCommandCallback( "fd_power_ion", FDPowers_IonCommand )
     AddClientCommandCallback( "fd_flight", FDPowers_FlightCommand )
-    if ( FDRL_DEVELOPMENT_ENABLED ) AddClientCommandCallback( "fd_power_test_core", FDPowers_TestCoreCommand )
+    AddClientCommandCallback( "fd_power_test_core", FDPowers_TestCoreCommand )
     AddClientCommandCallback( "fd_power_status", FDPowers_StatusCommand )
     AddClientCommandCallback( "fd_power_reset", FDPowers_ResetCommand )
     AddCallback_OnClientDisconnected( FDPowers_Disconnected )
@@ -350,8 +350,10 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
     float normalAirSpeed = expect float( player.GetPlayerSettingsField( "airSpeed" ) )
     float normalAirAcceleration = expect float( player.GetPlayerSettingsField( "airAcceleration" ) )
     float normalGravity = expect float( player.GetPlayerSettingsField( "gravityScale" ) )
+    table movementState = expect table( player.s )
+    table flightLocks = { dodge = false }
 
-    OnThreadEnd( function() : ( player, state, soul, flightFX, normalAirSpeed, normalAirAcceleration, normalGravity, sharedTimers, cooldownScale )
+    OnThreadEnd( function() : ( player, state, soul, flightFX, normalAirSpeed, normalAirAcceleration, normalGravity, sharedTimers, cooldownScale, flightLocks )
     {
         state.flying = false
         state.flightEndsAt = 0.0
@@ -369,6 +371,7 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
             StopSoundOnEntity( player, "titan_flight_hover_3p" )
             if ( player.IsTitan() && player.GetTitanSoul() == soul )
             {
+                if ( flightLocks.dodge ) player.Server_TurnDodgeDisabledOff()
                 player.kv.airSpeed = normalAirSpeed
                 player.kv.airAcceleration = normalAirAcceleration
                 player.kv.gravity = normalGravity
@@ -385,7 +388,7 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
     player.kv.airSpeed = FD_POWER_FLIGHT_SPEED
     player.kv.airAcceleration = 540
     player.kv.gravity = 0.0
-    // Flight leaves native locks alone. Ion's Laser Core keeps its own dash lock off.
+    // Own only Flight's dash lock. Other ability/context locks remain independent.
     // Check each attachment separately; Ion does not promise Northstar's full thruster set.
     array<string> attachments = [ "FX_L_BOT_THRUST", "FX_R_BOT_THRUST", "FX_L_TOP_THRUST", "FX_R_TOP_THRUST" ]
     foreach ( int i, string name in attachments )
@@ -409,15 +412,36 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
         entity harvester = GetGlobalNetEnt( "FD_activeHarvester" )
         if ( IsValid( harvester ) && !IsHarvesterAlive( harvester ) )
             break
-        bool allowDash = FDRL_HasAugment( player, "afterburner" ) || FDRL_IonLaserCoreActive( player )
+        bool afterburner = FDRL_HasAugment( player, "afterburner" )
+        bool allowDash = afterburner || FDRL_IonLaserCoreActive( player )
+        player.kv.airAcceleration = afterburner ? 1080 : 540
+        if ( flightLocks.dodge && allowDash )
+        {
+            player.Server_TurnDodgeDisabledOff()
+            flightLocks.dodge = false
+        }
+        else if ( !flightLocks.dodge && !allowDash )
+        {
+            player.Server_TurnDodgeDisabledOn()
+            flightLocks.dodge = true
+        }
         vector velocity = player.GetVelocity()
         // Keep native dash bursts; ordinary flight still uses its cruise limit.
         float dashPower = player.GetDodgePower()
-        if ( allowDash && dashPower < previousDashPower - 0.1 ) state.dashUntil = Time() + 0.3
+        if ( allowDash && "fdrlFlightDashUntil" in movementState )
+            state.dashUntil = max( state.dashUntil, expect float( movementState.fdrlFlightDashUntil ) )
+        if ( allowDash && dashPower < previousDashPower - 0.1 )
+        {
+            // Never generate an impulse from charge changes alone: buying Dash
+            // Reserve also rescales power. Only the native event accepts a dash.
+            state.dashUntil = Time() + 0.3
+        }
         previousDashPower = dashPower
-        if ( allowDash && Time() < state.dashUntil ) velocity.z = 0.0
-        else velocity = FDPowers_FlightVelocity( velocity, Time() - startedAt )
-        player.SetVelocity( velocity )
+        // Sustain only an accepted native dash, using its current kit settings.
+        if ( allowDash && Time() < state.dashUntil )
+            player.SetVelocity( FDRL_FlightDashVelocity( player, velocity ) )
+        else
+            player.SetVelocity( FDPowers_FlightVelocity( velocity, Time() - startedAt ) )
         WaitFrame()
     }
 }
@@ -462,7 +486,6 @@ table function FDPowers_BuffState(entity player)
 
 bool function FDPowers_TestCoreCommand( entity player, array<string> args )
 {
-    if ( !FDRL_DEVELOPMENT_ENABLED ) return true
     if ( !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() || FDRL_Titanless( player ) )
         return true
     string type = GetTitanCharacterName( player )

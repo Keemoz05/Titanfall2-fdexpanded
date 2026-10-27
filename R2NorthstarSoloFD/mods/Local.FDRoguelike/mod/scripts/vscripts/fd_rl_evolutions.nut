@@ -281,6 +281,7 @@ void function FDRL_EvolutionDamage(entity victim,var info)
 
 void function FDRL_EvolutionRailgunDamage(entity victim,var info)
 {
+    FDRL_WeakpointDamage(victim,info)
     entity attacker=DamageInfo_GetAttacker(info)
     if(!IsValid(attacker) || !attacker.IsTitan() || !FDRL_EvolutionHas(attacker,"railgun_nuke")) return
     if((victim.IsTitan() || victim.GetClassName()=="npc_super_spectre") && IsEnemyTeam(victim.GetTeam(),attacker.GetTeam()) &&
@@ -380,29 +381,59 @@ void function FDRL_EvolutionSword(entity titan)
     if(!IsValid(melee)) return
     entity soul=titan.GetTitanSoul()
     soul.s.fdEvoSwingSerial <- ("fdEvoSwingSerial" in soul.s?soul.s.fdEvoSwingSerial:0)+1
-    thread FDRL_EvolutionSwordFinish(titan,melee,soul,expect int(soul.s.fdEvoSwingSerial))
+    // Arm at swing start; release from the native melee contact animation event.
+    soul.s.fdEvoSwordArmed <- expect int(soul.s.fdEvoSwingSerial)
 }
 
-void function FDRL_EvolutionSwordFinish(entity titan,entity melee,entity soul,int serial)
+void function FDRL_EvolutionSwordCut(entity titan)
 {
-    titan.EndSignal("OnDeath")
-    titan.EndSignal("OnDestroy")
-    titan.EndSignal("OnChangedPlayerClass")
-    melee.EndSignal("OnDestroy")
-    float duration=melee.GetWeaponSettingFloat(eWeaponVar.melee_attack_animtime)
-    wait max(0.05,duration-0.03)
-    if(!IsAlive(titan) || titan.GetTitanSoul()!=soul || soul.s.fdEvoSwingSerial!=serial || !TitanCoreInUse(titan) ||
-        titan.IsPhaseShifted() || titan.ContextAction_IsActive() || !FDRL_EvolutionHas(titan,"sword_arc")) return
-    entity weapon=FDRL_NativeCarrier(titan,"mp_titanweapon_fdrl_arc_wave")
+    if(!IsAlive(titan) || !titan.IsTitan() || !TitanCoreInUse(titan) || titan.IsPhaseShifted() ||
+        titan.ContextAction_IsActive() || !titan.PlayerMelee_IsAttackActive() || !FDRL_EvolutionHas(titan,"sword_arc")) return
+    entity soul=titan.GetTitanSoul()
+    if(!IsValid(soul) || !("fdEvoSwordArmed" in soul.s) || soul.s.fdEvoSwordArmed!=soul.s.fdEvoSwingSerial) return
+    delete soul.s.fdEvoSwordArmed
+    entity weapon=null
+    foreach(entity offhand in titan.GetOffhandWeapons())
+        if(offhand.GetWeaponClassName()=="mp_titanweapon_arc_wave") weapon=offhand
+    if(!IsValid(weapon)) return
+    // Reuse Ronin's native offhand without borrowing an inventory slot. Giving
+    // and removing a carrier can end native Sword Core on InventoryChanged.
     weapon.s.fdEvoSwordWave <- true
     WeaponPrimaryAttackParams attack
-    attack.pos=titan.GetOrigin()+<0,0,12>
     vector direction=titan.GetViewVector()
     direction.z=0
+    if(Length(direction)<0.01) direction=AnglesToForward(<0,titan.GetAngles().y,0>)
     attack.dir=Normalize(direction)
+    attack.pos=titan.GetOrigin()+attack.dir*80.0+<0,0,12>
+    TraceResults clear=TraceLine(titan.GetOrigin()+<0,0,12>,attack.pos,[titan],TRACE_MASK_NPCWORLDSTATIC,TRACE_COLLISION_GROUP_NONE)
+    if(clear.fraction<1.0) attack.pos=clear.endPos
     attack.burstIndex=0
     OnWeaponPrimaryAttack_titanweapon_arc_wave(weapon,attack)
-    thread FDRL_DestroyCarrier(weapon,0.1)
+    delete weapon.s.fdEvoSwordWave
+}
+
+void function FDRL_RoninArcReturn(entity titan)
+{
+    if(!IsValidPlayer(titan) || !titan.IsTitan()) return
+    titan.EndSignal("OnDestroy")
+    titan.EndSignal("OnDeath")
+    titan.EndSignal("OnChangedPlayerClass")
+    entity soul=titan.GetTitanSoul()
+    float until=Time()+0.75
+    while(Time()<until)
+    {
+        WaitFrame()
+        if(!titan.IsTitan() || titan.GetTitanSoul()!=soul || FDRL_TitanType(titan)!="ronin" ||
+            !TitanCoreInUse(titan) || !PlayerHasPassive(titan,ePassives.PAS_SHIFT_CORE) ||
+            titan.ContextAction_IsActive() || titan.IsPhaseShifted()) return
+        entity active=titan.GetActiveWeapon()
+        if(IsValid(active) && active.GetWeaponClassName()=="melee_titan_sword") return
+        if(IsValid(active) && active.GetWeaponClassName()=="mp_titanweapon_arc_wave") continue
+        if(IsValid(active) && active.IsWeaponOffhand()) return
+        titan.SetActiveWeaponByName("melee_titan_sword")
+        titan.DeployWeapon()
+        return
+    }
 }
 
 void function FDRL_EvolutionPhase(entity titan)

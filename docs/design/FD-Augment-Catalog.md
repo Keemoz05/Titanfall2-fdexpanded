@@ -1,26 +1,35 @@
 # Frontier Defense augments
 
-**Revision installed, 2026-10-21.** There are **38 available augments**:
-Defense 9, Mobility 7, Firepower 10, Core 7 and Pilot 5. Each costs 500 run coins;
-upgrade points cost 200. Field Repair, Emergency Thrusters and Emergency Activation
-are removed. Existing saved ownership stays readable but inactive, and old paid
-purchase records retain their original refund value. Titanless moves into Pilot
-ownership when an older run loads. New Starts clear run ownership. Saving and
-manual Resume remain enabled. See the [current plan](FD-Roguelike-Plan.md#augment-revision-2026-10-21)
-and [verification](../VERIFICATION.md). Natural combat, balance, retry/Resume,
-full matches and LAN still need player testing.
+Current status: the owner reports successful player testing on 2026-10-27.
+See [verification](../VERIFICATION.md); dated review notes below are reference.
+
+**Revision installed, 2026-10-26; focused native checks pass.** There are **45
+available normal augments**: Defense 10, Mobility 7, Firepower 11, Core 7 and
+Pilot 10. Each costs 500 run coins; upgrade points cost 200. Categories have a
+maximum of 12 entries, not a player ownership limit or a target to fill.
+Gold Titan bundles stay separate. Only selected additions were implemented.
+
+Borrowed Tripwire and borrowed Vortex Shield join the retired
+augments below. Existing ownership remains readable but inactive, and old paid
+records retain their actual refund values. Native Ion abilities and gold bundles
+stay. Execution Cover moves to Firepower and triggers smoke on enemy Titan kills.
+New Starts clear run ownership. Saving and manual Resume stay enabled.
+See the [Afterburner follow-up](FD-Roguelike-Plan.md#afterburner-restored-2026-10-26)
+and [implementation values](FD-Roguelike-Plan.md#approved-augment-implementation-2026-10-26)
+and [verification](../VERIFICATION.md). Natural combat, balance, controls,
+retry/Resume, full matches and LAN still need player testing.
 
 The shared collection, ranks and cooldowns apply across all nine Titan types;
 compatibility controls active effects and each chassis's numbered list.
 
 | Category | Available augments |
 | --- | ---: |
-| Defense | 9 |
+| Defense | 10 |
 | Mobility | 7 |
-| Firepower | 10 |
+| Firepower | 11 |
 | Core | 7 |
-| Pilot | 5: two outside the combo limit and three combos |
-| **Total** | **38** |
+| Pilot | 10: seven outside the combo limit and three combos |
+| **Total** | **45** |
 
 ## Shared rules
 
@@ -33,12 +42,15 @@ compatibility controls active effects and each chassis's numbered list.
 - Keep normal abilities. Number usable borrowed powers 1–9 in acquisition order
   without gaps or Shift-number controls. Cooldowns are shared across types and
   independent of native copies. Release addresses the slot pressed. Flight excludes Northstar; backup guns
-  exclude native duplicates. Afterburner needs Flight.
+  exclude native duplicates. Afterburner allows flight dashes and doubles steering
+  acceleration with native VTOL or Borrowed Flight. Ion's existing Laser Core
+  flight/dash exception remains.
 - Cap new ownership at nine borrowed Titan powers; passives, backup guns and Pilot
   powers do not count. Preserve older over-cap ownership, activating only its first
-  nine acquired borrowed powers. One active Pilot combo, separate from Titanless and passive Battery
-  Raider. One held shield; retain native attack restrictions and release handling.
-- The paid shop lists all 38 augments, with no duplicate purchases. Augments cost
+  nine acquired active borrowed powers. One active Pilot combo, separate from
+  Titanless and the six other Pilot passives. One held shield; retain native attack
+  restrictions and release handling.
+- The paid shop lists all 45 augments, with no duplicate purchases. Augments cost
   500 coins, including testing mode. Free rewards keep three random
   unowned cards, with one free reroll per card per UI opening. The native Tab
   layout remains. See [UI rules](FD-UI-Proposals.md).
@@ -72,10 +84,11 @@ usable throws. Each point costs 200 coins, including testing mode.
 | Melee Repair | Each successful Titan melee hit heals 5% of the attacking body's maximum health, capped at full. | Includes punches, swords, Sword Core and Auto-Titans. Works in the doomed health pool and keeps doom active. |
 | Last Stand | Fully refill shields when first doomed; take 30% less ordinary damage while doomed. | One shield refill per actual Titan life. Native doom drain, executions and destruction remain. |
 | Shield Gate | Shield break grants 80% damage reduction for 3 seconds. | Full shields rearm the trigger. Native shield-break HUD rendering still needs player checks. |
-| Execution Cover | A successful execution leaves native damaging Electric Smoke at the finishing location. | Triggers on successful execution. |
+| Blast Plating | Take 30% less explosion damage. | Multiplies with other reductions; ordinary non-explosive damage stays. |
+| Reaper Salvage | Killing an enemy Reaper restores 25% maximum Titan shields. | Applies to the player's living Titan/Auto-Titan, capped at full; one reward per kill. |
+| Shield Recovery | After five seconds without damage, recover 10% maximum shields per second. | Incoming ordinary damage restarts the delay. No health healing; works for the player's Titan/Auto-Titan. |
 | Monarch's Energy Siphon | Adds Monarch's native Energy Siphon attack and shield recovery. | Independent 12-second cooldown. |
 | Scorch's Heat Shield | Adds Scorch's shield and close-range burn effect. | Hold for up to 4 seconds; 12-second cooldown from activation. Blocks primary fire while held. |
-| Ion's Vortex Shield | Catches incoming projectiles and returns them on release. | Hold for up to 4 seconds; 12-second cooldown. Only one added shield can be held at once. |
 | Tone's Particle Wall | Deploys Tone's protective wall for 6 seconds. | 10-second cooldown from deployment. Keeps normal defensive slots, including Legion's Gun Shield. Tone's native copy stays separate. |
 | Northstar's Tether Trap | Adds Northstar's native tether-trap placement. | Independent 12-second cooldown. |
 
@@ -101,7 +114,7 @@ Player lifecycle timing and combat balance remain pending.
 | Slipstream | After a dash, sprint 50% faster for 3 seconds. | Another dash refreshes the timer; the bonus does not stack with itself. |
 | Vector Thrusters | Increases dash distance by 40%. | Normal dash cost and recharge rules remain. |
 | Northstar's Flight | Adds a 6-second flight ability. Ion can fly and dash during Laser Core. | 18-second cooldown after flight ends. Inactive on Northstar. |
-| Afterburner | Allows normal dash bursts during the added Flight ability. | Requires Northstar's Flight and spends normal dash charges. Inactive on Northstar. Ion's Laser Core allows flight dashes without this augment. |
+| Afterburner | Dash during VTOL Flight and steer more easily in the air. | Native Northstar VTOL or owned Borrowed Flight; doubles air acceleration from 540 to 1,080. Normal speed, flight time, dash costs and cooldowns. Passive; no extra key. |
 | Ronin's Phase Dash | Adds Ronin's phase movement for 1 second. | Independent 12-second cooldown. |
 
 ## Firepower
@@ -123,7 +136,8 @@ through its selected third Core or a later unowned-upgrade roll.
 | Scorch's Fire Wall | Adds Scorch's native Fire Wall attack. | Independent 10-second cooldown. |
 | Ion's Laser Shot | Adds Ion's Laser Shot and grants 25 percentage points of Core charge when it hits an enemy. | Independent 10-second cooldown. Once per shot; the gold Ion effect replaces 25 with 50. Ordinary damage charge and gain modifiers still apply. |
 | Northstar's Cluster Missile | Adds Northstar's native Cluster Missile attack. | Independent 12-second cooldown. |
-| Ion's Tripwire | Adds Ion's native Tripwire placement. | Independent 12-second cooldown. |
+| Execution Cover | Enemy Titans killed by the player leave damaging Electric Smoke. | One cloud per kill; no execution needed. Five-second cloud, one-second damage delay, 45 Pilot/450 Titan DPS before applicable bonuses. |
+| Weakpoint Specialist | Deal 25% more weak-point damage to Titans and Reapers. | Applies once, including native charged Railgun damage and eligible owned Pilot attacks. No ordinary body-hit or infantry-headshot bonus. |
 | Salvage Drones | Actual Titan death releases five friendly rocket drones for 30 seconds. | Does not trigger during artificial retry or round-end cleanup. |
 | Battery Thief | A successful execution directly applies the benefit of one native battery. | No collectible battery. Does not duplicate Monarch's native execution benefit. |
 
@@ -136,9 +150,14 @@ borrowed-Core idea is deferred; any future version must retain its native Core.
 | --- | --- | --- |
 | Titanless | Double Pilot health and tactical recharge, native Amped Weapons and 50% faster reload rate. Hard and above also give unlimited reserve ammunition. | Pilot-only for the rest of the run. Ejects the player and destroys their existing Auto-Titan; blocks Titan calls, meter earning and Titan augment purchases/offers. Normal reloads remain. Stored Titan builds are inactive. No Firepower or other Titan category count. |
 | Battery Raider | Double enemy battery-stealing animation speed, two extra carrying slots and 100% more battery-removal/rodeo-grenade damage. | FD carrying capacity becomes three batteries. Native battery use/death drops remain. |
+| Ordnance Scavenger | Pilot kills restore 20% of one ordnance charge. | No cooldown; fractional progress carries until a whole ammo unit can be restored. Normal carrying capacity remains; excess is discarded at full. |
+| Hit and Run | Pilot kills grant 25% more movement speed for three seconds. | Further kills refresh, not stack. Removed on death, embarking or ownership removal. |
+| Triple Jump | Gain one extra midair jump, resetting on landing. | Fresh normal jump input after native double jump; upward velocity 270, horizontal momentum retained. No fourth jump. |
+| Soft Landing | Keep at least 90% of pre-landing horizontal momentum in clear space. | Uses the last airborne velocity sample on a fall landing, with a clearance check. Does not create extra speed or push through obstacles. |
+| Anti-Titan Magazines | Double clip capacity for compatible anti-Titan weapons. | MGL 6/8 -> 12/16; Archer/Thunderbolt 1 -> 2. Charge Rifle has no clip and stays reserve-fed. No free ammo, reserve increase or ordinary primary/Titan magazine change. |
 
-Titanless and Battery Raider consume no combo slot and add no Titan category
-count. They can both work with one Pilot combo. Earlier ownership survives retry;
+These seven entries consume no combo slot and add no Titan category count.
+They can work with one Pilot combo. Earlier ownership survives retry;
 failed-attempt paid purchases refund once at the actual paid price. Supported
 manual Resume keeps ownership; New Start clears it. Older shared Titanless
 ownership moves to Pilot in memory when loaded, without deleting the save.
@@ -175,11 +194,11 @@ Pilot and remain outside the one-combo limit.
 | Overdrive | 50% more Core damage. | No duration penalty. Can combine with Extended Operation. |
 | Extended Operation | 50% longer Core duration. | No damage penalty. Can combine with Overdrive. |
 | Encore | Grants one free repeat after a successful Core: half normal timed duration or half instant damage. | Spends no charge and cannot create another Encore. Monarch instead restores 50% maximum shields, capped at full, with no upgrade, stat step or health healing. Other modifiers still apply. |
-| Core Guard | Reduces incoming damage by 20%. | Throughout a timed Core, or for 3 seconds after successful instant Core/Monarch activation. Multiplies with Defense, Shield Gate and Last Stand. |
+| Core Guard | Reduces incoming damage by 30%. | Throughout a timed Core, or for 3 seconds after successful instant Core/Monarch activation. Multiplies with Defense, Shield Gate, Blast Plating and Last Stand. |
 | Core Conduit | Multiplies earned Titan Core charge once by 1.5. | A gain of 10 percentage points becomes 15. No charge over time, extra storage or multiplied restores/transfers/spending. |
 | Core Aftershock | Arc pulse in a 400-unit radius: 500 Titan damage or 50 damage to other enemies, plus a 2-second slow. | On natural timed-Core completion or successful instant activation. Solid walls block it. Encore halves damage; slow refreshes. Firepower applies once; Overdrive/Extended Operation do not change its damage. |
 
-Core Conduit's description is `Gain a 1.5x core multiplier .` A gain of 10
+Core Conduit's description is `Gain 50% more Core charge.` A gain of 10
 percentage points becomes 15. It does not generate charge over time or increase
 maximum storage.
 
@@ -198,6 +217,8 @@ With **2/4 distinct active Core augments**, the equipped Titan can store up to *
 | Field Repair | Removed; deploying a wall no longer grants its shield refill. |
 | Emergency Thrusters | Removed; doom no longer grants its temporary speed boost. |
 | Emergency Activation | Removed; normal Core activation requires 100% charge. Free Encore remains separate. |
+| Borrowed Ion's Tripwire | Removed from offers, effects and category counts. Native Ion Tripwire and its gold effect stay. |
+| Borrowed Ion's Vortex Shield | Removed from offers, effects and category counts. Native Ion Vortex Shield stays. |
 
 These IDs cannot be bought, offered, rerolled or claimed. Older saved ownership
 remains readable but inactive and gives no category count. Old reward cards
@@ -211,9 +232,9 @@ restores half maximum shields without an upgrade. Second Wind remains independen
 Actual death resets life upgrades; supported retry restoration preserves them.
 Fresh-Pilot Resume resets the player Titan life and charge.
 
-## Implementation status (2026-10-21)
+## Implementation status (2026-10-26)
 
-All 38 current IDs are coded in free/paid offers and Tab. Schema 9 retains per-type Last
+All 45 current IDs are coded in free/paid offers and Tab. Schema 9 retains per-type Last
 Stand use, stored Core charge and Encore readiness. Actual death rearms Last Stand
 and clears charge/Encore; artificial cleanup preserves them.
 
@@ -221,20 +242,20 @@ and clears charge/Encore; artificial cleanup preserves them.
 
 - Titan powers: keys 1–9 in acquisition order, without gaps. Flight/Wall retain their existing
   6s active time and 18s-after-flight/10s-from-wall cooldowns.
-- Heat/Vortex: hold up to 4s, 12s cooldown from activation; only one held shield.
-  They use native shield viewmodels, charge sequences and world/first-person
+- Heat Shield: hold up to 4s, 12s cooldown from activation; one held shield.
+  It uses its native shield viewmodel, charge sequences and world/first-person
   effects. Dedicated augment definitions let the native model supply the required
   attachment on other chassis. Fire Wall uses Scorch's native attack sequence.
   The exact active primary and displaced backup return after the cast; no native
   offhand is replaced. Visible animation and combat checks remain manual.
   Siphon, Laser Shot, Arc Wave and Cluster Missile also use their native attack
   models/controllers. Pulse Blade uses the native kunai toss event. Borrowed
-  copies keep the original damage source IDs and cast once. Tether, Tripwire
+  copies keep the original damage source IDs and cast once. Tether
   and Particle Wall keep native instant effects without a new arm gesture.
   Only one borrowed carrier can use a temporary inventory slot at a time. The
   exact displaced gun returns on release, expiry or disembark.
   Native shields cancel an added shield. Arc Wave/Fire Wall/Laser Shot: 10s;
-  Siphon/Tether/Phase Dash/Cluster/Tripwire: 12s. Ability ranks reduce these
+  Siphon/Tether/Phase Dash/Cluster: 12s. Ability ranks reduce these
   Titan cooldown times by 8% per point, up to 40%, including Flight/Wall.
 - Pilot 4/5: Stim 6s/25s cooldown; Grapple up to 8s/15s cooldown, release to end;
   Cloak 8s/25s; Phase Shift 2s/20s; Pulse Blade 25s; Holo Pilot 20s.

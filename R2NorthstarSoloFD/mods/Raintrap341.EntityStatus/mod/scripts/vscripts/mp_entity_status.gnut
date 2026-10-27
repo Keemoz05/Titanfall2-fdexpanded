@@ -281,7 +281,7 @@ void function Monitor() {
 	}
 }
 
-// This Solo FD profile displays only the three friendly NPC slots.
+// This Frontier Defense Expanded profile displays only the three friendly NPC slots.
 array<entity> function GetTargets() { return [] }
 
 asset function PrepareIconImageAsset(entity player) {

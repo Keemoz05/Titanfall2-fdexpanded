@@ -1990,6 +1990,18 @@ void function FD_PlayerRespawnThreaded( entity player )
 		return
 	}
 	
+    // Solo Pilot respawns use the existing ground location and protection.
+    // Disabling only the dropship otherwise falls back to a drop pod.
+    if ( GetConVarBool("fd_solo_active") )
+    {
+        if ( file.groundSpawnPosition != <0,0,0> )
+        {
+            player.SetOrigin(file.groundSpawnPosition)
+            player.SetAngles(file.groundSpawnAngles)
+        }
+        thread FD_PlayerRespawnProtection(player)
+        return
+    }
 	if ( file.dropshipState == eDropshipState.Returning || file.playersInShip >= 4 || GetGameState() != eGameState.Playing || !GetGlobalNetBool( "FD_waveActive" ) || GetConVarBool( "ns_fd_disable_respawn_dropship" ) || file.isLiveFireMap || file.dropshipSpawnPosition == < 0, 0, 0 > )
 	{
 		//Teleport player to a more reliable location if they spawn on ground, some maps picks too far away spawns from the Harvester and Shop (i.e Colony, Homestead, Drydock)
@@ -3391,7 +3403,7 @@ void function FD_PlayerRespawnProtection( entity player )
 	})
 	
 	wait 0.1
-	if ( !player.IsTitan() )
+	if ( !player.IsTitan() && !GetConVarBool("fd_solo_active") )
 		player.ConsumeDoubleJump() //Dropship case scenario
 	wait 5.0
 }

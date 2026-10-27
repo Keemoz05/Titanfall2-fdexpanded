@@ -33,7 +33,7 @@ void function FDCatalog_AugmentRevision()
         FDRL_RetryRefundRun(fresh)
         FDRL_Check(fresh.titanless && fresh.pilotAugments.len()==3,"Earlier Titanless/combo/passive survive retry")
     }
-    print("[FD-CATALOG] PASS augment revision: 38 IDs, retired save compatibility, Titanless Pilot migration/order/limits and actual-price retry refunds")
+    print("[FD-CATALOG] PASS augment revision: 45 IDs, retired save compatibility, Titanless Pilot migration/order/limits and actual-price retry refunds")
 }
 
 void function FDCatalog_ServerInit()
@@ -60,7 +60,7 @@ void function FDCatalog_Model()
         FDRL_Check(!("curse" in run) && !("activeCurse" in run) && !("sale" in run.builds.ion),"Retired rules have no new stored state")
         FDRL_Check(FDRL_BuyBlocked(run,"field_repair")!="" && FDRL_BuyBlocked(run,"afterburner")!="","Paid prerequisites block")
         run.shared.augments=["legion_wall","ion_flight"]
-        FDRL_Check(FDRL_BuyBlocked(run,"field_repair")!="" && FDRL_BuyBlocked(run,"afterburner")=="","Paid prerequisites allow")
+        FDRL_Check(FDRL_BuyBlocked(run,"field_repair")!="" && FDRL_BuyBlocked(run,"afterburner")=="","Afterburner returns when Borrowed Flight is owned")
         foreach(string type in FDRL_TYPES)
         {
             FDRL_Check(FDRL_BuyBlocked(run,"ion_flight")=="Owned" && !FDRL_OfferEligible(run,type,"ion_flight"),"Owned global augment excluded on "+type)
@@ -611,7 +611,36 @@ void function FDCatalog_MenuModel()
             if(Hud_IsVisible(Hud_GetChild(menu,"CatalogScrollCapture"))!=(catalogUI.maxScroll>0)) throw "Scrollbar overflow visibility"
             seen+=ids.len()
         }
-        if(seen!=38) throw "Catalog missing IDs"
+        if(seen!=45) throw "Catalog missing IDs"
+        catalogUI.category=1
+        FDRL_DrawCatalog(menu,state,true)
+        int afterburner=catalogUI.visible.find("afterburner")
+        if(afterburner<0) throw "Afterburner card missing from Mobility"
+        var metric=FDRL_CatalogChild("FooterMeasure")
+        foreach(string warning in FDCatalog_BlockedReasons())
+        {
+            state.catalog.afterburner=warning
+            FDRL_DrawCatalog(menu,state,true)
+            var footer=FDRL_CatalogChild("CatalogState"+afterburner)
+            int width=Hud_GetWidth(footer)
+            Hud_SetText(metric,warning)
+            int textWidth=Hud_GetTextWidth(metric)
+            if(textWidth<=0) throw "Native footer font measurement unavailable: "+warning
+            if(textWidth>width) throw "Blocked shop warning wraps below its footer: "+warning+" text="+textWidth+" width="+width
+            print("[FD-CATALOG] FOOTER "+warning+" text="+textWidth+" width="+width)
+        }
+        var footer=FDRL_CatalogChild("CatalogState"+afterburner)
+        int width=Hud_GetWidth(footer)
+        Hud_SetText(metric,"Requires native VTOL or Borrowed Flight.")
+        int oldWidth=Hud_GetTextWidth(metric)
+        if(oldWidth<=width) throw "Footer check did not reproduce the original wrapping bug"
+        print("[FD-CATALOG] PASS original warning exceeds footer: text="+oldWidth+" width="+width)
+        wait 0.5
+        ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-shop-blocked-afterburner")
+        wait 0.5
+        state.catalog.afterburner=""
+        FDRL_DrawCatalog(menu,state,true)
+        print("[FD-CATALOG] PASS all live blocked warnings fit the existing single-line footer")
         catalogUI.category=0
         state.cash=499
         FDRL_DrawCatalog(menu,state,true)
@@ -632,7 +661,7 @@ void function FDCatalog_MenuModel()
         state.cash=2000
         FDRL_UIState(EncodeJSON(state))
         FDRL_SetShopSection(2)
-        print("[FD-CATALOG] PASS UI prices: 38 cards at 500, six upgrades at 200, squad at 1000, exact affordability boundaries")
+        print("[FD-CATALOG] PASS UI prices: 45 cards at 500, six upgrades at 200, squad at 1000, exact affordability boundaries")
         catalogUI.category=2
         catalogUI.scroll=200.0
         FDRL_DrawCatalog(menu,state,true)
@@ -666,8 +695,8 @@ void function FDCatalog_MenuModel()
         FDRL_DrawCatalog(menu,state,true)
         if(Hud_GetUTF8Text(Hud_GetChild(menu,"CategoryBonus0"))!="Take 30% less damage.") throw "Four-augment category bonus text"
         waitthread FDCatalog_Presentation(state)
-        if(GetConVarBool("fd_catalog_component")) print("[FD-CATALOG] PASS COMPONENT all 38 cards, fixed 4x3 layout and current bonus; no graphics-frame, physical-input or screenshot verification")
-        else print("[FD-CATALOG] PASS UI all 38 native cards, bounds, categories, owned input, fixed grid and current bonus")
+        if(GetConVarBool("fd_catalog_component")) print("[FD-CATALOG] PASS COMPONENT all 45 cards, fixed 4x3 layout and current bonus; no graphics-frame, physical-input or screenshot verification")
+        else print("[FD-CATALOG] PASS UI all 45 native cards, bounds, categories, owned input, fixed grid and current bonus")
         SetConVarInt("fd_catalog_presentation_done",1)
         if(GetConVarBool("fd_catalog_menu_only") && GetConVarBool("fd_catalog_direct"))
         {
@@ -808,7 +837,7 @@ void function FDCatalog_Presentation( table state )
     wait 0.5
     ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-shop-pilot")
     wait 0.5
-    print("[FD-CATALOG] PASS shorter rewards, all 44 normal/gold summaries, single-line metadata, hidden Pilot/gold footers and blank Pilot sidebar")
+    print("[FD-CATALOG] PASS shorter rewards, all normal/gold summaries, single-line metadata, hidden Pilot/gold footers and blank Pilot sidebar")
     print("[FD-CATALOG] PASS reward descriptions match all "+checked+" normal/gold entries; text bounds and short header")
     CloseActiveMenu()
     if(!IsFullyConnected()) return // Aegis assets/persistence require a connected native client.

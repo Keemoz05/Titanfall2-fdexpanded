@@ -6,6 +6,7 @@ void function FDRL_MobilityAttach( entity player )
     if ( "fdrlDodgeCallback" in player.s ) return
     player.s.fdrlDodgeCallback <- true
     AddPlayerMovementEventCallback( player, ePlayerMovementEvents.DODGE, FDRL_Dodged )
+    FDRL_PilotPassivesAttach(player)
     thread FDRL_SlipstreamMovement( player )
 }
 
@@ -41,11 +42,41 @@ void function FDRL_SlipstreamMovement( entity player )
 
 void function FDRL_Dodged( entity player )
 {
-    if ( !player.IsTitan() || !IsAlive( player ) || !FDRL_HasAugment( player, "slipstream" ) ) return
+    if ( !player.IsTitan() || !IsAlive( player ) ) return
+    // Mark the burst at the native event, before any flight velocity write.
+    // Polling charge alone can see it one frame late and cancel the impulse.
+    if ( FDRL_HasAugment( player, "afterburner" ) || FDRL_IonLaserCoreActive( player ) )
+        FDRL_RecordFlightDash( player )
+    if ( !FDRL_HasAugment( player, "slipstream" ) ) return
     entity soul = player.GetTitanSoul()
     if ( !IsValid( soul ) ) return
     soul.s.fdrlSlipstreamUntil <- Time() + 3.0
     FDRL_Apply( player )
+}
+
+void function FDRL_RecordFlightDash( entity player )
+{
+    table settings = GetSettingsForPlayer_DodgeTable( player )
+    vector angles = player.EyeAngles()
+    angles.x = 0
+    angles.z = 0
+    vector direction = AnglesToForward( angles ) * player.GetInputAxisForward() + AnglesToRight( angles ) * player.GetInputAxisRight()
+    if ( LengthSqr( direction ) < 0.01 ) direction = AnglesToForward( angles )
+    float slow = max( 0.0, 1.0 - StatusEffect_Get( player, eStatusEffect.dodge_speed_slow ) )
+    player.s.fdrlFlightDashVelocity <- Normalize( direction ) * FDRL_Number( settings.dodgeSpeed ) * slow
+    player.s.fdrlFlightDashImpulseUntil <- Time() + FDRL_Number( settings.dodgeDuration )
+    player.s.fdrlFlightDashUntil <- Time() + 0.3
+}
+
+vector function FDRL_FlightDashVelocity( entity player, vector velocity )
+{
+    if ( "fdrlFlightDashImpulseUntil" in player.s && Time() < player.s.fdrlFlightDashImpulseUntil )
+    {
+        vector dash = expect vector( player.s.fdrlFlightDashVelocity )
+        velocity.x = dash.x
+        velocity.y = dash.y
+    }
+    return velocity
 }
 
 float function FDRL_Number( var value )

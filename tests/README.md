@@ -1,5 +1,38 @@
 # Tests
 
+Release package: `Test-FDNext.ps1 -Mode normal-start -PackageZip PATH -GameRoot
+ROOT -Label FRESH_LABEL` extracts the actual ZIP into a disposable profile,
+injects component fixtures, then loads its mods through the native `packages/`
+layout. Its final-wave convar is deliberately stale/enabled, while the new
+compile-time gate stays false. It checks wave 1, normal cash, fresh ownership,
+saving and shop components; it does not play a full match or test a mod manager.
+
+The retired installer scripts and their fake-file regression tests were removed
+on 2026-10-27. Player setup uses normal Northstar mod loading; historical results
+remain under `.fd-preparation/test-results`.
+
+Final-wave fixture modes explicitly enable `FDRL_FINAL_WAVE_TEST_ENABLED` only
+inside their disposable copy. Live metadata defaults to 0 and the live gate is
+false. Titan/Core test commands remain enabled at the owner's request.
+
+Catalog checks now include every live blocked-purchase warning. A hidden,
+unwrapped test label uses the actual footer font; the original long Afterburner
+warning is a negative control. `-MenuOnly -ComponentOnly` checks native glyph
+widths. A non-component run requests a blocked Afterburner screenshot, which
+must be produced and visually reviewed before claiming a rendered-frame pass.
+The recent capture stalls are recorded in verification. A wrapped label's text
+width only reports its box and is not a valid fit check.
+
+Use `Test-FDNext.ps1 -Mode afterburner` for native Northstar VTOL and Borrowed
+Flight with/without Afterburner, three consecutive client dashes, fresh native
+event markers and charge/burst checks,
+steering/cruise settings, duration, cancel/cooldown, interruption cleanup,
+45-ID compatibility/prerequisites and a checkpoint disk round trip. Development
+helpers stay disabled in this fresh disposable profile. Use the existing
+`-Mode ion-core` regression for Flight/Core ordering and independent dash locks.
+Catalog model and component modes cover all 45 augments. Physical controls,
+flight feel, natural retries/Resume, full matches and LAN remain player checks.
+
 Tone/coins/Ready follow-up: use `Test-FDNext.ps1 -Mode combat-fixes
 -EvolutionToneOnly` for failed held-Q presses, real primary/Reaper tagging,
 normal expiry, six/eight rockets, new marks, target loss and simultaneous primary
@@ -59,11 +92,6 @@ borrowed powers after each expiry. It also checks the maximum fire-rate rank and
 all normal/extended FD magazine ranks within the engine's 31-name mod limit.
 `-EvolutionLegionOnly` focuses this mode on Legion. Pod asset probes
 are separate from the actual cockpit/combat checks and do not prove gameplay.
-
-`Test-InstallProfile.ps1` uses fake game files in a fresh scratch folder. It checks
-WhatIf, fresh install, overwrite refusal, backed-up update, save/config retention,
-unchanged default Northstar/startup arguments and the separate launch shortcut.
-It does not prove launch on another player's game installation.
 
 `Test-FDNext.ps1 -Mode ion-core` keeps live development disabled in a fresh profile.
 It transfers the player into Ion, uses actual client Core/dash/numbered Flight
@@ -137,7 +165,7 @@ Legion's damage/knockback, firing, mode-return and Smart Core checks without
 running the other Titan combat cases. Results stay under `.fd-preparation/test-results/fd-next-2026-10-18`.
 The runner stops only its own process and removes its temporary source copy.
 These controlled checks do not replace the evolution player checks in
-[MANUAL_TEST.md](../docs/MANUAL_TEST.md#titan-evolutions-2026-10-22).
+[MANUAL_TEST.md](../docs/history/Manual-Checks-2026-10-27.md#titan-evolutions-2026-10-22).
 The Railgun case uses actual native bolts and critical-hit detection. A test-only
 callback makes a real critical projectile lethal; it never inserts a critical flag.
 
@@ -321,7 +349,7 @@ restart and natural combat overlap still need player checks.
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDStatus.ps1 -GameRoot 'D:\Games\Titanfall2' -Label status-check -Port 37022 -Width 1920 -Height 1080
 ```
 
-`Test-FDArmoryHeader.ps1` launches a fresh copied profile through the real Solo FD
+`Test-FDArmoryHeader.ps1` launches a fresh copied profile through the real Frontier Defense Expanded
 frontend and Homestead intro. It checks the native Armory's Upgrades/Augments
 visibility, hidden caption overlays, control bounds and zero/four-digit balances.
 It checks native focus, calls the registered production click handlers, waits for
@@ -351,7 +379,7 @@ zero rendered glyph width. The checks also require the native 288x40 button
 ratio and vertical centering, which prevent stretched captions. Keyboard/controller
 and purchases remain player checks.
 
-`Test-FDSoloShell.ps1` checks the standalone Solo FD menu without connecting to
+`Test-FDSoloShell.ps1` checks the standalone Frontier Defense Expanded menu without connecting to
 a server. It copies the live mods into a fresh profile and captures the real UI
 click callbacks only in that copy. It checks all native expandable rows, menu
 bounds, 12 map/five difficulty selections and preview text, the three settings
@@ -733,7 +761,7 @@ records, semantic backup recovery and legacy cleanup. Menu-only checks run
 during native UI initialization and cover all 38 card controls, bounds, scroll,
 bonus text and frontend availability. Neither proves physical input or a match.
 
-Without either switch, the retained live fixture starts through Solo FD and
+Without either switch, the retained live fixture starts through Frontier Defense Expanded and
 checks purchases, earlier destroyed equipment, charges, sentry counts, Arc Trap
 reconstruction and repeated restore. It did not advance beyond the hidden
 frontend here. Its timeouts and compile failures are not passes.

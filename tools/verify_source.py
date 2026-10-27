@@ -71,6 +71,7 @@ def ignore_text():
         '# After adding an override, run tools/verify_source.py --refresh-manifest.',
         '/*', '!/.gitignore', '!/.gitattributes', '!/AGENTS.md', '!/README.md',
         '!/CONTRIBUTING.md', '!/THIRD_PARTY_NOTICES.md', '!/LICENSE',
+        '!/manifest.json', '!/icon.png', '!/CHANGELOG.md',
         '!/dependencies.lock.json', '!/ns_startup_args.txt',
         '!/docs/', '!/tools/', '!/tests/', '!/manifests/', '!/licenses/', '!/launchers/',
         '!/R2NorthstarSoloFD/', '/R2NorthstarSoloFD/*',

@@ -100,6 +100,8 @@ void function FDNext_Run()
         if(GetConVarString("fd_next_mode")=="shop-rework") {waitthread FDRework_Server(player); return}
         if(GetConVarString("fd_next_mode")=="upgrade-clicks") {waitthread FDClick_Server(player); return}
         if(GetConVarString("fd_next_mode")=="ion-core") waitthread FDIonCore_Verify(player)
+        else if(GetConVarString("fd_next_mode")=="afterburner") waitthread FDAfterburner_Verify(player)
+        else if(GetConVarString("fd_next_mode")=="augment-revision") waitthread FDRevision_Server(player)
         else if(["evolutions","combat-fixes"].contains(GetConVarString("fd_next_mode"))) {waitthread FDEvolution_Verify(player);FDNext_Check("fdEvoVerifyPassed" in player.s && player.s.fdEvoVerifyPassed,"Evolution child checks failed");SetConVarInt("fd_next_done",1)}
         else if(GetConVarString("fd_next_mode")=="aegis") waitthread FDNext_Aegis(player)
         else if(GetConVarString("fd_next_mode")=="squad") waitthread FDNext_Squad(player)
@@ -124,7 +126,7 @@ void function FDNext_FinalWave(entity player)
 {
     var run=FDRL_Run(player)
     int wave=WaveSpawnEvents.len()-1
-    FDNext_Check(GetConVarBool("fd_rl_test_final_wave") && FDRL_TestFinalWaveStart() && !FDRL_IsResumedMatch(),"Fresh final-wave test start missing")
+    FDNext_Check(!FDRL_DEVELOPMENT_ENABLED && GetConVarBool("fd_rl_test_final_wave") && FDRL_TestFinalWaveStart() && !FDRL_IsResumedMatch(),"Fresh final-wave start must work with development grants disabled")
     FDNext_Check(GetGlobalNetInt("FD_currentWave")==wave && run.prepared==wave && run.nextWave==wave && run.completed==wave,"Wrong final-wave metadata")
     FDNext_Check(GetPlayerMoney(player)==5000 && run.cash==5000 && run.waveEarnings==0 && GetTeamReserve()==0,"Starting balance must be exactly 5000 without earnings or bank")
     FDNext_Check(run.shared.augments.len()==0 && run.pilotAugments.len()==0 && run.claimed==-1,"New start inherited an old build or skipped-wave reward")

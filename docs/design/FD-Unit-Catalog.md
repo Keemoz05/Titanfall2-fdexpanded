@@ -14,7 +14,7 @@ excluded; ordinary NPC Reapers remain candidates for later work.
 ## Mortar Hunter Drone squad: 2026-10-18
 
 See the [current specification](FD-Roguelike-Plan.md#next-work-hud-aegis-review-and-mortar-hunter-squad-2026-10-18)
-and [checklist](FD-Roguelike-TODO.md#4-add-the-mortar-hunter-drone-squad).
+and [checklist](../history/TODO-Before-Player-Report-2026-10-27.md#4-add-the-mortar-hunter-drone-squad).
 Buy four rocket drones for 1,000 run coins in Upgrades, one squad per player.
 Prioritize Mortar Spectres, then Mortar Titans; otherwise return near the Harvester
 and support nearby combat. Fly around roofs and shields to clear firing positions.

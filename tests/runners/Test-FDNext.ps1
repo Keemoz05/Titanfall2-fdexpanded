@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37022,
-    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy","ready-waves","final-wave","evolutions","combat-fixes","shop-rework","upgrade-clicks","normal-start","ion-core")][string]$Mode="aegis",
+    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy","ready-waves","final-wave","evolutions","combat-fixes","shop-rework","upgrade-clicks","normal-start","ion-core","afterburner","augment-revision")][string]$Mode="aegis",
     [switch]$MonarchMissileBaseline,
     [ValidateRange(1024,2560)][int]$Width=1920,
     [ValidateRange(720,1440)][int]$Height=1080,
@@ -13,7 +13,8 @@ param(
     [switch]$EvolutionToneOnly,
     [switch]$ReworkCombatExit,
     [switch]$UpgradeClickBaseline,
-    [switch]$Interactive
+    [switch]$Interactive,
+    [string]$PackageZip
 )
 $ErrorActionPreference='Stop'
 if($LegionTransitions -and $Mode -ne 'legion'){throw 'LegionTransitions requires legion mode'}
@@ -30,15 +31,22 @@ if(-not $fdProfile.StartsWith($fdTesting+'\',[StringComparison]::OrdinalIgnoreCa
 if(Test-Path -LiteralPath $fdProfile){throw 'Choose a fresh label'}
 if(Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue){throw 'Test port occupied'}
 $fdReport=Join-Path $fdRoot '.fd-preparation/test-results/fd-next-2026-10-18'
-$fdProcess=$null;$fdLog=$null;$fdText='';$fdPass=$false;$fdStarted=Get-Date
+$fdProcess=$null;$fdOwnedStart=$null;$fdLog=$null;$fdText='';$fdPass=$false;$fdFailureReason='';$fdStarted=Get-Date
 try {
-    New-Item -ItemType Directory -Path (Join-Path $fdProfile 'mods'),$fdReport -Force|Out-Null
+    New-Item -ItemType Directory -Path $fdProfile,$fdReport -Force|Out-Null
     Copy-Item -LiteralPath (Join-Path $fdRoot 'R2NorthstarSoloFD/Northstar.dll') -Destination $fdProfile
-    foreach($fdName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDRoguelike','Local.FDSolo','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4','Raintrap341.EntityStatus')){
-        Copy-Item -LiteralPath (Join-Path $fdRoot ('R2NorthstarSoloFD/mods/'+$fdName)) -Destination (Join-Path $fdProfile 'mods') -Recurse
+    if($PackageZip){
+        if($Mode -ne 'normal-start'){throw 'PackageZip currently requires normal-start mode'}
+        Expand-Archive -LiteralPath (Resolve-Path -LiteralPath $PackageZip).Path -DestinationPath $fdProfile
+    } else {
+        New-Item -ItemType Directory -Path (Join-Path $fdProfile 'mods') -Force|Out-Null
+        foreach($fdName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDRoguelike','Local.FDSolo','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4','Raintrap341.EntityStatus')){
+            Copy-Item -LiteralPath (Join-Path $fdRoot ('R2NorthstarSoloFD/mods/'+$fdName)) -Destination (Join-Path $fdProfile 'mods') -Recurse
+        }
     }
     $fdMod=Join-Path $fdProfile 'mods/Local.FDRoguelike'
-    if($Mode -notin @('normal-start','ion-core')){
+    $fdShared=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
+    if($Mode -notin @('normal-start','ion-core','afterburner','final-wave')){
         # Development helpers stay disabled in live files. Enable only this copy.
         $fdShared=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
         [IO.File]::WriteAllText($fdShared,[IO.File]::ReadAllText($fdShared).Replace('const bool FDRL_DEVELOPMENT_ENABLED = false','const bool FDRL_DEVELOPMENT_ENABLED = true'),[Text.UTF8Encoding]::new($false))
@@ -57,7 +65,7 @@ try {
         [IO.File]::WriteAllText($fdShared,(Get-Content -LiteralPath $fdShared -Raw).Replace('const bool FDRL_RUN_SAVING_ENABLED = true','const bool FDRL_RUN_SAVING_ENABLED = false'),[Text.UTF8Encoding]::new($false))
     }
     $fdServerPath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_server.nut'
-    [IO.File]::WriteAllText($fdServerPath,(Get-Content -LiteralPath $fdServerPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_Command`nglobal function FDRL_PushUI`nglobal function FDRL_Grant"),[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText($fdServerPath,(Get-Content -LiteralPath $fdServerPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_Command`nglobal function FDRL_PushUI`nglobal function FDRL_Grant`nglobal function FDRL_GrantPilotAugment`nglobal function FDRL_BuyBlocked`nglobal function FDRL_OfferEligible"),[Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText($fdServerPath,(Get-Content -LiteralPath $fdServerPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_Prepare`nglobal function FDRL_ShopPrice`nglobal function FDRL_UpgradePrice"),[Text.UTF8Encoding]::new($false))
     $fdPlaylistPath=Join-Path $fdProfile 'mods/Northstar.CustomServers/keyvalues/playlists_v2.txt'
     [IO.File]::WriteAllText($fdPlaylistPath,(Get-Content -LiteralPath $fdPlaylistPath -Raw).Replace('player_force_respawn 15',('player_force_respawn 15'+"`n"+'                double_xp_enabled '+[int][bool]$DoubleXP)),[Text.UTF8Encoding]::new($false))
@@ -122,7 +130,7 @@ try {
     }
     $fdMenuSource=(Get-Content -LiteralPath $fdMenuPath -Raw).Replace('untyped',"untyped`nglobal function FDNext_ShopUI`nglobal function FDNext_MoneyUI`nglobal function FDNext_ReadyCapture")
     if($UpgradeClickBaseline){$fdMenuSource=$fdMenuSource.Replace('cmd fd_rl upgrade shared','fd_rl upgrade shared').Replace('cmd fd_rl mortar_hunter','fd_rl mortar_hunter')}
-    if($Mode -in @('ability-hud','monarch-missiles','evolutions','combat-fixes')){
+    if($Mode -in @('ability-hud','monarch-missiles','evolutions','combat-fixes','afterburner','augment-revision')){
         $fdMenuSource=$fdMenuSource.Replace('global function FDNext_ShopUI',"global function FDNext_ShopUI`nglobal function FDAbility_CloseMenus")
         $fdMenuSource+="`nvoid function FDAbility_CloseMenus() { if(GetTopNonDialogMenu()==GetMenu(""FDRLRewardMenu"")) FDRL_RewardBack(); CloseAllInGameMenus() }`n"
     }
@@ -139,10 +147,23 @@ try {
     [IO.File]::WriteAllText($fdGamePath,$fdGameSource,[Text.UTF8Encoding]::new($false))
     $fdMetaPath=Join-Path $fdMod 'mod.json'
     $fdMeta=Get-Content -LiteralPath $fdMetaPath -Raw|ConvertFrom-Json
-    # Normal-start deliberately requests the old setting to prove it is inactive.
-    ($fdMeta.ConVars|Where-Object Name -eq 'fd_rl_test_final_wave').DefaultValue=$(if($Mode -in @('final-wave','shop-rework','upgrade-clicks','normal-start')){'1'}else{'0'})
+    # Opt in only in this disposable copy; never reactivate the live test start.
+    $fdUseFinalWave=$Mode -in @('final-wave','shop-rework','upgrade-clicks')
+    # Normal-start intentionally simulates a stale enabled console setting.
+    ($fdMeta.ConVars|Where-Object Name -eq 'fd_rl_test_final_wave').DefaultValue=$(if($fdUseFinalWave -or $Mode -eq 'normal-start'){'1'}else{'0'})
+    if($fdUseFinalWave){
+        [IO.File]::WriteAllText($fdShared,[IO.File]::ReadAllText($fdShared).Replace('const bool FDRL_FINAL_WAVE_TEST_ENABLED = false','const bool FDRL_FINAL_WAVE_TEST_ENABLED = true'),[Text.UTF8Encoding]::new($false))
+    }
     $fdMeta.Scripts+=@{Path='fd_normal_start_verify.nut';RunOn='UI || MP'}
     $fdMeta.Scripts+=@{Path='fd_ion_core_verify.nut';RunOn='MP';ClientCallback=@{After='FDIonCore_ClientInit'}}
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_afterburner_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_afterburner_verify.nut')
+    $fdMeta.Scripts+=@{Path='fd_afterburner_verify.nut';RunOn='MP';ClientCallback=@{After='FDAfterburner_ClientInit'}}
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_augment_revision_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_augment_revision_verify.nut')
+    $fdMeta.Scripts+=@{Path='fd_augment_revision_verify.nut';RunOn='MP';ClientCallback=@{After='FDRevision_ClientInit'}}
+    if($Mode -eq 'augment-revision'){
+        $fdPassivePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_passives.nut'
+        [IO.File]::WriteAllText($fdPassivePath,[IO.File]::ReadAllText($fdPassivePath).Replace('    Smokescreen(smoke)','    Smokescreen(smoke); player.s.fdRevisionSmokeCount <- ("fdRevisionSmokeCount" in player.s?player.s.fdRevisionSmokeCount:0)+1'),[Text.UTF8Encoding]::new($false))
+    }
     $fdMeta.Scripts+=@{Path='fd_next_verify.nut';RunOn='UI || MP';UICallback=@{After='FDNext_UIInit'};ClientCallback=@{After='FDNext_ClientInit'};ServerCallback=@{After='FDNext_ServerInit'}}
     if($Mode -in @('evolutions','combat-fixes')){
         $fdEvolutionRuntime=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_evolutions.nut'
@@ -195,9 +216,27 @@ try {
         [IO.File]::WriteAllText($fdStoragePath,(Get-Content -LiteralPath $fdStoragePath -Raw).Replace('    try { NSSaveJSONFile( path, data ) }','    if(GetConVarBool("fd_next_fail_profile") && path=="fd_profile_v1.head.json") return false'+"`n"+'    try { NSSaveJSONFile( path, data ) }'),[Text.UTF8Encoding]::new($false))
     }
     [IO.File]::WriteAllText($fdMetaPath,($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
+    if($PackageZip){
+        $fdPackage=Join-Path $fdProfile 'packages/Keemoz05-Frontier_Defense_Expanded_Roguelike-0.1.0'
+        $fdMoveSource=[IO.Path]::GetFullPath((Join-Path $fdProfile 'mods'))
+        $fdMoveTarget=[IO.Path]::GetFullPath((Join-Path $fdPackage 'mods'))
+        foreach($fdMovePath in @($fdMoveSource,$fdMoveTarget)){
+            if(-not $fdMovePath.StartsWith($fdProfile+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Package move escaped disposable profile'}
+        }
+        if((Get-Item -LiteralPath $fdMoveSource).Attributes -band [IO.FileAttributes]::ReparsePoint){throw 'Package mods must not be linked'}
+        New-Item -ItemType Directory -Path $fdPackage -Force|Out-Null
+        Move-Item -LiteralPath $fdMoveSource -Destination $fdMoveTarget
+        # Northstar still expects the profile's mods directory to exist.
+        New-Item -ItemType Directory -Path $fdMoveSource|Out-Null
+        foreach($fdPackageFile in @('README.md','manifest.json','icon.png')){
+            Copy-Item -LiteralPath (Join-Path $fdProfile $fdPackageFile) -Destination $fdPackage
+        }
+        Write-Output 'Testing actual ZIP via native AUTHOR-MOD-VERSION package loading'
+    }
     $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w',"$Width",'-h',"$Height",'-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+fps_max','60','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0')
     $fdWindowStyle=if($Interactive){'Normal'}else{'Hidden'}
     $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle $fdWindowStyle -PassThru
+    $fdOwnedStart=$fdProcess.StartTime
     Write-Output "Started test-owned PID $($fdProcess.Id)"
     $fdDeadline=(Get-Date).AddSeconds($(if($Mode -eq 'upgrade-clicks'){900}elseif($Mode -eq 'ready-waves'){600}else{360}))
     do {
@@ -205,16 +244,24 @@ try {
         $fdProcess.Refresh()
         $fdCandidate=Get-ChildItem -LiteralPath (Join-Path $fdProfile 'logs') -Filter 'nslog*.txt' -ErrorAction SilentlyContinue|Where-Object {$_.CreationTime -ge $fdStarted.AddSeconds(-1)}|Sort-Object CreationTime|Select-Object -First 1
         if($fdCandidate){$fdLog=$fdCandidate.FullName;$fdText=Get-Content -LiteralPath $fdLog -Raw}
+        if(-not $fdLog -and (Get-Date) -gt $fdStarted.AddSeconds(120)){Write-Output 'FAIL: no native startup log within 120 seconds';break}
         if($fdText -match '\[FD-NEXT\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){break}
+        if($PackageZip -and $fdText -match "did not match 'AUTHOR-MOD-VERSION'"){Write-Output 'FAIL: native package folder name rejected';break}
         if($fdText -match '\[FD-NEXT\] PASS finished'){$fdPass=$true;break}
     }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
+    if(-not $fdPass){
+        $fdFailureReason=if(-not $fdLog){'No native startup log'}elseif($fdText -match 'COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|\[FD-NEXT\] FAIL'){'Native script/component failure; see retained log'}elseif((Get-Date) -ge $fdDeadline){'Timed out before the native finished marker'}else{'Native process ended or package loading stopped before the finished marker'}
+        Write-Output ('FAIL: '+$fdFailureReason)
+    }
 } finally {
     if($fdProcess){
         $fdProcess.WaitForExit(2000)|Out-Null;$fdProcess.Refresh()
         if(-not $fdProcess.HasExited){
-            $fdIdentity=Get-CimInstance Win32_Process -Filter "ProcessId = $($fdProcess.Id)"
-            if($null -eq $fdIdentity -or $fdIdentity.ExecutablePath -ne (Join-Path $fdRoot 'NorthstarLauncher.exe') -or -not $fdIdentity.CommandLine.Contains('-profile='+$fdProfileName)){throw 'Refusing to stop changed process identity'}
-            Stop-Process -Id $fdProcess.Id;$fdProcess.WaitForExit(5000)|Out-Null
+            $fdIdentity=Get-Process -Id $fdProcess.Id -ErrorAction SilentlyContinue
+            if($null -ne $fdIdentity){
+                if($fdIdentity.Path -ne (Join-Path $fdRoot 'NorthstarLauncher.exe') -or $fdIdentity.StartTime -ne $fdOwnedStart){throw 'Refusing to stop changed process identity'}
+                Stop-Process -Id $fdProcess.Id;$fdProcess.WaitForExit(5000)|Out-Null
+            }
         }
     }
     if($fdLog){$fdText=Get-Content -LiteralPath $fdLog -Raw;Copy-Item -LiteralPath $fdLog -Destination (Join-Path $fdReport ($Label+'-native.log'))}
@@ -237,7 +284,7 @@ try {
         }
     }
     $fdScope=if($Mode -eq 'upgrade-clicks'){'Native shop with actual Windows pointer input; keyboard/controller, full matches and LAN remain player checks'}else{'Native connected component checks; physical controls, full matches and LAN remain player checks'}
-    @{label=$Label;pass=$fdPass;mode=$Mode;evolutionLegionOnly=[bool]$EvolutionLegionOnly;evolutionToneOnly=[bool]$EvolutionToneOnly;monarchMissileBaseline=[bool]$MonarchMissileBaseline;scope=$fdScope;width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
+    @{label=$Label;pass=$fdPass;failureReason=$fdFailureReason;mode=$Mode;evolutionLegionOnly=[bool]$EvolutionLegionOnly;evolutionToneOnly=[bool]$EvolutionToneOnly;monarchMissileBaseline=[bool]$MonarchMissileBaseline;scope=$fdScope;width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
 }
 $fdText -split "`n"|Where-Object {$_ -match '\[FD-NEXT\]|COMPILE ERROR|SCRIPT ERROR' -and $_ -notmatch '\] flush'}|Select-Object -Last 25
 if(-not $fdPass){throw 'Native next-work checks failed; see retained diagnostics'}

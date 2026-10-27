@@ -23,7 +23,7 @@ resource/ui/menus/fd_solo.menu
         {
             ControlName Label
             InheritProperties MenuTitle
-            labelText "SOLO FRONTIER DEFENSE"
+            labelText "FRONTIER DEFENSE EXPANDED"
         }
         ImgTopBar
         {

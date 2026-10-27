@@ -133,11 +133,7 @@ def build(archive_directory, cache, output, download):
             shutil.copy2(source, legal / (key + '-credits-' + str(index) + '.md'))
     for filename in ['LICENSE', 'THIRD_PARTY_NOTICES.md']:
         shutil.copy2(ROOT / filename, output / filename)
-    (output / 'distribution-status.json').write_text(json.dumps({
-        'public_release_ready': False,
-        'pending': ['TitanFramework modification/redistribution permission', 'EntityStatus modification/redistribution permission', 'Adapted native game material distribution review', 'Natural full-match player acceptance'],
-        'original_code_license': 'MIT', 'personal_data_included': False
-    }, indent=2) + '\n', encoding='utf-8', newline='\n')
+    shutil.copy2(ROOT / 'manifests/distribution-status.json', output / 'distribution-status.json')
     # enabledmods is runtime state, generated from the actual current metadata.
     enabled = {'Version': 1}
     versions = {}
@@ -147,6 +143,8 @@ def build(archive_directory, cache, output, download):
         versions[mod.name] = meta['Version']
     (output / 'enabledmods.json').write_text(json.dumps(enabled, indent=2) + '\n', encoding='utf-8', newline='\n')
     record = {'format': 2, 'game_version': lock['game_version'], 'mods': versions, 'dependency_archives_verified': True, 'live_dependency_overrides_verified': sum(len(g['files']) for g in overrides), 'game_started': False}
+    record['source_manifests'] = {name: digest((ROOT / name).read_bytes()) for name in
+                                ['manifests/local-source.json', 'manifests/dependency-overrides.json', 'dependencies.lock.json']}
     (output / 'fd-source-build.json').write_text(json.dumps(record, indent=2) + '\n', encoding='utf-8', newline='\n')
     print('PASS: profile built at', output, flush=True)
     return record

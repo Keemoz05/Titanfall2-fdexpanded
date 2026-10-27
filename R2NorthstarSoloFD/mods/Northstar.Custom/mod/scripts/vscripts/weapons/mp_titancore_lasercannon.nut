@@ -215,7 +215,7 @@ bool function OnAbilityStart_LaserCannon( entity weapon )
 
 	if ( player.IsPlayer() )
 	{
-		// Solo FD Ion keeps normal dash charges while firing Laser Core.
+		// Frontier Defense Expanded Ion keeps normal dash charges while firing Laser Core.
 		table coreState = expect table( weapon.s )
 		coreState.fdrlLaserOwnsDodgeLock <- ( GAMETYPE != "fd" || FDRL_TitanType( player ) != "ion" )
 		if ( expect bool( coreState.fdrlLaserOwnsDodgeLock ) ) player.Server_TurnDodgeDisabledOn()

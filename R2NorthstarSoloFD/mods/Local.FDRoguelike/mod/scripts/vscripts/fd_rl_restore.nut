@@ -204,7 +204,7 @@ bool function FDRL_ValidateRunSnapshot( var run )
         foreach(key,value in run.shared.notified) if(typeof key!="string" || key.len()>100 || typeof value!="bool") return false
         // Read old 18-slot records without deleting saves; SyncBuilds replaces
         // their keys with the current nine-power acquisition-order layout.
-        foreach(key,value in run.shared.abilityKeys) if(typeof key!="string" || !FDRL_POOL.contains(expect string(key)) || typeof value!="int" || value<1 || value>18) return false
+        foreach(key,value in run.shared.abilityKeys) if(typeof key!="string" || (!FDRL_POOL.contains(expect string(key)) && !FDRL_IsRetiredAugment(key)) || typeof value!="int" || value<1 || value>18) return false
         foreach ( string type in FDRL_TYPES )
         {
             var build=run.builds[type]

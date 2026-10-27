@@ -1,4 +1,4 @@
-# Solo Frontier Defense working rules
+# Frontier Defense Expanded working rules
 
 Use simple English. Explain what changed and what still needs player testing.
 Keep custom in-game descriptions simple, using one or two sentences; wrapping is
@@ -11,7 +11,7 @@ Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
 ## Files and launch
 
 - Edit the live files in `R2NorthstarSoloFD/mods`. Keep one source copy.
-- Open `NorthstarLauncher.exe` and use the in-game Solo Frontier Defense menu.
+- Open `NorthstarLauncher.exe` and use the in-game Frontier Defense Expanded menu.
   `R2Northstar` is a folder link to `R2NorthstarSoloFD`.
 - Keep all five local mods. Keep the three upstream FD mods together, using the
   versions in `dependencies.lock.json`. List changed upstream files in

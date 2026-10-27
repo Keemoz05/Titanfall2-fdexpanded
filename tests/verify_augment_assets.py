@@ -75,6 +75,15 @@ if __name__ == '__main__':
                         definition = find(mods, f'fdrl_clip_{bit}') or []
                         if find(definition, 'ammo_clip_size') != f'{1 << bit}++':
                             failures.append(f'{path.name}: rank {rank} needs fdrl_clip_{bit} = {1 << bit}++')
+        at_capacities = {'mp_weapon_mgl': [6, 8], 'mp_weapon_rocket_launcher': [1],
+                         'mp_weapon_arc_launcher': [1]}
+        if path.stem in at_capacities:
+            for baseline in at_capacities[path.stem]:
+                for bit in range(baseline.bit_length()):
+                    if baseline & (1 << bit):
+                        definition = find(mods, f'fdrl_clip_{bit}') or []
+                        if find(definition, 'ammo_clip_size') != f'{1 << bit}++':
+                            failures.append(f'{path.name}: doubled {baseline=} needs fdrl_clip_{bit}')
     for path in (FOLDER / 'players/mp').glob('*.set'):
         names = inherited(path)
         # The installed engine crashed with 31 inherited names and accepted 29.
