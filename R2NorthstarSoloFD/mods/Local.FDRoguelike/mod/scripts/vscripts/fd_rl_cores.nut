@@ -121,6 +121,7 @@ float function FDRL_CoreActivate( entity titan, float charge )
     FDRL_EvolutionCoreReset(titan)
     local build = FDRL_CoreBuild( titan )
     if ( build == null ) return 0.0
+    FDRL_EvolutionLegionCoreStart(titan)
     entity soul = titan.GetTitanSoul()
     entity weapon = titan.GetOffhandWeapon( OFFHAND_EQUIPMENT )
     FDRL_StopCarriers( titan )

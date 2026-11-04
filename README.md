@@ -1,14 +1,24 @@
 # Frontier Defense Expanded - Roguelike
 
-## Friendly Titans and drone unit
+## Friendly Titans and support squads
 
 Fight alongside 3 friendly Auto-Titans, funded by the Frontier Militia fleet.
+
+Friendly Titans use their normal abilities and Cores, including your personal
+Auto-Titan without the Enhanced AI kit. They earn damage-based Core charge at
+5 times the normal rate, including damage to infantry and Reapers.
+
+On Master waves 1-3, enemy grunts deal half damage to the Harvester and do not
+receive the Master damage bonus against friendly Auto-Titans.
 
 A four-drone unit of Mortar Hunter squad can be bought at the shop that can help hunt down pesky mortar spectres.
 
 ![In-game screenshot](https://raw.githubusercontent.com/Keemoz05/Titanfall2FDModding/main/docs/release/images/friendly-titans.png)
 
-More types of friendly units might be added soon...
+Buy a shared **Militia Support Squad** for **1,500 coins** in Upgrades. Nine soldiers
+arrive by dropship between waves to defend the Harvester with rifle fire, grenades,
+a dome shield and Titan battery support. Tap Use to accept a technician's battery
+offer. Survivors heal and missing soldiers return once per new wave.
 
 ## Build your own Titan with Augments
 
@@ -34,7 +44,7 @@ Spend coins to upgrade Titan/pilot stats. Stats Include:
 The last two waves offer **Titan Evolutions**. These are extremely strong upgrades available during endgame.
 
 - **Ronin:** Swing your sword 25% faster, with each Sword Core swing releasing an Arc Wave. Phase Dash leaves a trail of fire.
-- **Legion:** Gain a repeatable shotgun mode that spends 35 rounds per blast for full close-range Power Shot damage and knockback. Smart Core damage builds up to double as you keep firing.
+- **Legion:** Gain a repeatable shotgun mode that spends 35 rounds per blast for full close-range Power Shot damage and knockback. Smart Core switches to close range, blocks shotgun mode and builds up to double damage as you keep firing.
 - **Ion:** Each Laser Shot that hits an enemy grants a flat 50 percentage points of Core charge. Keep up to three Tripwire sets that rearm after 10 seconds.
 - **Northstar:** Flight Core missiles create cluster explosions. Railgun weak-point hits deal 30% more damage to Titans and Reapers; Titan weak-point kills trigger nuclear ejection.
 - **Tone:** Fire your primary weapon and Tracker Rockets 50% faster, including firing both together. Salvo Core deals 50% more damage with larger rockets and explosions.
@@ -51,13 +61,21 @@ a Pilot-only run in exchange for stronger pilot buffs.
 
 Choose **Save and leave game**, then **Resume Previous Run** at the main menu to continue your run. Saving during combat returns you to the last wave checkpoint.
 
+Choose **Normal Progression** or **Fully Maxed** on first launch. Use **Profiles**
+in the Frontier Defense Expanded menu to create or switch separate saves. Each
+profile keeps its own progress, loadouts and saved run. Saves are named **Profile 1**,
+**Profile 2**, and so on; existing progress keeps its first slot. Fully Maxed starts
+with all permanent levels and equipment unlocked, with normal starting credits.
+Run upgrades and augments are earned in play.
+
 ![In-game screenshot](https://raw.githubusercontent.com/Keemoz05/Titanfall2FDModding/main/docs/release/images/pilot-build.png)
 
 ![In-game screenshot](https://raw.githubusercontent.com/Keemoz05/Titanfall2FDModding/main/docs/release/images/resume-run.png)
 
 
 
-Note : The Core charge gain multiplier is set back to normal rate as opposed to private matches in Northstar.
+Player Core charge gain uses the normal rate, before earned build bonuses.
+Friendly Auto-Titans use the separate 5x damage-based rate described above.
 
 
 
@@ -77,6 +95,11 @@ Once the release package is ready:
 
 
 ## Current status
+
+For a quick test, open the console at the main menu and enter `fd_test_run`.
+This starts a fresh run at **wave 5 with 5,000 coins**, using the map and difficulty
+selected in Frontier Defense Expanded. An existing unfinished run asks for
+replacement first. Normal Start and Resume keep their usual behavior.
 
 **Development alpha 0.1.0.** 
 

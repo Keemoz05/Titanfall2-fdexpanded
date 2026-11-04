@@ -143,6 +143,7 @@ bool function FDRL_RunMetadataValid( var data )
         int retries = expect int(snapshot.retries)
         table players = expect table(snapshot.players)
         if ( typeof snapshot.reserve!="int" || snapshot.reserve<0 || typeof snapshot.harvester!="table" || typeof snapshot.friendlies!="table" || typeof snapshot.equipment!="array" ) return false
+        if("infantry" in snapshot && snapshot.infantry!=null && !FDRL_InfantryStateValid(snapshot.infantry)) return false
         foreach ( identity, value in players )
         {
             if ( typeof value!="table" ) return false

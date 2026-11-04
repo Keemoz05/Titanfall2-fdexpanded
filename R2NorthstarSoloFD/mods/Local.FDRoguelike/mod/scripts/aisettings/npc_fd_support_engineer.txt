@@ -1,0 +1,10 @@
+#base "npc_fd_militia_support.txt"
+npc_fd_support_engineer
+{
+    IsGenericGrunt 0
+    Health 750
+    DefaultWeapon "mp_weapon_fd_support_rifle"
+    DefaultModelName "models/humans/pilots/pilot_medium_geist_m.mdl"
+    DefaultModelName_MIL "models/humans/pilots/pilot_medium_geist_m.mdl"
+    DefaultModelName_IMC "models/humans/pilots/pilot_medium_geist_m.mdl"
+}

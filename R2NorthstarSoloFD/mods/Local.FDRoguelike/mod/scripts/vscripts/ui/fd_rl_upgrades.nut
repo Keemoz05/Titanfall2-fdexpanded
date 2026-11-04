@@ -19,7 +19,7 @@ array<string> function FDRL_UpgradeStats() { return ["magazine","sprint","abilit
 void function FDRL_InitUpgradeTiles(var menu)
 {
     upgradeUI.menu=menu
-    for(int i=0;i<7;i++)
+    for(int i=0;i<8;i++)
     {
         int slot=i
         foreach(string name in ["UpgradeSelect"+i,"Item"+i])
@@ -56,7 +56,7 @@ void function FDRL_UpgradeFeedback()
     if(hovered>=0 && hovered!=upgradeUI.hoverSlot) FDRL_UpgradeFocus(hovered)
     upgradeUI.hoverSlot=hovered
     var focus=GetFocus()
-    for(int i=0;i<7;i++)
+    for(int i=0;i<8;i++)
     {
         bool allowed=FDRL_UpgradeAllowed(i)
         bool focused=focus==Hud_GetChild(upgradeUI.menu,"Item"+i) || focus==Hud_GetChild(upgradeUI.menu,"UpgradeSelect"+i)
@@ -71,7 +71,7 @@ void function FDRL_UpgradeFeedback()
 
 bool function FDRL_UpgradeAllowed(int slot)
 {
-    if(!upgradeUI.active || slot<0 || slot>=7 || GetTopNonDialogMenu()!=upgradeUI.menu) return false
+    if(!upgradeUI.active || slot<0 || slot>=8 || GetTopNonDialogMenu()!=upgradeUI.menu) return false
     return Hud_IsEnabled(Hud_GetChild(upgradeUI.menu,"Item"+slot))
 }
 
@@ -79,7 +79,7 @@ int function FDRL_UpgradePointerSlot()
 {
     vector ornull cursor=NSGetCursorPosition()
     if(cursor==null) return -1
-    for(int i=0;i<7;i++)
+    for(int i=0;i<8;i++)
         if(FDRL_CatalogPointInside(Hud_GetChild(upgradeUI.menu,"Item"+i),expect vector(cursor))) return i
     return -1
 }
@@ -87,7 +87,7 @@ int function FDRL_UpgradePointerSlot()
 string function FDRL_UpgradeInputToken(int slot)
 {
     var state=upgradeUI.state
-    return state.wave+"|"+state.type+"|"+slot+"|"+(slot==6?string(state.mortarOwned):string(state.ranks[FDRL_UpgradeStats()[slot]]))
+    return state.wave+"|"+state.type+"|"+slot+"|"+(slot==7?string("infantryOwned" in state && state.infantryOwned):slot==6?string(state.mortarOwned):string(state.ranks[FDRL_UpgradeStats()[slot]]))
 }
 
 void function FDRL_UpgradePressed(int key)
@@ -105,7 +105,7 @@ void function FDRL_UpgradePressed(int key)
         return
     }
     var focus=GetFocus()
-    for(int i=0;i<7;i++)
+    for(int i=0;i<8;i++)
         if(focus==Hud_GetChild(upgradeUI.menu,"Item"+i) || focus==Hud_GetChild(upgradeUI.menu,"UpgradeSelect"+i))
         { if(FDRL_UpgradeAllowed(i)) FDRL_ShopClick(i); return }
 }
@@ -135,6 +135,7 @@ string function FDRL_UpgradeTotal(int slot,var state)
         case 4: return (ranks.pilot*8)+"% shorter Pilot reload and recharge"
         case 5: return "+"+(("fire_rate" in ranks?ranks.fire_rate:0)*10)+"% primary fire rate"
         case 6: return "Mortar Hunter squad"
+        case 7: return "Militia Support Squad"
     }
     return ""
 }
@@ -150,17 +151,18 @@ string function FDRL_UpgradeDescription(int slot,var state)
         case 4: return "Carry up to three grenades and shorten Pilot reload and ability recharge times by 8% per point."
         case 5: return "Fire Titan primary weapons 10% faster per point, up to 50% faster."
         case 6: return "Four drones hunt mortar enemies and return at full health each new wave. Repair them free near the Harvester."
+        case 7: return "Call in nine soldiers by dropship to defend the Harvester with dome and battery support. Survivors heal and missing soldiers return between waves."
     }
     return ""
 }
 
 void function FDRL_UpgradeFocus(int slot)
 {
-    if(!upgradeUI.active || slot>=7) return
+    if(!upgradeUI.active || slot>=8) return
     upgradeUI.selected=slot
-    Hud_SetText(Hud_GetChild(upgradeUI.menu,"UpgradeInfoTitle"),slot==6?"Mortar Hunter squad":"Selected upgrade")
+    Hud_SetText(Hud_GetChild(upgradeUI.menu,"UpgradeInfoTitle"),slot==7?"Militia Support Squad":slot==6?"Mortar Hunter squad":"Selected upgrade")
     Hud_SetText(Hud_GetChild(upgradeUI.menu,"UpgradeDescription"),FDRL_UpgradeDescription(slot,upgradeUI.state))
-    for(int i=0;i<7;i++) FDRL_PanelTint(upgradeUI.menu,"UpgradeBorder"+i,FDRL_MenuColor(),i==slot?1.0:0.25)
+    for(int i=0;i<8;i++) FDRL_PanelTint(upgradeUI.menu,"UpgradeBorder"+i,FDRL_MenuColor(),i==slot?1.0:0.25)
 }
 
 void function FDRL_PanelTint(var menu,string name,vector color,float alpha)
@@ -201,19 +203,19 @@ void function FDRL_DrawUpgradeTiles(var menu,table state,bool active)
             if(stat in state.ranks && state.ranks[stat]>0) totals+=(totals==""?"":"\n\n")+FDRL_UpgradeTotal(i,state)
         }
         if("mortarOwned" in state && state.mortarOwned) totals+=(totals==""?"":"\n\n")+"Mortar Hunter squad"
+        if("infantryOwned" in state && state.infantryOwned) totals+=(totals==""?"":"\n\n")+("infantryStatus" in state?string(state.infantryStatus):"Militia Support Squad")
         Hud_SetText(Hud_GetChild(menu,"UpgradeOwned"),totals==""?"No upgrades yet.":totals)
     }
     for(int i=0;i<8;i++)
     {
-        Hud_SetVisible(Hud_GetChild(menu,"Item"+i),active && i<7)
+        Hud_SetVisible(Hud_GetChild(menu,"Item"+i),active && i<8)
         Hud_SetVisible(Hud_GetChild(menu,"ItemAccent"+i),false)
-        if(i>=7) continue
         foreach(string prefix in ["UpgradeBorder","UpgradeFill","UpgradeIcon","UpgradeTitle","UpgradePrice","UpgradePlusBorder","UpgradePlusFill","UpgradePlus","UpgradeSelect"])
             Hud_SetVisible(Hud_GetChild(menu,prefix+i),active)
-        int rank=i==6 ? ("mortarOwned" in state && state.mortarOwned?1:0) : (FDRL_UpgradeStats()[i] in state.ranks ? expect int(state.ranks[FDRL_UpgradeStats()[i]]) : 0)
-        int cap=i==6?1:5
-        int cost=i==6?1000:expect int(state.upgradePrice)
-        bool allowed=expect bool(state.canBuy && rank<cap && state.cash>=cost && (!state.titanless || i==1 || i==4 || i==6))
+        int rank=i==7 ? ("infantryOwned" in state && state.infantryOwned?1:0) : i==6 ? ("mortarOwned" in state && state.mortarOwned?1:0) : (FDRL_UpgradeStats()[i] in state.ranks ? expect int(state.ranks[FDRL_UpgradeStats()[i]]) : 0)
+        int cap=i>=6?1:5
+        int cost=i==7?1500:i==6?1000:expect int(state.upgradePrice)
+        bool allowed=expect bool(state.canBuy && rank<cap && state.cash>=cost && (!state.titanless || i==1 || i==4 || i>=6))
         float x=left+side+gap+(i%2)*(tileWidth+gap)
         float y=top+(i/2)*(tileHeight+gap)
         foreach(string prefix in ["UpgradeBorder","UpgradeSelect"]) FDRL_UIRect(Hud_GetChild(menu,prefix+i),x,y,tileWidth,tileHeight)
@@ -230,9 +232,9 @@ void function FDRL_DrawUpgradeTiles(var menu,table state,bool active)
         Hud_SetEnabled(Hud_GetChild(menu,"UpgradeSelect"+i),active)
         var tile=Hud_GetChild(menu,"UpgradeSelect"+i)
         Hud_SetNavUp(tile,i<2?Hud_GetChild(menu,"Tab1"):Hud_GetChild(menu,"UpgradeSelect"+(i-2)))
-        Hud_SetNavDown(tile,i+2<7?Hud_GetChild(menu,"UpgradeSelect"+(i+2)):Hud_GetChild(menu,"Tab1"))
+        Hud_SetNavDown(tile,i+2<8?Hud_GetChild(menu,"UpgradeSelect"+(i+2)):Hud_GetChild(menu,"Tab1"))
         tile.SetNavLeft(i%2==1?Hud_GetChild(menu,"UpgradeSelect"+(i-1)):Hud_GetChild(menu,"Tab1"))
-        tile.SetNavRight(i%2==0 && i+1<7?Hud_GetChild(menu,"UpgradeSelect"+(i+1)):Hud_GetChild(menu,"Tab2"))
+        tile.SetNavRight(i%2==0 && i+1<8?Hud_GetChild(menu,"UpgradeSelect"+(i+1)):Hud_GetChild(menu,"Tab2"))
         for(int dot=0;dot<5;dot++)
         {
             var mark=Hud_GetChild(menu,"UpgradeDot"+i+"_"+dot)
@@ -250,14 +252,14 @@ void function FDRL_DrawUpgradeTiles(var menu,table state,bool active)
         Hud_SetText(Hud_GetChild(menu,"UpgradePlus"+i),rank>=cap?"":"+")
         Hud_SetColor(Hud_GetChild(menu,"UpgradePlus"+i),allowed?255:100,allowed?184:100,allowed?0:100,255)
         var icon=Hud_GetRui(Hud_GetChild(menu,"UpgradeIcon"+i))
-        RuiSetImage(icon,"basicImage",StringToAsset(FDRL_CategoryIconPath(i==1?"Mobility":i==3?"Core":i==4?"Pilot":"Firepower")))
+        RuiSetImage(icon,"basicImage",StringToAsset(FDRL_CategoryIconPath(i==1?"Mobility":i==3?"Core":(i==4 || i==7)?"Pilot":"Firepower")))
         RuiSetFloat3(icon,"basicImageColor",FDRL_MenuColor())
         RuiSetFloat(icon,"basicImageAlpha",rank>=cap?0.5:1.0)
         var plus=Hud_GetChild(menu,"Item"+i)
         Hud_SetNavUp(plus,i<2?Hud_GetChild(menu,"Tab1"):Hud_GetChild(menu,"Item"+(i-2)))
-        Hud_SetNavDown(plus,i+2<7?Hud_GetChild(menu,"Item"+(i+2)):Hud_GetChild(menu,"Tab1"))
+        Hud_SetNavDown(plus,i+2<8?Hud_GetChild(menu,"Item"+(i+2)):Hud_GetChild(menu,"Tab1"))
         plus.SetNavLeft(i%2==1?Hud_GetChild(menu,"Item"+(i-1)):Hud_GetChild(menu,"Tab1"))
-        plus.SetNavRight(i%2==0 && i+1<7?Hud_GetChild(menu,"Item"+(i+1)):Hud_GetChild(menu,"Tab2"))
+        plus.SetNavRight(i%2==0 && i+1<8?Hud_GetChild(menu,"Item"+(i+1)):Hud_GetChild(menu,"Tab2"))
     }
     Hud_SetVisible(Hud_GetChild(menu,"Detail"),false)
     Hud_SetVisible(Hud_GetChild(menu,"DetailStyled"),false)

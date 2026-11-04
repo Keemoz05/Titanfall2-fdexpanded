@@ -1,0 +1,15 @@
+#base "mp_weapon_rspn101.txt"
+WeaponData
+{
+    MP_BASE
+    {
+        npc_damage_near_value 18
+        npc_damage_far_value 10
+        npc_damage_near_value_titanarmor 2
+        npc_damage_far_value_titanarmor 1
+    }
+    npc_min_burst 4
+    npc_max_burst 7
+    npc_rest_time_between_bursts_min 0.35
+    npc_rest_time_between_bursts_max 0.65
+}

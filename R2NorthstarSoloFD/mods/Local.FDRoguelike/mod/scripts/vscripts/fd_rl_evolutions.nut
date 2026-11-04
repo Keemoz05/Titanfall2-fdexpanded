@@ -182,14 +182,15 @@ void function FDRL_EvolutionWeapon(entity titan,entity weapon)
     if(name=="mp_titanweapon_predator_cannon")
     {
         if(!("fdEvoShotgun" in weapon.s) && weapon.HasMod("fd_evo_shotgun")) weapon.s.fdEvoShotgun <- true
+        // Also clear stale shotgun state if a native Core was started elsewhere.
+        if(weapon.HasMod("Smart_Core") && (("fdEvoShotgun" in weapon.s && weapon.s.fdEvoShotgun) || weapon.HasMod("fd_evo_shotgun"))) FDRL_EvolutionLegionCoreStart(titan)
         bool owned=FDRL_EvolutionHas(titan,"legion_shotgun")
         bool active="fdEvoShotgun" in weapon.s && expect bool(weapon.s.fdEvoShotgun) && owned
         bool powerShot=weapon.HasMod("CloseRangePowerShot") || weapon.HasMod("LongRangePowerShot")
         if(!owned && weapon.HasMod("fd_evo_shotgun")) FDRL_EvolutionShotgunOff(weapon)
         if(active && !powerShot) FDRL_EvolutionMod(weapon,"LongRangeAmmo",false)
         FDRL_EvolutionMod(weapon,"fd_evo_shotgun",active && !powerShot)
-        // Core uses native free ammo; only normal shotgun fire requires 35.
-        FDRL_EvolutionMod(weapon,"fd_evo_shotgun_cost",active && !powerShot && !weapon.HasMod("Smart_Core"))
+        FDRL_EvolutionMod(weapon,"fd_evo_shotgun_cost",active && !powerShot)
     }
     if(name=="mp_titanweapon_sticky_40mm" || name=="mp_titanweapon_tracker_rockets") FDRL_EvolutionMod(weapon,"fd_evo_tone",FDRL_EvolutionHas(titan,"tone_barrage"))
     if(name=="mp_titanweapon_tracker_rockets" && titan.IsPlayer() && !("fdEvoToneInput" in titan.s))
@@ -214,7 +215,7 @@ bool function FDRL_EvolutionShotgunCommand(entity player,array<string> args)
 {
     if(args.len()!=0 || !IsValidPlayer(player) || !IsAlive(player) || !FDRL_EvolutionHas(player,"legion_shotgun") || FDRL_TitanType(player)!="legion" || player.ContextAction_IsActive() || player.IsPhaseShifted()) return true
     entity weapon=player.GetActiveWeapon()
-    if(!IsValid(weapon) || weapon.GetWeaponClassName()!="mp_titanweapon_predator_cannon" || weapon.IsReloading() || weapon.HasMod("CloseRangePowerShot") || weapon.HasMod("LongRangePowerShot")) return true
+    if(!IsValid(weapon) || weapon.GetWeaponClassName()!="mp_titanweapon_predator_cannon" || weapon.IsReloading() || weapon.HasMod("CloseRangePowerShot") || weapon.HasMod("LongRangePowerShot") || weapon.HasMod("Smart_Core") || TitanCoreInUse(player) || FDRL_CoreControlsWeapons(player)) return true
     bool active="fdEvoShotgun" in weapon.s && expect bool(weapon.s.fdEvoShotgun)
     if(active) FDRL_EvolutionShotgunOff(weapon)
     else
@@ -245,6 +246,23 @@ void function FDRL_EvolutionShotgunOff(entity weapon)
     weapon.s.fdEvoReturnLong <- false
     entity owner=weapon.GetWeaponOwner()
     if(IsValid(owner) && owner.IsPlayer()) owner.SetPlayerNetBool("fdrlShotgunLong",false)
+}
+
+void function FDRL_EvolutionLegionCoreStart(entity titan)
+{
+    foreach(entity weapon in titan.GetMainWeapons())
+    {
+        if(weapon.GetWeaponClassName()!="mp_titanweapon_predator_cannon") continue
+        // Core starts in close range and does not restore shotgun on expiry.
+        weapon.s.fdEvoReturnLong <- false
+        FDRL_EvolutionShotgunOff(weapon)
+        FDRL_EvolutionMod(weapon,"LongRangeAmmo",false)
+        foreach(entity offhand in titan.GetOffhandWeapons())
+        {
+            if(offhand.GetWeaponClassName()=="mp_titanability_ammo_swap") FDRL_EvolutionMod(offhand,"ammo_swap_ranged_mode",false)
+            if(offhand.GetWeaponClassName()=="mp_titanability_power_shot") FDRL_EvolutionMod(offhand,"power_shot_ranged_mode",false)
+        }
+    }
 }
 
 void function FDRL_EvolutionCoreReset(entity titan)

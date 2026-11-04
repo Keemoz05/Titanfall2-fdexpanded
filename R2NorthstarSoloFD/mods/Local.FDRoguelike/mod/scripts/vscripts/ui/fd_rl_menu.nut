@@ -402,5 +402,6 @@ void function FDRL_ShopClick( int index )
         array<string> stats = FDRL_UpgradeStats()
         if ( index < stats.len() ) ClientCommand( "cmd fd_rl upgrade shared " + stats[index] + " " + file.state.type )
         else if(index==6) ClientCommand("cmd fd_rl mortar_hunter " + file.state.wave)
+        else if(index==7) ClientCommand("cmd fd_rl militia_squad " + file.state.wave)
     }
 }

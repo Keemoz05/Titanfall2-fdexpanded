@@ -45,6 +45,7 @@ bool function FDRL_ProfileValid( var data )
         foreach ( string type in FDRL_PROFILE_TYPES )
             if ( !( type in data.aegis ) || !["int","float"].contains( typeof data.aegis[type] ) || data.aegis[type] < 0 || data.aegis[type] > 10000000 ) return false
         if ( typeof data.customXP != "table" || typeof data.selectedCustom != "string" ) return false
+        if ( "creation" in data && (typeof data.creation!="string" || !["normal","maxed"].contains(expect string(data.creation))) ) return false
         if ( "runReport" in data && !FDRL_RunReportValid(data.runReport) ) return false
         foreach ( key, value in data.customXP ) if ( typeof key != "string" || typeof value != "int" || value < 0 ) return false
         foreach ( key, value in data.custom ) if ( !FDFW_ValidSnapshot( value ) || !value.len() || key != value.fileName ) return false
@@ -271,6 +272,12 @@ void function FDRL_ProfileAttach( entity player, table profile )
             player.SetPersistentVar( "titanFDUnlockPoints[" + type + "]", 0 )
         }
         foreach ( string path, value in cosmetics ) player.SetPersistentVar( path, value )
+        if ("creation" in profile)
+        {
+            foreach (string path,var value in FDRL_FreshProgression(FDRL_ProfileIsMaxed(profile))) player.SetPersistentVar(path,value)
+            player.SetPersistentVar("pilotSpawnLoadout.index",0)
+            player.SetPersistentVar("titanSpawnLoadout.index",0)
+        }
         player.SetPersistentVar( "unlockedTitanChassis", 127 )
         // Before the first match, save menu edits without initializing earned
         // progression from the native frontend's old/default persistence.
@@ -336,6 +343,7 @@ table function FDRL_ProfileCapture( entity player, bool spread = false )
     local profile = fdrlProfiles.profiles[player]
     table result = FDRL_EmptyProfile( expect string( profile.identity ) )
     result.initialized = true
+    if ("creation" in profile) result.creation <- profile.creation
     foreach ( int index, string path in FDRL_ProfilePaths() )
     {
         if ( spread && index > 0 && index % FDRL_PROFILE_FIELDS_PER_FRAME == 0 ) WaitFrame()
@@ -571,13 +579,13 @@ void function FDRL_LocalProfileExport( string token )
 {
     fdrlLocalProfile.exporting = true
     OnThreadEnd( void function() { fdrlLocalProfile.exporting = false } )
+    if (!FDRL_ProfileSlotValid(GetConVarString("fd_rl_profile_slot"))) { print("[FDRL-PROFILE] Choose a profile before joining"); return }
     table loaded = FDRL_StoreLoad( "profile" )
     if ( !loaded.ok ) { print( "[FDRL-PROFILE] Local file load failed; no reset" ); return }
     if ( loaded.absent )
     {
-        string identity = "local_" + RandomIntRange( 1, 1000000000 ) + "_" + RandomIntRange( 1, 1000000000 )
-        loaded.payload = FDRL_EmptyProfile( identity )
-        if ( !FDRL_StoreSave( "profile", identity, expect table( loaded.payload ) ) ) return
+        print("[FDRL-PROFILE] Selected profile is missing; choose a profile in the FD menu")
+        return
     }
     if ( !FDRL_ProfileValid( loaded.payload ) ) { print( "[FDRL-PROFILE] Invalid existing profile; preserved" ); return }
     if ( !loaded.payload.initialized && !loaded.payload.custom.len() ) loaded.payload.custom = FDRL_DefaultCustomLibrary()
@@ -591,8 +599,9 @@ void function FDRL_LocalProfileExport( string token )
     int total = int( ceil( encoded.len() / 400.0 ) )
     entity player = GetLocalClientPlayer()
     if ( !IsValid( player ) ) return
-    player.ClientCommand( "ns_progression 1" )
-    Progression_SetPreference( true )
+    bool progression=!FDRL_ProfileIsMaxed(expect table(loaded.payload))
+    player.ClientCommand( "ns_progression " + (progression ? "1" : "0") )
+    Progression_SetPreference( progression )
     for ( int i = 0; i < total; i++ )
     {
         if ( !IsValid( player ) ) return
@@ -668,6 +677,22 @@ struct
 } fdrlLobbyProfile
 
 bool function FDRL_LobbySavePending() { return fdrlLobbyProfile.committing || fdrlLobbyProfile.slots.len() > 0 }
+bool function FDRL_LobbyApplying() { return fdrlLobbyProfile.applying }
+void function FDRL_ApplySelectedProfile(table profile)
+{
+    fdrlLobbyProfile.ready=false
+    fdrlProgressionUIReady=false
+    fdrlPilotUIReady=false
+    fdrlTitanUIReady=false
+    fdrlPilotCacheReady=null
+    fdrlTitanCacheReady=null
+    fdrlPilotCacheSerial++
+    FDRL_ClearSessionUI()
+    waitthread FDRL_ApplyLocalLoadouts(FDRL_HexEncode(EncodeJSON(profile)))
+    FDRL_ApplyLocalCustomXP(FDRL_HexEncode(EncodeJSON(profile.customXP)))
+    fdrlLobbyProfile.error=""
+    fdrlLobbyProfile.ready=true
+}
 bool function FDRL_LobbyProfileReady() { return fdrlLobbyProfile.ready && !fdrlLobbyProfile.applying }
 bool function FDRL_LobbySaveRetryAvailable() { return fdrlLobbyProfile.error!="" && fdrlLobbyProfile.slots.len()>0 && !fdrlLobbyProfile.committing }
 int function FDRL_ProfileViewInt(string path) { return path in fdrlProfileView ? expect int(fdrlProfileView[path]) : 0 }
@@ -704,7 +729,14 @@ void function FDRL_LoadProfileAegisUI()
         if(!fdrlLobbyProfile.ready && fdrlLobbyProfile.error=="")
             fdrlLobbyProfile.error="Could not load your saved loadouts. Restart and try again; your saved files were kept."
     })
-    Progression_SetPreference(true)
+    if (!FDRL_ProfilesInitialize()) { fdrlLobbyProfile.error=FDRL_ProfileSelectionError(); return }
+    if (FDRL_ProfileNeedsChoice())
+    {
+        waitthread FDRL_ApplyLocalLoadouts(FDRL_HexEncode(EncodeJSON(FDRL_EmptyProfile("lobby_defaults"))))
+        fdrlLobbyProfile.ready=true
+        thread FDRL_FirstProfileChoice()
+        return
+    }
     table loaded = FDRL_StoreLoad( "profile" )
     if ( !loaded.ok ) { fdrlLobbyProfile.error = "Saved loadouts could not be read. Existing files were kept."; return }
     if ( loaded.ok && !loaded.absent )
@@ -714,7 +746,7 @@ void function FDRL_LoadProfileAegisUI()
         FDRL_ApplyLocalCustomXP( FDRL_HexEncode( EncodeJSON( loaded.payload.customXP ) ) )
     }
     else if (loaded.ok && loaded.absent)
-        waitthread FDRL_ApplyLocalLoadouts(FDRL_HexEncode(EncodeJSON(FDRL_EmptyProfile("lobby_defaults"))))
+    { fdrlLobbyProfile.error="Your selected profile is missing. Choose another profile; your saved files were kept."; return }
     fdrlLobbyProfile.ready = true
 }
 
@@ -722,7 +754,7 @@ void function FDRL_LoadProfileAegisUI()
 // the server's verified save-on-change queue.
 void function FDRL_ProfileLoadoutEdited( string type, int index, string property, string value )
 {
-    if ( !GetConVarBool( "fd_rl_local_progression" ) || IsFullyConnected() || fdrlLobbyProfile.applying ) return
+    if ( !GetConVarBool( "fd_rl_local_progression" ) || IsFullyConnected() || fdrlLobbyProfile.applying || !FDRL_ProfilesReady() ) return
     if ( ![ "pilot", "titan" ].contains(type) || index < 0 || index >= 10 ) return
     string slot = type + "Loadouts[" + index + "]."
     FDRL_QueueLobbySlot(slot)
@@ -730,7 +762,7 @@ void function FDRL_ProfileLoadoutEdited( string type, int index, string property
 
 void function FDRL_ProfileLibraryEdited()
 {
-    if ( !GetConVarBool("fd_rl_local_progression") || IsFullyConnected() || fdrlLobbyProfile.applying ) return
+    if ( !GetConVarBool("fd_rl_local_progression") || IsFullyConnected() || fdrlLobbyProfile.applying || !FDRL_ProfilesReady() ) return
     FDRL_QueueLobbySlot("library")
 }
 
@@ -766,7 +798,8 @@ void function FDRL_CommitLobbyEdits()
         // Keep dirty slots protected while the asynchronous read yields.
         array<string> slots = clone fdrlLobbyProfile.slots
         table revisions = clone fdrlLobbyProfile.revisions
-        local profile = loaded.absent ? FDRL_EmptyProfile("local_" + RandomIntRange(1,1000000000) + "_" + RandomIntRange(1,1000000000)) : loaded.payload
+        if (loaded.absent) { fdrlLobbyProfile.error="Your selected profile is missing. Choose another profile; your saved files were kept."; return }
+        local profile = loaded.payload
         if (!profile.initialized && !("lobbyEdits" in profile)) profile.lobbyEdits <- {}
         array<string> paths = FDRL_ProfilePaths()
         foreach ( string slot in slots )
@@ -801,7 +834,7 @@ void function FDRL_CommitLobbyEdits()
             profile.lobbyEdits["titanSpawnLoadout.index"] <- uiGlobal.titanSpawnLoadoutIndex
         }
         if (profile.initialized) profile.customXP = clone FrameworkModdedXP.xpTable
-        else profile.customXP = {}
+        else if (!FDRL_ProfileIsMaxed(expect table(profile))) profile.customXP = {}
         if ( !FDRL_ProfileValid( profile ) || !FDRL_StoreSave( "profile", expect string( profile.identity ), expect table( profile ) ) )
         {
             fdrlLobbyProfile.error = "Your loadout changes are not saved yet. Choose Retry Save before starting a match."
@@ -1080,6 +1113,10 @@ void function FDRL_SetProfileView(string encoded)
     if(!FDRL_ProfileValid(profile)) return
     FDRL_SetLocalAegis(FDRL_HexEncode(EncodeJSON(profile.aegis)))
     fdrlProfileView.clear()
+    bool progression=!FDRL_ProfileIsMaxed(profile)
+    if (GetConVarBool("ns_progression_enabled")!=progression) Progression_SetPreference(progression)
+    if (!profile.initialized && "creation" in profile)
+        foreach (string path,var value in FDRL_FreshProgression(FDRL_ProfileIsMaxed(profile))) fdrlProfileView[path] <- value
     if(profile.initialized)
     {
         array<string> paths=FDRL_ProfilePaths()

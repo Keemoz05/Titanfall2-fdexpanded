@@ -135,7 +135,7 @@ var function FDRL_EvolutionPredatorNative( entity weapon, WeaponPrimaryAttackPar
 
 	if ( weapon.HasMod("fd_evo_shotgun") && !weapon.HasMod("LongRangePowerShot") && !weapon.HasMod("CloseRangePowerShot") )
     {
-        if ( weapon.GetWeaponPrimaryClipCount()<35 && !weapon.HasMod("Smart_Core") ) return 0
+        if ( weapon.HasMod("Smart_Core") || weapon.GetWeaponPrimaryClipCount()<35 ) return 0
         #if SERVER
             if(owner.IsPlayer()) owner.Anim_PlayGesture("ACT_SCRIPT_CUSTOM_ATTACK2",0.2,0.2,-1.0)
         #endif

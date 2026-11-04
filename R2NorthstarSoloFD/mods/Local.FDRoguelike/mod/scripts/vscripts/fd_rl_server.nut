@@ -3,6 +3,8 @@ untyped
 global function FDRL_Check
 
 global function FDRL_Init
+global function FDRL_PayInfantry
+global function FDRL_PushUI
 global function FDRL_NewRun
 global function FDRL_BeforeMatch
 global function FDRL_TestFinalWaveStart
@@ -100,6 +102,7 @@ void function FDRL_Init()
     FDRL_PassivesInit()
     FDRL_ExpansionInit()
     FDRL_CoreInit()
+    FDRL_TitanAI_Init()
     FDRL_EvolutionInit()
     AddCallback_OnClientConnected( FDRL_Connected )
     AddCallback_OnClientDisconnected( FDRL_Disconnected )
@@ -404,6 +407,7 @@ void function FDRL_Cleanup()
     file.cleanup = true
     FDRL_EvolutionCleanup()
     FDRL_MortarClearAll()
+    FDRL_InfantryClear()
     file.retryTitanHealth.clear()
     file.baselines.clear()
     file.soulBaselines.clear()
@@ -473,10 +477,13 @@ void function FDRL_BeforeMatch()
         }
     }
     FDRL_CheckpointBeforeMatch()
-    // Old console settings cannot re-enable final-wave starts in the live build.
-    if ( FDRL_FINAL_WAVE_TEST_ENABLED && GetConVarBool("fd_rl_test_final_wave") && !GetConVarBool("fd_rl_resume") && !FDRL_IsResumedMatch() && WaveSpawnEvents.len() > 0 )
+    // Consume the explicit main-menu launch once; retries and Resume never reseed it.
+    bool testRun = GetConVarBool("fd_solo_test_run") && GetConVarBool("fd_solo_active")
+    SetConVarBool("fd_solo_test_run", false)
+    bool finalWaveTest = FDRL_FINAL_WAVE_TEST_ENABLED && GetConVarBool("fd_rl_test_final_wave")
+    if ( (testRun || finalWaveTest) && !GetConVarBool("fd_rl_resume") && !FDRL_IsResumedMatch() && WaveSpawnEvents.len() > 0 )
     {
-        int wave = WaveSpawnEvents.len() - 1
+        int wave = testRun ? minint(4, WaveSpawnEvents.len() - 1) : WaveSpawnEvents.len() - 1
         SetGlobalNetInt("FD_currentWave", wave)
         foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
         {
@@ -489,9 +496,9 @@ void function FDRL_BeforeMatch()
             r.cash = GetPlayerMoney(player)
             r.moneyAttached = true
             r.waveEarnings = 0
-            FDRL_Message(player, "Test run: final wave with 5000 coins.")
+            FDRL_Message(player, "Test run: wave " + (wave + 1) + " with 5000 coins.")
         }
-        file.testFinalWaveStart = true
+        file.testFinalWaveStart = wave == WaveSpawnEvents.len() - 1
     }
     file.cleanup = false
     file.matchReady = true
@@ -738,6 +745,7 @@ void function FDRL_PreWave( int wave, bool retry )
     file.retryTitanHealth.clear()
     foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) ) FDRL_RetryBegin(player,wave)
     if ( retry ) waitthread FDRL_RetryRestoreEquipment()
+    FDRL_InfantryPreWave(wave,retry)
     OpenBoostStores()
     foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
     {
@@ -768,6 +776,7 @@ void function FDRL_StartWave( int wave )
     while ( FDRL_CheckpointBusy() ) WaitFrame()
     FDRL_AegisBegin()
     file.intermission = false
+    FDRL_InfantryStartWave()
     foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
     {
         local r = FDRL_Run( player )
@@ -826,7 +835,7 @@ void function FDRL_WaveEnd( int wave, bool won )
         doc.generation++
         thread FDRL_WriteCheckpoint( player, DecodeJSON( EncodeJSON( doc ), true ) )
     }
-    if ( won ) { FDRL_ReportFinish(true); FDRL_MortarClearAll(); FDRL_FinishCheckpoint() }
+    if ( won ) { FDRL_ReportFinish(true); FDRL_MortarClearAll(); FDRL_InfantryClear(); FDRL_FinishCheckpoint() }
 }
 
 void function FDRL_MoneyChanged( entity player, int money )
@@ -875,6 +884,7 @@ void function FDRL_TransferWaveMoney( entity player, string action, int amount )
 void function FDRL_FailWave()
 {
     FDRL_AegisFail()
+    FDRL_InfantryFailWave()
     file.intermission = true
     FDRL_MortarClearAll()
     foreach ( uid, live in file.stateByUID )
@@ -898,6 +908,7 @@ void function FDRL_FailWave()
 void function FDRL_Defeat()
 {
     FDRL_ReportFinish(false)
+    FDRL_InfantryClear()
     FDRL_MortarClearAll()
     FDRL_FinishCheckpoint()
     if ( !FDRL_LOCAL_CHECKPOINTS_ENABLED ) return
@@ -997,6 +1008,8 @@ int function FDRL_UpgradePrice()
     return FDRL_ShopPrice( 200 )
 }
 
+
+bool function FDRL_PayInfantry(entity player) { return FDRL_Pay(player,FDRL_INFANTRY_PRICE) }
 
 bool function FDRL_Pay( entity player, int cost )
 {
@@ -1101,7 +1114,7 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
         if ( args.len() == 2 && args[1].tointeger() == r.reward.opening ) r.reward.active = false
         return true
     }
-    if ( FDRL_PendingChoice( r ) && file.intermission && GetGameState() == eGameState.Playing && (!args.len() || !["buy","upgrade","mortar_hunter","open"].contains(args[0])) )
+    if ( FDRL_PendingChoice( r ) && file.intermission && GetGameState() == eGameState.Playing && (!args.len() || !["buy","upgrade","mortar_hunter","militia_squad","open"].contains(args[0])) )
     {
         if ( args.len() == 1 && args[0] == "reward_open" )
         {
@@ -1134,7 +1147,9 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
     if ( !args.len() || args[0] == "open" ) { FDRL_PushUI( player, "shop" ); return true }
     if ( [ "choose", "card_reroll", "reward_open", "reward" ].contains( args[0] ) ) return true
     if ( !FDRL_CanBuy( player ) ) { FDRL_Message( player, "You must be alive and on foot to buy." ); FDRL_PushUI(player,"update"); return true }
-    if ( args[0] == "mortar_hunter" && args.len() == 2 && r.prepared>=0 && args[1].tointeger() == r.prepared )
+    if(args[0]=="militia_squad" && args.len()==2 && r.prepared>=0 && args[1].tointeger()==r.prepared)
+        FDRL_InfantryBuy(player)
+    else if ( args[0] == "mortar_hunter" && args.len() == 2 && r.prepared>=0 && args[1].tointeger() == r.prepared )
     {
         if ( FDRL_MortarOwned(r) ) FDRL_Message(player,"Mortar Hunter squad already owned. Repair free near the Harvester.")
         else if ( FDRL_Pay(player,FDRL_MORTAR_PRICE) )
@@ -1145,7 +1160,6 @@ bool function FDRL_HandleCommand( entity player, array<string> args )
             {
                 FDRL_MortarAttach(player,FDRL_MortarCreate(player,player.GetOrigin()))
                 FDRL_RecordPaid(player,"squad","mortar_hunter",FDRL_MORTAR_PRICE)
-                FDRL_Message(player,"Mortar Hunter squad: four drones. Repairs are free near the Harvester; each new wave restores the squad.")
             }
             catch(ex)
             {
@@ -1244,7 +1258,7 @@ void function FDRL_PushUI( entity player, var action )
         augments = b.augments, pilotAugments = r.pilotAugments, abilityKeys = b.abilityKeys,
         coreMinimum = b.encoreReady ? 0.0 : 1.0,
         offers = b.free, claimed = r.claimed == r.prepared, mustChoose = mustChoose, ranks = b.ranks, ownedAugments = r.shared.augments, evolutions = r.shared.evolutions, opening = r.reward.opening, rewardActive = r.reward.active, revisions = r.reward.revisions, cardReroll = canCardReroll, counts = counts,
-        catalog = catalog, titanless = r.titanless, mortarOwned = FDRL_MortarOwned(r), message = "fdrlShopMessage" in player.s ? player.s.fdrlShopMessage : "",
+        catalog = catalog, titanless = r.titanless, mortarOwned = FDRL_MortarOwned(r), infantryOwned = FDRL_InfantryPurchased(), infantryStatus = FDRL_InfantryStatus(), message = "fdrlShopMessage" in player.s ? player.s.fdrlShopMessage : "",
         magazineText = FDRL_MagazineText( player, r ), upgradePrice = FDRL_UpgradePrice(), augmentPrice = FDRL_ShopPrice( GetConVarInt( "fd_rl_augment_price" ) ), canBuy = FDRL_CanBuy( player ) }
     if ( r.titanless ) { payload.augments = []; payload.abilityKeys = {} }
     // Native remote calls use fixed scalar arguments. Use Northstar's existing
@@ -1366,6 +1380,7 @@ void function FDRL_Apply( entity player )
             FDRL_ApplyEntityStats( pet, r.builds[petType].ranks, "", r.builds[petType] )
             FDRL_EvolutionApply(pet)
             FDRL_RefillRetryTitan( player, pet )
+            FDRL_TitanAI_Attach(pet)
         }
     }
 }

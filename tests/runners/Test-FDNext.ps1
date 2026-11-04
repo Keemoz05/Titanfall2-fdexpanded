@@ -2,7 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37022,
-    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy","ready-waves","final-wave","evolutions","combat-fixes","shop-rework","upgrade-clicks","normal-start","ion-core","afterburner","augment-revision","laser-jump")][string]$Mode="aegis",
+    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy","ready-waves","final-wave","evolutions","combat-fixes","shop-rework","upgrade-clicks","normal-start","ion-core","afterburner","augment-revision","laser-jump","friendly-ride")][string]$Mode="aegis",
     [switch]$MonarchMissileBaseline,
     [ValidateRange(1024,2560)][int]$Width=1920,
     [ValidateRange(720,1440)][int]$Height=1080,
@@ -46,7 +46,7 @@ try {
     }
     $fdMod=Join-Path $fdProfile 'mods/Local.FDRoguelike'
     $fdShared=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
-    if($Mode -notin @('normal-start','ion-core','afterburner','final-wave')){
+    if($Mode -notin @('normal-start','ion-core','afterburner','final-wave','friendly-ride')){
         # Development helpers stay disabled in live files. Enable only this copy.
         $fdShared=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
         [IO.File]::WriteAllText($fdShared,[IO.File]::ReadAllText($fdShared).Replace('const bool FDRL_DEVELOPMENT_ENABLED = false','const bool FDRL_DEVELOPMENT_ENABLED = true'),[Text.UTF8Encoding]::new($false))
@@ -130,7 +130,7 @@ try {
     }
     $fdMenuSource=(Get-Content -LiteralPath $fdMenuPath -Raw).Replace('untyped',"untyped`nglobal function FDNext_ShopUI`nglobal function FDNext_MoneyUI`nglobal function FDNext_ReadyCapture")
     if($UpgradeClickBaseline){$fdMenuSource=$fdMenuSource.Replace('cmd fd_rl upgrade shared','fd_rl upgrade shared').Replace('cmd fd_rl mortar_hunter','fd_rl mortar_hunter')}
-    if($Mode -in @('ability-hud','monarch-missiles','evolutions','combat-fixes','afterburner','augment-revision','laser-jump')){
+    if($Mode -in @('ability-hud','monarch-missiles','evolutions','combat-fixes','afterburner','augment-revision','laser-jump','friendly-ride')){
         $fdMenuSource=$fdMenuSource.Replace('global function FDNext_ShopUI',"global function FDNext_ShopUI`nglobal function FDAbility_CloseMenus")
         $fdMenuSource+="`nvoid function FDAbility_CloseMenus() { if(GetTopNonDialogMenu()==GetMenu(""FDRLRewardMenu"")) FDRL_RewardBack(); CloseAllInGameMenus() }`n"
     }
@@ -160,6 +160,8 @@ try {
     $fdMeta.Scripts+=@{Path='fd_afterburner_verify.nut';RunOn='MP';ClientCallback=@{After='FDAfterburner_ClientInit'}}
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_augment_revision_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_augment_revision_verify.nut')
     $fdMeta.Scripts+=@{Path='fd_augment_revision_verify.nut';RunOn='MP';ClientCallback=@{After='FDRevision_ClientInit'}}
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_friendly_ride_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_friendly_ride_verify.nut')
+    $fdMeta.Scripts+=@{Path='fd_friendly_ride_verify.nut';RunOn='MP';ClientCallback=@{After='FDFriendlyRide_ClientInit'}}
     if($Mode -eq 'laser-jump'){
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_laser_jump_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_laser_jump_verify.nut')
         $fdMeta.Scripts+=@{Path='fd_laser_jump_verify.nut';RunOn='MP';ClientCallback=@{After='FDLaserJump_ClientInit'}}

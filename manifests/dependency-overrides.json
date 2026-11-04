@@ -55,7 +55,7 @@
       {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
         "before_sha256_lf": "885ae07b86b9bb0b8329f11a5df83135f563dae1f164cbc5105102855b8de5b4",
-        "after_sha256_lf": "2bf43ee5bae93de27350f8cd76decd99174b80b6a120f120002a7fb1f706f5fb"
+        "after_sha256_lf": "8e3a4535c37f67734d07f5fe919237bab1261f01917d7c7fbdcc3a500bff347f"
       },
       {
         "path": "mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut",
@@ -150,7 +150,7 @@
       {
         "path": "mod/scripts/vscripts/titan/_titan_health.gnut",
         "before_sha256_lf": "58d51695947a93c4c65d5fc788e0e36802b92121391a606449339fcd785a5c64",
-        "after_sha256_lf": "56d905ef9a8a391bb67ae947c149bce8332ad69b2515c6b0679499a159f706f4"
+        "after_sha256_lf": "e41e0a0d9edfe5d205fba40432e1c27cf120a5985996efce0b31f31fdcfe8e33"
       },
       {
         "path": "mod/scripts/vscripts/weapons/_vortex.nut",

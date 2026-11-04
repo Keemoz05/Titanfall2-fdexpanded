@@ -208,8 +208,9 @@ void function FDRL_MonarchRestore( entity titan, var run )
 
 bool function FDRL_MonarchCore( entity titan )
 {
-    if ( GAMETYPE != "fd" || !IsValidPlayer( titan ) || !titan.IsTitan() || FDRL_Run( titan ) == null ) return false
-    local run = FDRL_Run( titan )
+    entity player=FDRL_TitanOwner(titan)
+    if ( GAMETYPE != "fd" || !IsValidPlayer(player) || !titan.IsTitan() || FDRL_Run(player)==null ) return false
+    local run = FDRL_Run(player)
     entity soul = titan.GetTitanSoul()
     FDRL_MonarchRestore( titan, run )
     // The native successful weapon attack is the only progression entry point.
@@ -219,7 +220,7 @@ bool function FDRL_MonarchCore( entity titan )
     if ( run.builds.vanguard.encoreReady )
     {
         soul.SetShieldHealth( minint( soul.GetShieldHealthMax(), soul.GetShieldHealth() + int( soul.GetShieldHealthMax() * 0.5 ) ) )
-        FDRL_Message( titan, "Monarch Encore: half shields, no upgrade or health heal" )
+        FDRL_Message( player, "Monarch Encore: half shields, no upgrade or health heal" )
         return true
     }
     int tier = expect int( run.monarch.count )
@@ -235,11 +236,11 @@ bool function FDRL_MonarchCore( entity titan )
         entity primary = titan.GetMainWeapons()[0]
         primary.SetWeaponPrimaryClipCount( minint( primary.GetWeaponPrimaryClipCountMax(), primary.GetWeaponPrimaryClipCount() + 10 ) )
     }
-    FDRL_Apply( titan )
+    FDRL_Apply( player )
     // Every normal use refills shields, even after all upgrades are owned.
     soul.SetShieldHealth( soul.GetShieldHealthMax() )
-    if ( id > 0 ) Remote_CallFunction_NonReplay( titan, "ServerCallback_VanguardUpgradeMessage", id )
-    FDRL_Message( titan, "Monarch: " + run.monarch.owned.len() + "/9 native upgrades; shields refilled" )
+    if ( id > 0 ) Remote_CallFunction_NonReplay( player, "ServerCallback_VanguardUpgradeMessage", id )
+    FDRL_Message( player, "Monarch: " + run.monarch.owned.len() + "/9 native upgrades; shields refilled" )
     return true
 }
 

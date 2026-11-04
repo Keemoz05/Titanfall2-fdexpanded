@@ -48,7 +48,13 @@ bool function FDRL_CycleWeapon( entity player, array<string> args )
     bool direct = args.len()==2 && args[0]=="slot" && ["0","1","2"].contains(args[1])
     if ( !direct && (args.len() != 1 || ( args[0] != "1" && args[0] != "-1" )) ) return true
     if ( !IsValidPlayer( player ) || !IsAlive( player ) || FDRL_Run( player ) == null ) return true
-    if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || (player.IsTitan() && FDRL_CoreControlsWeapons( player )) ) return true
+    entity rideParent=player.GetParent()
+    // Friendly rodeo's armed idle is still a native context action. Allow that
+    // ride only after its climb/battery weapon locks end; keep other locks.
+    bool friendlyRide=!player.IsTitan() && IsValid(rideParent) && rideParent.IsTitan() && IsAlive(rideParent) &&
+        rideParent.GetTeam()==player.GetTeam() && Rodeo_IsAttached(player) && GetFriendlyTitanBeingRodeoed(player)==rideParent &&
+        !player.IsWeaponDisabled() && player.p.disableOffhandWeaponsStackCount==0
+    if ( ((player.ContextAction_IsActive() || rideParent != null) && !friendlyRide) || player.IsPhaseShifted() || (player.IsTitan() && FDRL_CoreControlsWeapons( player )) ) return true
     array<entity> guns
     foreach ( entity weapon in player.GetMainWeapons() )
     {

@@ -6,6 +6,10 @@
   "RequiredOnClient": true,
   "ConVars": [
     {
+      "Name": "fd_rl_profile_slot",
+      "DefaultValue": "legacy"
+    },
+    {
       "Name": "fd_rl_test_final_wave",
       "DefaultValue": "0"
     },
@@ -112,6 +116,10 @@
       "RunOn": "UI || MP"
     },
     {
+      "Path": "fd_rl_profiles.nut",
+      "RunOn": "UI || MP"
+    },
+    {
       "Path": "fd_rl_storage.nut",
       "RunOn": "UI || MP"
     },
@@ -203,6 +211,40 @@
     {
       "Path": "fd_rl_buffs.nut",
       "RunOn": "MP"
+    },
+    {
+      "Path": "fd_rl_infantry_state.nut",
+      "RunOn": "UI || MP"
+    },
+    {
+      "ServerCallback": {
+        "After": "FDRL_InfantryInit"
+      },
+      "Path": "fd_rl_infantry.nut",
+      "RunOn": "SERVER && MP"
+    },
+    {
+      "Path": "fd_rl_infantry_support.nut",
+      "RunOn": "SERVER && MP"
+    },
+    {
+      "ClientCallback": {
+        "After": "FDRL_InfantryClientInit"
+      },
+      "Path": "fd_rl_infantry_client.nut",
+      "RunOn": "CLIENT && MP"
+    },
+    {
+      "RunOn": "SERVER && MP",
+      "Path": "fd_rl_infantry_grenade.nut"
+    },
+    {
+      "RunOn": "SERVER && MP",
+      "Path": "fd_rl_army.nut"
+    },
+    {
+      "RunOn": "SERVER && MP",
+      "Path": "fd_rl_titan_ai.nut"
     }
   ]
 }

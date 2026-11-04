@@ -2118,6 +2118,16 @@ void function FD_DamageToMoney( entity victim, var damageInfo )
 	}
 }
 
+bool function FD_IsEarlyMasterGruntAttack( entity attacker )
+{
+	if ( difficultyLevel != eFDDifficultyLevel.MASTER || !IsValid( attacker ) || attacker.GetTeam() != TEAM_IMC || !IsGrunt( attacker ) )
+		return false
+
+	// FD stores wave 1 as index 0. Retries and Resume use the same wave index.
+	int waveIndex = GetGlobalNetInt( "FD_currentWave" )
+	return waveIndex >= 0 && waveIndex < 3
+}
+
 void function DamageScaleByDifficulty( entity ent, var damageInfo )
 {
 	entity attacker = DamageInfo_GetAttacker( damageInfo )
@@ -2256,6 +2266,10 @@ void function DamageScaleByDifficulty( entity ent, var damageInfo )
 	if ( difficultyLevel < eFDDifficultyLevel.MASTER && ( IsMinion( attacker ) || IsStalker( attacker ) || IsFragDrone( attacker ) ) ) //On Vanilla, Light Infantry does not scale damage to players for Hard or below
 		return
 	
+	// Give Auto-Titans time to hold early lanes before the player's build develops.
+	if ( ent.IsNPC() && ent.IsTitan() && FD_IsEarlyMasterGruntAttack( attacker ) )
+		return
+
 	DamageInfo_ScaleDamage( damageInfo, GetCurrentPlaylistVarFloat( "fd_player_damage_scalar", 1.0 ) )
 }
 
@@ -2404,6 +2418,10 @@ void function OnHarvesterDamaged( entity harvester, var damageInfo )
 		}
 	}
 	
+	// Apply after weapon-specific rules, including fixed Arc Grenade shield damage.
+	if ( FD_IsEarlyMasterGruntAttack( attacker ) )
+		damageAmount *= 0.5
+
 	float shieldPercent = ( ( harvester.GetShieldHealth().tofloat() / harvester.GetShieldHealthMax() ) * 100 )
 	if ( shieldPercent < 100 && !file.harvesterShieldDown )
 	{

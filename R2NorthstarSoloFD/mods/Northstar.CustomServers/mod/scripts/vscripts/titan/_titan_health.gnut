@@ -924,7 +924,7 @@ void function AddCreditToTitanCoreBuilderForTitanDamageInflicted( entity titanAt
 
 	float rateRaw = CORE_BUILD_PERCENT_FROM_TITAN_DAMAGE_INFLICTED
 	float rate = (rateRaw * 0.01)
-	float credit = (rate * damage)
+	float credit = (rate * damage) * FDRL_TitanAI_CoreGain( titanAttacker )
 	if ( credit > 0.0 )
 		AddCreditToTitanCoreBuilder( titanAttacker, credit )
 }
@@ -935,7 +935,7 @@ void function AddCreditToTitanCoreBuilderForTitanDamageReceived( entity titanVic
 
 	float rateRaw = CORE_BUILD_PERCENT_FROM_TITAN_DAMAGE_RECEIVED
 	float rate = (rateRaw * 0.01)
-	float credit = (rate * damage)
+	float credit = (rate * damage) * FDRL_TitanAI_CoreGain( titanVictim )
 	if ( credit > 0.0 )
 		AddCreditToTitanCoreBuilder( titanVictim, credit )
 }

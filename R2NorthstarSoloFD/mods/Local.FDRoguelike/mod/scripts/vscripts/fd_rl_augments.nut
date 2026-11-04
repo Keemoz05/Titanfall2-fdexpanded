@@ -300,6 +300,7 @@ void function FDRL_SourceSpawned( entity source )
 {
     if ( GAMETYPE != "fd" || !IsValid( source ) || source.IsPlayer() || source.IsTitan() ) return
     string name = source.GetClassName()
+    if(name=="grenade_frag") FDRL_InfantryGrenadeCreated(source)
     if ( name.find( "weapon_" ) == 0 || name.find( "mp_weapon_" ) == 0 || name.find( "mp_titanweapon_" ) == 0 ) return
     // GetOwner is safe on spawn; weapon-info APIs are not. Try again next frame
     // for native helpers which assign ownership just after DispatchSpawn.

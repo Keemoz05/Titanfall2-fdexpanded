@@ -24,6 +24,7 @@ struct
     string replacing = ""
     string resuming = ""
     bool leaving = false
+    bool testRun = false
 } soloUI
 #endif
 #if SERVER
@@ -75,6 +76,8 @@ void function FDSolo_InitMenu()
     AddComboButtonHeader( soloUI.controls, 0, "MATCH SETUP" )
     var mapButton = AddComboButton( soloUI.controls, 0, 0, "#MENU_TITLE_SELECT_MAP" )
     var difficultyButton = AddComboButton( soloUI.controls, 0, 1, "Difficulty" )
+    var profilesButton = AddComboButton( soloUI.controls, 0, 2, "Profiles" )
+    Hud_AddEventHandler( profilesButton, UIE_CLICK, void function( var b ) { FDRL_ProfileMenu() } )
     Hud_AddEventHandler( mapButton, UIE_CLICK, void function( var b ) { FDSolo_OpenSubmenu( "FDSoloMapsMenu" ) } )
     Hud_AddEventHandler( difficultyButton, UIE_CLICK, void function( var b ) { FDSolo_OpenSubmenu( "FDSoloDifficultyMenu" ) } )
     AddComboButtonHeader( soloUI.controls, 1, "#MENU_HEADER_SETTINGS" )
@@ -94,6 +97,7 @@ void function FDSolo_InitMenu()
         thread FDSolo_CheckResume()
         FDSolo_Draw()
         thread FDSolo_InitialFocus()
+        if (FDRL_ProfileNeedsChoice()) thread FDRL_FirstProfileChoice()
     } )
     AddMenuEventHandler( soloUI.menu, eUIEvent.MENU_NAVIGATE_BACK, FDSolo_Back )
     AddMenuFooterOption( soloUI.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
@@ -189,13 +193,14 @@ void function FDSolo_Draw()
     if ( !FDSOLO_PLAYLISTS.contains( playlist ) ) { playlist = "fd_hard"; SetConVarString( "fd_solo_playlist", playlist ) }
     FDSolo_Text( soloUI.menu, "Start", soloUI.starting ? "Starting match..." : "Start New Run" )
     FDSolo_Text( soloUI.menu, "Resume", "Resume Previous Run" )
-    FDSolo_Text( soloUI.menu, "Back", soloUI.starting ? "Cancel Start" : "Back" )
+    FDSolo_Text( soloUI.menu, "Back", "Back" )
     RuiSetImage( Hud_GetRui( Hud_GetChild( soloUI.menu, "MapImage" ) ), "basicImage", GetMapImageForMapName( mapName ) )
     Hud_SetText( Hud_GetChild( soloUI.menu, "MapName" ), Localize( GetMapDisplayName( mapName ) ) )
     Hud_SetText( Hud_GetChild( soloUI.menu, "ModeName" ), "FRONTIER DEFENSE / " + FDSOLO_DIFFICULTIES[FDSOLO_PLAYLISTS.find( playlist )] )
-    Hud_SetText( Hud_GetChild( soloUI.menu, "Message" ), soloUI.message )
-    foreach ( string name in [ "Start", "ButtonRow0x0", "ButtonRow0x1", "ButtonRow1x0", "ButtonRow1x1", "ButtonRow1x2" ] )
+    Hud_SetText( Hud_GetChild( soloUI.menu, "Message" ), FDRL_ProfileSelectionName() + (soloUI.message=="" ? "" : "\n"+soloUI.message) )
+    foreach ( string name in [ "Start", "ButtonRow0x0", "ButtonRow0x1", "ButtonRow0x2", "ButtonRow1x0", "ButtonRow1x1", "ButtonRow1x2" ] )
         Hud_SetEnabled( Hud_GetChild( soloUI.menu, name ), !soloUI.starting )
+    Hud_SetEnabled(Hud_GetChild(soloUI.menu,"ButtonRow0x2"),!soloUI.starting && FDRL_ProfileMenuAvailable())
     Hud_SetEnabled( Hud_GetChild( soloUI.menu, "Resume" ), FDSolo_ResumeAvailable() )
     bool showResume = FDSolo_ResumeAvailable()
     Hud_SetVisible(Hud_GetChild(soloUI.menu,"Resume"),showResume)
@@ -205,13 +210,12 @@ void function FDSolo_Draw()
     Hud_SetNavUp(Hud_GetChild(soloUI.menu,"Resume"),Hud_GetChild(soloUI.menu,"Start"))
     Hud_SetNavDown(Hud_GetChild(soloUI.menu,"Resume"),Hud_GetChild(soloUI.menu,"ButtonRow0x0"))
     Hud_SetNavDown(Hud_GetChild(soloUI.menu,"Back"),Hud_GetChild(soloUI.menu,"Start"))
-    foreach ( string name in [ "ButtonRow0x0", "ButtonRow0x1" ] )
+    foreach ( string name in [ "ButtonRow0x0", "ButtonRow0x1", "ButtonRow0x2" ] )
         Hud_SetNavUp( Hud_GetChild( soloUI.menu, name ), soloUI.controls.navUpButton )
     if ( !showResume && GetFocus()==Hud_GetChild(soloUI.menu,"Resume") ) Hud_SetFocused(Hud_GetChild(soloUI.menu,"Start"))
-    // Normal Back lives in the native footer. Keep an explicit launch cancel.
-    Hud_SetVisible( Hud_GetChild( soloUI.menu, "Back" ), soloUI.starting )
-    if ( soloUI.starting ) Hud_SetFocused( Hud_GetChild( soloUI.menu, "Back" ) )
-    else if ( GetFocus() == Hud_GetChild( soloUI.menu, "Back" ) ) Hud_SetFocused( Hud_GetChild( soloUI.menu, "Start" ) )
+    // Back stays in the native footer. There is no separate launch-cancel button.
+    Hud_SetVisible( Hud_GetChild( soloUI.menu, "Back" ), false )
+    if ( GetFocus() == Hud_GetChild( soloUI.menu, "Back" ) ) Hud_SetFocused( Hud_GetChild( soloUI.menu, "Start" ) )
     FDSolo_Layout( showResume )
     SetBlurEnabled( false )
 }
@@ -231,6 +235,7 @@ void function FDSolo_Back()
         soloUI.attempt++
         soloUI.starting = false
         SetConVarBool( "fd_solo_active", false )
+        SetConVarBool( "fd_solo_test_run", false )
         soloUI.message = "Start cancelled."
         FDSolo_Draw()
         return
@@ -238,18 +243,36 @@ void function FDSolo_Back()
     CloseActiveMenu()
 }
 
-void function FDSolo_Start()
+void function FDSolo_TestRunCommand( array<string> args = [] )
 {
+    if ( args.len() != 0 ) { print("Usage: fd_test_run"); return }
+    if ( soloUI.starting || soloUI.checkingSave || soloUI.leaving || IsFullyConnected() ) return
+    thread FDSolo_TestRunStart()
+}
+
+void function FDSolo_TestRunStart()
+{
+    // Console callbacks run inside the engine command buffer. Open menus next frame.
+    WaitFrame()
+    if ( soloUI.starting || soloUI.checkingSave || soloUI.leaving || IsFullyConnected() ) return
+    if ( GetTopNonDialogMenu() != soloUI.menu ) FDSolo_Open(null)
+    FDSolo_Start(true)
+}
+
+void function FDSolo_Start( bool testRun = false )
+{
+    if ( soloUI.starting || soloUI.checkingSave || IsFullyConnected() ) return
     if(!FDSolo_LoadoutsReady()) return
+    soloUI.testRun = testRun
     if ( FDRL_RunStorageAvailable() ) { thread FDSolo_ReviewNewRun(); return }
     FDSolo_StartFresh()
 }
 
-bool function FDSolo_ResumeAvailable() { return FDRL_RunStorageAvailable() && soloUI.resumeFound && !soloUI.starting && !soloUI.checkingSave }
+bool function FDSolo_ResumeAvailable() { return FDRL_RunStorageAvailable() && FDRL_ProfilesReady() && soloUI.resumeFound && !soloUI.starting && !soloUI.checkingSave }
 
 void function FDSolo_CheckResume()
 {
-    if ( soloUI.checkingSave || soloUI.starting ) return
+    if ( soloUI.checkingSave || soloUI.starting || !FDRL_ProfilesReady() ) return
     soloUI.resumeFound = false
     if ( !FDRL_RunStorageAvailable() ) { FDSolo_Draw(); return }
     soloUI.checkingSave = true
@@ -279,7 +302,7 @@ void function FDSolo_ReviewNewRun()
     soloUI.replacing = expect string(previous.identity)
     DialogData data
     data.header="REPLACE SAVED RUN?"
-    data.message="Starting a new run replaces the previous run. Permanent progress is kept."
+    data.message=soloUI.testRun ? "Starting a test run at wave 5 with 5000 coins replaces the previous run. Permanent progress is kept." : "Starting a new run replaces the previous run. Permanent progress is kept."
     AddDialogButton(data,"#CANCEL")
     AddDialogButton(data,"Start New Run",FDSolo_ConfirmReplacement)
     OpenDialog(data)
@@ -346,6 +369,9 @@ void function FDSolo_StartFresh( bool resume = false )
     if ( port != FDSolo_LaunchPort() ) { soloUI.message = "Port changes need a restart. Update your launch port before restarting Northstar."; FDSolo_Draw(); return }
     FDRL_ClearSessionUI()
     SetConVarBool("fd_rl_resume",resume)
+    // Arm only this validated launch. Normal Start and Resume always clear it.
+    SetConVarBool("fd_solo_test_run",!resume && soloUI.testRun)
+    soloUI.testRun = false
     soloUI.starting = true
     soloUI.message = "Starting match..."
     soloUI.attempt++
@@ -356,6 +382,13 @@ void function FDSolo_StartFresh( bool resume = false )
 
 bool function FDSolo_LoadoutsReady()
 {
+    if (GetConVarBool("fd_rl_local_progression") && !FDRL_ProfilesReady())
+    {
+        soloUI.message=FDRL_ProfileSelectionError()!="" ? FDRL_ProfileSelectionError() : "Choose a profile before starting."
+        FDSolo_Draw()
+        if (FDRL_ProfileNeedsChoice()) FDRL_CreateProfileDialog(true)
+        return false
+    }
     if(!GetConVarBool("fd_rl_local_progression") || FDRL_LobbyProfileReady() && !FDRL_LobbySavePending()) return true
     FDRL_RetryLobbySave()
     soloUI.message=FDRL_LobbySaveStatus()+"\nStart again after the save finishes."
@@ -394,12 +427,15 @@ void function FDSolo_Launch( string mapName, string playlist, int port, int atte
     soloUI.starting = false
     SetConVarBool( "fd_solo_active", false )
     SetConVarBool( "fd_solo_return", false )
+    SetConVarBool( "fd_solo_test_run", false )
     soloUI.message = "Match did not start. Check the local port and Northstar logs, then try again."
     if ( GetTopNonDialogMenu() == soloUI.menu ) FDSolo_Draw()
 }
 
 void function FDSolo_MainMenuOpen()
 {
+    SetConVarBool( "fd_solo_test_run", false )
+    soloUI.testRun = false
     soloUI.leaving = false
     soloUI.connected = false
     soloUI.host = false
@@ -410,6 +446,7 @@ void function FDSolo_MainMenuOpen()
     SetConVarBool( "fd_solo_active", false )
     soloUI.attempt++
     soloUI.starting = false
+    soloUI.message = ""
     thread FDSolo_OpenAfterReturn()
     FDRL_ClearSessionUI()
 }
@@ -422,6 +459,28 @@ void function FDSolo_OpenAfterReturn()
     CloseAllDialogs()
     AdvanceMenu( soloUI.menu )
     print( "[FDSOLO] Returned to map and difficulty selection" )
+}
+
+void function FDSolo_ProfileChanged()
+{
+    soloUI.resumeFound=false
+    soloUI.resuming=""
+    soloUI.replacing=""
+    soloUI.message=""
+    if (GetTopNonDialogMenu()==soloUI.menu) FDSolo_Draw()
+    thread FDSolo_ProfileResumeRefresh()
+}
+
+bool function FDSolo_ProfileSelectionBusy()
+{
+    return soloUI.starting || soloUI.checkingSave || soloUI.leaving
+}
+
+void function FDSolo_ProfileResumeRefresh()
+{
+    while (FDRL_ProfileChanging()) WaitFrame()
+    waitthread FDSolo_CheckResume()
+    if (GetTopNonDialogMenu()==soloUI.menu) FDSolo_Draw()
 }
 
 void function FDSolo_Connection( string address, bool host )
@@ -521,6 +580,7 @@ void function FDSolo_ReturnToMainMenuUI()
     SetConVarBool("fd_solo_return",reportReturn)
     SetConVarBool("fd_solo_active",false)
     soloUI.starting = false
+    soloUI.message = ""
     soloUI.attempt++
     CloseAllDialogs()
     FDRL_ClearSessionUI()

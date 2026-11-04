@@ -2511,6 +2511,208 @@ rui "ui/basic_image.rpak"
 mouseInputEnabled 0
 zpos 3
 }
+UpgradeBorder7
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 0
+}
+UpgradeFill7
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+UpgradeIcon7
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+UpgradeTitle7
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+font DefaultBold_24
+labelText ""
+textAlignment north-west
+wrap 1
+fgcolor "226 229 230 255"
+mouseInputEnabled 0
+zpos 5
+}
+UpgradePrice7
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+font Default_24
+labelText ""
+textAlignment north-west
+wrap 1
+fgcolor "226 229 230 255"
+mouseInputEnabled 0
+zpos 5
+}
+UpgradePlusBorder7
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 8
+}
+UpgradePlusFill7
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 9
+}
+UpgradePlus7
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+font DefaultBold_53
+labelText ""
+textAlignment center
+wrap 0
+fgcolor "226 229 230 255"
+mouseInputEnabled 0
+zpos 11
+}
+UpgradeSelect7
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 7
+}
+UpgradeDot7_0
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+UpgradeDot7_1
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+UpgradeDot7_2
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+UpgradeDot7_3
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+UpgradeDot7_4
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
 // FD upgrade tiles END
 
 }

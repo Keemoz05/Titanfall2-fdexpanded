@@ -76,6 +76,8 @@ int function FDRL_RetryRefundRun( var run )
     int refund = 0
     foreach ( record in retry.paid )
     {
+        // Shared infantry remains owned across failure; never refund its fee here.
+        if(record.kind=="infantry") continue
         refund += expect int(record.cost)
         if ( record.kind == "augment" )
         {
@@ -139,11 +141,12 @@ bool function FDRL_RetryDataValid( var retry, var players = null )
         foreach ( id in retry.earlier ) if ( typeof id != "string" || id.len()<1 || id.len()>100 ) return false
         foreach ( record in retry.paid )
         {
-            if ( typeof record != "table" || !["augment","upgrade","armory","squad"].contains(expect string(record.kind)) ||
+            if ( typeof record != "table" || !["augment","upgrade","armory","squad","infantry"].contains(expect string(record.kind)) ||
                 typeof record.ref != "string" || typeof record.cost != "int" || record.cost < 1 || record.cost > 5000 ) return false
             if ( record.kind == "augment" && !FDRL_POOL.contains(expect string(record.ref)) && !FDRL_IsRetiredAugment(record.ref) ) return false
             if ( record.kind == "upgrade" && !FDRL_STATS.contains(expect string(record.ref)) ) return false
             if ( record.kind == "squad" && (record.ref!="mortar_hunter" || record.cost!=FDRL_MORTAR_PRICE) ) return false
+            if(record.kind=="infantry" && (record.ref!="militia_squad" || record.cost!=FDRL_INFANTRY_PRICE)) return false
             if ( record.kind == "armory" && BurnReward_GetByRef(expect string(record.ref)).ref != record.ref ) return false
         }
         if("mortarOwned" in retry && typeof retry.mortarOwned!="bool") return false

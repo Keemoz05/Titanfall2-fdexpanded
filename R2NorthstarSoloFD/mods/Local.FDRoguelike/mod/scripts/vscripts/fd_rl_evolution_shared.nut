@@ -52,7 +52,7 @@ string function FDRL_GoldDescription(string id)
     switch(id)
     {
         case "gold_ronin": return "Swing your sword 25% faster and shoot an Arc Wave during each Sword Core cut. Phase Dash leaves a trail of fire."
-        case "gold_legion": return "Gain a shotgun that spends 35 rounds for full close-range Power Shot damage and knockback. Smart Core damage builds up to double as you fire."
+        case "gold_legion": return "Gain a 35-round shotgun with full close-range Power Shot damage and knockback. Smart Core switches to close range, blocks shotgun mode and builds up to double damage as you fire."
         case "gold_ion": return "Each Laser Shot that hits an enemy grants a flat 50% Core charge. Keep up to three Tripwire sets that rearm after 10 seconds."
         case "gold_northstar": return "Flight Core missiles leave cluster explosions. Railgun hits deal 30% more weak-point damage to Titans and Reapers, and Titan weak-point kills cause nuclear ejection."
         case "gold_tone": return "Fire your primary and Tracker Rockets 50% faster, including together. Salvo Core deals 50% more damage with larger rockets and explosions."

@@ -1,0 +1,12 @@
+#base "npc_soldier.txt"
+npc_fd_militia_support
+{
+    BehaviorSelector "behavior_fd_militia_support"
+    Health 500
+    IsGenericGrunt 1
+    DefaultWeapon "mp_weapon_fd_support_rifle"
+    GrenadeWeaponName "mp_weapon_fd_infantry_frag"
+    DefaultModelName "models/humans/grunts/mlt_grunt_rifle.mdl"
+    DefaultModelName_IMC "models/humans/grunts/mlt_grunt_rifle.mdl"
+    DefaultModelName_MIL "models/humans/grunts/mlt_grunt_rifle.mdl"
+}

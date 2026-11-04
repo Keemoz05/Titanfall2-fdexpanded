@@ -1,0 +1,5 @@
+#base "mp_weapon_frag_grenade.txt"
+WeaponData
+{
+    OnWeaponNpcTossGrenade "FDRL_InfantryGrenadeToss"
+}

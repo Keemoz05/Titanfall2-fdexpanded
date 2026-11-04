@@ -286,6 +286,9 @@ void function FDEvolution_Legion(entity player)
     FDRL_EvolutionShotgunCommand(player,[])
     entity soul=player.GetTitanSoul()
     FDRL_CoreActivate(player,1.0)
+    FDEvolution_Check(!gun.s.fdEvoShotgun && !gun.HasMod("fd_evo_shotgun") && !gun.HasMod("fd_evo_shotgun_cost") && !gun.HasMod("LongRangeAmmo"),"Core activation did not immediately exit shotgun into close range")
+    FDRL_EvolutionShotgunCommand(player,[])
+    FDEvolution_Check(!gun.s.fdEvoShotgun,"Shotgun toggle bypassed the Core startup lock")
     FDRL_CoreStarted(player)
     soul.SetCoreChargeStartTime(Time())
     soul.SetCoreChargeExpireTime(Time()+20.0)
@@ -313,7 +316,7 @@ void function FDEvolution_Legion(entity player)
     FDRL_EvolutionMod(gun,"Smart_Core",false)
     FDRL_EvolutionShotgunOff(gun)
     FDEvolution_Check(soul.s.fdEvoFiring==0.0,"Core end did not reset ramp")
-    print("[FD-NEXT] PASS native Smart Core shotgun ammo, five-second firing ramp, pause, 2x damage and cleanup")
+    print("[FD-NEXT] PASS Smart Core close-range ammo, five-second firing ramp, pause, 2x damage and cleanup")
     if(GetConVarString("fd_next_mode")=="combat-fixes")
     {
         var run=FDRL_Run(player)
@@ -327,29 +330,49 @@ void function FDEvolution_Legion(entity player)
             soul.SetCoreChargeExpireTime(0.0)
             gun.SetWeaponPrimaryClipCount(30)
             FDEvolution_Check(gun.GetWeaponPrimaryClipCount()==30,"Low-ammo Core setup failed")
+            // Cover shotgun entered from long range, then native long range.
+            FDRL_EvolutionMod(gun,"LongRangeAmmo",true)
+            foreach(entity offhand in player.GetOffhandWeapons())
+            {
+                if(offhand.GetWeaponClassName()=="mp_titanability_ammo_swap") FDRL_EvolutionMod(offhand,"ammo_swap_ranged_mode",true)
+                if(offhand.GetWeaponClassName()=="mp_titanability_power_shot") FDRL_EvolutionMod(offhand,"power_shot_ranged_mode",true)
+            }
+            if(activation==0) FDRL_EvolutionShotgunCommand(player,[])
+            FDEvolution_Check(activation==0?gun.HasMod("fd_evo_shotgun"):gun.HasMod("LongRangeAmmo"),"Core entry mode setup failed")
             WeaponPrimaryAttackParams useCore
             useCore.pos=player.EyePosition()
             useCore.dir=player.GetPlayerOrNPCViewVector()
             FDEvolution_Check(OnWeaponPrimaryAttack_titancore_siege_mode(core,useCore)>0,"Native Smart Core rejected")
+            FDEvolution_Check(!gun.s.fdEvoShotgun && !gun.s.fdEvoReturnLong && !gun.HasMod("fd_evo_shotgun") && !gun.HasMod("fd_evo_shotgun_cost") && !gun.HasMod("LongRangeAmmo") && !player.GetPlayerNetBool("fdrlShotgunLong"),"Native Core did not immediately select close range and clear shotgun state")
+            foreach(entity offhand in player.GetOffhandWeapons())
+            {
+                if(offhand.GetWeaponClassName()=="mp_titanability_ammo_swap") FDEvolution_Check(!offhand.HasMod("ammo_swap_ranged_mode"),"Core left the long-range mode icon")
+                if(offhand.GetWeaponClassName()=="mp_titanability_power_shot") FDEvolution_Check(!offhand.HasMod("power_shot_ranged_mode"),"Core left the long-range Power Shot icon")
+            }
             wait 0.3
             FDEvolution_Check(gun.HasMod("Smart_Core") && FDRL_CoreControlsWeapons(player),"Active Smart Core lost its borrowed-power lock")
             FDRL_EvolutionShotgunCommand(player,[])
-            FDEvolution_Check(gun.HasMod("fd_evo_shotgun"),"Shotgun toggle during real Smart Core was rejected; reloading="+gun.IsReloading())
+            FDEvolution_Check(!gun.s.fdEvoShotgun && !gun.HasMod("fd_evo_shotgun") && !gun.HasMod("fd_evo_shotgun_cost"),"Shotgun toggle was accepted during real Smart Core")
             wait 0.2
             int coreAmmo=gun.GetWeaponPrimaryClipCount()
-            FDEvolution_Check(coreAmmo==30 && !gun.HasMod("fd_evo_shotgun_cost"),"Core shotgun did not retain its low magazine with native free-ammo settings; clip="+coreAmmo)
+            FDEvolution_Check(coreAmmo==30 && !gun.IsChargeWeapon(),"Close-range Core did not retain its low magazine or kept shotgun charging; clip="+coreAmmo)
             int shots="fdEvoTestShots" in gun.s ? expect int(gun.s.fdEvoTestShots.len()) : 0
             ServerToClientStringCommand(player,"fd_evo_test_primary on")
-            wait 1.5
+            // Normal minigun fire needs its full native ADS spin-up first.
+            wait 3.0
             ServerToClientStringCommand(player,"fd_evo_test_primary off")
             wait 0.3
-            FDEvolution_Check(gun.GetWeaponPrimaryClipCount()==coreAmmo && gun.s.fdEvoTestShots.len()>shots,"Smart Core shotgun failed after a low-ammo activation or spent ammo; clip="+gun.GetWeaponPrimaryClipCount()+" shots="+gun.s.fdEvoTestShots.len()+" before="+shots)
+            FDEvolution_Check(gun.GetWeaponPrimaryClipCount()==coreAmmo && gun.s.fdEvoTestShots.len()>shots && !gun.HasMod("fd_evo_shotgun"),"Close-range Smart Core failed to fire or spent ammo; clip="+gun.GetWeaponPrimaryClipCount()+" shots="+gun.s.fdEvoTestShots.len()+" before="+shots)
             FDRL_EvolutionShotgunCommand(player,[])
             FDRL_ExpansionPower(player,"phase_dash",false)
             FDEvolution_Check(!("phase_dash" in run.shared.powerReady),"Borrowed power bypassed active Smart Core")
             float deadline=Time()+core.GetCoreDuration()+3.0
             while((gun.HasMod("Smart_Core") || IsTitanCoreFiring(player)) && Time()<deadline) wait 0.1
             FDEvolution_Check(!gun.HasMod("Smart_Core") && !soul.s.fdrlCoreActive && !FDRL_CoreControlsWeapons(player),"Smart Core expiry left the reported stuck lock")
+            FDEvolution_Check(!gun.s.fdEvoShotgun && !gun.HasMod("fd_evo_shotgun") && !gun.HasMod("LongRangeAmmo"),"Core expiry restored shotgun or long range")
+            FDRL_EvolutionShotgunCommand(player,[])
+            FDEvolution_Check(gun.HasMod("fd_evo_shotgun") && gun.HasMod("fd_evo_shotgun_cost"),"Shotgun toggle did not unlock after Core")
+            FDRL_EvolutionShotgunCommand(player,[])
             int slot=FDRL_AbilityKey(player,"phase_dash")
             FDEvolution_Check(slot>0,"Borrowed Phase Dash key missing")
             ServerToClientStringCommand(player,"fd_legion_cast "+slot+" down")
@@ -359,7 +382,7 @@ void function FDEvolution_Legion(entity player)
             ServerToClientStringCommand(player,"fd_legion_cast "+slot+" up")
             wait 1.2
         }
-        print("[FD-NEXT] PASS two actual Smart Core activations/expiry, active-Core rejection and numbered borrowed powers after each Core")
+        print("[FD-NEXT] PASS two real Smart Cores from shotgun/long range, close-range icons/free ammo, blocked shotgun, expiry toggle unlock and numbered borrowed powers")
         // The separate ammo modifier uses the last available weapon-mod slot.
         // Check the highest fire-rate rank still resolves with all 31 names.
         var ranks=run.shared.ranks

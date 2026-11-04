@@ -402,6 +402,7 @@ void function FDRL_MortarBindUse(entity player)
 
 void function FDRL_MortarUse(entity player)
 {
+    if(FDRL_InfantryCanAccept(player)) return
     var squad=FDRL_MortarSquad(FDRL_Run(player))
     if(squad!=null) FDRL_MortarRebuild(player,expect table(squad))
 }
@@ -438,7 +439,6 @@ bool function FDRL_MortarRebuild(entity player,table squad)
     if(!FDRL_MortarRestoreFull(player,squad,GetGlobalNetEnt("FD_activeHarvester").GetOrigin()))
     { FDRL_Message(player,"No clear drone launch position. Try again near the Harvester."); return false }
     ServerToClientStringCommand(player,"fd_rl_mortar_hint 0")
-    FDRL_Message(player,"Mortar Hunter Drones repaired: four at full health. No coins spent.")
     return true
 }
 

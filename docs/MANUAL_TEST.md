@@ -1,5 +1,25 @@
 # Regression checklist
 
+At the main-menu console, enter `fd_test_run`. Check the selected map/difficulty,
+wave 5, 5,000 coins and opening reward/shop. Cancel any saved-run replacement to
+keep the previous run. Test a natural failed-wave retry and manual Save/Resume;
+coins and purchases must follow normal rules without another 5,000-coin grant.
+Ordinary Start New Run must still begin at wave 1.
+
+For the new **Militia Support Squad**, use its [focused player checks](verification/FD-Infantry.md#player-checks).
+Buy it once for the team in Upgrades; check 5+4 between-wave delivery, physical
+Use tap versus held disembark, green minimap/battery indicators, automatic support,
+casualties, retry/Resume, map routes and second-human LAN ownership.
+
+For the new profiles, use the FD menu's **Profiles** button. Keep **Profile 1** (existing progress),
+create a fresh Fully Maxed profile, and switch back: old XP, credits, loadouts and
+Resume must remain separate. Check a fresh installation's Normal/Fully Maxed choice,
+20 starting credits, all nine maxed Aegis values, and normal run purchases/rewards.
+Save during wave 4, restart, select the same profile and manually Resume. Check
+Continue returns to setup without stale launch text or a separate cancel button.
+Drone purchase/spawn and successful repair should show no success popup; repair's
+input hint, failures/refunds and actual repair should still work.
+
 The owner reports successful player testing on **2026-10-27**. The game works
 successfully so far. Use these checks after relevant changes; they are not an
 outstanding general gameplay blocker.
@@ -23,3 +43,14 @@ For the 2026-10-28 fixes, check fast/slow Triple Jump presses, wallrun transitio
 and the jumpjet boost sound. Check gold Ion with meter upgrades and Core Conduit:
 the card bonus adds a flat 50 percentage points; ordinary damage/kill charge is
 still earned separately.
+
+While riding a moving friendly Titan, switch among all carried Pilot weapons
+with the wheel, 1-3 and F1-F3, then jump off and switch again. If playing with
+another human, also check riding their Titan. Climb and battery animations
+should keep their normal weapon locks.
+
+With Legion's evolution, start Smart Core from shotgun and from long range.
+It should switch to close range with matching ability icons. B/`fd_shotgun`
+must not enable shotgun during Core; normal free-ammo fire and the damage ramp
+still work. After expiry or an interrupted Core, shotgun stays off until toggled
+on again, then uses 35 rounds per blast. Check normal Power Shot and range switching.

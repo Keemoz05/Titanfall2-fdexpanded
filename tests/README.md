@@ -1,5 +1,62 @@
 # Tests
 
+`Test-FDGruntDamage.ps1 -Label FRESH_LABEL -Port 37028` runs a dedicated native
+server in a fresh test copy. It checks grunt damage against an NPC Titan and the
+Harvester's shields/health on waves 1-5, with all five difficulty branches, plus
+Spectre and invalid/friendly-attacker controls. Difficulty branches are selected
+inside the fixture with a controlled 2.5 damage multiplier in the temporary
+production copy; this does not verify live playlist scalar values. Logs/status stay under
+`.fd-preparation/test-results/fd-grunt-damage-2026-11-02`; the temporary copy is
+removed and only the runner's own process is stopped. This checks server damage
+components, not full matches, player controls or practical balance.
+
+`Test-FDTestRun.ps1 -Label FRESH_LABEL -Port 37024` checks the registered
+`fd_test_run` command from MainMenu in a fresh isolated profile with live developer
+gates disabled. It checks wave 5, exactly 5,000 coins, the opening Ready/shop,
+normal-price purchases, in-match rejection, checkpoint write/restore, saved-run
+replacement cancellation and a normal wave-1 Start afterward. It keeps logs under
+`.fd-preparation/test-results/fd-test-run-2026-10-30` and removes its temporary copy.
+Visible console input, natural combat/retries and full manual Resume remain player
+checks; checkpoint restoration in this fixture is a component check.
+
+`Test-FDInfantry.ps1 -GameRoot ROOT -Label FRESH_LABEL -Mode delivery` checks
+state/reservations and actual native 5+4 unloading with role HP in a disposable
+profile. `-Mode combat` observes real rifle hits and a native frag projectile.
+`-Mode integration` checks the eighth shop tile, repeated purchases, queued
+orders, refunds, retry/upkeep, disk checkpoints, native domes and battery input
+callbacks. See the [verification record](../docs/verification/FD-Infantry.md)
+for recorded pass labels and limits. Physical inputs, visual markers, all-map
+navigation, practical combat and LAN remain player checks. The runner keeps logs
+and removes its test copy, stopping only its own verified game process.
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDProfilesNative.ps1 -GameRoot ROOT -Label FRESH_LABEL`
+runs the actual game in a fresh temporary profile. It checks the first-choice
+dialog, Normal/Fully Maxed creation, switching profiles and visible FD controls,
+then loads Homestead to compile SERVER/CLIENT and compare maxed XP with native
+APIs. It keeps logs/status under
+`.fd-preparation/test-results/fd-profiles-menu-2026-10-29`, removes its temporary
+copy and stops only its own game process. The native process needs normal game
+access outside a restricted sandbox. This is a focused menu/startup check;
+physical inputs, full matches and saved-run gameplay still need player checks.
+
+`node tests/runners/test-fd-profiles.cjs` checks profile storage and dialog flow
+without launching the game. It uses fresh copies and adapts selected production
+Squirrel functions to JavaScript with native API mocks. It covers existing-save
+adoption, fresh Normal/Maxed values, separate runs/finish markers, switch guards,
+corrupt/failed writes, identity protection and dialog capacity. It hashes the
+owner's live saves before/after and removes its temporary files. Evidence and
+`menu-mock.html` are under `.fd-preparation/test-results/fd-profiles-2026-10-28`.
+This is not a native compiler or gameplay check. Connected fresh-profile runners
+now need a selected/created profile before they can export progression; do not
+bypass the first-launch choice in production code to satisfy older fixtures.
+
+`Test-FDNext.ps1 -Mode friendly-ride` uses normal disabled developer helpers and
+a synthetic listen match. It checks client Pilot number/F-key routing and wheel
+cycling through all three guns on foot, on a native friendly Titan ride and after
+dismounting. It also checks native offhand locks, unrelated parenting, inventory,
+ammo and attachment cleanup. Physical input, a moving ride and a second human's
+Titan remain player checks.
+
 `Test-FDNext.ps1 -Mode laser-jump` checks actual client jump input at fast,
 normal and slow cadences, next-frame lift, fourth-jump rejection, landing reset,
 horizontal momentum, fresh-press ordering and ownership. It also runs native and
@@ -95,8 +152,10 @@ volleys and primary input after rockets begin. It counts valid missile entities
 at creation because a rocket can collide before the next polling frame. The
 Reaper check uses real native 40mm projectiles and normal 15-second mark expiry.
 Legion checks 35-round blasts, low-ammo rejection, native damage/knockback and free
-Smart Core ammo from a 30-round magazine, plus two real Smart Cores and numbered
-borrowed powers after each expiry. It also checks the maximum fire-rate rank and
+close-range Smart Core ammo from a 30-round magazine. Two real Cores start from
+shotgun/long range, clear shotgun state and long-range icons, reject shotgun
+toggles, and unlock the toggle and numbered borrowed powers after expiry.
+It also checks the maximum fire-rate rank and
 all normal/extended FD magazine ranks within the engine's 31-name mod limit.
 `-EvolutionLegionOnly` focuses this mode on Legion. Pod asset probes
 are separate from the actual cockpit/combat checks and do not prove gameplay.
@@ -822,3 +881,18 @@ removed. Earlier failed/incomplete diagnostics remain failed evidence.
 
 The 40-card rendered catalog run is `melee-repair-catalog01` in the catalog results
 folder. It passes at actual 1280x720; older stalled runs remain failed evidence.
+
+## Friendly Titan and infantry AI (2026-11-03)
+
+Use `Test-FDArmy.ps1 -Mode infantry` for actual role gunfire, Archer switching
+and Titan anti-infantry hits. `-Mode titan-core` checks 5x native damage credit,
+infantry/Reaper earning and actual seven-chassis Core use/cleanup. `-Types`
+selects a chassis subset. Use a fresh label and an unused loopback port.
+
+`Test-FDInfantry.ps1 -Mode titan-core -Types @("ion","vanguard","legion")`
+uses the real personal Auto-Titan spawn path without Enhanced AI. Archon and
+Brute are accepted types for this listen-server mode. `-Mode integration`
+covers the original squad shop, delivery, service, retry and checkpoint rules.
+
+See [evidence and limits](../docs/verification/FD-Friendly-AI.md). Temporary
+copies and logs remain under `.fd-preparation`; failed checks report failure.

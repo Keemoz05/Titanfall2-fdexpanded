@@ -11,7 +11,11 @@
     { "Name": "fd_solo_active", "DefaultValue": "0" },
     { "Name": "fd_solo_return", "DefaultValue": "0" },
     { "Name": "fd_solo_session", "DefaultValue": "0" },
+    { "Name": "fd_solo_test_run", "DefaultValue": "0" },
     { "Name": "fd_solo_lan_hint", "DefaultValue": "LAN-IP", "Flags": "ARCHIVE_PLAYERPROFILE" }
+  ],
+  "ConCommands": [
+    { "Name": "fd_test_run", "Function": "FDSolo_TestRunCommand", "Context": "UI", "HelpString": "Start a fresh FD run at wave 5 with 5000 coins, using the selected map and difficulty." }
   ],
   "Scripts": [
     { "Path": "fd_solo.nut", "RunOn": "UI || MP",

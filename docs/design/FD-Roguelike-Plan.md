@@ -1,5 +1,401 @@
 # Current run plan
 
+## Friendly combat AI: 2026-11-03
+
+The owner selected AI repairs for the three team Titans, the personal Auto-Titan
+and the existing infantry squad. Paid army training was removed. The squad keeps
+its one-time 1,500-coin purchase, existing health, free wave upkeep and support
+cooldowns. No new army purchase, progression field or save migration was added.
+
+Friendly NPC Titans earn **5 times damage-based Core charge**. Infantry and Reaper
+damage now qualify as well as Titan damage. Piloted Titans, enemy Titans and flat
+Core grants retain their normal rules. There is no timer that grants free charge.
+Native Core-in-use checks, earned-charge caps and existing player builds remain.
+
+The personal Auto-Titan can use its normal abilities and Core without Enhanced
+Auto-Titan. Native weapons still control normal ability cooldowns and use checks.
+Follow and Guard retain native movement; only flight chassis receive flight
+schedules. A ready offensive Core gets priority over a held normal offhand when
+the target fits: a visible Titan/Reaper or at least three visible infantry close
+together, within the weapon's native range. Monarch uses its configured Upgrade
+Core as soon as ready, including its owner's saved Monarch progression. NPC-safe
+native Smart Core and Upgrade Core sounds prevent player-only sound errors.
+
+Friendly Titans aim directly at nearby small enemies, prefer useful close shots
+and keep nearby heavy engagements. Infantry prefer visible Harvester threats;
+the anti-Titan specialist selects Archer by inventory type, then returns to the
+rifle for infantry. Separate friendly rifle/Spitfire variants improve bursts and
+damage without changing player or enemy guns. Rifle damage is 18/10 near/far,
+with 2/1 against heavy armor; Spitfire is 22/12 and 4/2. Native Archer damage stays.
+Cosmetic reactions no longer repeatedly interrupt support-squad combat; native
+danger avoidance, cover, grenades and dialogue remain. The owner approved using
+the stock Militia grunt model for technicians after the Pilot model failed a
+native movement/firing comparison. Their battery role and 750 HP remain.
+
+Initial/retry Titan drops, three team slots, guard/hunter jobs, 30-second
+replacements, retry refill, saving and manual Resume keep their existing rules.
+See [verification](../verification/FD-Friendly-AI.md) for native evidence and the
+remaining player checks across early/late waves and difficulties.
+
+## Early Master grunt damage: 2026-11-02
+
+The owner approved reducing enemy grunt damage on **Master waves 1-3** after
+reporting fast Harvester and Auto-Titan losses before builds develop. Enemy
+grunts no longer receive the Master playlist damage multiplier against friendly
+NPC Titans, including personal Auto-Titans. Their damage to the Harvester's
+shields and health is halved after the existing weapon-specific calculations.
+
+The rule uses the current zero-based wave index (0-2), so the same reduction
+applies on retries and manual Resume without new saved state. Player Pilots and
+piloted Titans keep their existing incoming damage. Other attackers, other
+difficulties and waves 4 onward keep their existing damage rules. Spawns, rewards,
+friendly replacement timing and player builds are unchanged. Unit management,
+army investment and side objectives remain design work; pilotable friendly
+Titans remain a possible future feature.
+
+Focused checks use `tests/runners/Test-FDGruntDamage.ps1` and its native fixture.
+The `grunt07` pass completed 101 native assertions, using a controlled 2.5 damage
+multiplier only in its temporary copy. See [verification](../verification/FD-Grunt-Damage.md).
+Player testing must establish early-wave survival, crossfire pressure and the
+transition to wave 4; component damage checks cannot establish combat balance.
+
+## Separate R2Roguelike loadout access: 2026-11-01
+
+The owner authorized a small code change in the separate campaign mod to allow
+direct Titan kit choices. All registered kits are available in Run Setup, and
+the existing second-kit screen uses unlimited Previous/Next browsing. Its normal
+reward timing remains. No FD code or saves changed. See the
+[change and verification notes](../research/R2Roguelike-Free-Loadouts.md).
+
+## R2Roguelike inspiration and simpler builds: 2026-11-01 (planning only)
+
+The owner played the separate `R2Roguelike` campaign mod and wants inspiration
+from visible effects, useful movement, smarter combat choices, two-kit synergy,
+distinctive enemies and dropped batteries. They prefer fewer effects and direct
+control over the Titan/loadout and strategy. Avoid importing its chip inventory,
+energy budgets, many equipment stats, hidden status interactions or random access
+to the desired loadout. Repeated campaign story/boss order is also a drawback.
+
+Liked examples: Chain Reaction, Rocket Machine Gun, Rearm and Reshield, From the
+Heavens, Ion pylons, First Class Flight, 500kg Missile, Inevitable Pain, Perfect
+Technique, Phase Ammo, Flamethrower, 1+1 SALE and Tone Hack. These are preferences
+for discussion, not a selected implementation list or a new ownership limit.
+
+The [inspiration review](../research/R2Roguelike-Inspiration-Review.md) records
+activation instructions for Hack/pylons, effect triggers, five registered elite
+types, battery-drop rules and a comparison with installed stock Northstar files.
+It separates baseline changes from chip effects and already-stock behavior.
+
+Proposed direction: choose the build foundation, use fewer visible behavior
+changes, and vary enemy roles/waves. Full second-kit switching, elite variants,
+battery rewards and specific augment adaptations still need a concrete scope.
+Keep current native abilities, shared ownership, older saved powers, the nine
+borrowed-power cap, prices, saves/Resume, retries and approved menus. No installed
+augment is retired and no gameplay/layout change is authorized by this review.
+
+## Main-menu test run command: 2026-10-30
+
+The owner requested a simple console entry for the former wave-5/5,000-coin test
+environment. Enter **`fd_test_run`** at the main menu. The registered UI command
+opens the existing FD setup and starts a fresh run on its selected map/difficulty.
+It uses the normal profile/loadout readiness and saved-run replacement checks;
+Cancel keeps the previous run. The replacement dialog explains the test start.
+
+Only the validated launch arms a non-archived request. The server consumes it
+once, starts at wave index 4 (wave 5), grants exactly 5,000 run coins without
+skipped-wave payments, and keeps the opening shop/reward/Ready flow. A shorter
+map uses its last available wave. Normal retries, purchases, saving, permanent
+progression and manual Resume remain enabled. Resume never reseeds the balance.
+Normal Start, Resume, launch cancellation/failure and return to the main menu
+clear the request. The command is ignored during an active match or launch.
+Old `fd_rl_test_final_wave` settings and both developer gates remain disabled in
+the live build; the explicit command is independent of those older test settings.
+
+Focused native coverage uses `tests/runners/Test-FDTestRun.ps1` and
+`tests/fixtures/fd_test_run_verify.nut`. The `test-run07` native pass verified the
+command, exact wave/cash, purchases, checkpoint restoration, cancelled replacement
+and a subsequent normal wave-1 Start. See [verification](../VERIFICATION.md).
+Player checks still cover entering the
+command in the visible console, natural combat/retries and saved-run continuation.
+
+## Numbered profile labels: 2026-10-29
+
+The owner requested **Profile 1**, **Profile 2**, and so on for all profile labels,
+including existing saves and the FD setup screen. Use catalog order for stable
+numbers; profile deletion is still unavailable. Remove the repeated **Current
+profile:** line from the Profiles dialog and retain **(Current)** on its selected
+button. Keep the Normal Progression/Fully Maxed creation choices and save data.
+Existing stored names can remain in their records; display the numbered labels
+without a save migration or an extra catalog write.
+
+## Blank main menu repair: 2026-10-29
+
+The player's startup log showed a UI compile error in `fd_rl_profiles.nut`.
+The new profile code passed untyped JSON fields into typed functions and assigned
+them to typed variables without `expect` checks. This stopped the whole UI VM,
+leaving only the background video. Add the required string, table and integer
+checks, including the profile creation marker validator.
+
+Native testing also found that Fully Maxed creation read empty XP caches in the
+disconnected frontend. Read the same native XP datatables directly, using the
+native 99-generation Titan/weapon/faction caps and weapon row-to-save mapping.
+Keep normal credits, fresh statistics, existing save paths and manual Resume.
+Do not initialize a connected lobby or change the approved menu layout.
+
+The reusable native profile/menu check passed first choice, both profile modes,
+profile switching, visible FD setup controls, server/client compilation and a
+comparison with native XP limits. The 15 disk/UI mock checks passed too. Evidence
+is under `.fd-preparation/test-results/fd-profiles-menu-2026-10-29`, with the final
+native pass in `fix07-*`. Temporary profiles were removed. The player still needs
+to restart the game and confirm the menu and their existing Current Progress;
+these checks do not establish physical controls, full matches or saved-run play.
+
+## Purchasable infantry squad and dropship delivery: 2026-10-29
+
+The **Militia Support Squad** is installed. The owner approved implementation,
+compatible native human model choices, **1,500 run coins**, free upkeep once per
+genuinely new wave, role health, and the support values below. The squad uses the
+empty eighth tile in **Upgrades**, beside Mortar Hunter Drones. The approved menu
+layout is retained. See the [unit catalog](FD-Unit-Catalog.md).
+
+### Purchase and shared ownership
+
+One buyer pays for **one nine-person squad for the whole Militia team**. The
+shared slot is reserved before payment without yielding, so repeated or competing
+requests cannot charge twice. Every player's shop shows shared ownership and the
+living/pending count. The purchase is available to Pilot builds, including Titanless.
+
+The buyer's identity is retained for payment and damage/Aegis attribution. Their
+death, embark, Titan change or disconnect does not dismiss the squad or reopen
+the purchase slot. While that buyer is absent, the squad keeps fighting without
+assigning their credit to another player. Credit resumes when the buyer returns.
+Spawned damage retains its source context. Support may help any friendly Titan.
+
+### Roster, appearance and weapons
+
+| Count | Role | Model, equipment and health |
+| --- | --- | --- |
+| 5 | Riflemen | Native Militia rifle grunt, R-201, 500 HP each. |
+| 1 | Heavy gunner | Shield Captain model, Spitfire, 1,000 HP. |
+| 1 | Shield engineer | Generic Geist Pilot model, rifle, 750 HP; native dome shield. |
+| 1 | Titan technician | Militia grunt model, rifle, 750 HP; accepted battery service. |
+| 1 | Anti-Titan specialist | Militia rifle grunt model, rifle and Archer with native NPC switching, 750 HP. |
+
+Dedicated AI settings preserve stock/enemy grunts. Role health is reapplied after
+native deployment, so the cosmetic model and difficulty callbacks do not replace
+it. Native human animation compatibility takes priority over a distinct costume;
+no story characters, robot model swaps, equipment pickup or role transfer are added.
+The technician uses the native overhead battery icon rather than a collectible prop.
+
+All living, deployed soldiers receive always-visible green native minimap dots
+for Militia players. Reserved passengers and corpses do not receive extra deployed
+markers. The ready battery icon is separate. Effective visibility for late joins
+and all human teammates remains a player/LAN check.
+
+Every role can throw ordinary native frag grenades. A dedicated friendly behavior
+selector enables the native grenade schedule while keeping MP cover, movement,
+melee, hazard avoidance and combat. One rotating three-second opportunity prevents
+a nine-soldier volley; a successful throw imposes an additional 18-second role
+cooldown. Native range, safety, trajectory, animation and weapon cooldown rules
+still apply. Battery work takes priority over grenade opportunities. Cooldowns
+survive soldier replacement, retry and Resume. Stock enemy selectors are unchanged.
+
+### Dropships, upkeep and casualties
+
+Initial delivery and replacements happen **between waves**. A combat purchase
+stays paid and pending until a preparation phase. There are no casualty-triggered
+combat flights, minimum casualty thresholds or 60-second replacement loops.
+
+A full roster uses **two native dropships, five passengers then four**. Each ship
+has at most six native zipline seats. Up to six replacements use one ship; seven
+or eight use two. A fixed reserved manifest prevents later casualties joining an
+airborne batch. Surviving soldiers remain in place. At each genuinely new wave,
+heal survivors and mark missing roles for one free replacement batch. Repeated
+pre-wave callbacks do not heal again. A full wipe retains ownership but waits
+until the next new-wave preparation phase.
+
+Routes are checked near the Harvester for flight clearance and human navigation
+at every dismount point. Dispatch pins the checked animation and route rather
+than searching again. New arrivals walk to separate nearby defense posts; there
+is no silent ground-spawn fallback for transport failure. Native ships leave after
+unloading. Flight waits are bounded at 35 seconds per ship, and combat start
+cancels unfinished arrivals while retaining undelivered slots as pending.
+
+No safe route leaves a visible pending order for a later preparation opportunity
+without blocking Ready. A hard transport failure before any successful dismount
+returns the original fee once and clears ownership. Partial delivery retains the
+purchase and only its undelivered roles remain pending. A soldier killed after
+deployment is a combat casualty, never a reason for a full refund.
+
+Death removes the living role, minimap marker and support availability; corpses
+are bounded to ten seconds. Other soldiers do not inherit specialist equipment.
+Friendly Militia damage is blocked; enemy attacks and world hazards remain lethal.
+The squad is not registered as wave enemies and cannot hold up wave completion.
+Native no-weapon-drop flags prevent equipment farming.
+
+### Autonomous defense and native dialogue
+
+The squad defends around the Harvester using distinct reachable human navigation
+goals: riflemen/heavy about 420 units out, specialists about 280. Native combat,
+cover, weapon handling, awareness, reloads, melee and immediate hazard reactions
+remain in control. Nearby fights can interrupt movement; periodic goals draw
+soldiers back from long pursuits. Technician approach/service temporarily owns
+its movement goal. Survivors are not teleported to a player or replacement ship.
+
+The normal NPC spawn path retains installed multiplayer Militia sighting and
+friendly-proximity dialogue hooks and their gates/cooldowns. Campaign chatter
+controllers are not copied into FD. Physical model gestures, chatter variety,
+covering fire, stuck-route recovery and avoidance of the existing three friendly
+Titans still require player checks on each map. No claim of all-map navigation
+support is made from Homestead fixtures.
+
+Player commands are deferred: no Follow Me, Defend Here, leader takeover, command
+menu or new squad-command key. Native Pilot abilities, parkour, autonomous Titan
+piloting, Pilot healing, Stim and overshields are not part of this purchase.
+
+### Automatic dome shield
+
+The engineer deploys a native dome when at least two soldiers within 700 units
+have taken hostile/world damage during the last four seconds. Duration is **eight
+seconds**, with a **45-second** role cooldown. The independent projector survives
+engineer death until its original expiry. A restored active shield receives only
+its saved remaining duration; replacing the engineer does not refresh cooldown.
+
+The installed native bubble blocks bullets in both directions and radius damage,
+damages enemy contacts and restricts enemy Titanfall nearby. These are native dome
+rules, not a one-way firing wall. Practical placement/protection and friendly
+firing interactions remain player checks. It consumes no borrowed-power slot.
+
+### Technician battery offers and Use acceptance
+
+The technician selects the lowest-health eligible friendly player Titan,
+Auto-Titan or team NPC Titan within **1,200 units of the Harvester**, below **60%
+health**, with useful health restoration available. It approaches a reachable
+side point; unsafe, interrupted or unreachable offers cancel with backoff. Offers
+expire after 20 seconds. A native ready icon and brief approach/Use hint identify
+the technician and the current offer.
+
+No proximity heal is allowed. The player must **tap the current Use binding**
+(normally E) while looking at the technician, within 320 units; technician and
+patient must be within 260 units and the Titan moving below 100 units/second.
+Acceptance requires a release within 0.3 seconds. A piloted Titan's driver accepts
+its own offer; a nearby friendly player explicitly accepts for an unpiloted Titan.
+Held Use, stale offers, another recipient and repeated input cannot spend it twice.
+The existing drone-repair handler yields while a valid battery offer targets Use.
+Physical hold-to-disembark/embark priority remains a player check.
+
+An accepted service takes **two seconds** and cancels on invalid target, movement,
+technician/player death, context action, incoming fire, leaving/save or external
+healing. During service the technician pauses combat. Only completion heals and
+starts a **60-second** recharge; cancellation does not consume the ready service.
+The amount follows the installed ordinary battery rule: native health segment
+times `battery_health_frac` (default 0.5), capped at the current normal/doomed
+health maximum, plus full native shields. It grants **no Core charge, undoom or
+resurrection**. No forced rodeo/climb animation or battery pickup is created.
+
+### Retry, checkpoints and cleanup
+
+Normal retries restore the squad's **combat-start condition**, positions and
+remaining support/grenade cooldowns, without new upkeep. A purchase made during
+the failed attempt remains paid and pending; it does not open another team slot
+between failure and restoration. Previously undelivered passengers may resume
+between waves, but combat casualties do not receive an extra retry replacement.
+The existing failed-attempt earnings rollback and ordinary retry limits remain.
+
+Team checkpoints store the squad **once**, including buyer, role health/positions,
+delivery reservations, service-wave marker, cooldowns and active dome duration.
+Repeated restore replaces the old runtime rather than duplicating units. Older
+saves without the optional squad field load as no purchase. Existing progression,
+save paths and manual Resume stay enabled and unchanged.
+
+New Start, terminal finish, abandon and world replacement remove squad bodies,
+transports, active shields and prompts. Epoch guards and flight cancellation stop
+stale arrival callbacks affecting a new run. Buyer death/embark alone is not cleanup.
+
+### Verification and remaining player checks
+
+Reusable checks are in `tests/fixtures/fd_infantry_verify.nut` and
+`tests/runners/Test-FDInfantry.ps1`. Native evidence is retained under
+`.fd-preparation/test-results/fd-infantry-2026-10-29`. Fresh test copies are removed.
+The `combat24` pass observed real rifle hits and a native frag projectile;
+`delivery25` deployed all nine soldiers through actual 5+4 ships with role HP.
+Integration results and limitations are recorded in `docs/verification/FD-Infantry.md`.
+
+The owner still checks physical Use/hold and controller navigation, visible green
+markers and battery icons, automatic support in combat, Archer switching against
+Titans/Reapers, Militia chatter, survivability, full matches, map routes and LAN.
+Transport interruption/bad routes, disconnect/reconnect and repeated manual Resume
+need broader player coverage. These fixtures do not prove those gameplay results.
+
+## Separate progression profiles and menu cleanup: 2026-10-28
+
+The owner approved implementation with focused mock testing. First-time players
+choose **Normal Progression** or **Fully Maxed**. Existing local progress is adopted
+in place as **Current Progress**, including its saved run and finish markers.
+Never copy an earned profile into the fresh Fully Maxed option or reset existing
+progress. Its starting credits stay at the normal 20, as confirmed by the owner.
+
+The FD setup menu adds **Profiles**, using native dialogs and their actual button
+capacity. Players can create and load full separate profiles; names are automatic
+and the list uses pages when needed, with up to 100 profiles. Each keeps its own
+Pilot/weapon/Titan/faction progression, Aegis values for nine Titans, credits,
+loadouts, run report and one manually resumable run. Switch only outside matches,
+after loadout writes and run reads finish. No profile deletion is included.
+
+Fresh Fully Maxed profiles use the native maximum XP/levels, all normal equipment
+unlocks, and fresh statistics/default loadouts. Normal profiles start with zero
+earned XP. Both keep all chassis and cosmetic access. Run cash, purchases, augments,
+retries and wave rewards keep their normal rules. Creating a profile grants no XP
+credits, match wins or run rewards. Initialization happens once; later earnings and
+loadout changes use the existing verified permanent-save flow.
+
+The verified `fd_profiles_v1` catalog selects a safe file prefix. The existing
+profile uses its unchanged `fd_profile_v1` / `fd_run_v1` files; new profiles use
+`fd_slot_<id>_profile_v1` / `fd_slot_<id>_run_v1` and their own finish markers.
+Each record retains verified alternating data/head backups. Failed/corrupt reads
+report an error and preserve files. A late profile packet cannot replace a different
+profile identity. Switching never launches a run or grants XP.
+
+Remove only the successful mortar-drone purchase/spawn and repair notices. Keep
+the repair input hint, repair behavior, failure messages and refunds. Hide the
+extra launch-cancel button and clear launch text when returning from a match;
+native footer Back remains available.
+
+The read-only Aegis review found that the older native-summary totals below omit
+the approved extra final-wave payment. With five waves, no boosts/failures/caps,
+the actual solo victory totals are Easy/Regular **15**, Hard **22**, Master **29**,
+and Insane **34**. Saving after wave 4's halfway payment retains that XP; replaying
+and completing the run adds one more than those totals. Saving before halfway
+adds no Aegis payment. Keep the existing accepted permanent-XP replay rule.
+
+Focused adapted-source disk/UI mock checks and a small HTML menu mock are kept
+under `.fd-preparation/test-results/fd-profiles-2026-10-28`. Native compilation,
+first-launch controls, profile switching, actual save/resume and full matches
+still need player checks. Do not describe the mock as a native/gameplay pass.
+
+## Legion Smart Core shotgun limit: 2026-10-28
+
+Smart Core activation exits Legion's shotgun mode and selects close range,
+including the native mode-switch and Power Shot icons. Clear the remembered
+long-range selection so Core ending cannot restore shotgun or the old range.
+Reject B/`fd_shotgun` throughout Core startup and use. After Core ends, the
+player can turn shotgun mode on again; each normal blast still requires and
+spends 35 rounds. Keep native Power Shot and range switching, Smart Core's free
+ammo and its firing-time damage ramp. This supersedes older rules allowing
+shotgun blasts during Smart Core. Natural controls and combat need player testing.
+
+## Friendly Titan weapon switching: 2026-10-28
+
+The custom weapon selector now allows an armed Pilot to change carried weapons
+while riding a living friendly Titan. Number keys 1-3, F1-F3 and both mouse-wheel
+directions use the same validated selector, including the anti-Titan weapon.
+The Pilot must have a real native rodeo attachment to that Titan. The armed
+ride's idle animation still reports a native context action, so allow that
+specific state. Keep climb/battery weapon locks, phase locks and other context
+or parented states blocked.
+Switching must not detach the rider or change inventory/ammo. Natural movement,
+physical controls and riding another human's Titan still need player testing.
+
 ## Ion charge and Triple Jump fix: 2026-10-28
 
 The gold Ion Laser Shot bonus grants a flat 50 percentage points once per shot
@@ -2861,7 +3257,8 @@ The [Barrage fix](FD-Barrage-Control-Workaround.md) protects the temporary launc
 restores guns/ability use and keeps wheel/F1/F2/F3 weapon selection. The
 [UI record](FD-UI-Proposals.md) covers menus, placeholders and Tab.
 
-The planned mortar hunter squad above is the next reinforcement work; ordinary
-grunt recruitment and Side Objectives/pacing expansion remain later work. Radio,
+Mortar Hunter Drones and the shared nine-person Militia Support Squad are installed.
+The squad follows the 2026-10-29 specification above; Side Objectives/pacing
+expansion remain later work. Radio,
 cloak drones, named story recruits, Pilotable Reaper and custom permanent upgrades
 remain excluded/deferred. See the [unit catalog](FD-Unit-Catalog.md).

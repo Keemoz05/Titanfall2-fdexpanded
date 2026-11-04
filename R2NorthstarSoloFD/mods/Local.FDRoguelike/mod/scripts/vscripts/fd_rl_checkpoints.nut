@@ -129,7 +129,7 @@ table function FDRL_CaptureCheckpoint()
     return { schema = 2, spawn = "fresh_pilot", phase = fdrlCheckpoint.combat ? "combat" : "intermission", identity = fdrlCheckpoint.identity, unfinished = true, map = GetMapName(), playlist = GetCurrentPlaylistName(),
         wave = wave, retries = FD_GetNumRestartsLeft(), reserve = GetTeamReserve(),
         harvester = harvesterData,
-        players = players, friendlies = FDTitanTeam_Capture(), equipment = FDRL_CaptureEquipment() }
+        players = players, friendlies = FDTitanTeam_Capture(), equipment = FDRL_CaptureEquipment(), infantry = FDRL_InfantryCapture() }
 }
 
 bool function FDRL_CheckpointValid( var data )
@@ -138,6 +138,7 @@ bool function FDRL_CheckpointValid( var data )
     {
         if ( typeof data != "table" || data.schema != 2 || data.spawn != "fresh_pilot" || !["combat","intermission"].contains(expect string(data.phase)) || typeof data.identity != "string" || data.identity.len()<1 || data.identity.len()>80 || typeof data.unfinished != "bool" || !FDSolo_ValidPair( expect string( data.map ), expect string( data.playlist ) ) ) return false
         if ( typeof data.wave != "int" || data.wave < 0 || data.wave >= 20 || typeof data.retries != "int" || data.retries < 0 || data.retries > 3 || typeof data.reserve != "int" || data.reserve < 0 || typeof data.players != "table" || data.players.len() < 1 || data.players.len() > 4 ) return false
+        if("infantry" in data && data.infantry!=null && !FDRL_InfantryStateValid(data.infantry)) return false
         foreach ( identity, snapshot in data.players )
         {
             if ( typeof identity != "string" || identity.len()<1 || identity.len()>80 || typeof snapshot != "table" || snapshot.len()<5 || snapshot.len()>7 || !FDRL_ValidateRunSnapshot( snapshot.run ) || !FDRL_AegisStateValid(snapshot.aegis) || !FDRL_MortarCheckpointValid(snapshot,expect string(identity)) ) return false
@@ -237,6 +238,7 @@ void function FDRL_RestoreWorld()
     UpdateTeamReserve( expect int( data.reserve ) )
     FDTitanTeam_Restore( expect table( data.friendlies ) )
     FDRL_RestoreEquipment( expect array( data.equipment ) )
+    FDRL_InfantryRestore("infantry" in data?data.infantry:null)
     fdrlCheckpoint.restoring = false
     SetConVarBool( "fd_rl_resume", false )
 }

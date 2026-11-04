@@ -137,6 +137,7 @@ bool function OnAbilityStart_TitanCore( entity weapon )
 
 	#if SERVER
 	CoreBegin( titan, titan, weapon )
+	FDRL_TitanAI_CoreStarted(titan,weapon)
 	#endif
 
 	if ( titan.IsPlayer() )

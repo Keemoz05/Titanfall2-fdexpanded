@@ -328,10 +328,12 @@ entity function FDTitanTeam_CreateNPC( string preset, vector origin, vector angl
         soul.capturable = false
     }
     titan.SetTitle( role )
+    titan.SetEfficientMode(false)
     titan.SetHudInfoVisibilityTestAlwaysPasses( true )
     ShowName( titan )
     titan.DisableNPCFlag( NPC_ALLOW_INVESTIGATE | NPC_ALLOW_PATROL )
     titan.DisableBehavior( "Follow" )
+    FDRL_TitanAI_Attach(titan)
     return titan
 }
 

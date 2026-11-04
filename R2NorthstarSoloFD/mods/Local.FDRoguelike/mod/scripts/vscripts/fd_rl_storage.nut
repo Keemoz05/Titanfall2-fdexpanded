@@ -7,6 +7,7 @@ globalize_all_functions
 // overwritten by a write; the last committed slot survives an interrupted write.
 table fdrlStorageBusy
 int fdrlStorageSerial = 0
+bool function FDRL_StorageBusy() { return fdrlStorageBusy.len()>0 }
 
 bool function FDRL_JSONEqual( var a, var b )
 {
@@ -62,9 +63,18 @@ bool function FDRL_EnvelopeValid( var value, string kind )
     catch ( ex ) { return false }
 }
 
-table function FDRL_StoreLoad( string kind, bool validateCheckpoint = false )
+string function FDRL_StoreBase( string kind, string slot = "" )
 {
-    string base = "fd_" + kind + "_v1"
+    if ( kind == "profiles" ) return "fd_profiles_v1"
+    if ( slot == "" ) slot = GetConVarString("fd_rl_profile_slot")
+    if ( !FDRL_ProfileSlotValid(slot) ) throw "No valid local profile selected"
+    return (slot == "legacy" ? "fd_" : "fd_slot_" + slot + "_") + kind + "_v1"
+}
+
+table function FDRL_StoreLoad( string kind, bool validateCheckpoint = false, string slot = "" )
+{
+    if ( slot == "" && kind != "profiles" ) slot = GetConVarString("fd_rl_profile_slot")
+    string base = FDRL_StoreBase(kind,slot)
     table absent = { ok = true, absent = true, slot = "b", generation = 0, identity = "", payload = {} }
     bool exists = NSDoesFileExist( base + ".head.json" ) || NSDoesFileExist( base + ".head.previous.json" ) ||
         NSDoesFileExist( base + ".a.json" ) || NSDoesFileExist( base + ".b.json" )
@@ -79,10 +89,10 @@ table function FDRL_StoreLoad( string kind, bool validateCheckpoint = false )
             bool a = NSDoesFileExist(base+".a.json")
             bool b = NSDoesFileExist(base+".b.json")
             if ( a == b ) continue
-            string slot = a ? "a" : "b"
-            table orphan = FDRL_ReadRecord(base+"."+slot+".json")
+            string bank = a ? "a" : "b"
+            table orphan = FDRL_ReadRecord(base+"."+bank+".json")
             if ( !orphan.ok || !FDRL_EnvelopeValid(orphan.data,kind) || orphan.data.generation!=1 ) continue
-            head = {ok=true,data={schema=1,kind=kind,slot=slot,generation=1,identity=orphan.data.identity}}
+            head = {ok=true,data={schema=1,kind=kind,slot=bank,generation=1,identity=orphan.data.identity}}
         }
         else head = FDRL_ReadRecord( base + suffix )
         if ( !head.ok ) continue
@@ -92,6 +102,7 @@ table function FDRL_StoreLoad( string kind, bool validateCheckpoint = false )
             table read = FDRL_ReadRecord( base + "." + head.data.slot + ".json" )
             if ( !read.ok || !FDRL_EnvelopeValid( read.data, kind ) || read.data.generation != head.data.generation || read.data.identity != head.data.identity ) continue
             if ( kind == "profile" && ( !FDRL_ProfileValid( read.data.payload ) || read.data.payload.identity != read.data.identity ) ) continue
+            if ( kind == "profiles" && !FDRL_ProfileCatalogValid(read.data.payload) ) continue
             #if SERVER
                 if ( kind == "run" && validateCheckpoint && ( !FDRL_CheckpointValid(read.data.payload) || read.data.payload.identity != read.data.identity ) ) continue
             #else
@@ -107,7 +118,7 @@ table function FDRL_StoreLoad( string kind, bool validateCheckpoint = false )
             }
             if ( kind == "run" )
             {
-                string marker = FDRL_FinishPath(expect string(read.data.identity))
+                string marker = FDRL_FinishPath(expect string(read.data.identity),slot)
                 if ( NSDoesFileExist(marker) )
                 {
                     table finish = FDRL_ReadRecord(marker)
@@ -124,41 +135,49 @@ table function FDRL_StoreLoad( string kind, bool validateCheckpoint = false )
     return { ok = false, absent = false }
 }
 
-bool function FDRL_StoreSave( string kind, string identity, table payload )
+bool function FDRL_StoreSave( string kind, string identity, table payload, string slot = "" )
 {
-    while ( kind in fdrlStorageBusy ) WaitFrame()
+    if ( slot == "" && kind != "profiles" ) slot = GetConVarString("fd_rl_profile_slot")
+    string key = FDRL_StoreBase(kind,slot)
+    while ( key in fdrlStorageBusy ) WaitFrame()
     int token = ++fdrlStorageSerial
-    fdrlStorageBusy[kind] <- token
-    OnThreadEnd( void function() : ( kind, token )
-    { if ( kind in fdrlStorageBusy && fdrlStorageBusy[kind] == token ) delete fdrlStorageBusy[kind] } )
+    fdrlStorageBusy[key] <- token
+    OnThreadEnd( void function() : ( key, token )
+    { if ( key in fdrlStorageBusy && fdrlStorageBusy[key] == token ) delete fdrlStorageBusy[key] } )
     bool ok = false
-    try { ok = FDRL_StoreSaveLocked( kind, identity, payload ) }
+    // Resolve the slot before any asynchronous read/write can yield.
+    try { ok = FDRL_StoreSaveLocked( kind, identity, payload, slot ) }
     catch ( ex ) { print( "[FDRL-STORAGE] SAVE FAILED " + kind + ": " + ex ) }
-    if ( kind in fdrlStorageBusy && fdrlStorageBusy[kind] == token ) delete fdrlStorageBusy[kind]
+    if ( key in fdrlStorageBusy && fdrlStorageBusy[key] == token ) delete fdrlStorageBusy[key]
     return ok
 }
 
-bool function FDRL_StoreSaveLocked( string kind, string identity, table payload )
+bool function FDRL_StoreSaveLocked( string kind, string identity, table payload, string slot = "" )
 {
     // Real checkpoint writes recover a valid older head before choosing a slot.
-    table old = FDRL_StoreLoad( kind, kind=="run" && FDRL_RunMetadataValid(payload) )
+    table old = FDRL_StoreLoad( kind, kind=="run" && FDRL_RunMetadataValid(payload), slot )
     if ( !old.ok ) return false
-    string base = "fd_" + kind + "_v1"
-    string slot = old.slot == "a" ? "b" : "a"
+    if ( kind == "profile" && !old.absent && old.identity != identity ) return false
+    if ( kind == "profile" && (!FDRL_ProfileValid(payload) || payload.identity != identity) ) return false
+    if ( kind == "profiles" && !FDRL_ProfileCatalogValid(payload) ) return false
+    string base = FDRL_StoreBase(kind,slot)
+    string bank = old.slot == "a" ? "b" : "a"
     int generation = expect int( old.generation ) + 1
     table envelope = { schema = 1, kind = kind, identity = identity, generation = generation, payload = payload }
-    if ( !FDRL_VerifiedWrite( base + "." + slot + ".json", envelope ) ) return false
+    if ( !FDRL_VerifiedWrite( base + "." + bank + ".json", envelope ) ) return false
     if ( !old.absent && !FDRL_VerifiedWrite( base + ".head.previous.json", expect table( old.head ) ) ) return false
-    table head = { schema = 1, kind = kind, identity = identity, generation = generation, slot = slot }
+    table head = { schema = 1, kind = kind, identity = identity, generation = generation, slot = bank }
     if ( !FDRL_VerifiedWrite( base + ".head.json", head ) ) return false
     print( "[FDRL-STORAGE] VERIFIED " + kind + " generation=" + generation )
     return true
 }
 
-string function FDRL_FinishPath( string identity )
+string function FDRL_FinishPath( string identity, string slot = "" )
 {
     // Hex encoding keeps arbitrary validated identities inside this mod's save folder.
-    return "fd_run_finished_" + FDRL_HexEncode(identity) + ".json"
+    if ( slot == "" ) slot = GetConVarString("fd_rl_profile_slot")
+    if ( !FDRL_ProfileSlotValid(slot) ) throw "No valid local profile selected"
+    return (slot == "legacy" ? "fd_run_finished_" : "fd_slot_" + slot + "_run_finished_") + FDRL_HexEncode(identity) + ".json"
 }
 
 bool function FDRL_StoreFinish( string identity )

@@ -1,15 +1,48 @@
 # FD reinforcement candidates
 
-Updated 2026-10-18. Archon/Brute4 direct player selection is installed; controls,
+Updated 2026-11-03. Archon/Brute4 direct player selection is installed; controls,
 combat and Aegis effects need player checks. Defender randomization/patrol changes
 are installed: one seven-native-type defender roll retained after death, two
-six-type hunter rerolls, 60s replacements, immediate initial/retry drops.
+six-type hunter rerolls, 30s replacements, immediate initial/retry drops.
 See the [current plan](FD-Roguelike-Plan.md) and [UI record](FD-UI-Proposals.md).
 
-**Mortar Hunter Drone is installed.** It is the first reinforcement purchase.
-Ordinary rifle-grunt recruitment and other rows
+**Mortar Hunter Drones and Militia Support Squad are installed.** Other rows
 remain later options. Cloak drones, named story recruits and Pilotable Reaper are
 excluded; ordinary NPC Reapers remain candidates for later work.
+
+## Shared infantry squad: 2026-10-30
+
+Buy **Militia Support Squad** in Upgrades for **1,500 run coins**, once for the
+whole team. Five riflemen, one heavy, shield engineer, Titan technician and
+anti-Titan specialist arrive by native dropships in **5+4** batches between waves.
+A combat purchase queues its arrival. Riflemen have 500 HP, specialists 750 HP
+and the heavy 1,000 HP. Free upkeep heals survivors and replaces missing roles
+once per genuinely new wave. Retries restore combat-start condition without
+another upkeep grant. No role transfers, equipment recovery or player commands.
+
+The squad autonomously defends near the Harvester with native grunt combat,
+cover, rifle/Spitfire/Archer handling, paced frag grenades and existing Militia
+dialogue hooks. Living deployed soldiers use green friendly minimap markers.
+The engineer has an automatic eight-second native dome with a 45-second cooldown.
+The technician approaches friendly Titans below 60% health. A player must tap
+Use to accept two-second battery health/shield service; successful service starts
+a 60-second recharge. It gives no Core or undoom. A nearby friendly player accepts
+for an unpiloted Titan. The ready technician has a native overhead battery icon.
+
+Models use native Militia rifle grunts, Shield Captain and a compatible engineer
+Pilot appearance. The technician and Archer roles use the rifle-grunt appearance for
+animation compatibility. Native combat/grenade and actual nine-passenger dropship
+checks passed on Homestead. See the [full rules](FD-Roguelike-Plan.md#purchasable-infantry-squad-and-dropship-delivery-2026-10-29)
+and [verification record](../verification/FD-Infantry.md) for evidence and remaining
+player checks. Native Archer switching and an actual anti-Titan rocket hit now
+pass. Controls, visual markers, balance, all-map routes, full matches and LAN
+still need players.
+
+The [friendly AI repair](FD-Roguelike-Plan.md#friendly-combat-ai-2026-11-03)
+adds anti-infantry aim/targeting, friendly weapon variants and repaired Archer
+switching. Technician movement/fire now uses the owner-approved grunt model.
+The three team Titans and personal Auto-Titan gain damage-based Core at 5x,
+including infantry and Reapers. There are no paid army-training levels.
 
 ## Mortar Hunter Drone squad: 2026-10-18
 
@@ -39,7 +72,7 @@ variants are not automatically useful units.
 
 | Family | Possible shop options using existing content | Evidence / remaining work |
 | --- | --- | --- |
-| Grunts | First reinforcement test: one simple friendly rifle grunt. Other squad/weapon variants later. | Standard grunt creation passed. Friendly combat, purchase and cleanup remain user checks. |
+| Grunts | Shared nine-person Militia Support Squad is installed. | Native rifle hits, frag throw and 5+4 deployment passed; see the squad verification record for integration and player checks. |
 | Special soldiers | Shield Captain; shield/rocket-drone summoners; sidearm/training variants. | Shield Captain and a drone summoner created. Shield use, drone summoning and special variants are not confirmed. |
 | Spectres | Rifle/anti-Titan robot squad; mortar Spectres. | Standard and mortar settings created. Proper mortar behavior and loadout need checks. |
 | Stalkers | Standard/FD Stalkers, crawling Stalkers, zombie and mossy variants. | FD, crawling FD and zombie representatives created. Other variants and weapons are untested. |

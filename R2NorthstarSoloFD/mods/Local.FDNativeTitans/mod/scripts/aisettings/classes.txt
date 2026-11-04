@@ -159,6 +159,11 @@ classes
 
 	// Friendly-only variants retain native combat AI and replace only targetinfo.
 	import fd_mortar_hunter_drone.txt
+	import npc_fd_militia_support.txt
+	import npc_fd_support_heavy.txt
+	import npc_fd_support_engineer.txt
+	import npc_fd_support_technician.txt
+	import npc_fd_support_antititan.txt
 	import fd_friendly_titan_atlas_stickybomb.txt
 	import fd_friendly_titan_atlas_tracker.txt
 	import fd_friendly_titan_atlas_vanguard.txt
