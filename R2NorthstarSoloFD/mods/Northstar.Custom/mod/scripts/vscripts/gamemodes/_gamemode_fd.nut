@@ -84,6 +84,7 @@ struct {
 	bool easymodeSmartPistol = false
 	bool harvesterPerfectWin = true
 	bool isLiveFireMap = false
+	bool fastTestLaunch = false
 	int moneyInBank = 0
 	
 	string animationOverride = ""
@@ -175,9 +176,15 @@ void function GamemodeFD_Init()
 	//Live Fire map check
 	if ( GetMapName().find( "mp_lf_" ) == null )
 	{
-		SetShouldUsePickLoadoutScreen( true )
-		SetShouldSpectateInPickLoadoutScreen( true )
-		TeamTitanSelectMenu_Init()
+		file.fastTestLaunch = GetConVarBool( "fd_solo_active" ) && GetConVarBool( "fd_solo_test_run" )
+		if ( file.fastTestLaunch )
+			ClassicMP_SetCustomIntro( ClassicMP_DefaultNoIntro_Setup, 1.0 )
+		else
+		{
+			SetShouldUsePickLoadoutScreen( true )
+			SetShouldSpectateInPickLoadoutScreen( true )
+			TeamTitanSelectMenu_Init()
+		}
 	}
 	else
 		file.isLiveFireMap = true
@@ -599,6 +606,11 @@ entity function FD_OverrideTitanSpawns( entity player, entity spawnPoint )
 
 void function FD_PickLoadout()
 {
+	if ( file.fastTestLaunch )
+	{
+		SetServerVar( "minPickLoadOutTime", Time() )
+		return
+	}
 	EnableTitanSelection()
 }
 
@@ -689,7 +701,7 @@ void function mainGameLoop()
 	}
 	int currentWave = GetGlobalNetInt( "FD_currentWave" )
 	
-	if ( !file.waveRestart && !FDRL_IsResumedMatch() )
+	if ( !file.fastTestLaunch && !file.waveRestart && !FDRL_IsResumedMatch() )
 	{
 		if ( currentWave == 0 && GetCurrentPlaylistVarFloat( "riff_minimap_state", 0 ) == 0 && !file.isLiveFireMap )
 		{
@@ -1749,7 +1761,8 @@ void function TryDisableTitanSelectionForPlayerAfterDelay( entity player )
 		}
 	)
 	
-	player.WaitSignal( "StopSendingTTSMenuCommand" )
+	if ( !file.fastTestLaunch )
+		player.WaitSignal( "StopSendingTTSMenuCommand" )
 	wait 0.2 //Ensure to setup stuff after the TTS menu thingies
 }
 
@@ -1971,6 +1984,13 @@ void function FD_PlayerRespawnThreaded( entity player )
 	//If the wave is on break joiners can buy stuff with the time remaining
 	//Also more than 4 players, additionals will spawn directly on ground
 	//Respawning as Titan just will apply the Protection time
+
+	if ( file.fastTestLaunch && GetGameState() == eGameState.Prematch && player.GetTeam() == TEAM_MILITIA &&
+		!player.IsTitan() && file.groundSpawnPosition != <0,0,0> )
+	{
+		player.SetOrigin( file.groundSpawnPosition )
+		player.SetAngles( file.groundSpawnAngles )
+	}
 	
 	if ( !IsHarvesterAlive( fd_harvester.harvester ) || player.GetTeam() == TEAM_IMC || GetGameState() == eGameState.Prematch )
 		return

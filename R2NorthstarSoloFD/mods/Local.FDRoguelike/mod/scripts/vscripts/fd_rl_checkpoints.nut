@@ -46,6 +46,7 @@ table function FDRL_BodyData( entity body )
         entity weapon = body.GetOffhandWeapon( slot )
         if ( IsValid( weapon ) ) data.offhands[string( slot )] <- FDRL_WeaponData( weapon )
     }
+    if("fdrlCommandKit" in body.s) data.commandKit <- body.s.fdrlCommandKit
     if ( body.IsPlayer() ) data.effects <- FDRL_CaptureBodyEffects( body )
     if ( body.GetClassName() == "npc_turret_sentry" )
     {
@@ -86,6 +87,7 @@ table function FDRL_DurationTable( var timers, bool restore )
 
 table function FDRL_PlayerCheckpoint( entity player )
 {
+    FDRL_PilotDashSnapshot(player)
     local live = FDRL_Run( player )
     table source = clone expect table( live )
     source.reward = clone expect table( live.reward )
@@ -151,7 +153,7 @@ bool function FDRL_CheckpointValid( var data )
         if(typeof data.friendlies!="table" || !FDRL_TYPES.contains(expect string(data.friendlies.defenderType)) || !FDRL_VectorValid(data.friendlies.home) || typeof data.friendlies.slots!="array" || data.friendlies.slots.len()!=3) return false
         if("names" in data.friendlies && !FDTitanTeam_NamesValid(UntypedArrayToStringArray(expect array(data.friendlies.names)))) return false
         foreach(slot in data.friendlies.slots)
-            if(typeof slot!="table" || !FDRL_BodyDataValid(slot.body) || !FDRL_SnapshotNumber(slot.remaining,0.0,60.0) || typeof slot.drops!="int" || slot.drops<0) return false
+            if(typeof slot!="table" || !FDTitanTeam_CommandValid(expect table(slot)) || !FDRL_BodyDataValid(slot.body) || !FDRL_SnapshotNumber(slot.remaining,0.0,60.0) || typeof slot.drops!="int" || slot.drops<0) return false
         if(!FDRL_EquipmentDataValid(data.equipment,expect table(data.players)) || typeof data.harvester!="table") return false
         return typeof data.harvester.health=="int" && data.harvester.health>0 && data.harvester.health<=524287 && typeof data.harvester.shield=="int" && data.harvester.shield>=0 && data.harvester.shield<=524287
     }
@@ -216,6 +218,7 @@ void function FDRL_ResumePlayerState( entity player )
     GivePilotLoadout( player, GetActivePilotLoadout(player) )
     ResetPlayerCooldowns( player )
     PlayerEarnMeter_Reset( player )
+    FDRL_PilotDashRestore(player)
     FDRL_Apply( player )
     player.SetPlayerNetInt("numHarvesterShieldBoost",expect int(snapshot.shields))
     player.SetPlayerNetInt("numSuperRodeoGrenades",expect int(snapshot.rodeo))

@@ -27,7 +27,7 @@ global function FDRL_AugmentDetails
 global function FDRL_SoloItemUnlocked
 global function FDRL_ClearRetiredRunState
 global function FDRL_MortarCheckpointValid
-global const array<string> FDRL_POOL = [ "multi_missiles", "melee_repair", "blast_plating", "reaper_salvage", "shield_recovery", "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "afterburner", "legion_wall", "second_wind", "shield_gate", "titanless", "battery_raider", "last_stand", "execution_cover", "weakpoint_specialist", "energy_siphon", "heat_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "encore", "ordnance_scavenger", "hit_and_run", "triple_jump", "soft_landing", "at_magazines", "movement_demon", "cloak_phase", "pulse_holo" ]
+global const array<string> FDRL_POOL = [ "multi_missiles", "melee_repair", "blast_plating", "reaper_salvage", "shield_recovery", "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "afterburner", "legion_wall", "second_wind", "shield_gate", "titanless", "battery_raider", "last_stand", "execution_cover", "weakpoint_specialist", "energy_siphon", "heat_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "salvage_drones", "battery_thief", "overdrive", "extended_operation", "encore", "ordnance_scavenger", "hit_and_run", "pilot_dash", "triple_jump", "soft_landing", "at_magazines", "movement_demon", "cloak_phase", "pulse_holo" ]
 
 // Explicit solo checkpoints and manual Resume. Permanent progression stays separate.
 const bool FDRL_RUN_SAVING_ENABLED = true
@@ -223,7 +223,8 @@ string function FDRL_Name( var id )
         case "ordnance_scavenger": return "Ordnance Scavenger"
         case "hit_and_run": return "Hit and Run"
         case "triple_jump": return "Triple Jump"
-        case "soft_landing": return "Soft Landing"
+        case "pilot_dash": return "Pilot Dash"
+        case "soft_landing": return "Air Control"
         case "at_magazines": return "Anti-Titan Magazines"
         case "energy_siphon": return "Monarch's Energy Siphon"
         case "heat_shield": return "Scorch's Heat Shield"
@@ -253,7 +254,7 @@ string function FDRL_Name( var id )
         case "emergency_thrusters": return "Emergency Thrusters"
         case "shield_gate": return "Shield Gate"
         case "afterburner": return "Afterburner"
-        case "titanless": return "Titanless"
+        case "titanless": return "Titan Wingman"
         case "battery_raider": return "Battery Raider"
         case "cash": return "Cash Reserve"
     }
@@ -285,7 +286,8 @@ string function FDRL_Description( var id )
         case "ordnance_scavenger": return "Pilot kills restore 20% of one ordnance charge."
         case "hit_and_run": return "Pilot kills increase movement speed by 25% for 3 seconds."
         case "triple_jump": return "Gain one extra midair jump, resetting on landing."
-        case "soft_landing": return "Keep at least 90% of airborne momentum when landing in clear space."
+        case "pilot_dash": return "Tap Shift to dash. Stores 2 charges and restores one charge every 7 seconds."
+        case "soft_landing": return "Gain 4x Pilot air acceleration with no added air-speed cap."
         case "at_magazines": return "Double anti-Titan weapon magazine size."
         case "energy_siphon": return "Use Monarch's Energy Siphon as an additional ability."
         case "heat_shield": return "Use Scorch's Heat Shield as an additional ability."
@@ -315,7 +317,7 @@ string function FDRL_Description( var id )
         case "emergency_thrusters": return "Removed augment; no effect."
         case "shield_gate": return "When your shields break, take 80% less damage for 3 seconds."
         case "afterburner": return "Dash during VTOL Flight and steer more easily in the air."
-        case "titanless": return "Give up Titans for double Pilot health and tactical recharge, Amped Weapons and 50% faster reloads. Hard and above give unlimited reserve ammo."
+        case "titanless": return "Fight alongside your Auto-Titan without embarking, with stronger Pilot weapons and extra tactical and grenade charges. Friendly rodeo restores shields; grenades stagger Titans."
         case "cash": return "Gain 100 coins."
         case "battery_raider": return "Steal batteries twice as fast and carry two more. Deal twice as much rodeo damage."
     }
@@ -346,6 +348,7 @@ string function FDRL_Category( var id )
         case "ordnance_scavenger":
         case "hit_and_run":
         case "triple_jump":
+        case "pilot_dash":
         case "soft_landing":
         case "at_magazines": return "Pilot"
         case "energy_siphon": return "Defense"
@@ -416,7 +419,7 @@ bool function FDRL_IsPilotCombo( var id )
 }
 bool function FDRL_IsPilotAugment( var id )
 {
-    return (typeof id=="string" && ["titanless","battery_raider","ordnance_scavenger","hit_and_run","triple_jump","soft_landing","at_magazines"].contains(expect string(id))) || FDRL_IsPilotCombo( id )
+    return (typeof id=="string" && ["titanless","battery_raider","ordnance_scavenger","hit_and_run","pilot_dash","triple_jump","soft_landing","at_magazines"].contains(expect string(id))) || FDRL_IsPilotCombo( id )
 }
 string function FDRL_KeyLabel( int slot )
 {
@@ -453,6 +456,7 @@ string function FDRL_AugmentIcon(string id)
         case "gold_tone": return "rui/titan_loadout/core/titan_core_salvo"
         case "gold_scorch": return "rui/titan_loadout/core/titan_core_flame_wave"
 
+        case "pilot_dash": return "rui/titan_loadout/tactical/titan_tactical_phase_dash"
         case "multi_missiles": return "rui/titan_loadout/ordnance/multilock_rockets"
         case "afterburner":
         case "ion_flight": return "rui/titan_loadout/tactical/titan_tactical_hover"

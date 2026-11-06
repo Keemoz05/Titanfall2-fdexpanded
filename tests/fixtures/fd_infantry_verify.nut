@@ -41,24 +41,23 @@ void function FDInfantry_ShopUI()
         while(GetConVarInt("fd_infantry_stage")!=1 && Time()<deadline) wait 0.1
         FDInfantry_Check(GetConVarInt("fd_infantry_stage")==1,"Shop stage missing")
         CloseAllDialogs()
-        FDRL_OpenShopSection(1)
+        CloseAllInGameMenus()
+        FDRL_CommandToggle()
         deadline=Time()+15.0
-        while(GetTopNonDialogMenu()!=GetMenu("FDRLShopMenu") && Time()<deadline) wait 0.1
-        FDRL_SetShopSection(1)
+        while(!FDRL_CommandVisible() && Time()<deadline) wait 0.1
         wait 0.4
-        var menu=GetMenu("FDRLShopMenu")
-        FDInfantry_Check(Hud_IsVisible(Hud_GetChild(menu,"UpgradeTitle7")),"Squad tile hidden")
-        FDInfantry_Check(Hud_GetUTF8Text(Hud_GetChild(menu,"UpgradeTitle7"))=="Militia Support Squad","Squad title missing")
-        FDInfantry_Check(Hud_GetUTF8Text(Hud_GetChild(menu,"UpgradePrice7"))=="1500","Squad price differs")
-        FDInfantry_Check(FDRL_UpgradeAllowed(7),"Fresh squad purchase disabled")
-        FDRL_UpgradeFocus(7)
+        var menu=GetMenu("FDRLCommandMenu")
+        FDInfantry_Check(FDRL_CommandVisible(),"Command did not open")
+        FDInfantry_Check(Hud_IsVisible(Hud_GetChild(menu,"Infantry")),"Squad card hidden")
+        FDInfantry_Check(Hud_GetUTF8Text(Hud_GetChild(menu,"InfantryText"))=="INFANTRY","Squad title missing")
+        FDInfantry_Check(Hud_GetUTF8Text(Hud_GetChild(menu,"InfantryDetail"))=="1,500 coins","Squad price differs")
+        FDInfantry_Check(Hud_IsEnabled(Hud_GetChild(menu,"Infantry")),"Fresh squad purchase disabled")
         ClientCommand("jpeg fd_infantry_"+GetConVarString("fd_infantry_label")+"-shop")
-        FDRL_ShopClick(7)
-        FDRL_ShopClick(7)
+        FDRL_CommandBuyUnit("militia_squad")
+        FDRL_CommandBuyUnit("militia_squad")
         deadline=Time()+10.0
-        while(Hud_GetUTF8Text(Hud_GetChild(menu,"UpgradePrice7"))!="Owned" && Time()<deadline) wait 0.1
-        FDInfantry_Check(Hud_GetUTF8Text(Hud_GetChild(menu,"UpgradePrice7"))=="Owned","Shared ownership did not update; token="+FDRL_UpgradeInputToken(7)+" cash="+Hud_GetUTF8Text(Hud_GetChild(menu,"Summary")))
-        FDInfantry_Check(!FDRL_UpgradeAllowed(7),"Owned squad purchase remains enabled")
+        while(Hud_GetUTF8Text(Hud_GetChild(menu,"InfantryDetail")).find("Owned")!=0 && Time()<deadline) wait 0.1
+        FDInfantry_Check(Hud_GetUTF8Text(Hud_GetChild(menu,"InfantryDetail")).find("Owned")==0,"Shared ownership did not update")
         print("[FD-INFANTRY] PASS UI squad purchase, price, shared ownership and repeated click")
         SetConVarInt("fd_infantry_stage",2)
         CloseActiveMenu()
@@ -98,18 +97,26 @@ void function FDInfantry_Run()
         harvester.SetInvulnerable()
         table state=FDRL_InfantryNewState(FDRL_PlayerIdentity(player),0)
         FDInfantry_Check(FDRL_InfantryStateValid(state),"Fresh state invalid")
-        for(int count=1;count<=9;count++)
+        for(int count=1;count<=FDRL_INFANTRY_SIZE;count++)
         {
             array missing
             for(int i=0;i<count;i++) missing.append(i)
             array groups=FDRL_InfantryManifests(missing)
             int total=0
-            foreach(var group in groups) { FDInfantry_Check(group.len()<=6,"Dropship seat overflow"); total+=expect array(group).len() }
+            foreach(array pair in groups)
+            {
+                FDInfantry_Check(pair.len()<=2,"Extra ship in arrival")
+                foreach(array manifest in pair)
+                {
+                    FDInfantry_Check(manifest.len()<=6,"Dropship seat overflow")
+                    total+=manifest.len()
+                }
+            }
             FDInfantry_Check(total==count,"Manifest lost passengers")
-            if(count==9) FDInfantry_Check(groups[0].len()==5 && groups[1].len()==4,"Full roster is not 5+4")
+            if(count==FDRL_INFANTRY_SIZE) FDInfantry_Check(groups.len()==2 && groups[0].len()==2 && groups[1].len()==2,"Full roster needs two paired arrivals")
         }
         array reserved=FDRL_InfantryReserve(state,0)
-        FDInfantry_Check(reserved.len()==9 && !FDRL_InfantryReserve(state,0).len(),"Duplicate dispatch reservation")
+        FDInfantry_Check(reserved.len()==FDRL_INFANTRY_SIZE && !FDRL_InfantryReserve(state,0).len(),"Duplicate dispatch reservation")
         FDRL_InfantryArrived(state,0)
         FDInfantry_Check(!FDRL_InfantryRefundable(state),"Partial delivery refundable")
         state.slots[0].health=123
@@ -121,15 +128,25 @@ void function FDInfantry_Run()
         FDInfantry_Check(FDRL_InfantryStateValid(saved),"State JSON round trip invalid")
         saved.slots.append(clone saved.slots[0])
         FDInfantry_Check(!FDRL_InfantryStateValid(saved),"Oversize roster accepted")
+        table legacy=FDRL_InfantryNewState("legacy_test",0)
+        legacy.version=1
+        legacy.slots=legacy.slots.slice(0,9)
+        FDRL_InfantryArrived(legacy,5)
+        legacy.slots[5].health=1000
+        FDRL_InfantryArrived(legacy,6)
+        legacy.slots[6].health=621
+        FDInfantry_Check(FDRL_InfantryStateValid(legacy),"Old nine-slot checkpoint was rejected")
+        FDRL_InfantryUpgradeState(legacy)
+        FDInfantry_Check(FDRL_InfantryStateValid(legacy) && legacy.slots[6].health==621 && expect bool(legacy.slots[5].pending) && expect bool(legacy.slots[19].pending),"Squad save upgrade lost support state or reinforcement slots")
         table wiped=FDRL_InfantryNewState("wipe_test",0)
-        for(int slot=0;slot<9;slot++) { FDRL_InfantryArrived(wiped,slot); FDRL_InfantryLost(wiped,slot) }
+        for(int slot=0;slot<FDRL_INFANTRY_SIZE;slot++) { FDRL_InfantryArrived(wiped,slot); FDRL_InfantryLost(wiped,slot) }
         FDInfantry_Check(!wiped.pending && !FDRL_InfantryReserve(wiped,0).len(),"Wipe dispatched during combat")
         FDInfantry_Check(FDRL_InfantryNewWave(wiped,1,false) && FDRL_InfantryStateValid(wiped),"Wipe service state invalid")
-        FDInfantry_Check(FDRL_InfantryReserve(wiped,1).len()==9,"Wipe did not reserve full replacement batch")
+        FDInfantry_Check(FDRL_InfantryReserve(wiped,1).len()==FDRL_INFANTRY_SIZE,"Wipe did not reserve full replacement batch")
         table failed=FDRL_InfantryNewState("refund_test",0)
         FDInfantry_Check(FDRL_InfantryMarkRefunded(failed) && !FDRL_InfantryMarkRefunded(failed) && FDRL_InfantryStateValid(failed),"Refund not exactly once")
         FDInfantry_Check(!FDRL_InfantryMarkRefunded(state),"Partial arrival received full refund")
-        print("[FD-INFANTRY] PASS state manifests 1-9, reservations, partial refund guard, upkeep, retry and save validation")
+        print("[FD-INFANTRY] PASS paired manifests 1-20, legacy save, reservations, refund guard, upkeep and retry")
         vector origin=harvester.GetOrigin()+<300,0,32>
         entity soldier=CreateNPCFromAISettings("npc_soldier",TEAM_MILITIA,origin,<0,0,0>)
         created.append(soldier)
@@ -162,10 +179,15 @@ void function FDInfantry_Run()
         fdrlInfantry.wave=0
         fdrlInfantry.intermission=true
         waitthread FDRL_InfantryDeliver(live)
-        FDInfantry_Check(live.bodies.len()==9,"Native dropships did not deploy nine roles: "+live.bodies.len())
+        FDInfantry_Check(live.bodies.len()==FDRL_INFANTRY_SIZE,"Paired dropships did not deploy 20 soldiers: "+live.bodies.len())
         foreach(int slot,entity npc in live.bodies)
+        {
             FDInfantry_Check(IsAlive(npc) && npc.GetHealth()==FDRL_InfantryHealth(slot),"Post-deployment role HP differs")
-        print("[FD-INFANTRY] PASS actual native 5+4 delivery and role HP")
+            bool hasArcher=false
+            foreach(entity gun in npc.GetMainWeapons()) if(gun.GetWeaponClassName()=="mp_weapon_rocket_launcher") hasArcher=true
+            FDInfantry_Check(hasArcher,"Deployed soldier lacks an Archer: "+slot)
+        }
+        print("[FD-INFANTRY] PASS actual paired delivery of 20 soldiers, Archers and role HP")
         if(GetConVarString("fd_infantry_mode")=="integration") waitthread FDInfantry_Integration(player,live,created)
         FDRL_InfantryClear()
         print("[FD-INFANTRY] PASS SERVER finished")
@@ -190,7 +212,7 @@ void function FDInfantry_Integration(entity player,table live,array<entity> crea
     {
         FDRL_InfantryRestore(saved)
         table restored=expect table(fdrlInfantry.active)
-        FDInfantry_Check(restored.bodies.len()==9 && (expect entity(restored.bodies[0])).GetHealth()==137,"Repeated restore duplicated/healed soldiers")
+        FDInfantry_Check(restored.bodies.len()==FDRL_INFANTRY_SIZE && (expect entity(restored.bodies[0])).GetHealth()==137,"Repeated restore duplicated/healed soldiers")
         FDInfantry_Check(restored.domeReady>Time()+33.0 && restored.batteryReady>Time()+48.0,"Restore reset support cooldowns")
     }
     FDRL_InfantryStartWave()
@@ -406,7 +428,7 @@ void function FDInfantry_Combat(entity player,entity harvester,array<entity> cre
     if(grenades==0) waitthread FDInfantry_GrenadeProbe(squad,rifle,enemy,stock)
     grenades="fdrlInfantryGrenades" in rifle.s?expect int(rifle.s.fdrlInfantryGrenades):grenades
     FDInfantry_Check(grenades>0,"No native grenade throw was observed")
-    print("[FD-INFANTRY] PASS native rifle/LMG combat hits="+evidence.hits+"; native grenade projectiles="+grenades)
+    print("[FD-INFANTRY] PASS native rifle combat hits="+evidence.hits+"; native grenade projectiles="+grenades)
 }
 
 void function FDInfantry_GrenadeProbe(table squad,entity rifle,entity enemy,entity stock)

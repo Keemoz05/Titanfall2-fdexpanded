@@ -25,6 +25,7 @@ struct
     string resuming = ""
     bool leaving = false
     bool testRun = false
+    bool testQueued = false
 } soloUI
 #endif
 #if SERVER
@@ -246,7 +247,8 @@ void function FDSolo_Back()
 void function FDSolo_TestRunCommand( array<string> args = [] )
 {
     if ( args.len() != 0 ) { print("Usage: fd_test_run"); return }
-    if ( soloUI.starting || soloUI.checkingSave || soloUI.leaving || IsFullyConnected() ) return
+    if ( soloUI.testQueued || soloUI.starting || soloUI.leaving || IsFullyConnected() ) return
+    soloUI.testQueued = true
     thread FDSolo_TestRunStart()
 }
 
@@ -254,8 +256,22 @@ void function FDSolo_TestRunStart()
 {
     // Console callbacks run inside the engine command buffer. Open menus next frame.
     WaitFrame()
-    if ( soloUI.starting || soloUI.checkingSave || soloUI.leaving || IsFullyConnected() ) return
-    if ( GetTopNonDialogMenu() != soloUI.menu ) FDSolo_Open(null)
+    float deadline = Time() + 10.0
+    while ( soloUI.checkingSave && !soloUI.starting && !soloUI.leaving && !IsFullyConnected() && Time() < deadline ) WaitFrame()
+    soloUI.testQueued = false
+    if ( soloUI.starting || soloUI.leaving || IsFullyConnected() ) return
+    if ( soloUI.checkingSave || (GetActiveMenu() != null && IsDialog(GetActiveMenu())) )
+    {
+        print("[FDSOLO] Finish the current menu or save check, then enter fd_test_run again.")
+        return
+    }
+    if ( GetConVarBool("fd_rl_local_progression") && !FDRL_ProfilesReady() && GetTopNonDialogMenu() != soloUI.menu )
+    {
+        FDSolo_Open(null)
+        print("[FDSOLO] Choose a profile, then enter fd_test_run again.")
+        return
+    }
+    ClientCommand("hideconsole")
     FDSolo_Start(true)
 }
 
@@ -303,7 +319,7 @@ void function FDSolo_ReviewNewRun()
     DialogData data
     data.header="REPLACE SAVED RUN?"
     data.message=soloUI.testRun ? "Starting a test run at wave 5 with 5000 coins replaces the previous run. Permanent progress is kept." : "Starting a new run replaces the previous run. Permanent progress is kept."
-    AddDialogButton(data,"#CANCEL")
+    AddDialogButton(data,"#CANCEL",void function() { soloUI.testRun = false })
     AddDialogButton(data,"Start New Run",FDSolo_ConfirmReplacement)
     OpenDialog(data)
 }
@@ -393,6 +409,7 @@ bool function FDSolo_LoadoutsReady()
     FDRL_RetryLobbySave()
     soloUI.message=FDRL_LobbySaveStatus()+"\nStart again after the save finishes."
     FDSolo_Draw()
+    print("[FDSOLO] " + soloUI.message)
     return false
 }
 
@@ -704,6 +721,12 @@ void function FDSolo_DisconnectHost()
 
 #if CLIENT
 bool soloClientLeaving = false
+bool soloClientFastIntro = false
+
+bool function FDSolo_FastIntroClient()
+{
+    return soloClientFastIntro
+}
 
 bool function FDSolo_ClientLeaving()
 {
@@ -713,6 +736,7 @@ bool function FDSolo_ClientLeaving()
 void function FDSolo_ClientInit()
 {
     if ( GAMETYPE != "fd" ) return
+    soloClientFastIntro=GetConVarBool("fd_solo_active") && GetConVarBool("fd_solo_test_run")
     AddServerToClientStringCommandCallback( "FDSoloInfo", FDSolo_InfoReceived )
     AddServerToClientStringCommandCallback( "FDSoloReturn", void function( array<string> args )
     {

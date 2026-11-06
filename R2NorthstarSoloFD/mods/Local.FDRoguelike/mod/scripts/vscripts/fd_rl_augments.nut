@@ -134,21 +134,16 @@ bool function FDRL_AbilityCommand( entity player, array<string> args )
     return true
 }
 
-void function FDRL_TitanlessApply( entity player )
+void function FDRL_TitanlessApply(entity player)
 {
-    if ( !FDRL_Titanless( player ) || !IsAlive( player ) ) return
-    PlayerEarnMeter_SetMode( player, eEarnMeterMode.DISABLED )
-    PlayerEarnMeter_SetOwnedFrac( player, 0.0 )
-    ClearTitanAvailable( player )
-    if ( player.IsTitan() )
+    if(!FDRL_Titanless(player) || !IsAlive(player)) return
+    if(player.IsTitan())
     {
-        entity soul = player.GetTitanSoul()
-        if ( IsValid( soul ) && !soul.IsEjecting() && !player.ContextAction_IsActive() && !IsPlayerDisembarking( player ) ) thread TitanEjectPlayer( player, true )
+        if(!player.ContextAction_IsActive() && !IsPlayerDisembarking(player)) thread ForcedTitanDisembark(player)
         return
     }
-    entity pet = player.GetPetTitan()
-    if ( IsValid( pet ) && IsAlive( pet ) ) pet.Die( svGlobal.worldspawn, svGlobal.worldspawn, { scriptType = DF_SKIP_DAMAGE_PROT | DF_SKIPS_DOOMED_STATE | DF_GIB, damageSourceId = eDamageSourceId.damagedef_suicide } )
-    foreach ( entity weapon in player.GetMainWeapons() ) FDRL_TitanlessWeapon( weapon, difficultyLevel >= eFDDifficultyLevel.HARD )
+    foreach(entity weapon in player.GetMainWeapons()) FDRL_TitanlessWeapon(weapon,difficultyLevel>=eFDDifficultyLevel.HARD)
+    FDRL_WingmanRodeoShields(player)
 }
 
 void function FDRL_TitanlessWeapon( entity weapon, bool infiniteReserves )
@@ -157,6 +152,7 @@ void function FDRL_TitanlessWeapon( entity weapon, bool infiniteReserves )
         weapon.s.fdrlTitanlessWeapon <- { mods = weapon.GetMods(), flags = weapon.GetScriptFlags0() }
         array<string> mods = weapon.GetMods()
         bool changed = false
+        if(FDRL_WingmanFirearm(weapon.GetWeaponClassName()) && !mods.contains("fdrl_wingman_ap")) { mods.append("fdrl_wingman_ap"); changed=true }
         foreach ( string mod in GetWeaponBurnMods( weapon.GetWeaponClassName() ) )
             if ( !mods.contains( mod ) ) { mods.append( mod ); changed = true }
         if ( changed )
@@ -182,6 +178,7 @@ void function FDRL_UndoTitanless( entity player )
         if ( !("fdrlTitanlessWeapon" in weapon.s) ) continue
         var original = weapon.s.fdrlTitanlessWeapon
         array<string> mods = weapon.GetMods()
+        mods.fastremovebyvalue("fdrl_wingman_ap")
         foreach ( string mod in GetWeaponBurnMods(weapon.GetWeaponClassName()) )
             if ( !original.mods.contains(mod) ) mods.fastremovebyvalue(mod)
         if ( original.mods.contains("silencer") && !mods.contains("silencer") ) mods.append("silencer")
@@ -194,7 +191,7 @@ void function FDRL_UndoTitanless( entity player )
 function FDRL_DamageBuild( entity titan )
 {
     entity player = FDRL_TitanOwner( titan )
-    if ( !IsValid( player ) || FDRL_IsCleanup() || FDRL_Run( player ) == null || FDRL_Titanless( player ) ) return null
+    if ( !IsValid( player ) || FDRL_IsCleanup() || FDRL_Run( player ) == null ) return null
     string type = FDRL_TitanType( titan )
     local run = FDRL_Run( player )
     if ( !( type in run.builds ) ) return null
@@ -324,10 +321,10 @@ void function FDRL_FirepowerDamage( entity victim, var damageInfo )
     if ( context == null ) context = FDRL_DamageContext( DamageInfo_GetAttacker( damageInfo ) )
     if ( context == null ) return
     local run = context.run
-    if ( run.titanless ) return
     // Spawned attacks retain their original chassis even after owner death/switch.
     string type = expect string( context.type )
     if ( !( type in run.builds ) ) return
+    FDRL_WingmanDamage(victim,damageInfo,context)
     int tier = FDRL_CategoryStep( run.builds[type], "Firepower" )
     // Railgun adds charged-shot damage in its native source callback later.
     if(DamageInfo_GetDamageSourceIdentifier(damageInfo)!=eDamageSourceId.mp_titanweapon_sniper) FDRL_WeakpointDamage(victim,damageInfo)
@@ -340,7 +337,7 @@ void function FDRL_WeakpointDamage(entity victim,var info)
     if(DamageInfo_GetCustomDamageType(info) & (DF_SKIPS_DOOMED_STATE | DF_DOOMED_HEALTH_LOSS)) return
     var context=FDRL_DamageContext(DamageInfo_GetInflictor(info))
     if(context==null) context=FDRL_DamageContext(DamageInfo_GetAttacker(info))
-    if(context==null || context.run.titanless || !(context.type in context.run.builds) ||
+    if(context==null || !(context.type in context.run.builds) ||
         !context.run.builds[context.type].augments.contains("weakpoint_specialist")) return
     entity attacker=DamageInfo_GetAttacker(info)
     if(IsValid(attacker) && IsValid(victim) && (victim.IsTitan() || victim.GetClassName()=="npc_super_spectre") &&

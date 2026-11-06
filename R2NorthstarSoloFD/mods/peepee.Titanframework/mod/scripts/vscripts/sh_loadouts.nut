@@ -801,6 +801,11 @@ bool function IsValueValidForPropertyWithCategoryRestriction( entity player, int
 {
 	Assert( targetProperty == "secondary" || targetProperty == "weapon3" )
 
+	if(FDRL_FlexibleBackup())
+	{
+		string other=GetPersistentLoadoutValue(player,"pilot",loadoutIndex,targetProperty=="secondary"?"weapon3":"secondary")
+		return targetValue!=other && targetValue!=GetPersistentLoadoutValue(player,"pilot",loadoutIndex,"primary")
+	}
 	string otherProperty
 	if ( targetProperty == "secondary" )
 		otherProperty = "weapon3"
@@ -984,9 +989,10 @@ bool function IsValueValidForLoadoutTypeIndexAndProperty( string loadoutType, in
 		case "primaryMod3":
 			return ( (itemType == eItemTypes.SUB_PILOT_WEAPON_MOD || itemType == eItemTypes.PILOT_PRIMARY_MOD) && isPilotLoadout )
 
-		case "secondary": //Only Pilots store their secondary in persistence
-		case "weapon3":
-			return ( (itemType == eItemTypes.PILOT_SECONDARY) && isPilotLoadout )
+		case "secondary":
+			return (itemType == eItemTypes.PILOT_SECONDARY && isPilotLoadout)
+		case "weapon3": // FD backup accepts every normal Pilot firearm.
+			return isPilotLoadout && (itemType==eItemTypes.PILOT_SECONDARY || (FDRL_FlexibleBackup() && itemType==eItemTypes.PILOT_PRIMARY))
 
 		case "secondaryMod1": //Only Pilots store their secondary in persistence
 		case "secondaryMod2": //Only Pilots store their secondary in persistence
@@ -994,7 +1000,7 @@ bool function IsValueValidForLoadoutTypeIndexAndProperty( string loadoutType, in
 		case "weapon3Mod1":
 		case "weapon3Mod2":
 		case "weapon3Mod3":
-			return ( (itemType == eItemTypes.SUB_PILOT_WEAPON_MOD || itemType == eItemTypes.PILOT_SECONDARY_MOD) && isPilotLoadout )
+			return ( (itemType == eItemTypes.SUB_PILOT_WEAPON_MOD || itemType == eItemTypes.PILOT_SECONDARY_MOD || (FDRL_FlexibleBackup() && loadoutProperty.find("weapon3")==0 && (itemType==eItemTypes.PILOT_PRIMARY_MOD || itemType==eItemTypes.PILOT_PRIMARY_ATTACHMENT || itemType==eItemTypes.SUB_PILOT_WEAPON_ATTACHMENT))) && isPilotLoadout )
 
 		case "ordnance":
 			return ( (itemType == eItemTypes.PILOT_ORDNANCE) && isPilotLoadout )
@@ -1734,11 +1740,11 @@ void function ResolveInvalidLoadoutChildValues( entity player, string loadoutTyp
 			{
 				//printt( "====== loadoutProperty:", loadoutProperty, "childProperty:", childProperty, "will RESET due to feature lock" )
 			}
-			else if ( (childProperty == "secondaryMod2" || childProperty == "weapon3Mod2") && IsSubItemLocked( player, "secondarymod2", parentValue ) ) // check secondarymod2 feature locked
+			else if ( (childProperty == "secondaryMod2" || childProperty == "weapon3Mod2") && IsSubItemLocked( player, FDRL_BackupFeature(parentValue,"secondarymod2"), parentValue ) ) // use the selected gun's feature
 			{
 				//printt( "====== loadoutProperty:", loadoutProperty, "childProperty:", childProperty, "will RESET due to feature lock" )
 			}
-			else if ( (childProperty == "secondaryMod3" || childProperty == "weapon3Mod3") && IsSubItemLocked( player, "secondarymod3", parentValue ) ) // check secondarymod3 feature locked
+			else if ( (childProperty == "secondaryMod3" || childProperty == "weapon3Mod3") && IsSubItemLocked( player, FDRL_BackupFeature(parentValue,"secondarymod3"), parentValue ) )
 			{
 				//printt( "====== loadoutProperty:", loadoutProperty, "childProperty:", childProperty, "will RESET due to feature lock" )
 			}

@@ -1824,6 +1824,7 @@ void function EntityStatus_FriendlyCommand( array<string> args )
         if ( args[1] == "clear" ) { file.friendlyRows[slot] = null; return }
         if ( args[1].len() > 700 ) return
         table row = DecodeJSON(FDRL_HexDecode(args[1]),true)
+        if("called" in row && !row.called) { file.friendlyRows[slot]=null; return }
         if ( typeof row.name != "string" || row.name.len() > 32 || !["GUARD","HUNTER"].contains(expect string(row.role)) || typeof row.type != "string" || typeof row.doomed != "bool" ) return
         foreach ( string key in ["health","maximum","shield","shieldMax","remaining"] )
             if ( typeof row[key] != "int" || row[key] < 0 || row[key] > 10000000 ) return
@@ -1843,7 +1844,7 @@ void function EntityStatus_SetFriendly( int panelIndex, table row )
     float fraction = alive ? clamp(float(row.health)/max(1.0,float(row.maximum)),0.0,1.0) : 0.0
     Hud_SetText(Hud_GetChild(panel,"EntityTitle"),row.name + "  [" + row.role + "]")
     Hud_SetColorWithTable(Hud_GetChild(panel,"EntityTitle"),file.healthbarCommonFgColor)
-    Hud_SetText(Hud_GetChild(panel,"BarDesc"),alive ? format("%d/%d",row.health,row.maximum) : "DESTROYED")
+    Hud_SetText(Hud_GetChild(panel,"BarDesc"),alive ? format("%d/%d",row.health,row.maximum) : (row.remaining>0?"REPLACEMENT "+row.remaining+"s":"TITANFALL INBOUND"))
     Hud_SetScaleX(Hud_GetChild(panel,"BarFill"),fraction)
     Hud_SetColorWithTable(Hud_GetChild(panel,"BarFill"),row.doomed ? file.healthbarDoomFgColor : file.healthbarCommonFgColor)
     var shield = Hud_GetChild(panel,"BarFillShield")

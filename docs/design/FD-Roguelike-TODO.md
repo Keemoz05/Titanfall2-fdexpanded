@@ -1,7 +1,56 @@
 # Remaining work
 
-Updated **2026-11-03**. The owner has player-tested the mod and reports that the
+Updated **2026-11-06**. The owner has player-tested the mod and reports that the
 game works successfully so far. Repeated general testing reminders are retired.
+
+## Command and Pilot changes: 2026-11-05
+
+The 2026-11-06 corrections are installed: working mouse targets above shop
+captions, Command focus painting, blank unearned category descriptions, green
+earned buffs, native sidebar icons, footer space, client purchase cash guards,
+the enemy Arc Titan aura and the correct Backup weapon slot. Final native runs
+`pointer-final01`, `backup-final01` and `arc-native02` pass. See the
+[current correction](FD-Roguelike-Plan.md#menu-repairs-and-backup-slot-correction-2026-11-06).
+
+The accepted changes are installed in the live mods. Repeated chassis/Kits are
+allowed; only the host chooses and calls the three shared Titans. See the
+[current values](FD-Roguelike-Plan.md#implementation-and-initial-tuning-2026-11-05)
+and [focused evidence](../verification/FD-Command-Pilot.md).
+
+- [x] Pilot Dash: two charges, seven seconds per charge and tap Shift. Native
+  consecutive dashes, empty-charge rejection and recharge pass.
+- [x] Air Control: 4x native acceleration and no added fixed speed ceiling.
+- [x] All normal Pilot firearms in Backup (`weapon3`), native categories, per-gun
+  mod feature validation and a primary-gun persistence round trip. Secondary is
+  restored; earlier wrong-slot gun/mod selections migrate without losing guns.
+- [x] Titan Wingman: living/callable personal Titan, no cockpit embark, friendly
+  and own-Titan rodeo, shield regeneration, armor rounds, weak-spot bonus, two
+  extra tactical/grenade charges and native grenade slow/hit reactions.
+- [x] Ronin normal combat: actual team sword/Leadwall hits; personal Guard sword
+  and Follow Leadwall hits without Enhanced AI. Native Sword Core starts/ends.
+- [x] Accepted H menu: three visible chassis-image rows, separate chassis/Kit
+  selectors and Call In buttons; both selections required for each reserve.
+- [x] Shared reserve state, all-defensive orders, 30-second replacements,
+  checkpoint fields and legacy-team compatibility.
+- [x] Arc Field, Core Accelerator, Tether Layer and Reinforced Chassis Kits.
+  Native health/Core/damage/trap limits, weapon retention and cleanup pass.
+- [x] Command support cards use existing infantry/Mortar Hunter purchases,
+  prices, ownership and physical service rules.
+- [x] Remove duplicate Infantry/Mortar Hunter cards and purchase routes from
+  Upgrades; keep those units in Command. Controller navigation skips their old slots.
+- [x] Rename the popup title to Reinforcement Command.
+- [x] Command/shop visual revision: centered Command popup, dark neutral panels,
+  amber focus, native grunt/drone icons, shorter text and four-column upgrade tiles.
+  Reserve Titans are hidden from the health HUD and Command status fields.
+- [x] Once-only +1,000 coins in fresh wave-1 preparation; no old-save top-up,
+  no repeat payment and no extra grant for the 5,000-coin wave-5 test start.
+- [ ] Player-check the new controls, moving mounted camera/combat, all backup
+  mods/skins/XP, natural retries/manual Resume and LAN host/client authority.
+  Check visible grenade reactions and starting balance in a match. Check popup
+  text/focus at the player's resolution with mouse, keyboard and controller.
+- [ ] ON HOLD: challenge evolutions and all card-selection changes. Keep normal
+  and gold cards, timing, rewards, earned ownership and saving/manual Resume.
+  The later one-wave trial brainstorm is design only; no tracking is implemented.
 
 ## Release preparation
 
@@ -14,8 +63,13 @@ game works successfully so far. Repeated general testing reminders are retired.
   shields/health, friendly Auto-Titan survival and pressure from several lanes.
   Check the transition to normal damage on wave 4. See the current plan for scope.
 
-- [ ] Player-check `fd_test_run` from the main-menu console: selected map/difficulty,
-  wave 5, 5,000 coins, opening shop, natural retries and manual saved-run continuation.
+- [ ] Player-check `fd_test_run` from Main Menu and Frontier Defense Expanded:
+  direct entry into wave 5 preparation, 5,000 coins, reward claim, actual Ready
+  start and clear intro effects after the 2026-11-05 repair. Include retries and Resume.
+- [ ] Player-check Air Control steering and momentum after jumping, rodeo and
+  disembark. Check team Titan melee hits, audible rodeo and status calls, 20-soldier
+  paired delivery, Archer switching, the yellow dome and the reported Harvester bump.
+  Retest the friendly-mount welcome after the chassis-voice/native rodeo callback repair.
 
 - [ ] Player-check first-launch Normal/Fully Maxed choice, existing progress in Profile 1,
   switching profiles and each profile's own saved run. Check the menu after Continue

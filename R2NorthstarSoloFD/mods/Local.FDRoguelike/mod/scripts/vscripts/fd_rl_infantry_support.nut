@@ -3,7 +3,7 @@ globalize_all_functions
 
 entity function FDRL_InfantryTechnician(table squad)
 {
-    return 7 in squad.bodies ? expect entity(squad.bodies[7]) : null
+    return FDRL_INFANTRY_TECHNICIAN in squad.bodies ? expect entity(squad.bodies[FDRL_INFANTRY_TECHNICIAN]) : null
 }
 
 entity function FDRL_InfantryOffer(table squad)
@@ -123,17 +123,17 @@ void function FDRL_InfantrySupport(table squad)
     }
     // Only one soldier has a grenade opportunity at a time. Native selection,
     // safety, trajectories, animations and ordinary per-NPC cooldowns still apply.
-    int grenadeSlot=int(floor(Time()/3.0))%9
+    int grenadeSlot=int(floor(Time()/3.0))%FDRL_INFANTRY_SIZE
     foreach(int slot,entity body in squad.bodies)
     {
         entity npc=body
-        bool supporting=(slot==7 && (expect bool(squad.servicing) || squad.patient!=null))
+        bool supporting=(slot==FDRL_INFANTRY_TECHNICIAN && (expect bool(squad.servicing) || squad.patient!=null))
         npc.kv.grenadeWeaponName=slot==grenadeSlot && !supporting && Time()>=squad.grenadeReady[slot] ? "mp_weapon_fd_infantry_frag" : ""
         if(!supporting) npc.DisableNPCFlag(NPC_DISABLE_SENSING)
     }
-    if(6 in squad.bodies && Time()>=squad.domeReady && !IsValid(squad.shield))
+    if(FDRL_INFANTRY_ENGINEER in squad.bodies && Time()>=squad.domeReady && !IsValid(squad.shield))
     {
-        entity engineer=expect entity(squad.bodies[6])
+        entity engineer=expect entity(squad.bodies[FDRL_INFANTRY_ENGINEER])
         int threatened=0
         foreach(entity body in squad.bodies)
             if("fdrlUnderFireUntil" in body.s && body.s.fdrlUnderFireUntil>Time() && DistanceSqr(engineer.GetOrigin(),body.GetOrigin())<700.0*700.0) threatened++
@@ -163,7 +163,7 @@ void function FDRL_InfantrySupport(table squad)
         {
             if(!FDRL_InfantryPatient(titan)) continue
             vector ornull side=NavMesh_ClampPointForHullWithExtents(titan.GetOrigin()+AnglesToRight(titan.GetAngles())*160.0,HULL_HUMAN,<100,100,160>)
-            if(side==null || !NavMesh_IsPosReachableForAI(npc,expect vector(side))) continue
+            if(side==null || !FDRL_InfantryClearOfHarvester(expect vector(side),80.0) || !NavMesh_IsPosReachableForAI(npc,expect vector(side))) continue
             if(IsValid(selected) && GetHealthFrac(titan)>=GetHealthFrac(selected)) continue
             selected=titan
             selectedSide=expect vector(side)
@@ -195,6 +195,10 @@ entity function FDRL_InfantryDome(table squad,vector origin,float duration)
 {
     entity control=expect entity(squad.control)
     entity shield=CreateBubbleShieldWithSettings(TEAM_MILITIA,origin,<0,0,0>,control,duration)
+    // Match the Roguelike elite's yellow on both native team effects.
+    foreach(string key in ["friendlyColoredFX","enemyColoredFX"])
+        if(key in shield.s && IsValid(expect entity(shield.s[key])))
+            EffectSetControlPointVector(expect entity(shield.s[key]),1,<255,255,0>)
     FDRL_CaptureDamageSource(shield,control)
     return shield
 }

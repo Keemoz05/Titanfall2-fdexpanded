@@ -3,6 +3,9 @@
 ## Friendly Titans and support squads
 
 Fight alongside 3 friendly Auto-Titans, funded by the Frontier Militia fleet.
+Press **H** for the Reinforcement Command overlay. The host chooses a chassis and Kit
+for each reserve Titan, then calls it in to defend the Harvester. Only called-in
+Titans appear in the unit health display.
 
 Friendly Titans use their normal abilities and Cores, including your personal
 Auto-Titan without the Enhanced AI kit. They earn damage-based Core charge at
@@ -11,18 +14,20 @@ Auto-Titan without the Enhanced AI kit. They earn damage-based Core charge at
 On Master waves 1-3, enemy grunts deal half damage to the Harvester and do not
 receive the Master damage bonus against friendly Auto-Titans.
 
-A four-drone unit of Mortar Hunter squad can be bought at the shop that can help hunt down pesky mortar spectres.
+Buy four Mortar Hunter drones in **Reinforcement Command** for **1,000 coins** to hunt
+mortar enemies.
 
 ![In-game screenshot](https://raw.githubusercontent.com/Keemoz05/Titanfall2FDModding/main/docs/release/images/friendly-titans.png)
 
-Buy a shared **Militia Support Squad** for **1,500 coins** in Upgrades. Nine soldiers
-arrive by dropship between waves to defend the Harvester with rifle fire, grenades,
-a dome shield and Titan battery support. Tap Use to accept a technician's battery
-offer. Survivors heal and missing soldiers return once per new wave.
+Buy a shared **Militia Support Squad** for **1,500 coins** in Reinforcement Command. Twenty soldiers
+arrive in paired dropship flights between waves. They defend the Harvester with
+rifles, Archers, grenades, a yellow dome and Titan battery support. Tap Use to
+accept a technician's battery offer. Survivors heal and missing soldiers return
+once per new wave.
 
 ## Build your own Titan with Augments
 
-Choose an augment each wave, with a reroll for each card. Alternatively, buy from 45 augments from the shop to shape your build.
+Choose an augment each wave, with a reroll for each card. Alternatively, buy from 46 augments from the shop to shape your build.
 
 ![In-game screenshot](https://raw.githubusercontent.com/Keemoz05/Titanfall2FDModding/main/docs/release/images/wave-rewards.png)
 
@@ -56,8 +61,15 @@ Note: Changing Titans will take effect on next Titanfall, so try switching up yo
 
 ## Pilot builds and saved runs
 
-There are augments for pilot lovers too! Movement and combat perks such as Triple Jump, Soft Landing and larger anti-Titan magazines.  **Titanless** offers
-a Pilot-only run in exchange for stronger pilot buffs.
+There are augments for pilot lovers too! Movement and combat perks include Triple
+Jump, Air Control, Pilot Dash and larger anti-Titan magazines. **Titan Wingman**
+keeps your Auto-Titan fighting beside you while disabling cockpit embark.
+
+Pilot Dash stores two charges and restores one every seven seconds. Tap Shift
+to dash; hold it to sprint. Air Control gives four times normal air acceleration
+without an added fixed air-speed cap. Any normal Pilot gun can use the backup slot.
+
+Fresh runs receive 1,000 run coins during the first wave-1 preparation.
 
 Choose **Save and leave game**, then **Resume Previous Run** at the main menu to continue your run. Saving during combat returns you to the last wave checkpoint.
 
@@ -96,10 +108,10 @@ Once the release package is ready:
 
 ## Current status
 
-For a quick test, open the console at the main menu and enter `fd_test_run`.
-This starts a fresh run at **wave 5 with 5,000 coins**, using the map and difficulty
-selected in Frontier Defense Expanded. An existing unfinished run asks for
-replacement first. Normal Start and Resume keep their usual behavior.
+For a quick test, enter `fd_test_run` in the console from Main Menu or Frontier
+Defense Expanded. This uses the selected map, difficulty and active loadouts
+and goes straight to **wave 5 preparation with 5,000 coins**. An existing
+unfinished run asks for replacement first.
 
 **Development alpha 0.1.0.** 
 

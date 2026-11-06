@@ -1,5 +1,17 @@
 # Tests
 
+`Test-FDCommand.ps1 -UIOnly -Pointer -Label FRESH_LABEL -Port 37024` opens a
+visible disposable game for actual mouse clicks. It waits for native click events
+on Command chassis, Kit and Call In, then Augments, Upgrades and Armory. It also
+checks blank unearned category text, native sidebar icons, earned buff text and
+drone purchases at 0, 999 and 1,000 coins plus duplicate ownership. Only this
+interactive mode uses a visible window. Omitting `-Pointer` runs the same
+presentation/payment checks with direct handlers and does not prove pointer input.
+The `-Fast` command/Pilot regression now checks Backup (`weapon3`), rejects a
+primary firearm in Secondary and verifies migration of earlier wrong-slot guns
+and mods. Use normal game access for native runners; a sandboxed startup can stall
+before script loading. Results stay under the runner's existing report folder.
+
 `Test-FDGruntDamage.ps1 -Label FRESH_LABEL -Port 37028` runs a dedicated native
 server in a fresh test copy. It checks grunt damage against an NPC Titan and the
 Harvester's shields/health on waves 1-5, with all five difficulty branches, plus
@@ -12,7 +24,14 @@ components, not full matches, player controls or practical balance.
 
 `Test-FDTestRun.ps1 -Label FRESH_LABEL -Port 37024` checks the registered
 `fd_test_run` command from MainMenu in a fresh isolated profile with live developer
-gates disabled. It checks wave 5, exactly 5,000 coins, the opening Ready/shop,
+gates disabled. Use `-Entry fd-menu` for the Frontier Defense Expanded menu.
+It checks wave 5, exactly 5,000 coins, cleared client intro effects and controls,
+the natural reward menu/claim handler, and the native Ready handler starting
+combat with actual enemy spawns. It also checks all seven stock chassis welcome
+aliases and mounts a friendly Ion through native rodeo to verify the sound is
+sent to its rider. Audio stays enabled and played events are logged. The fresh
+profile's Titanframework first-install notice is dismissed by the fixture before
+waiting for normal reward updates. The runner also checks
 normal-price purchases, in-match rejection, checkpoint write/restore, saved-run
 replacement cancellation and a normal wave-1 Start afterward. It keeps logs under
 `.fd-preparation/test-results/fd-test-run-2026-10-30` and removes its temporary copy.
@@ -896,3 +915,27 @@ covers the original squad shop, delivery, service, retry and checkpoint rules.
 
 See [evidence and limits](../docs/verification/FD-Friendly-AI.md). Temporary
 copies and logs remain under `.fd-preparation`; failed checks report failure.
+
+## Command, Pilot and Kit checks (2026-11-05)
+
+`Test-FDCommand.ps1 -Label <fresh-label> -Port <free-port>` starts a fresh normal
+wave-1 run. `-Fast` uses the existing wave-5 test start and its 5,000 coins.
+The fixture checks the native command menu, slot authority, secondary gun pool
+and persistence, Dash input/recharge, Air Control, Wingman and save validation.
+`-OwnRodeo` checks the owner's Ronin through its stock scripted climb, armed ride,
+shield regeneration and jump-off, then actual personal Guard/Follow combat.
+Without that switch it checks an ordinary shared-friendly mount.
+
+`-UIOnly` uses the wave-5 test start to check the centered popup, reserve/deployed
+status visibility, native support icons, both required selections, the four-column
+upgrade grid and a purchase at its normal price. A test-only client helper checks
+that the health HUD receives zero reserve rows and one called-in row. The runner
+captures Command and shop frames for visual review; physical controls remain a
+player check. All helpers are injected into the fresh test copy only.
+
+`Test-FDArmy.ps1 -Mode command-kits` checks Kit health/Core, actual Arc damage and
+native tether inventory/limits/cleanup. `-Mode ronin-combat` checks actual normal
+sword/Leadwall hits; `-Mode titan-core -Types ronin` checks Sword Core separately.
+The command fixture bypasses the reward gate only inside its copied profile.
+It does not claim reward-menu coverage. See the
+[evidence and limits](../docs/verification/FD-Command-Pilot.md).

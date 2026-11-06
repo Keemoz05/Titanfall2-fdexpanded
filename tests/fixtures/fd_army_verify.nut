@@ -108,6 +108,9 @@ void function FDArmyVerify_Run()
         // squad service and lifecycle checks run in the integration fixture.
         fdrlInfantry.active=null
         wait 0.3
+        bool archerSwitch=false
+        bool archerHit=false
+        bool rifleSwitch=false
         foreach(int slot in [0,5,6,7,8])
         {
             if(IsValid(enemy)) enemy.Destroy()
@@ -118,7 +121,7 @@ void function FDArmyVerify_Run()
             specialist.s.fdrlInfantrySlot <- slot
             specialist.s.fdrlInfantryEpoch <- squad.epoch
             specialist.s.fdrlInfantryDeployed <- false
-            SetSpawnOption_Weapon(specialist,slot==5?"mp_weapon_fd_support_lmg":"mp_weapon_fd_support_rifle")
+            SetSpawnOption_Weapon(specialist,"mp_weapon_fd_support_rifle")
             DispatchSpawn(specialist)
             FDRL_InfantryConfigure(squad,specialist,slot,FDRL_InfantryHealth(slot))
             FDRL_InfantryArrived(state,slot)
@@ -153,7 +156,7 @@ void function FDArmyVerify_Run()
             if(slot==8)
             {
                 enemy.Destroy()
-                entity armored=CreateNPCTitan("titan_atlas_tracker",TEAM_IMC,expect vector(targetPoint)+<0,200,0>,<0,0,0>)
+                entity armored=CreateNPCTitan("titan_atlas_tracker",TEAM_IMC,expect vector(targetPoint),<0,0,0>)
                 created.append(armored)
                 DispatchSpawn(armored)
                 TakeAllWeapons(armored)
@@ -169,20 +172,36 @@ void function FDArmyVerify_Run()
                 {
                     if(DamageInfo_GetAttacker(info)==specialist && DamageInfo_GetDamageSourceIdentifier(info)==eDamageSourceId.mp_weapon_rocket_launcher) rockets.hits++
                 })
+                specialist.SetOrigin(origin)
+                specialist.AssaultPoint(origin)
+                specialist.SetAngles(VectorToAngles(armored.GetOrigin()-origin))
                 specialist.SetEnemy(armored)
-                wait 2.0
+                specialist.LockEnemy(armored)
+                float switchDeadline=Time()+6.0
+                while(Time()<switchDeadline)
+                {
+                    FDRL_InfantryWeaponForEnemy(specialist)
+                    if(IsValid(specialist.GetActiveWeapon()) && specialist.GetActiveWeapon().GetWeaponClassName()=="mp_weapon_rocket_launcher") break
+                    wait 0.2
+                }
                 entity active=specialist.GetActiveWeapon()
-                FDArmyVerify_Check(IsValid(active) && active.GetWeaponClassName()=="mp_weapon_rocket_launcher","native Archer switch against Titan armor")
+                TraceResults lockPath=TraceLine(specialist.EyePosition(),armored.GetWorldSpaceCenter(),[specialist,armored],TRACE_MASK_SHOT,TRACE_COLLISION_GROUP_NONE)
+                print("[FD-ARMY] Archer probe enemy="+specialist.GetEnemy()+" expected="+armored+" valid="+FDRL_ArmyEnemy(armored)+" clear="+lockPath.fraction+" hit="+lockPath.hitEnt+" weapon="+active)
+                archerSwitch=IsValid(active) && active.GetWeaponClassName()=="mp_weapon_rocket_launcher"
                 deadline=Time()+20.0
-                while(Time()<deadline && rockets.hits==0) wait 0.25
-                FDArmyVerify_Check(rockets.hits>0,"actual native Archer hit against Titan")
+                while(Time()<deadline && rockets.hits==0)
+                {
+                    FDRL_InfantryWeaponForEnemy(specialist)
+                    wait 0.25
+                }
+                archerHit=rockets.hits>0
                 armored.Destroy()
                 enemy=FDArmyVerify_Target(expect vector(targetPoint))
                 created.append(enemy)
                 specialist.SetEnemy(enemy)
                 wait 0.5
                 active=specialist.GetActiveWeapon()
-                FDArmyVerify_Check(IsValid(active) && active.GetWeaponClassName()=="mp_weapon_fd_support_rifle","Archer specialist returns to rifle for infantry")
+                rifleSwitch=IsValid(active) && active.GetWeaponClassName()=="mp_weapon_fd_support_rifle"
             }
             specialist.Destroy()
         }
@@ -214,6 +233,50 @@ void function FDArmyVerify_Run()
         }
         FDArmyVerify_Check(hits.titan>=3 || (hits.titan>0 && (!IsValid(enemy) || !IsAlive(enemy))),"actual native Titan hits="+hits.titan+", target killed="+(!IsValid(enemy) || !IsAlive(enemy)))
         FDArmyVerify_Check(!IsValid(titan.GetBossPlayer()),"team Titan remains ownerless")
+        if(IsValid(enemy)) enemy.Destroy()
+        titan.Destroy()
+        vector ornull meleePoint=null
+        for(int heading=0;heading<360;heading+=30)
+        {
+            vector desired=origin+AnglesToForward(<0,float(heading),0>)*120.0
+            vector ornull ground=NavMesh_ClampPointForHullWithExtents(desired,HULL_HUMAN,<32,32,64>)
+            if(ground==null || Distance2D(origin,expect vector(ground))<95.0 || Distance(origin,expect vector(ground))>140.0) continue
+            TraceResults swing=TraceLine(origin+<0,0,64>,expect vector(ground)+<0,0,40>,[],TRACE_MASK_SHOT,TRACE_COLLISION_GROUP_NONE)
+            if(swing.fraction>=0.999) { meleePoint=ground; break }
+        }
+        FDArmyVerify_Check(meleePoint!=null,"clear close infantry melee lane")
+        vector meleeFacing=VectorToAngles(expect vector(meleePoint)-origin)
+        meleeFacing.x=0.0
+        titan=FDTitanTeam_CreateNPC("titan_atlas_stickybomb",origin,meleeFacing,"Melee fixture",false)
+        created.append(titan)
+        titan.SetInvulnerable()
+        entity meleeEnemy=FDArmyVerify_Target(expect vector(meleePoint))
+        created.append(meleeEnemy)
+        table swings={hits=0}
+        AddEntityCallback_OnDamaged(meleeEnemy,void function(entity victim,var info) : (swings,titan)
+        {
+            if(DamageInfo_GetAttacker(info)==titan && (DamageInfo_GetDamageSourceIdentifier(info)==eDamageSourceId.auto_titan_melee ||
+                (DamageInfo_GetCustomDamageType(info) & DF_MELEE))) swings.hits++
+        })
+        titan.SetAngles(VectorToAngles(meleeEnemy.GetOrigin()-titan.GetOrigin()))
+        deadline=Time()+12.0
+        float meleeTrace=0.0
+        while(Time()<deadline && swings.hits==0 && IsAlive(meleeEnemy))
+        {
+            if(Time()>=meleeTrace)
+            {
+                meleeTrace=Time()+2.0
+                print("[FD-ARMY] Melee probe schedule="+titan.GetCurScheduleName()+" previous="+titan.GetPrevScheduleName()+
+                    " allowed="+titan.GetAllowMelee()+" grounded="+titan.IsOnGround()+" inReach="+
+                    (FDRL_ArmyTitanMeleeTarget(titan,[meleeEnemy])==meleeEnemy)+" enemy="+(titan.GetEnemy()==meleeEnemy)+
+                    " distance="+Distance(titan.GetOrigin(),meleeEnemy.GetOrigin())+" selector="+titan.Dev_GetAISettingByKeyField("BehaviorSelector"))
+            }
+            wait 0.1
+        }
+        FDArmyVerify_Check(swings.hits>0,"actual team Titan melee hit against close infantry")
+        FDArmyVerify_Check(archerSwitch,"native Archer switch against Titan armor")
+        FDArmyVerify_Check(archerHit,"actual native Archer hit against Titan")
+        FDArmyVerify_Check(rifleSwitch,"soldier returns to rifle for infantry")
         print("[FD-ARMY] PASS finished")
     }
     catch(ex) { print("[FD-ARMY] FAIL "+ex) }

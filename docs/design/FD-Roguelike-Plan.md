@@ -1,5 +1,647 @@
 # Current run plan
 
+## Menu repairs and backup-slot correction: 2026-11-06
+
+The owner reported broken shop headers, Command hover, a drone affordability
+problem and the wrong Pilot weapon slot. These corrections are installed:
+
+- Shop tabs accept mouse input above their caption labels. Command controls keep
+  live hit targets and paint focus from the focus event itself.
+- Augment categories show no bonus description before the first two-item buff.
+  Earned bonus text is green. Each category has a native icon inside its panel;
+  the sidebar and card area leave room above Back and Command.
+- Command purchase handlers check cash before sending a request and disable
+  purchases while waiting. The server retains its normal payment and duplicate
+  ownership guards. Mortar Hunters cost 1,000 coins for four drones.
+- Arc Field matches the enemy Arc Titan aura: native electric-field particle and
+  sound, native inner/outer radii and falloff, 40 light/150 heavy damage per
+  0.3-second tick, electrical damage and shield-regeneration suppression. It uses
+  native radius damage rather than scripted per-NPC hits. Friendly rodeo stays
+  enabled; cleanup removes the field and sound.
+- Every normal Pilot firearm is offered in **Backup** (`weapon3`). Secondary
+  returns to normal firearm restrictions. Backup uses native categories, the
+  selected gun's mods/features and its cosmetics. Identical carried guns are
+  rejected. During normal server loadout validation, an earlier primary gun in
+  Secondary swaps into Backup with its mods/cosmetics, preserving both guns.
+
+Native pointer, payment, backup persistence/migration and Kit checks pass. See
+[the verification record](../verification/FD-Command-Pilot.md). These checks do
+not replace player checks for full matches, natural retries/Resume or LAN.
+
+## One-wave field trials: design brainstorm, 2026-11-05
+
+The owner requested a trial brainstorm with randomness, completion within one
+wave and rewards for skill. This updates the older non-random, run-long trial
+proposal below. It does not authorize trial implementation or card removal.
+The installed popup title is now **Reinforcement Command**.
+
+Proposed fiction: the fleet sends a field calibration order before combat. The
+Pilot proves a specific technique; verified telemetry authorizes an Evolution
+package, installed between waves. Hardware/payload changes need a service pod,
+not just a software download. This is mod fiction, not established canon.
+
+Proposed rules:
+
+- Roll two eligible trials before a wave; choose one. Randomize the skill task,
+  not damage, enemy toughness or reward strength. Freeze the roll on retry/Resume.
+- Check the upcoming wave's actual enemies, map and loadout first. Only offer
+  reachable tasks; filter traps, weak spots, reflected shots and target counts.
+  Short waves get lower targets or a different trial. The scheduler/weapon event
+  support still needs investigation before any task can promise availability.
+- Complete the entire trial during one wave, with no progress carried to the next.
+  A broken combo can be attempted again during that wave. Fail without losing
+  money, upgrades or an existing Evolution; offer a new eligible roll next wave.
+- Count player hits, damage and assists instead of requiring the final kill.
+  Use separate living targets when specified. Team units cannot complete player
+  aim/timing requirements. No deliberate damage-taking or Harvester neglect.
+- Proposed Evolution use: offer trials only at the existing Evolution window and
+  install after successful wave completion. The reward is the existing chassis
+  bundle, once per run, rather than a random power bonus. A completion on a failed
+  wave is rolled back; earlier verified rewards remain. Existing saves keep earned
+  packages. Timing and replacement of gold cards still require approval.
+- Provide Pilot-compatible alternatives for Titan Wingman; never require cockpit
+  embark to evolve its personal Titan. Unsupported loadouts get an eligible task.
+
+Starting targets below are discussion values, not validated balance. Each row
+is a complete alternative trial, not a checklist required for the same Evolution.
+
+| Chassis | Trial | Complete during one wave |
+| --- | --- | --- |
+| Ronin | Blade Circuit | On two armored enemies, land Arc Wave followed by two sword hits within six seconds of the wave hit. |
+| Ronin | Breach Drill | On two armored enemies, land Leadwall damage, a sword hit and another Leadwall hit within six seconds. |
+| Legion | Controlled Burst | Within one ten-second firing window, deal 2,000 armor damage while at least 70% of fired rounds hit enemies. |
+| Legion | Shield Counter | Twice, block hostile fire with Gun Shield, then damage an armored enemy with Power Shot within four seconds. |
+| Ion | Laser Focus | Land three Laser Shot weak-spot hits on armored enemies without a missed Laser Shot between them. |
+| Ion | Return Fire | Twice, catch hostile projectiles with Vortex Shield and damage an enemy with the returned volley. |
+| Northstar | Rail Discipline | Land three fully charged railgun weak-spot hits without a missed railgun shot between them. |
+| Northstar | Snare Shot | Fully charge and hit two different armored enemies while each is held by your Tether Trap. |
+| Tone | Clean Lock | Complete three lock-and-rocket cycles, with all three lock-building cannon shots hitting and at least one rocket hit per cycle. |
+| Tone | Sonar Strike | After one Sonar Pulse, land two cannon weak-spot hits and a damaging rocket salvo on a revealed armored target within ten seconds. |
+| Scorch | Fire Lane | Twice, damage two armored enemies at once with a thermite-ignited gas trap. |
+| Scorch | Heat Counter | Block 500 damage with Thermal Shield, then deal 1,000 thermite damage within six seconds; complete once. |
+
+Pilot alternatives, assigned to the active personal chassis's calibration:
+
+| Trial | Complete during one wave |
+| --- | --- |
+| Armor Hunter | Land four anti-Titan weapon weak-spot hits across two armored enemies, without dying. Filter by weapon weak-spot support. |
+| Moving Target | Land three anti-Titan weapon weak-spot hits while wallrunning or airborne, across two armored enemies. Filter by weapon weak-spot support. |
+| Combat Relay | On two armored enemies, land a grenade hit and an anti-Titan weapon hit within five seconds of each other. |
+
+Avoid kill races, random rare spawns, required enemy chassis, taking damage on
+purpose and whole-wave no-damage rules. These reward luck, upgrade strength or
+passive play too much. Core-only trials are optional later variants, offered only
+when a usable Core is available. Pure hit counts need harder sequencing/timing
+before they qualify for the same reward as the more demanding trials.
+
+## Implementation and initial tuning: 2026-11-05
+
+The owner accepted the plan, allows repeated chassis and Kits, and requires
+**host-only configuration and calls** for the three shared Titan slots. Initial
+balance tuning is delegated. The owner also requested Air Control at **4x native
+air acceleration with no fixed 1.5x air-speed ceiling**; native physics limits and
+movement locks remain. The detailed three-row reference layout below is accepted.
+Challenge evolutions and every card-selection rework remain **on hold**.
+
+Implementation is in the live mods. Focused native evidence and the remaining
+player checks are in [Command and Pilot verification](../verification/FD-Command-Pilot.md).
+This section takes priority over the older planning-stage status below.
+
+The owner's later UI revision uses a centered Command popup over gameplay,
+dark neutral panels, white labels and amber focus accents, following the
+R2Roguelike reference. Keep the three rows and two support cards. Remove the
+standing instruction/Kit-description paragraphs and show health only for
+called-in Titans, including their replacement state. Infantry and Mortar Hunters
+use the native FD grunt and drone icons. The shop uses the same colors and flat
+navigation, with a four-column, two-row upgrade grid and no separate description
+or owned-totals panel. Augment categories, cards and acquisition rules stay intact.
+The later owner request removes Infantry and Mortar Hunters from Upgrades.
+Only the six stat upgrades remain there; both unit purchases stay in Command.
+
+- H shows three shared reserve rows with native chassis images, separate Chassis
+  and Kit choices, and a Call In button per row. Both choices are required. Calls
+  remain free. All three defend the Harvester, with 30-second automatic replacement
+  after death. Choices, call state and kit cooldowns are checkpointed; older saved
+  teams retain their bodies with no new Kit. A shop/pause controller route is added.
+- Infantry and Mortar Hunter cards use the existing purchase handlers and prices.
+  Owned cards show status/service information. Drone repairs and technician offers
+  retain physical Use acceptance; infantry still arrive between waves.
+- Pilot Dash uses 650-unit native speed, two 50-power charges and 100/14 power regeneration per
+  second. Tap Shift to dash; held Shift retains sprint. Native impulse settings
+  match the R2Roguelike reference pattern, without resetting jump budgets. Its
+  seven-second recharge is independent of tactical cooldown ranks and inherited
+  Titan recharge scales. Explicit restoration protects saved remaining power.
+- Titan Wingman keeps the saved `titanless` ID and all earlier Pilot benefits.
+  The personal Auto-Titan stays alive and keeps compatible builds, meter/Core,
+  upgrades and normal Titanfall. Cockpit embark is denied. Native target finding
+  skips the owner's Titan, so a server bridge starts the stock scripted rodeo at
+  native mount distance. It reserves the rider slot, keeps ownership, uses stock
+  climb/idle/battery/jump-off sequences and clears the slot on exit. Other friendly
+  mounts retain native target finding. The bridge has a 0.75-second remount delay.
+- Initial Wingman tuning: about 5% maximum shield regeneration per second while
+  friendly-rodeo attached; ordinary gun armor rounds use 25% of their native
+  armor damage and no critical-hit requirement, with an extra 50% on valid weak
+  spots. Native anti-Titan gun damage is retained. Damaging grenades apply a
+  0.75-second 80% movement/dash slow and request a native hit reaction outside
+  Core, with five seconds of target immunity. Player Titans also enter native
+  staggering. Add two native tactical and ordnance charges; native Grapple
+  costs are halved to expand two charges to four. Do not refill on stat refresh.
+- Kit tuning: Arc Field now follows the enemy Arc Titan field as recorded in the
+  2026-11-06 correction above.
+  Core Accelerator changes friendly damage-based gain from 5x to 6.25x. Reinforced
+  Chassis adds 25% maximum health. Tether Layer deploys every 20 seconds, at most two
+  live traps per body, with a 30-second lifetime. A separate native tether carrier
+  preserves each chassis's own weapons and charges. Old effects clear on removal.
+- The backup picker uses native categories to expose normal Pilot primary,
+  pistol and anti-Titan guns. Different guns in the same category are allowed;
+  identical gun copies are excluded. Retain valid per-gun mods and saved profiles.
+- Fresh wave-1 preparation grants +1,000 run coins once per player. Eligibility
+  closes at first combat start; retry/reconnect/Resume cannot pay it again. Existing
+  saves are not topped up. The explicit wave-5 test start stays at 5,000 coins.
+
+The command/Pilot runner is `tests/runners/Test-FDCommand.ps1`; `-Fast` uses the
+existing wave-5 test launch. Results and rendered menu frames are kept under
+`.fd-preparation/test-results/fd-command-2026-11-05`. Ronin's focused native attack
+fixture is `Test-FDArmy.ps1 -Mode ronin-combat`. `command-final04 -OwnRodeo`
+passed the normal wave-1 flow, exact 1,000-coin grant, own Ronin ride and actual
+personal Guard/Follow hits. Kit and Sword Core passes are in the verification record.
+
+## Pilot combat, command menu and field trials: 2026-11-05 (planning only)
+
+The owner requested planning first and then accepted the proposed direction on
+2026-11-05, with the layout revision below. The following section records the
+planning stage. The owner later supplied the remaining answers and authorized
+implementation. The installed values and current status are recorded above.
+
+**On hold:** challenge-based evolutions and every card-selection change. Keep the
+current normal augment and gold evolution cards, timing, rerolls and rewards.
+Retain the field-trial fiction below as a feasible future idea only; do not add
+challenge tracking, trials UI, installation logic or new acquisition rules.
+
+**Layout accepted with reference:** the owner's attached image replaces the
+single-selected-Titan/tab layout. Show all three Titan rows together, each with
+a chassis image, two adjacent selectors and its own Call In button. Put Infantry
+and Drone cards side by side underneath. Players must explicitly choose both a
+chassis and one Kit before a new reserve slot can be called.
+
+**Owner answers received:** repeated chassis/Kits are allowed; only the host may
+configure **and call** the three shared Titans; remaining Wingman/Arc Field tuning
+is delegated. The later Air Control request removes its fixed air-speed ceiling
+and doubles its previous acceleration multiplier from 2x to 4x.
+
+### 1. Pilot Dash augment
+
+- Add **Pilot Dash** to the separate Pilot augment pool. It works with the existing
+  one-combo limit, uses no combo slot and does not count toward the nine borrowed
+  Titan powers. Use the normal Pilot augment acquisition paths while cards remain.
+- The requested settings are **two charges**, **seven seconds to recover a charge**
+  and **Shift** to activate. Proposed recharge is sequential: empty to one charge
+  takes seven seconds; empty to full takes fourteen. Keep seven seconds fixed in
+  the first version, outside tactical recharge modifiers.
+- Dash along movement input, or forward without input. Allow ground and air use;
+  keep vertical momentum and normal collision. No phase, invulnerability, damage
+  or automatic extra-jump reset is included. Use native jumpjet/dash presentation.
+- One accepted press spends one charge; holding Shift must not spend both.
+  Shift also serves sprint. Proposed handling is tap Shift to dash and hold Shift
+  to sprint, with the tap threshold and response checked before implementation is
+  accepted. Preserve toggle/auto-sprint and user bindings; do not silently rewrite
+  them. Native Titan dash stays unchanged. No Shift-number controls are added.
+- Block dash in menus, death, embark/climb, rodeo, phase and other movement locks.
+  Refreshing a build or loadout must not refill it. Save remaining recharge time
+  and restore it through the existing retry/checkpoint rules.
+- Show two small charge marks and the recharge beside a native movement icon.
+  Proposed description: "Tap Shift to dash. Stores 2 charges and restores one
+  charge every 7 seconds."
+
+Local reference: `R2Roguelike/.../players/mp/pilot_base.set` enables Pilot dodge;
+`Roguelike.Upgrades/.../_amped_shield.nut` changes drain to 50 for Double Dash.
+It uses `Roguelike_Player_SetDodgeDrain` and other campaign-runtime helpers.
+Its `_inventory.nut` dodge callback also resets jump state. Do not copy that reset
+or assume these helpers exist in Northstar. First verify a native settings-based,
+client-predicted FD dash in a disposable copy after coding is authorized. If that
+cannot provide the requested movement, report the limit before choosing a fallback.
+
+### 2. Any Pilot gun in the secondary slot
+
+Interpret "any guns" as **all normal equippable Pilot firearms**: primary guns,
+pistols and anti-Titan weapons. Keep the primary and third weapon slots. Titan
+guns, temporary ability weapons and NPC-only guns are outside this proposal.
+
+The secondary picker should browse those firearm groups using the existing
+loadout menu. A rifle in this slot needs its own valid attachments, mods, skin,
+ammo, reloads and weapon XP; it must not inherit pistol-only validation. Preserve
+the existing loadout and profile formats where possible. Update both frontend
+selection and server validation, including reconnect, respawn and manual Resume.
+
+The installed TitanFramework `sh_loadouts.nut` validates the secondary item type
+and rejects a secondary/third-slot pair from the same menu category. Expanding
+the visible list alone will not work. Relax the relevant rules within FD and
+retain validation of real weapon IDs and compatible attachments. Proposed first
+version permits two different guns from the same category, while duplicate
+copies of the exact same gun remain a separate feasibility decision because
+current selection also resolves weapons by class name. Keep 1-3, F1-F3, wheel
+selection and armed friendly-rodeo switching working with the expanded inventory.
+Stock weapon descriptions remain unchanged.
+
+### 3. Replace Titanless with an Auto-Titan partnership
+
+Proposed display name: **Titan Wingman**. Retain the saved `titanless` ID so old
+owners receive the replacement without losing ownership or stored builds.
+
+Requested behavior:
+
+- Keep a living personal Titan alive. Keep normal Titan meter earning and
+  Titanfall availability. The personal Auto-Titan is separate from the three
+  shared command-menu Titans and keeps native Follow/Guard commands.
+- Disable cockpit embark for this Pilot, including alternative/faster embark
+  routes. Friendly rodeo stays available on the player's Auto-Titan, the three
+  shared Titans and another friendly player's Titan. Never eject another player.
+  If acquired while piloting, use a safe ordinary disembark; do not eject or
+  destroy the chassis. Defer the transition during a committed context action.
+- While this Pilot is attached in a valid friendly rodeo, regenerate the ridden
+  Titan's shields up to its normal cap. Stop on detach/death/invalid attachment.
+  This restores shields only, grants no Core or batteries, does not revive a
+  Titan and does not turn nearby Pilots into passive repair auras. Proposed:
+  use one regeneration rate per ridden Titan, without stacking multiple riders.
+- Pilot bullets can damage Titan armor and receive extra damage on actual native
+  weak spots. Armor piercing here means Titan armor, not firing through walls,
+  shields or invulnerable states. Keep native shield and weak-spot rules. Check
+  each gun's armor damage rather than copying its full infantry damage blindly.
+  Handle shotgun pellets, burst weapons and delayed projectiles once per event.
+- Add **two tactical charges** and **two grenade/ordnance charges** to the normal
+  compatible capacities. Apply the tactical increase to the equipped native
+  tactical, not every extra combo power. Combo powers keep independent timers.
+  Keep native ammo-per-use and recharge behavior; refresh/respawn/retry cannot
+  repeatedly grant extra ammunition. Single-use or unusual tacticals need checks.
+- Damaging grenade hits can briefly stun/stagger enemy Titans. Preserve native
+  immunities and committed-action safety. Proposed: one stagger per blast/target
+  and a short per-target immunity window, so several grenades cannot permanently
+  lock a Titan. Cluster ticks must not each trigger a new stagger.
+
+**Proposed carry-over:** keep current double Pilot health, double tactical
+recharge, Amped Weapons, +50% reload rate and Hard-or-higher unlimited reserves.
+The request adds buffs without explicitly retiring these. Review their combined
+strength before coding. Shield regeneration rate, armor conversion, weak-spot
+bonus and stagger duration/immunity still need balance values.
+
+**Proposed build policy:** allow this owner's shared Titan collection, upgrades
+and compatible effects to work on the personal Auto-Titan again. This requires
+reviewing every `titanless` gate: purchases/offers, damage ownership, meter/Core,
+Monarch, HUD, retry refill and Resume. Merely removing Titan destruction would
+leave those features blocked. Pilot augments stay separate; the one-combo limit,
+nine borrowed-power cap and older saved ownership remain. No manual borrowed-power
+activation by an unpiloted NPC is promised by this rework.
+
+### 4. Ronin Auto-Titan investigation
+
+Treat poor melee and gunfire as a reported bug, not a confirmed root cause.
+The recent `melee-selector02` evidence covers an ownerless **Ion** hitting infantry;
+earlier Ronin Core activation checks do not prove normal sword or Leadwall combat.
+
+Compare a personal Ronin in Follow and Guard with a shared team Ronin. Test normal
+combat, Sword Core and the return from Core, against infantry, Reapers and Titans
+at useful sword and Leadwall ranges. Include moving targets, reloads, blocked
+sightlines, turns, slopes and returning to a defense post after a fight.
+
+Inspect the inherited Ronin AI settings, native melee range/schedules, Leadwall
+attack/reload conditions, Sword Block release, Core weapon restoration and target
+switching. The temporary infantry-melee selector suppresses normal shooting and
+uses a generic 200-unit selection check with a 1.25-second window. That is a lead
+to compare against Ronin's actual sword conditions, not proof of the bug. Inspect
+competition between movement, combat and Core threads before changing timings.
+Require actual sword damage, Leadwall pellets/reloads and recovery after the
+engagement. Do not accept "spawned", "selected a target" or "Core started" as a fix.
+
+### 5. H command menu: ASCII proposal
+
+Follow the owner's image: all three Titan slots are visible on one page. Each row
+has its chassis image at the left, two stacked selection boxes beside it, and its
+own call button on the right. Infantry and Drone cards sit below the three rows.
+Reuse native fonts, buttons, icons and chassis artwork. Exact spacing may be
+adjusted for readable labels and controller focus. This replaces the earlier
+tabbed proposal; it does not authorize unrelated menu redesigns.
+
+```text
++------------------------------------------------------------------------+
+| MILITIA COMMAND                                         Coins: 1,000    |
+|------------------------------------------------------------------------|
+| [ Titan 1 ]  [ Chassis: Choose...     ]                 [ CALL IN ]      |
+| [ diagram ]  [ Kit:     Choose...     ]                 In reserve       |
+|                                                        Defend Harvester|
+|------------------------------------------------------------------------|
+| [ Titan 2 ]  [ Chassis: Choose...     ]                 [ CALL IN ]      |
+| [ diagram ]  [ Kit:     Choose...     ]                 In reserve       |
+|                                                        Defend Harvester|
+|------------------------------------------------------------------------|
+| [ Titan 3 ]  [ Chassis: Choose...     ]                 [ CALL IN ]      |
+| [ diagram ]  [ Kit:     Choose...     ]                 In reserve       |
+|                                                        Defend Harvester|
+|------------------------------------------------------------------------|
+| +--------------------------------+  +--------------------------------+ |
+| | INFANTRY                        |  | MORTAR HUNTER DRONES            | |
+| | 20 soldiers / shared squad      |  | 4 drones / your squad           | |
+| | [ Purchase / Manage ]           |  | [ Purchase / Manage ]           | |
+| +--------------------------------+  +--------------------------------+ |
+|------------------------------------------------------------------------|
+| H / Back: Close          Choose a chassis and Kit before calling in.    |
++------------------------------------------------------------------------+
+```
+
+Proposed interaction: H opens/closes the menu during normal Pilot or Titan play;
+Back also closes it. Do not open over chat, console, reward selection or another
+modal menu. Suppress gameplay inputs while browsing and restore control on close,
+death or transition. This menu does not pause combat or start the next wave.
+Keep existing shop/Ready access and add a menu/controller route to Command.
+
+Each row shows health/shields when deployed, or its landing/replacement status.
+New slots start with both choices unset. Disable Call until the player selects a
+valid chassis and one of the four Kits; do not silently pick defaults. Selecting
+one must not clear the other valid choice. Also disable Call while reserved for
+delivery, dropping, deployed or replacing, with a short reason. Chassis and Kit
+changes apply only to a reserve slot or its next body, never heal, replace or
+change a living Titan in place. Show current versus queued choices clearly.
+Retain confirmed choices for replacements, retries and Resume. No live recall,
+dismissal, refunds or teleport commands are planned.
+
+### 6. Shared units and manual initial deployment
+
+- Start a **new run** with three shared Titan slots in reserve and no automatic
+  initial drops. Call each through H. Proposed: retain free Militia-funded calls;
+  this request does not introduce Titan purchase prices. Keep the maximum at
+  three shared Titans, regardless of human count, plus normal personal Titans.
+- All three shared Titans use **Defend Harvester** for this version. This proposed
+  change replaces the older one-guard/two-hunter setup. Give them separate reachable
+  posts, fight nearby threats and return after short pursuits. Do not add Follow,
+  Attack Here or selectable behavior modes yet.
+- Proposed chassis list: the seven stock multiplayer types, with Monarch's NPC
+  abilities verified. Choose explicitly instead of random rerolls. Archon/Brute4
+  remain outside this NPC list until their normal autonomous combat is verified.
+- A valid initial call starts the normal drop immediately; no added cooldown.
+  Use safe landing zones near the Harvester, separate drop reservations and a
+  clear failed/waiting status when no safe zone exists. Calls may occur during
+  combat; prevent landing on the Harvester or another reserved drop.
+- Preserve **30-second automatic replacements after a deployed Titan dies**.
+  Slots never called remain in reserve. Keep the selected chassis/kit on replacement
+  and show the countdown in H. Manual replacement after each death is an alternative
+  requiring a later choice; it is not implied by removing start-of-run drops.
+- Retry restores slot deployment intent: deployed/replacing slots use existing
+  retry rules with no added initial delay; never-called slots stay in reserve.
+  Keep the personal retry Titan's one-time health/shield refill. Manual Resume
+  restores saved slot choices, deployed state and replacement time; it must not
+  convert every slot into a fresh free drop. Preserve existing native body rules.
+- Store team slots once. Validate slot, run, state and revision on the server;
+  reserve atomically before yielding so two LAN players cannot call the same slot
+  twice. The team sees one current state. Proposed: any teammate may call a reserve
+  slot; only the host edits shared chassis/kit choices to prevent competing edits.
+- Old saves lack reserve flags/kits. Proposed migration: retain their recorded
+  bodies and pending replacement state, with Kit None. Apply the empty reserve
+  start only to new runs; do not remove an existing saved team.
+
+The two bottom cards make H the main unit hub. They open native management
+details using current ownership and transactions:
+
+| Card | Information and actions |
+| --- | --- |
+| Mortar Hunters | Show buyer, living/pending count out of four, 1,000-coin purchase, target role and repair readiness. Keep one squad per player, current mortar hunting, free wave restoration and physical E repair near the Harvester. H must not grant remote free repairs. |
+| Infantry | Show shared ownership, count out of twenty, 1,500-coin purchase, transport status, engineer dome and technician battery readiness. Keep between-wave delivery/upkeep and physical Use acceptance. Combat purchases remain pending until preparation. |
+
+The shop may retain shortcuts opening the matching unit card. Both routes must
+use the same server purchase and state. Do not charge/spawn twice or create a
+second squad. Mortar Hunters keep hunting mortar threats and infantry keep their
+existing autonomous defense; "Defend Harvester" is the shared Titan order in this
+scope. No new commandable unit families or remote battery service are included.
+
+### 7. One support Kit per shared Titan
+
+These are command-unit Kits, separate from stock player kits, Aegis and the
+player's augment collection. One chosen Kit per shared Titan. Keep None only as
+the legacy state for old saved bodies; new reserve calls require one of the four
+Kits, explicitly selected by the player. Free selection is retained for now,
+locked to that body until death.
+They must not overwrite native chassis abilities or player kit descriptions.
+
+| Kit | Requested effect and proposed first tuning |
+| --- | --- |
+| Arc Field | An electric field damages nearby enemies. Start from the native Arc Titan visual/field behavior, verify friendly use, then tune radius/damage; no ally or Harvester damage and no stacked permanent stun. |
+| Core Accelerator | Faster earned Core charge. Proposed +25% to existing damage-based gain: the friendly 5x rate becomes 6.25x, applied once. No free timer charge or multiplication of restored/flat charge. |
+| Tether Layer | Periodically deploy native tether traps near reachable combat/defense ground. Proposed one every 20 seconds, at most two live sets per Titan, expiring after 30 seconds; no deployment during landing, phase or committed actions. |
+| Reinforced Chassis | A greater maximum health pool. Proposed +25% to the chassis baseline; keep native shields, doom and executions. Recalculation must not repeatedly heal; retry and Resume preserve the correct health fraction. |
+
+Track kit cooldowns, source credit and effects by slot/body. Death removes its
+field and traps; a new body cannot inherit abandoned effects. Restoring a save
+must not duplicate them or reset cooldowns to grant an immediate extra deploy.
+Native tether counts and shared-team density need a practical combat check.
+
+### 8. First wave starting grant
+
+Provide **1,000 run coins per player once at the initial wave-1 preparation**,
+before opening purchases. Proposed meaning is a +1,000 grant, rather than setting
+the wallet to 1,000 or changing permanent profile credits. Do not use a cash top-up
+that can be repeated by spending below the target.
+
+Track grant eligibility by player/run and include the consumed marker in saves.
+Keep it outside failed-attempt combat earnings so a wave-1 retry preserves the
+remaining cash and purchases without granting again. Resume, reconnect, repeated
+preparation callbacks and banking cannot repeat it. Proposed: a first join during
+initial wave-1 preparation qualifies; first joins after that phase do not. The
+explicit wave-5/5,000-coin test run keeps its 5,000 budget and gets no extra grant.
+Old saved runs keep their recorded wallet and receive no retroactive payment.
+
+### 9. Evolution alternative: Militia field trials
+
+**Owner decision: ON HOLD.** The fiction sounds feasible, but no challenge-based
+evolution or card-selection work is part of the current implementation scope.
+Everything below is retained future design only. Keep existing reward behavior.
+
+**Recommendation for discussion:** the Titan OS records combat telemetry for
+experimental Militia upgrade packages. A field trial proves that the chassis,
+weapon and Pilot can use a package safely. Once enough data is verified, a fleet
+uplink sends the combat software and support crews service the hardware between
+waves. Physical changes can arrive as a sealed service package in the Titanfall
+pod. This is proposed mod fiction, not a claim that evolutions are established
+Titanfall canon. It explains earning upgrades through use without magical cards.
+
+Keep the existing name **Evolution** if desired; radio and short UI text can call
+the process "Field calibration". Software can explain improved tracking, firing
+control or power routing. New thermite payloads and railgun warheads need the
+hardware/service explanation; a download alone cannot supply ammunition.
+
+Suggested loop:
+
+1. Show a chassis-specific trial and progress from the start, accessible from a
+   small Command-menu Field Trials page if this alternative is selected. No random
+   challenge assignment, extra loot currency or hidden prerequisites.
+2. Record useful normal play. Prefer credited damage, hits and assists to final
+   kills; use the actual source chassis. Include the owner's personal Auto-Titan
+   contribution, especially for Titan Wingman, and exclude unrelated team units.
+3. Proposed timing: record data throughout the run, but certify/install no earlier
+   than the existing last-two-wave evolution window. This preserves the current
+   endgame power timing. Longer twenty-wave pacing needs separate tuning.
+4. Once the trial qualifies, use a short OS line and a between-wave installation
+   notice. Suggested text: "Combat data verified. Upgrade package ready."
+   Prefer automatic installation at preparation, with no replacement card picker.
+5. Keep the existing evolution bundles/effects. Grant each earned package once,
+   using shared ownership and chassis compatibility. Do not add Monarch, Archon
+   or Brute4 evolution effects as an unstated part of this acquisition change.
+
+Example trial themes below are proposals; counts and damage thresholds are unset.
+Each can have several valid routes so short maps, allies and enemy composition do
+not make it impossible. Do not require an evolved effect to earn its own package.
+
+| Chassis | Trial theme | In-world explanation |
+| --- | --- | --- |
+| Ronin | Land sword hits and Arc Waves across several engagements. | Servo calibration and Arc Wave discharge timing; serviced phase-exhaust hardware supports the fire trail. |
+| Legion | Maintain accurate fire during heavy engagements and use Power Shot. | Feed-system stress test, close-range fire-control calibration and shotgun ammunition package. |
+| Ion | Land Laser Shots and use Tripwires against enemies. | Capacitor telemetry supports stronger Core routing and tripwire rearming. |
+| Northstar | Land railgun weak-spot hits and damage enemies during Flight Core. | Targeting calibration, serviced cluster payloads and special railgun warheads. |
+| Tone | Build locks, land Tracker Rockets and use Salvo Core. | Faster targeting/fire-control processing and upgraded missile payloads. |
+| Scorch | Deal thermite damage and block enemy damage with Thermal Shield. | Heat-recovery calibration, protective shielding and serviced thermite systems. |
+
+Save progress and completion per run; retry removes failed-attempt challenge
+progress, while retaining earlier verified progress and already earned packages.
+Installation must remain once-only across retry/Resume, matching existing reward
+retention. New Start resets trials. Existing saves keep their earned evolutions.
+If introducing trials into an older run, begin new tracking at its next safe
+preparation and provide a reachable remaining-run route; never remove an earned
+package or guess unrecorded historical damage.
+
+The scope of "remove card selection" is still open. Recommended first step:
+replace **gold evolution cards only**, keeping normal wave augment rewards and
+their once-only markers. Removing all augment cards also needs a replacement for
+normal wave rewards, build access and cash fallbacks. A later whole-cardless design
+could deliver standard upgrades through the Armory and earned supply orders, but
+must define equivalent access and prices before retiring the approved card menu.
+Do not enable two sources that can award the same evolution twice.
+
+### Implementation order and acceptance after approval
+
+1. The owner accepted the direction and supplied the three-row layout. Resolve
+   repeated chassis/Kits, LAN configuration permissions and delegation of unset
+   tuning before implementation. Shift/sprint handling, retained Titanless buffs
+   and automatic replacements follow the accepted proposal. All trial/card work
+   stays on hold and is not a prerequisite for this scope.
+2. Isolate the Ronin report and verify Pilot dash feasibility in fresh test copies.
+   Then handle the starting grant, expanded secondary validation and Pilot changes.
+3. Implement shared reserve-slot state and save compatibility before connecting
+   the approved H menu. Add manual calls, defensive posts and one Kit per slot.
+   Route existing squad purchases through the same state. Do not add field trials
+   or change any card-selection behavior.
+4. Test actual native movement/charge timing, every Pilot gun family in secondary,
+   safe disembark/embark denial with allowed rodeo, shield regen, real armor and
+   weak-spot damage, grenade stagger/recovery and Ronin sword/Leadwall hits.
+5. Check repeated/racing calls and purchases, three-slot limits, kit stacking,
+   blocked landing, death/replacements, never-called slots, wave-1 grant and bank
+   rollback, old/new saves, normal retries, manual Resume and a second-human LAN
+   session. Use fresh `.fd-preparation/testing` copies, keep reusable checks and
+   results under `.fd-preparation/test-results`, then remove temporary copies.
+6. Player checks cover Shift/sprint feel, visible H layout and focus, combat balance,
+   defensive navigation, full matches, natural retries/Resume and LAN ownership.
+   Source inspection or startup alone does not prove these results. Update current
+   feature docs and changed-source manifests only when implementation is present.
+
+## Test launch and rodeo repair: 2026-11-05
+
+The fast test launch skips the client dropship and countdown effects as well as
+the server intro. Spawn the Pilot on the selected ground point with normal
+controls. Allow the opening reward when gameplay is active even if the native
+menu stack still contains a closed frontend menu. Claiming that reward must
+reach the normal shop and Ready control, and Ready must start enemy spawning.
+
+Ownerless team Titans use their chassis voice. Their default NPC loadout voice
+is BT, which lacks multiplayer rodeo/status aliases. Check real sound aliases,
+and send the friendly-mount welcome directly to the rider from the native rodeo
+start callback. A short retry allows urgent chatter to finish while the rider
+remains attached. Keep the three Titans' existing combat and replacement rules.
+
+## Fast test starts and Militia combat changes: 2026-11-04
+
+### Test run and Pilot mobility
+
+- Make `fd_test_run` use one launch path from Main Menu and Frontier Defense
+  Expanded. Start on the selected map and difficulty as soon as the profile and
+  save checks pass. Keep the replacement confirmation for an unfinished run.
+  Use the saved active loadouts and skip the opening Titan selection and dropship
+  intro for this launch. Skip the usual 14-second Harvester briefing wait.
+  Land in the wave 5 preparation phase with 5,000 coins and the normal shop,
+  reward and Ready controls. A shorter map uses its last wave.
+- The original player log shows a test launch connecting at 20:46:33, opening Titan
+  selection at 20:46:38 and seeding wave 5 at 20:47:28 after the intro.
+  The exact console error is unconfirmed. The current command can race the
+  saved-run scan that starts when it opens FD setup, and native menu opening
+  asserts if a dialog is already active. Reproduce with the visible console and
+  test both entry points with and without an unfinished save. Reserve one
+  request across async checks and clear it on cancellation or failure.
+- Replace Soft Landing with **Air Control**. Use the existing saved augment ID
+  so current owners receive the replacement. Start tuning at double normal Pilot
+  air acceleration and 1.5 times normal air speed. Remove the landing momentum
+  effect. Apply the new effect only to Pilot movement and respect temporary
+  native movement controls during rodeo and scripted sequences. Check acquisition,
+  respawn, disembark, loadout refresh, retry and Resume.
+
+### Militia Support Squad
+
+- Use **18 riflemen, one shield engineer and one Titan technician**. Each carries
+  an R-201 and an Archer. Pick the Archer for visible Titans and Reapers when a
+  usable shot is available. Switch back for infantry or when the heavy target is
+  lost. Keep the native lock-on, reload and attack behavior. Keep one shared
+  1,500-coin purchase and the existing upkeep and role services. Read old
+  nine-slot checkpoints, preserve the retained roles and their state, and add
+  the new slots to the next safe preparation delivery without a second charge.
+- Use a matched pair of ships with separate safe flight and unloading paths
+  and a shared arrival time near the Harvester. The native zipline path has
+  six seats per ship. A full roster uses two paired deliveries, with 6+6 and
+  4+4 soldiers. A single 10+10 pair needs a verified ramp or ground unload.
+  Track each ship's manifest separately. Keep undelivered slots pending if
+  combat begins. A hard failure before any soldier deploys can refund once.
+- Use the yellow dome look from `R2Roguelike`'s `_elites.nut` for the engineer.
+  Its reference shows the yellow `xo_shield` model. The FD dome hides that
+  model and uses team-colored effects. Tint only the engineer's dome and keep
+  its existing stationary placement, eight-second duration, 45-second cooldown
+  and collision rules.
+- Reproduce the soldier bump and record the role, map, active schedule, nearby
+  hazards and movement goal. The current code allows cover and danger
+  displacement, and its human navigation snap checks reachability without an
+  explicit Harvester clearance check. This is a lead. If the goal or cover node
+  is inside the collision area, enforce a safe offset and reassign stalled posts.
+  Give 20 soldiers separate reachable posts in staggered rings. Keep genuine
+  danger reactions and check whether technician approach has the same issue.
+
+### Friendly Titans
+
+The ownerless Titans have two layers. The guard patrols around the Harvester and
+returns when it strays too far. Two hunters look for reachable attack points
+and temporarily skip targets they cannot reach or shoot. Chassis AI chooses
+shots, abilities and melee. FD helps with nearby infantry aim and Core target
+selection. Damage earns Core at five times the normal rate. Offensive Cores
+favor visible Titans, Reapers or groups of three or more infantry in range.
+Monarch can use Upgrade Core as soon as it is ready.
+
+Add a brief melee priority for the three team Titans against enemy infantry
+within a clear native swing. Reuse the native melee schedule and validate range,
+height, facing and obstructions. Resume the previous heavy target or defense
+order after the swing. Verify actual melee hits across chassis and keep flight,
+active Cores and other committed actions in control.
+
+Route stock Titan OS lines from the speaking team Titan. The stock Auto-Titan
+route requires a player owner, and FD already attempts spatial combat and Core
+lines. Check each resolved voice alias and whether it plays in a live match.
+Give rodeo and critical status priority and share a cooldown across the team
+for routine chatter.
+
+| Event | Stock voice to verify |
+| --- | --- |
+| Engages infantry, one Titan or multiple Titans | `autoEngageGrunt`, `autoEngageTitan`, `autoEngageTitans` |
+| Hostile or friendly Pilot mounts the Titan | `rodeoWarning`, `allyRodeoAttach` |
+| Enemy rider is knocked off | `killEnemyRodeo` |
+| Takes critical damage or enters a doomed state | `briefCriticalDamage`, `doomState` |
+| Core ready or activated | Chassis weapon dialogue fields |
+| Friendly Pilot or Titan helps, or target goes down | `assistedByFriendlyPilot`, `assistedByFriendlyTitan`, `elimTarget` |
+
+Use fresh test copies for launch, movement values, old checkpoint loading,
+paired transport cancellation, weapon switches, dome cleanup and real melee
+hits. Player checks cover both visible console entry points, air handling,
+Harvester navigation, paired arrivals, audible callouts and LAN combat.
+
 ## Friendly combat AI: 2026-11-03
 
 The owner selected AI repairs for the three team Titans, the personal Auto-Titan
@@ -1005,7 +1647,7 @@ states that Titans are given up and lists the Pilot benefits. Its detailed
 mechanics and Encore's Monarch exception stay in the catalog. Simplify custom
 menu/save messages without changing their failure handling or save checks.
 
-The [text review](FD-Text-Review.md#installed-text-cleanup-2026-10-24) records the
+The text review (retired report) records the
 final wording and the earlier audit. Verification and regression references
 are recorded in [verification](../VERIFICATION.md) and [manual checks](../MANUAL_TEST.md).
 
@@ -2353,7 +2995,7 @@ Remove “1 more”, “2 more”, other next-bonus hints and the extra highest-
 ### Descriptions and balance
 
 Use simple, direct wording. Keep only the first descriptive sentence for each
-augment. The [text review](FD-Text-Review.md) contains all proposed descriptions
+augment. The text review (retired report) contains all proposed descriptions
 and menu text. Review the remaining menu and error text before adding the board.
 
 Replace “Borrowed” with the original Titan's name. Use this description pattern:
@@ -3253,12 +3895,12 @@ The detailed shared rules above are installed, with these lifecycle rules:
   reservations. All 12 maps passed Regular three-landed-Titan listen checks;
   routes, replacements and retries still need player testing.
 
-The [Barrage fix](FD-Barrage-Control-Workaround.md) protects the temporary launcher,
+The Barrage fix (retired report) protects the temporary launcher,
 restores guns/ability use and keeps wheel/F1/F2/F3 weapon selection. The
 [UI record](FD-UI-Proposals.md) covers menus, placeholders and Tab.
 
-Mortar Hunter Drones and the shared nine-person Militia Support Squad are installed.
-The squad follows the 2026-10-29 specification above; Side Objectives/pacing
+Mortar Hunter Drones and the shared 20-person Militia Support Squad are installed.
+The squad follows the 2026-11-04 rules above. Side Objectives/pacing
 expansion remain later work. Radio,
 cloak drones, named story recruits, Pilotable Reaper and custom permanent upgrades
 remain excluded/deferred. See the [unit catalog](FD-Unit-Catalog.md).

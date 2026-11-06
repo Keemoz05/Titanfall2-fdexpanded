@@ -271,6 +271,7 @@ void function FDRL_StateCommand( array<string> args )
         #if CLIENT
         FDFW_ApplyClientSnapshot( json )
         FDRL_TabState( json )
+        FDRL_PilotDashPacket(expect table(packet))
         #endif
         RunUIScript( "FDRL_UIState", json )
         file.chunks.clear()

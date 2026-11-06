@@ -5,6 +5,7 @@ string function FDRL_AbilityName(string id)
 {
     switch(id)
     {
+        case "pilot_dash": return "Pilot Dash"
         case "multi_missiles": return "Multi-Target Missiles"
         case "ion_flight": return "Flight"
         case "legion_wall": return "Particle Wall"
@@ -32,6 +33,7 @@ string function FDRL_AbilityIcon(string id)
 {
     switch(id)
     {
+        case "pilot_dash": return "rui/titan_loadout/tactical/titan_tactical_phase_dash"
         case "multi_missiles": return "rui/titan_loadout/ordnance/multilock_rockets"
         case "ion_flight": return "rui/titan_loadout/tactical/titan_tactical_hover"
         case "legion_wall": return "rui/titan_loadout/defensive/titan_defensive_particle_wall"
@@ -119,6 +121,8 @@ array function FDRL_AbilityRows(entity player)
             rows.append({id=id,key=i+4,remaining=remaining,duration=duration,active=active,ammo=-1})
         }
     }
+    if(!player.IsTitan() && FDRL_PilotHasAugment(player,"pilot_dash"))
+        rows.append({id="pilot_dash",key=0,remaining=player.GetDodgePower()>=99.99?0.0:(50.0-(player.GetDodgePower()-floor(player.GetDodgePower()/50.0)*50.0))/7.142857,duration=7.0,active=false,ammo=minint(2,int(floor((player.GetDodgePower()+0.01)/50.0)))})
     return rows
 }
 
@@ -220,7 +224,7 @@ void function FDRL_AbilityRowCommand(array<string> args)
     {
         int frame=args[0].tointeger(),slot=args[1].tointeger(),key=args[2].tointeger()
         string id=args[3]
-        if(frame!=fdrlAbilityHUD.frame || slot<0 || slot>=fdrlAbilityHUD.count || key<1 || key>FDRL_POWER_LIMIT || FDRL_AbilityIcon(id)=="") return
+        if(frame!=fdrlAbilityHUD.frame || slot<0 || slot>=fdrlAbilityHUD.count || key<0 || (key==0 && id!="pilot_dash") || key>FDRL_POWER_LIMIT || FDRL_AbilityIcon(id)=="") return
         float remaining=clamp(args[4].tofloat(),0.0,600.0),duration=clamp(args[5].tofloat(),0.0,600.0)
         fdrlAbilityHUD.pending[slot] <- {id=id,key=key,ends=Time()+remaining,duration=duration,active=args[6]=="1",ammo=args[7].tointeger()}
         if(fdrlAbilityHUD.pending.len()==fdrlAbilityHUD.count)
@@ -257,8 +261,8 @@ void function FDRL_AbilityRender()
             float remaining=max(0.0,expect float(row.ends)-Time())
             bool cooling=!row.active && remaining>0.0
             string status=row.active?"Active":cooling?int(ceil(remaining))+"s":"Ready"
-            if(row.ammo>=0) status=row.ammo+"/10"+(cooling?" "+int(ceil(remaining))+"s":"")
-            Hud_SetText(fdrlAbilityHUD.keys[i],"["+FDRL_KeyLabel(expect int(row.key))+"]")
+            if(row.ammo>=0) status=row.ammo+(row.id=="pilot_dash"?"/2":"/10")+(cooling?" "+int(ceil(remaining))+"s":"")
+            Hud_SetText(fdrlAbilityHUD.keys[i],"["+(row.id=="pilot_dash"?"Shift":FDRL_KeyLabel(expect int(row.key)))+"]")
             Hud_SetText(fdrlAbilityHUD.names[i],FDRL_AbilityName(expect string(row.id)))
             Hud_SetText(fdrlAbilityHUD.states[i],status)
             Hud_SetColor(fdrlAbilityHUD.states[i],cooling?175:170,cooling?185:235,cooling?190:255,255)

@@ -96,7 +96,7 @@ void function FDRL_ExecutionStarted( entity attacker )
 void function FDRL_ExecutionCompleted( entity attacker, vector origin )
 {
     entity player = FDRL_TitanOwner( attacker )
-    if ( !IsValidPlayer( player ) || FDRL_Titanless( player ) || FDRL_IsCleanup() ) return
+    if ( !IsValidPlayer( player ) || FDRL_IsCleanup() ) return
     local run = FDRL_Run( player )
     entity soul = attacker.GetTitanSoul()
     if ( run == null || !IsValid( soul ) || !( "fdrlExecutionDone" in soul.s ) || soul.s.fdrlExecutionDone ) return

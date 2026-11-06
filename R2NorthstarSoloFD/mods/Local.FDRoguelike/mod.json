@@ -245,6 +245,30 @@
     {
       "RunOn": "SERVER && MP",
       "Path": "fd_rl_titan_ai.nut"
+    },
+    {
+      "Path": "fd_rl_command.nut",
+      "RunOn": "UI || MP",
+      "ServerCallback": {
+        "After": "FDRL_CommandInit"
+      },
+      "ClientCallback": {
+        "After": "FDRL_CommandClientInit"
+      }
+    },
+    {
+      "Path": "fd_rl_wingman.nut",
+      "RunOn": "SERVER && MP"
+    },
+    {
+      "Path": "fd_rl_pilot_dash.nut",
+      "RunOn": "MP",
+      "ClientCallback": {
+        "After": "FDRL_PilotDashClientInit"
+      },
+      "ServerCallback": {
+        "After": "FDRL_PilotDashServerInit"
+      }
     }
   ]
 }

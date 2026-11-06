@@ -22,6 +22,15 @@
 		healthpacks					1
 		jump						1
 		dodge						0
+		// Native timing/step fields are static settings. The owned ClassMod
+		// below enables dodge and sets its dynamic speed, drain and recharge.
+		dodgeAnimDuration 0.0
+		dodgeInterval 0.0
+		dodgeStopSpeed 300
+		dodgeHeight 20
+		dodgeHeightMax 20
+		dodgePowerDelay 0.0
+		dodgeKeepSpeedFrac 0.0
 		slide						1
 		fov							70
 		viewmodelfov				70
@@ -231,7 +240,25 @@ fdrl_sprint_5
 			triple_jump
 			{
 			}
-		}
+
+fdrl_pilot_dash
+{
+dodge 1
+dodgeSpeed 650
+dodgeDuration 0.0
+dodgeAnimDuration 0.0
+dodgeInterval 0.0
+dodgeStopSpeed 300
+dodgeKeepSpeedFrac 0.0
+dodgePowerDrain 50
+dodgePowerDelay 0
+powerregenrate 7.142857
+dodgeHeight 20
+dodgeHeightMax 20
+sound_dodge_1p "tone_dash_1p"
+sound_dodge_3p "Jumpjet_Jet_Start_3P"
+}
+}
 	}
 	"crouch"
 	{

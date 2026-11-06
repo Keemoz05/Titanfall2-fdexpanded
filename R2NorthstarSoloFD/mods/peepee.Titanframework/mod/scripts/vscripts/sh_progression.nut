@@ -468,6 +468,7 @@ void function ValidateEquippedItems( entity player )
 		printt( "- VALIDATING PILOT LOADOUT: " + pilotLoadoutIndex )
 
 		bool isSelected = pilotLoadoutIndex == player.GetPersistentVarAsInt( "pilotSpawnLoadout.index" )
+		FDRL_MigratePilotBackup(player,pilotLoadoutIndex)
 		PilotLoadoutDef loadout = GetPilotLoadout( player, pilotLoadoutIndex )
 		PilotLoadoutDef defaultLoadout = shGlobal.defaultPilotLoadouts[pilotLoadoutIndex]
 
@@ -833,9 +834,9 @@ void function ValidateEquippedItems( entity player )
 		}
 
 		// weapon3
-		// note: these are always eItemTypes.PILOT_SECONDARY
+		// FD backup may also contain a normal primary firearm.
 		{
-			if ( !IsRefValid( loadout.weapon3 ) || GetItemType( loadout.weapon3 ) != eItemTypes.PILOT_SECONDARY )
+			if ( !IsRefValid( loadout.weapon3 ) || (GetItemType( loadout.weapon3 ) != eItemTypes.PILOT_SECONDARY && !(FDRL_FlexibleBackup() && GetItemType(loadout.weapon3)==eItemTypes.PILOT_PRIMARY)) )
 			{
 				printt( "  - WEAPON3 WEAPON IS LOCKED, RESETTING" )
 				string ref = defaultLoadout.weapon3
@@ -887,7 +888,7 @@ void function ValidateEquippedItems( entity player )
 			{
 				// do nothing
 			}
-			else if ( IsSubItemLocked( player, "secondarymod2", loadout.weapon3 ) )
+			else if ( IsSubItemLocked( player, FDRL_BackupFeature(loadout.weapon3,"secondarymod2"), loadout.weapon3 ) )
 			{
 				printt( "  - WEAPON3 MOD 2 SLOT IS LOCKED, RESETTING" )
 				player.SetPersistentVar( "pilotLoadouts[" + pilotLoadoutIndex + "].weapon3Mod2", defaultLoadout.weapon3Mod2 )
@@ -918,7 +919,7 @@ void function ValidateEquippedItems( entity player )
 				printt( "  - WEAPON3 PRO SCREEN IS INVALID, RESETTING" )
 				player.SetPersistentVar( "pilotLoadouts[" + pilotLoadoutIndex + "].weapon3Mod3", defaultLoadout.weapon3Mod3 )
 			}
-			else if ( IsSubItemLocked( player, "secondarymod3", loadout.weapon3 ) )
+			else if ( IsSubItemLocked( player, FDRL_BackupFeature(loadout.weapon3,"secondarymod3"), loadout.weapon3 ) )
 			{
 				printt( "  - WEAPON3 PRO SCREEN IS LOCKED, RESETTING" )
 				player.SetPersistentVar( "pilotLoadouts[" + pilotLoadoutIndex + "].weapon3Mod3", defaultLoadout.weapon3Mod3 )

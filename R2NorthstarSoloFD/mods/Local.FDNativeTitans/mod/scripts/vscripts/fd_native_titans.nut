@@ -1,3 +1,4 @@
+untyped
 global function FDTitanGuard_Init
 global function FDTitanGuard_CreateIon
 global function FDTitanTeam_CreateNPC
@@ -7,6 +8,8 @@ global function FDTitanTeam_Capture
 global function FDTitanTeam_Restore
 global function FDTitanTeam_NamesValid
 global function FDTitanTeam_Status
+global function FDTitanTeam_Command
+global function FDTitanTeam_CommandValid
 
 const float FD_GUARD_FIGHT_RADIUS = 600.0
 const float FD_GUARD_RETURN_RADIUS = 900.0
@@ -44,6 +47,10 @@ struct FDTitanMotion {
 }
 
 struct {
+    array<string> chassis = [ "", "", "" ]
+    array<string> kits = [ "", "", "" ]
+    array<bool> called = [ false, false, false ]
+    array<int> revisions = [ 0, 0, 0 ]
     entity defender = null
     string defenderType = ""
     float defenderRespawnAt = 0.0
@@ -83,91 +90,53 @@ void function FDTitanGuard_OnPlaying()
 void function FDTitanGuard_Manager()
 {
     FDTitanTeam_EnsureNames()
-    svGlobal.levelEnt.EndSignal( "CleanUpEntitiesForRoundEnd" )
-    OnThreadEnd( function() {
-        file.managerRunning = false
-        // Retire only this helper's Titans. Never replace them during round cleanup.
-        if ( IsValid( file.defender ) && IsAlive( file.defender ) )
-            file.defender.Die( svGlobal.worldspawn, svGlobal.worldspawn, { scriptType = DF_SKIP_DAMAGE_PROT | DF_SKIPS_DOOMED_STATE | DF_GIB, damageSourceId = eDamageSourceId.round_end } )
-        file.defender = null
-        file.defenderRespawnAt = 0.0
-        for ( int i = 0; i < file.attackers.len(); i++ )
-        {
-            if ( IsValid( file.attackers[i] ) && IsAlive( file.attackers[i] ) )
-                file.attackers[i].Die( svGlobal.worldspawn, svGlobal.worldspawn, { scriptType = DF_SKIP_DAMAGE_PROT | DF_SKIPS_DOOMED_STATE | DF_GIB, damageSourceId = eDamageSourceId.round_end } )
-            file.attackers[i] = null
-            file.attackerRespawnAt[i] = 0.0
-        }
-        file.movement.clear()
-    } )
-
-    bool locationWarningPrinted = false
-    array<bool> attackerLocationWarnings = [ false, false ]
-    while ( GetGameState() == eGameState.Playing )
+    svGlobal.levelEnt.EndSignal("CleanUpEntitiesForRoundEnd")
+    OnThreadEnd(void function()
     {
-        if(file.restoring) { WaitFrame(); continue }
-        file.defenderType = FDRL_DefenderType()
-        if ( file.defenderType == "" )
+        file.managerRunning=false
+        foreach(entity titan in [file.defender,file.attackers[0],file.attackers[1]])
+            if(IsValid(titan)) titan.Destroy()
+        file.defender=null
+        file.attackers=[null,null]
+        file.defenderRespawnAt=0.0
+        file.attackerRespawnAt=[0.0,0.0]
+        file.movement.clear()
+    })
+    while(GetGameState()==eGameState.Playing)
+    {
+        if(file.restoring || FDRL_CheckpointBusy()) { WaitFrame(); continue }
+        entity harvester=GetGlobalNetEnt("FD_activeHarvester")
+        if(!IsValid(harvester)) { wait 0.25; continue }
+        if(!IsHarvesterAlive(harvester)) return
+        for(int i=0;i<3;i++)
         {
-            wait 0.25
-            continue
-        }
-        entity harvester = GetGlobalNetEnt( "FD_activeHarvester" )
-        if ( !IsValid( harvester ) )
-        {
-            wait 0.25
-            continue
-        }
-        if ( !IsHarvesterAlive( harvester ) )
-            return
-        bool defenderAlive = IsValid( file.defender ) && IsAlive( file.defender )
-        file.defenderRespawnAt = FDTitanTeam_RespawnDeadline( defenderAlive, file.defenderRespawnAt, Time() )
-        for ( int i = 0; i < file.attackers.len(); i++ )
-            file.attackerRespawnAt[i] = FDTitanTeam_RespawnDeadline( IsValid( file.attackers[i] ) && IsAlive( file.attackers[i] ), file.attackerRespawnAt[i], Time() )
-        if ( !defenderAlive && Time() >= file.defenderRespawnAt )
-        {
-            vector ornull spawnPos = FDTitanGuard_FindHome( harvester.GetOrigin() )
-            if ( spawnPos == null )
+            // Uncalled slots have no death/replacement deadline.
+            if(!file.called[i]) continue
+            entity titan=i==0?file.defender:file.attackers[i-1]
+            float previous=i==0?file.defenderRespawnAt:file.attackerRespawnAt[i-1]
+            float deadline=FDTitanTeam_RespawnDeadline(IsValid(titan)&&IsAlive(titan),previous,Time())
+            if(i==0) file.defenderRespawnAt=deadline
+            else file.attackerRespawnAt[i-1]=deadline
+            if(IsValid(titan)&&IsAlive(titan) || Time()<deadline) continue
+            vector ornull point=FDTitanGuard_FindHome(harvester.GetOrigin())
+            if(point==null) continue
+            expect vector(point)
+            // Creation does not yield: a body reserves its landing site before
+            // another slot is examined. No random chassis rerolls.
+            titan=FDTitanTeam_CreateNPC(FDTitanGuard_Preset(file.chassis[i]),point,harvester.GetAngles(),file.names[i])
+            FDRL_CommandKitAttach(titan,file.kits[i])
+            if(i==0)
             {
-                if ( !locationWarningPrinted )
-                    print( "[FDTITAN] No clear Titan navigation point beside the Harvester. Waiting to retry." )
-                locationWarningPrinted = true
-                wait 1.0
-                continue
+                file.defender=titan; file.defenderType=file.chassis[i]
+                file.home=point; file.defenderRespawnAt=-1.0; file.drops++
             }
-            expect vector( spawnPos )
-            locationWarningPrinted = false
-            file.home = spawnPos
-            file.defender = FDTitanTeam_CreateNPC( FDTitanGuard_Preset( file.defenderType ), spawnPos, harvester.GetAngles(), file.names[0] )
-            file.drops++
-            file.defenderRespawnAt = -1.0
-            thread FDTitanGuard_Guard( file.defender, file.home )
-            print( "[FDTITAN] Defender " + file.defenderType + " drop #" + file.drops + " requested at " + spawnPos + "; team=" + TEAM_MILITIA )
-        }
-        for ( int i = 0; i < file.attackers.len(); i++ )
-        {
-            bool attackerAlive = IsValid( file.attackers[i] ) && IsAlive( file.attackers[i] )
-            if ( attackerAlive || Time() < file.attackerRespawnAt[i] )
-                continue
-            vector ornull spawnPos = FDTitanGuard_FindHome( harvester.GetOrigin() )
-            if ( spawnPos == null )
+            else
             {
-                if ( !attackerLocationWarnings[i] )
-                    print( "[FDTITAN] Attacker " + ( i + 1 ) + " waiting for a clear nearby drop point." )
-                attackerLocationWarnings[i] = true
-                continue
+                file.attackers[i-1]=titan; file.attackerSpawnPoints[i-1]=point
+                file.attackerRespawnAt[i-1]=-1.0; file.attackerDrops[i-1]++
             }
-            expect vector( spawnPos )
-            attackerLocationWarnings[i] = false
-            string preset = file.attackerPresets[RandomIntRange( 0, file.attackerPresets.len() )]
-            file.attackerSpawnPoints[i] = spawnPos
-            file.attackers[i] = FDTitanTeam_CreateNPC( preset, spawnPos, harvester.GetAngles(), file.names[i+1] )
-            file.attackerDrops[i]++
-            file.attackerRespawnAt[i] = -1.0
-            thread FDTitanTeam_Attack( file.attackers[i], i + 1 )
-            print( "[FDTITAN] Attacker " + ( i + 1 ) + " drop #" + file.attackerDrops[i] + " type=" + GetTitanCharacterName( file.attackers[i] ) + " at " + spawnPos )
+            thread FDTitanGuard_Guard(titan,point)
         }
-        // Independent replacement deadlines; initial drops and retry setup stay immediate.
         wait 0.25
     }
 }
@@ -183,30 +152,31 @@ float function FDTitanTeam_RespawnDeadline( bool alive, float deadline, float no
 array function FDTitanTeam_Status()
 {
     array rows
-    if ( file.names.len() != 3 || GetGameState() != eGameState.Playing ) return rows
-    array<entity> bodies = [file.defender, file.attackers[0], file.attackers[1]]
-    array<float> deadlines = [file.defenderRespawnAt, file.attackerRespawnAt[0], file.attackerRespawnAt[1]]
-    for ( int i = 0; i < 3; i++ )
+    FDTitanTeam_EnsureNames()
+    array<entity> bodies=[file.defender,file.attackers[0],file.attackers[1]]
+    array<float> deadlines=[file.defenderRespawnAt,file.attackerRespawnAt[0],file.attackerRespawnAt[1]]
+    for(int i=0;i<3;i++)
     {
-        entity titan = bodies[i]
-        bool alive = IsValid(titan) && IsAlive(titan)
-        table row = {name=file.names[i], role=i==0 ? "GUARD" : "HUNTER", type="", health=0, maximum=0, shield=0, shieldMax=0, doomed=false, remaining=0}
-        // Mirror the manager's deadline calculation without advancing its state.
-        float deadline = FDTitanTeam_RespawnDeadline(alive, deadlines[i], Time())
-        row.remaining = alive ? 0 : maxint(0, int(ceil(deadline-Time())))
-        if ( alive )
+        entity titan=bodies[i]
+        bool alive=IsValid(titan)&&IsAlive(titan)
+        table row={name=file.names[i],role="GUARD",type=file.chassis[i],kit=file.kits[i],called=file.called[i],
+            revision=file.revisions[i],health=0,maximum=0,shield=0,shieldMax=0,doomed=false,remaining=0,status="In reserve",activeKit=""}
+        if(file.called[i]&&!alive)
         {
-            row.type = FDRL_TitanType(titan)
-            row.health = titan.GetHealth()
-            row.maximum = titan.GetMaxHealth()
-            entity soul = titan.GetTitanSoul()
-            if ( IsValid(soul) )
-            {
-                row.shield = soul.GetShieldHealth()
-                row.shieldMax = soul.GetShieldHealthMax()
-                row.doomed = soul.IsDoomed()
-            }
+            row.remaining=maxint(0,int(ceil(FDTitanTeam_RespawnDeadline(false,deadlines[i],Time())-Time())))
+            row.status=row.remaining>0?"Replacement in "+row.remaining+"s":"Waiting for safe landing"
         }
+        if(alive)
+        {
+            row.status=titan.e.isHotDropping?"Titanfall inbound":"Defending Harvester"
+            row.type=FDRL_TitanType(titan)
+            row.health=titan.GetHealth(); row.maximum=titan.GetMaxHealth()
+            row.activeKit="fdrlCommandKit" in titan.s?titan.s.fdrlCommandKit:""
+            entity soul=titan.GetTitanSoul()
+            if(IsValid(soul)) { row.shield=soul.GetShieldHealth(); row.shieldMax=soul.GetShieldHealthMax(); row.doomed=soul.IsDoomed() }
+        }
+        // Keep queued choices distinct from the living body's chassis/Kit.
+        row.nextType <- file.chassis[i]
         rows.append(row)
     }
     return rows
@@ -341,50 +311,54 @@ table function FDTitanTeam_Capture()
 {
     array slots
     FDTitanTeam_EnsureNames()
-    table result = { defenderType = file.defenderType, home = FDRL_VectorData(file.home), slots = slots, names = clone file.names }
-    slots.append({ body=FDRL_BodyData(file.defender), remaining=max(0.0,file.defenderRespawnAt-Time()), drops=file.drops })
-    for ( int i=0; i<file.attackers.len(); i++ )
-        slots.append({ body=FDRL_BodyData(file.attackers[i]), remaining=max(0.0,file.attackerRespawnAt[i]-Time()), drops=file.attackerDrops[i] })
+    table result={defenderType=file.defenderType==""?FDRL_DefenderType():file.defenderType,
+        home=FDRL_VectorData(file.home),slots=slots,names=clone file.names}
+    array<entity> bodies=[file.defender,file.attackers[0],file.attackers[1]]
+    array<float> deadlines=[file.defenderRespawnAt,file.attackerRespawnAt[0],file.attackerRespawnAt[1]]
+    for(int i=0;i<3;i++)
+    {
+        table slot={body=FDRL_BodyData(bodies[i]),remaining=max(0.0,deadlines[i]-Time()),
+            drops=i==0?file.drops:file.attackerDrops[i-1],chassis=file.chassis[i],kit=file.kits[i],called=file.called[i]}
+        slot.kitRemaining <- FDRL_CommandKitRemaining(bodies[i])
+        slots.append(slot)
+    }
     return result
 }
 
-void function FDTitanTeam_Restore( table data )
+void function FDTitanTeam_Restore(table data)
 {
     file.restoring=true
     OnThreadEnd(void function() { file.restoring=false })
-    // Old checkpoints have no names. Assign them once without changing old files.
-    if ( "names" in data ) file.names = UntypedArrayToStringArray(expect array(data.names))
+    if("names" in data) file.names=UntypedArrayToStringArray(expect array(data.names))
     FDTitanTeam_EnsureNames()
-    file.defenderType = expect string(data.defenderType)
-    file.home = FDRL_DataVector(data.home)
-    array slots = expect array(data.slots)
-    for ( int i=0; i<3; i++ )
+    file.defenderType=expect string(data.defenderType)
+    file.home=FDRL_DataVector(data.home)
+    array slots=expect array(data.slots)
+    for(int i=0;i<3;i++)
     {
-        table slot = expect table(slots[i])
-        table body = expect table(slot.body)
-        entity old = i==0 ? file.defender : file.attackers[i-1]
-        if ( IsValid(old) )
+        table slot=expect table(slots[i])
+        table body=expect table(slot.body)
+        // Legacy saves keep their already deployed/replacing team, with no Kit.
+        file.called[i]="called" in slot?expect bool(slot.called):true
+        file.chassis[i]="chassis" in slot?expect string(slot.chassis):(body.alive?FDRL_TitanTypeFromPreset(expect string(body.loadout.setFile)):file.defenderType)
+        file.kits[i]="kit" in slot?expect string(slot.kit):""
+        file.revisions[i]++
+        entity old=i==0?file.defender:file.attackers[i-1]
+        if(IsValid(old)) { old.Destroy(); WaitFrame() }
+        entity titan=null
+        if(expect bool(body.alive))
         {
-            old.Destroy()
-            // Let native soul cleanup finish before creating its replacement.
-            WaitFrame()
-        }
-        entity titan = null
-        if ( expect bool(body.alive) )
-        {
-            table loadout = expect table(body.loadout)
-            titan = FDTitanTeam_CreateNPC(expect string(loadout.setFile),FDRL_DataVector(body.origin),FDRL_DataVector(body.angles),file.names[i],false,body)
+            titan=FDTitanTeam_CreateNPC(expect string(body.loadout.setFile),FDRL_DataVector(body.origin),FDRL_DataVector(body.angles),file.names[i],false,body)
             FDRL_RestoreStatBaseline(titan,expect table(body.statBaseline))
             FDRL_RestoreBodyValues(titan,body)
-            if ( i==0 ) thread FDTitanGuard_Guard(titan,file.home)
-            else thread FDTitanTeam_Attack(titan,i)
+            string activeKit="commandKit" in body?expect string(body.commandKit):file.kits[i]
+            FDRL_CommandKitAttach(titan,activeKit,false,"kitRemaining" in slot?FDRL_Number(slot.kitRemaining):20.0)
+            thread FDTitanGuard_Guard(titan,FDRL_DataVector(body.origin))
         }
-        // Accept older saves, but cap their remaining wait at the current delay.
-        float deadline = IsValid(titan) ? -1.0 : Time()+min(FD_FRIENDLY_RESPAWN_DELAY,FDRL_Number(slot.remaining))
-        if ( i==0 ) { file.defender=titan; file.defenderRespawnAt=deadline; file.drops=expect int(slot.drops) }
+        float deadline=IsValid(titan)?-1.0:Time()+min(FD_FRIENDLY_RESPAWN_DELAY,FDRL_Number(slot.remaining))
+        if(i==0) { file.defender=titan; file.defenderRespawnAt=deadline; file.drops=expect int(slot.drops) }
         else { file.attackers[i-1]=titan; file.attackerRespawnAt[i-1]=deadline; file.attackerDrops[i-1]=expect int(slot.drops) }
     }
-    file.restoring=false
 }
 
 void function FDTitanTeam_Attack( entity titan, int number )
@@ -910,4 +884,43 @@ void function FDTitanTeam_PrintMovement( entity titan )
         FDTitanMotion motion = file.movement[titan]
         print( "[FDTITAN] movement=" + motion.mode + " goal=" + motion.goal + " target=" + motion.target + " deferred=" + motion.deferred.len() )
     }
+}
+
+bool function FDTitanTeam_CommandValid(table slot)
+{
+    if(!("called" in slot)) return true
+    if(!("chassis" in slot) || !("kit" in slot)) return false
+    if(typeof slot.called!="bool" || typeof slot.chassis!="string" || typeof slot.kit!="string") return false
+    if(slot.chassis!="" && !FDRL_CommandChassis().contains(expect string(slot.chassis))) return false
+    if(slot.kit!="" && !FDRL_CommandKits().contains(expect string(slot.kit))) return false
+    if(slot.called && slot.chassis=="") return false
+    if(!slot.called && "body" in slot && "alive" in slot.body && slot.body.alive) return false
+    return !("kitRemaining" in slot) || FDRL_SnapshotNumber(slot.kitRemaining,0.0,20.0)
+}
+
+bool function FDTitanTeam_Command(entity player,int slot,int revision,string action,string choice)
+{
+    if(!NSIsPlayerLocalPlayer(player) || !IsAlive(player) || slot<0 || slot>=3 || file.restoring || FDRL_CheckpointBusy() ||
+        FDRL_IsCleanup() || GetGameState()!=eGameState.Playing || revision!=file.revisions[slot]) return false
+    if(action=="chassis")
+    {
+        if(!FDRL_CommandChassis().contains(choice)) return false
+        file.chassis[slot]=choice
+    }
+    else if(action=="kit")
+    {
+        if(!FDRL_CommandKits().contains(choice)) return false
+        file.kits[slot]=choice
+    }
+    else if(action=="call")
+    {
+        if(file.called[slot] || file.chassis[slot]=="" || file.kits[slot]=="") return false
+        // Reserve before the manager can yield/create a body; repeated calls fail.
+        file.called[slot]=true
+        if(slot==0) file.defenderRespawnAt=0.0
+        else file.attackerRespawnAt[slot-1]=0.0
+    }
+    else return false
+    file.revisions[slot]++
+    return true
 }

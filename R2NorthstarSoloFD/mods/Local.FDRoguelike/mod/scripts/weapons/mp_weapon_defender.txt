@@ -586,6 +586,11 @@ fdrl_titanless_reload
 "reloadempty_time" "*0.666666667"
 }
 
+
+fdrl_wingman_ap
+{
+"titanarmor_critical_hit_required" "0"
+}
 }
 
 	"ui8_enable"		"0"

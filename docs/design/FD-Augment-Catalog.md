@@ -3,9 +3,9 @@
 Current status: the owner reports successful player testing on 2026-10-27.
 See [verification](../VERIFICATION.md); dated review notes below are reference.
 
-**Revision installed, 2026-10-26; focused native checks pass.** There are **45
+**Revision installed, 2026-11-05; focused native checks are recorded separately.** There are **46
 available normal augments**: Defense 10, Mobility 7, Firepower 11, Core 7 and
-Pilot 10. Each costs 500 run coins; upgrade points cost 200. Categories have a
+Pilot 11. Each costs 500 run coins; upgrade points cost 200. Categories have a
 maximum of 12 entries, not a player ownership limit or a target to fill.
 Gold Titan bundles stay separate. Only selected additions were implemented.
 
@@ -28,8 +28,8 @@ compatibility controls active effects and each chassis's numbered list.
 | Mobility | 7 |
 | Firepower | 11 |
 | Core | 7 |
-| Pilot | 10: seven outside the combo limit and three combos |
-| **Total** | **45** |
+| Pilot | 11: eight outside the combo limit and three combos |
+| **Total** | **46** |
 
 ## Shared rules
 
@@ -48,9 +48,9 @@ compatibility controls active effects and each chassis's numbered list.
 - Cap new ownership at nine borrowed Titan powers; passives, backup guns and Pilot
   powers do not count. Preserve older over-cap ownership, activating only its first
   nine acquired active borrowed powers. One active Pilot combo, separate from
-  Titanless and the six other Pilot passives. One held shield; retain native attack
+  Titan Wingman and the seven other Pilot augments. One held shield; retain native attack
   restrictions and release handling.
-- The paid shop lists all 45 augments, with no duplicate purchases. Augments cost
+- The paid shop lists all 46 augments, with no duplicate purchases. Augments cost
   500 coins, including testing mode. Free rewards keep three random
   unowned cards, with one free reroll per card per UI opening. The native Tab
   layout remains. See [UI rules](FD-UI-Proposals.md).
@@ -148,12 +148,13 @@ borrowed-Core idea is deferred; any future version must retain its native Core.
 
 | Augment | Effect | Limits and compatibility |
 | --- | --- | --- |
-| Titanless | Double Pilot health and tactical recharge, native Amped Weapons and 50% faster reload rate. Hard and above also give unlimited reserve ammunition. | Pilot-only for the rest of the run. Ejects the player and destroys their existing Auto-Titan; blocks Titan calls, meter earning and Titan augment purchases/offers. Normal reloads remain. Stored Titan builds are inactive. No Firepower or other Titan category count. |
+| Titan Wingman | Keep your personal Auto-Titan and Titanfall, with cockpit embark disabled. Retain double Pilot health/recharge, Amped Weapons, faster reload and Hard+ reserve ammunition. | Saved ID remains `titanless`. Friendly rodeo restores about 5% maximum shields/second. Gain two tactical and grenade charges, armor-piercing bullets with extra weak-spot damage, and grenade slow/stagger. Exact starting values are in the current plan; normal Titan builds stay active on the personal Auto-Titan. |
 | Battery Raider | Double enemy battery-stealing animation speed, two extra carrying slots and 100% more battery-removal/rodeo-grenade damage. | FD carrying capacity becomes three batteries. Native battery use/death drops remain. |
 | Ordnance Scavenger | Pilot kills restore 20% of one ordnance charge. | No cooldown; fractional progress carries until a whole ammo unit can be restored. Normal carrying capacity remains; excess is discarded at full. |
 | Hit and Run | Pilot kills grant 25% more movement speed for three seconds. | Further kills refresh, not stack. Removed on death, embarking or ownership removal. |
 | Triple Jump | Gain one extra midair jump, resetting on landing. | Release jump after native double jump, then press again; upward velocity 270, horizontal momentum retained, with native jumpjet boost sound. No timing gate or fourth jump; wall contact does not refill it. |
-| Soft Landing | Keep at least 90% of pre-landing horizontal momentum in clear space. | Uses the last airborne velocity sample on a fall landing, with a clearance check. Does not create extra speed or push through obstacles. |
+| Air Control | Four times native Pilot air acceleration, with no added fixed air-speed ceiling. | Saved ID remains `soft_landing`. Temporary native movement sequences keep control of their own values; normal engine limits remain. |
+| Pilot Dash | Tap Shift to dash. Stores two charges and restores one every seven seconds. | Native ground/air movement, no phase or extra-jump reset. Hold Shift keeps sprint; independent of tactical cooldown and the nine borrowed Titan powers. |
 | Anti-Titan Magazines | Double clip capacity for compatible anti-Titan weapons. | MGL 6/8 -> 12/16; Archer/Thunderbolt 1 -> 2. Charge Rifle has no clip and stays reserve-fed. No free ammo, reserve increase or ordinary primary/Titan magazine change. |
 
 These seven entries consume no combo slot and add no Titan category count.
@@ -165,7 +166,7 @@ ownership moves to Pilot in memory when loaded, without deleting the save.
 ## Pilot
 
 Each Pilot row is one two-skill augment. Retain the normal tactical; added copies
-use independent cooldowns and **4/5** on foot. Titanless and Battery Raider are labelled
+use independent cooldowns and **4/5** on foot. Titan Wingman and Battery Raider are labelled
 Pilot and remain outside the one-combo limit.
 
 | Augment | Key 4 | Key 5 | Extra effect |
@@ -208,7 +209,7 @@ With **2/4 distinct active Core augments**, the equipped Titan can store up to *
 
 - **Duration cores:** activation spends all stored charge. Duration is the otherwise applicable duration multiplied by spent charge / 100%; 200% gives 2× duration and 400% gives 4x duration.
 - **Instant cores and Monarch Upgrade Core:** each paid activation spends 100% and retains the remainder. Monarch advances once per successful paid use; free Encore grants no progression.
-- Encore spends no charge and uses half normal duration/instant strength, before other modifiers; it cannot chain. Charge stays with its Titan life/type; shared ownership does not transfer it. Titanless blocks Core earning/activation.
+- Encore spends no charge and uses half normal duration/instant strength, before other modifiers; it cannot chain. Charge stays with its Titan life/type; shared ownership does not transfer it. Titan Wingman keeps Auto-Titan Core earning and activation.
 
 ## Removed augments
 
@@ -234,7 +235,7 @@ Fresh-Pilot Resume resets the player Titan life and charge.
 
 ## Implementation status (2026-10-26)
 
-All 45 current IDs are coded in free/paid offers and Tab. Schema 9 retains per-type Last
+All 46 current IDs are coded in free/paid offers and Tab. Schema 9 retains per-type Last
 Stand use, stored Core charge and Encore readiness. Actual death rearms Last Stand
 and clears charge/Encore; artificial cleanup preserves them.
 

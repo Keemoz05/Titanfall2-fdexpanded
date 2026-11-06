@@ -86,6 +86,7 @@ void function InitInGameMPMenu()
 	var leaveButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "#LEAVE_MATCH" )
 	Hud_AddEventHandler( leaveButton, UIE_CLICK, OnLeaveButton_Activate )
 	AddMenuFooterOption( menu, BUTTON_Y, "LAN", "LAN address", FDSolo_ShowConnection, FDSolo_HasConnection )
+	AddMenuFooterOption(menu,BUTTON_X,"Command","Command",FDRL_CommandFromMenu,FDRL_CommandAvailable)
 	#if !VANILLA
 		var teamChangeButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "#SWITCH_TEAMS" )
 		Hud_AddEventHandler( teamChangeButton, UIE_CLICK, OnRequestTeamSwitch )

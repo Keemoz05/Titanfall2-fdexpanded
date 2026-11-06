@@ -57,7 +57,7 @@ void function FDRL_TabState( string json )
     file.active = expect array( packet.augments )
     foreach ( id in packet.ownedAugments ) file.augments.append( expect string( id ) )
     if("evolutions" in packet) foreach(string bundle in FDRL_GOLD_BUNDLES) if(FDRL_GoldOwned({evolutions=packet.evolutions},bundle)) file.augments.append(bundle)
-    file.heading = "OWNED AUGMENTS - " + ( packet.titanless ? "PILOT" : packet.type.toupper() )
+    file.heading = "OWNED AUGMENTS - " + packet.type.toupper()
     file.keys = expect table( packet.abilityKeys )
     file.offset = minint( file.offset, maxint( 0, file.augments.len() - 9 ) )
     FDRL_TabRender()
@@ -106,7 +106,7 @@ string function FDRL_TabDescription( string id )
         case "emergency_thrusters": return "Removed augment; no effect."
         case "shield_gate": return "Take 80% less damage for 3 seconds after shields break."
         case "afterburner": return "Dash during VTOL Flight and steer more easily in the air."
-        case "titanless": return "Double Pilot health and ability recharge, with Amped Weapons."
+        case "titanless": return "Fight alongside your Auto-Titan without embarking. Friendly rodeo restores shields."
         case "battery_raider": return FDRL_Description(id)
         case "encore": return FDRL_Description(id)
     }

@@ -59,3 +59,21 @@ Selector CombatEvasive
 	SelectSchedule_CantSeeEnemy
 	SelectSchedule_CombatFace
 Selector_End
+
+Selector CombatAggressive
+SelectSchedule_StrafeDodge
+	SelectSchedule_ForwardDodge
+	SelectSchedule_MeleeAttack
+//	SelectSchedule_EvasiveLowAmmo
+	SelectSchedule_ChaseEnemy
+//	SelectSchedule_EngagementDistMax
+	SelectSchedule_CircleStrafe
+	SelectSchedule_StationaryLowAmmo
+	SelectSchedule_RangeAttackEvasive
+	SelectSchedule_RangeAttack
+//	SelectSchedule_EngagementDistMin
+	SelectSchedule_WeaponBlocked
+	SelectSchedule_CantSeeEnemy
+//	SelectSchedule_MoveToWeaponRange
+	SelectSchedule_CombatFace
+Selector_End

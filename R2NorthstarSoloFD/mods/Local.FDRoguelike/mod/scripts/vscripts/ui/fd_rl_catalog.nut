@@ -53,9 +53,9 @@ void function FDRL_CatalogInit( var menu )
         Hud_SetAlpha(Hud_GetChild(menu,"Category"+i),0)
         RuiSetBool(Hud_GetRui(Hud_GetChild(menu,"Category"+i)),"isVisible",false)
         AddButtonEventHandler(Hud_GetChild(menu,"Category"+i),UIE_GET_FOCUS,void function(var button) : (category)
-        { if(catalogUI.active) FDRL_Tint(catalogUI.menu,"CategoryFill"+category,FDRL_MenuColor(),0.45) })
+        { if(catalogUI.active) FDRL_CatalogPaintCategory(category,true) })
         AddButtonEventHandler(Hud_GetChild(menu,"Category"+i),UIE_LOSE_FOCUS,void function(var button) : (category)
-        { if(catalogUI.active) FDRL_Tint(catalogUI.menu,"CategoryFill"+category,FDRL_MenuColor(),catalogUI.category==category ? 0.28 : 0.08) })
+        { if(catalogUI.active) FDRL_CatalogPaintCategory(category,false) })
         AddButtonEventHandler(Hud_GetChild(menu,"Category"+i),UIE_CLICK,void function(var button) : (category)
         { FDRL_CatalogCategory(category) })
         var button=Hud_GetChild(menu,"Category"+i)
@@ -72,6 +72,13 @@ void function FDRL_CatalogInit( var menu )
         AddButtonEventHandler(FDRL_CatalogChild("Catalog"+i),UIE_LOSE_FOCUS,void function(var button) : (slot) { FDRL_CatalogFocus(slot,false) })
     }
     AddMenuEventHandler(menu,eUIEvent.MENU_CLOSE,void function() { catalogUI.mouseTarget=null })
+}
+
+void function FDRL_CatalogPaintCategory(int category,bool focused=false)
+{
+    bool selected=catalogUI.category==category
+    FDRL_Tint(catalogUI.menu,"CategoryFill"+category,focused?<0.10,0.065,0.02>:selected?<0.055,0.04,0.018>:<0.025,0.025,0.025>,0.98)
+    Hud_SetColor(Hud_GetChild(catalogUI.menu,"CategoryName"+category),selected||focused?255:225,selected||focused?184:225,selected||focused?0:225,255)
 }
 
 void function FDRL_CatalogCategory( int category )
@@ -155,7 +162,7 @@ void function FDRL_CatalogScroll( int delta )
 void function FDRL_CatalogFocus( int slot, bool focused )
 {
     if ( !catalogUI.active || slot>=catalogUI.visible.len() ) return
-    FDRL_CatalogTint("CatalogBorder"+slot,FDRL_MenuColor(),focused ? 1.0 : 0.65)
+    FDRL_CatalogTint("CatalogBorder"+slot,focused?<1.0,0.48,0.025>:FDRL_MenuColor(),focused ? 1.0 : 0.18)
     // Hover must not make a partially visible row jump under the mouse.
     if ( focused && !catalogUI.positioning && (IsControllerModeActive() || InputIsButtonDown(KEY_UP) || InputIsButtonDown(KEY_DOWN) || InputIsButtonDown(KEY_LEFT) || InputIsButtonDown(KEY_RIGHT) || InputIsButtonDown(KEY_TAB)) )
         FDRL_CatalogReveal(slot)
@@ -181,7 +188,7 @@ void function FDRL_DrawCatalog( var menu, table state, bool active )
     catalogUI.positioning=true
     FDRL_LayoutShop(menu)
     for(int i=0;i<5;i++)
-        foreach(string prefix in ["Category","CategoryFill","CategoryName","CategoryCount","CategoryBonus"]) Hud_SetVisible(Hud_GetChild(menu,prefix+i),active)
+        foreach(string prefix in ["Category","CategoryFill","CategoryName","CategoryCount","CategoryBonus","CategoryIcon"]) Hud_SetVisible(Hud_GetChild(menu,prefix+i),active)
     Hud_SetVisible(catalogUI.pane,active)
     foreach(string name in ["CatalogRange","CatalogScrollTrack","CatalogScrollThumb","CatalogScrollCapture"]) Hud_SetVisible(Hud_GetChild(menu,name),false)
     Hud_SetText(Hud_GetChild(menu,"ShopMessage"),"message" in state?expect string(state.message):"")
@@ -193,9 +200,12 @@ void function FDRL_DrawCatalog( var menu, table state, bool active )
         int count=category=="Pilot"?0:expect int(state.counts[category])
         FDRL_ButtonText(menu,"Category"+i,"")
         Hud_SetText(Hud_GetChild(menu,"CategoryName"+i),category)
-        FDRL_Tint(menu,"CategoryFill"+i,FDRL_MenuColor(),catalogUI.category==i?0.28:0.08)
+        FDRL_CatalogPaintCategory(i)
         Hud_SetText(Hud_GetChild(menu,"CategoryCount"+i),category=="Pilot"?"":count+" owned   "+(count>=2?"[X]":"[ ]")+" 2   "+(count>=4?"[X]":"[ ]")+" 4")
-        Hud_SetText(Hud_GetChild(menu,"CategoryBonus"+i),FDRL_CategoryBonusText(category,count))
+        Hud_SetText(Hud_GetChild(menu,"CategoryBonus"+i),count>=2?FDRL_CategoryBonusText(category,count):"")
+        Hud_SetColor(Hud_GetChild(menu,"CategoryBonus"+i),125,220,160,255)
+        RuiSetImage(Hud_GetRui(Hud_GetChild(menu,"CategoryIcon"+i)),"basicImage",category=="Mobility"?$"rui/titan_loadout/tactical/titan_tactical_phase_dash":StringToAsset(FDRL_CategoryIconPath(category)))
+        FDRL_Tint(menu,"CategoryIcon"+i,<1,1,1>,0.9)
     }
     array<string> ids=FDRL_CatalogIDs()
     if(ids.len()>FDRL_CATALOG_SLOTS) throw "FD category exceeds the approved 4x3 grid"
@@ -211,8 +221,8 @@ void function FDRL_DrawCatalog( var menu, table state, bool active )
         string id=ids[i]
         string blocked=expect string(state.catalog[id])
         bool dim=blocked!="" || !state.canBuy || state.cash<state.augmentPrice
-        FDRL_CatalogTint("CatalogBorder"+i,FDRL_MenuColor(),dim?0.2:0.55)
-        FDRL_CatalogTint("CatalogFill"+i,dim?<0.055,0.055,0.055>:<0.055,0.07,0.08>,0.98)
+        FDRL_CatalogTint("CatalogBorder"+i,FDRL_MenuColor(),dim?0.08:0.18)
+        FDRL_CatalogTint("CatalogFill"+i,dim?<0.018,0.018,0.018>:<0.035,0.035,0.035>,0.98)
         var icon=Hud_GetRui(FDRL_CatalogChild("CatalogIcon"+i))
         RuiSetImage(icon,"basicImage",StringToAsset(FDRL_AugmentIcon(id)))
         RuiSetFloat3(icon,"basicImageColor",FDRL_MenuColor())
@@ -278,6 +288,7 @@ void function FDRL_LayoutShop( var menu )
     float s = Hud_GetHeight(menu)/1080.0
     float left = Hud_GetWidth(menu)*0.06
     float width = Hud_GetWidth(menu)*0.88
+    FDRL_UIRect(Hud_GetChild(menu,"ShopSurface"),left-28*s,28*s,width+56*s,994*s)
     FDRL_UIRect(Hud_GetChild(menu,"Title"),left,18*s,width,65*s)
     FDRL_UIRect(Hud_GetChild(menu,"Summary"),left+width-224*s,66*s,224*s,64*s)
     FDRL_UIRect(Hud_GetChild(menu,"ShopCashIcon"),left+width-300*s,64*s,64*s,64*s)
@@ -298,7 +309,7 @@ void function FDRL_LayoutShop( var menu )
     float sideWidth=width*0.22
     float gap=18*s
     float top=210*s
-    float height=780*s
+    float height=744*s
     float paneX=left+sideWidth+gap
     float paneWidth=width-sideWidth-gap
     FDRL_UIRect(catalogUI.pane,paneX,top,paneWidth,height)
@@ -307,7 +318,8 @@ void function FDRL_LayoutShop( var menu )
     {
         float y=top+i*(categoryHeight+12*s)
         foreach(string prefix in ["Category","CategoryFill"]) FDRL_UIRect(Hud_GetChild(menu,prefix+i),left,y,sideWidth,categoryHeight)
-        FDRL_UIRect(Hud_GetChild(menu,"CategoryName"+i),left+14*s,y+8*s,sideWidth-28*s,36*s)
+        FDRL_UIRect(Hud_GetChild(menu,"CategoryIcon"+i),left+12*s,y+8*s,32*s,32*s)
+        FDRL_UIRect(Hud_GetChild(menu,"CategoryName"+i),left+54*s,y+8*s,sideWidth-68*s,36*s)
         FDRL_UIRect(Hud_GetChild(menu,"CategoryCount"+i),left+14*s,y+46*s,sideWidth-28*s,30*s)
         FDRL_UIRect(Hud_GetChild(menu,"CategoryBonus"+i),left+14*s,y+78*s,sideWidth-28*s,categoryHeight-80*s)
     }

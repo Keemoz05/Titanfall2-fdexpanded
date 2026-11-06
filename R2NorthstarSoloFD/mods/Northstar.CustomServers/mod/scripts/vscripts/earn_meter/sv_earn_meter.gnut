@@ -144,7 +144,6 @@ void function PlayerEarnMeter_AddOwnedFrac( entity player, float addValue )
 
 bool function PlayerEarnMeter_CanEarn( entity player )
 {
-	if ( FDRL_Titanless( player ) ) return false
 	// Handle players being able to build their Titan Meter even when it's not visible with the Max Active Titans Riff enabled
 	if ( Riff_TitanQueueLimit() > 0 && GetTitanCountForTeam( player.GetTeam() ) >= Riff_TitanQueueLimit() && PlayerEarnMeter_GetMode( player ) == eEarnMeterMode.DISABLED )
 		return file.earnMeterEnabled
@@ -193,7 +192,6 @@ void function SharedEarnMeter_AddEarnedAndOwned( entity player, float addOverdri
 
 void function PlayerEarnMeter_AddEarnedAndOwned( entity player, float addOverdriveValue, float addOwnedValue )
 {
-	if ( FDRL_Titanless( player ) ) return
 	// TODO: Core Meter should be unified with earn meter so this can go away and we keep the hot streak concept for Titan Cores.
 	if ( player.IsTitan() )
 	{
@@ -289,7 +287,6 @@ void function PlayerEarnMeter_SetEarnedFrac( entity player, float value )
 
 void function PlayerEarnMeter_SetOwnedFrac( entity player, float value )
 {
-	if ( FDRL_Titanless( player ) ) value = 0.0
 	player.p.earnMeterOwnedFrac = value
 	player.SetPlayerNetFloat( EARNMETER_OWNEDFRAC, value )
 }

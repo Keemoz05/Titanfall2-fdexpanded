@@ -450,6 +450,11 @@ fdrl_titanless_reload
 "reloadempty_time" "*0.666666667"
 }
 
+
+fdrl_wingman_capacity
+{
+"ammo_clip_size" "+400"
+}
 }
 
 

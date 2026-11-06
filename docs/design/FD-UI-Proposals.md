@@ -12,6 +12,21 @@ or 1.5x Core Conduit.
 Updated 2026-10-24. Reuse native fonts, icons, menus and input. Category Sidebar is
 selected for the shop rework; implementation was requested after clarification.
 
+## Command and shop polish: 2026-11-05
+
+The owner requested implementation using the supplied R2Roguelike style reference.
+This revision replaces the older upgrade description/totals sidebar and two-column
+layout below. Command is a centered translucent popup with three Titan rows,
+Chassis/Kit selectors, Call In buttons and two support cards. Remove standing
+description/instruction sections. Show called-in unit status only, using native
+FD grunt/drone icons for Infantry and Mortar Hunters. Use dark neutral panels,
+white text, amber focus and flat buttons. Shop upgrades use four columns and two
+rows; retain prices, rank dots and short effect labels. Preserve the augment
+category sidebar, card grid and all acquisition rules.
+The later owner request keeps only six stat tiles in Upgrades. Infantry and
+Mortar Hunter purchases are available through Command only; their old shop
+slots and input/navigation targets are disabled and hidden.
+
 ## Shorter reward cards: 2026-10-24
 
 The user approved removing the second description paragraph and reducing the
@@ -21,7 +36,7 @@ or two simple sentences; useful controls/cooldowns use one short row. Rerolls
 remain below each card and the whole visible card stays the selection target.
 Remove the Pilot footer and both gold footer sentences. The Pilot sidebar has
 no combo sentence or counter. Keep the shop's category sidebar and 4x3 grid.
-The [final text rules](FD-Text-Review.md#installed-text-cleanup-2026-10-24) supersede
+The final text rules (retired report) supersede
 the earlier audit proposals. See verification for checks and player-test limits.
 
 ## Shop mockups: 2026-10-23

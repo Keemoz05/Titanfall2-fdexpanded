@@ -50,7 +50,15 @@ void function FDRL_StatusManager()
             }
             for ( int i = 0; i < 3; i++ )
             {
-                string row = i < friendlies.len() ? FDRL_HexEncode(EncodeJSON(friendlies[i])) : "clear"
+                string row = "clear"
+                if(i < friendlies.len() && friendlies[i].called)
+                {
+                    // Keep Command-only fields out of EntityStatus's bounded packet.
+                    table hudRow={called=true}
+                    foreach(string key in ["name","role","type","doomed","health","maximum","shield","shieldMax","remaining"])
+                        hudRow[key] <- friendlies[i][key]
+                    row=FDRL_HexEncode(EncodeJSON(hudRow))
+                }
                 if ( refresh || previous.friendly[i] != row )
                 {
                     ServerToClientStringCommand(player,"fd_rl_friendly " + i + " " + row)

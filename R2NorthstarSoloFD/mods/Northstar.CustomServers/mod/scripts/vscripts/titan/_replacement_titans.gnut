@@ -554,7 +554,6 @@ bool function ClientCommand_RequestTitan( entity player, array<string> args )
 // common cases; wrong gamestate, already has a titan, is currently dead, etc...
 bool function RequestTitan( entity player )
 {
-	if ( FDRL_Titanless( player ) ) return false
 	if ( !IsReplacementTitanAvailableForGameState() )
 		return false
 
@@ -588,7 +587,6 @@ bool function RequestTitan( entity player )
 
 bool function ReplacementTitan( entity player )
 {
-	if ( FDRL_Titanless( player ) ) return false
 	if ( !IsAlive( player ) )
 	{
 		#if DEV

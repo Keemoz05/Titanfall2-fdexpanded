@@ -7,9 +7,9 @@ void function FDRL_InfantryInit()
 {
     if(GAMETYPE!="fd") return
     RegisterSignal("FDRL_InfantryStopFlight")
-    foreach(string weapon in ["mp_weapon_fd_support_rifle","mp_weapon_fd_support_lmg","mp_weapon_rocket_launcher","mp_weapon_fd_infantry_frag"]) PrecacheWeapon(weapon)
-    RegisterWeaponDamageSources({mp_weapon_fd_infantry_frag="Militia frag grenade",mp_weapon_fd_support_rifle="Militia rifle",mp_weapon_fd_support_lmg="Militia Spitfire"})
-    foreach(asset model in [$"models/humans/grunts/mlt_grunt_rifle.mdl",$"models/humans/grunts/imc_grunt_shield_captain.mdl",$"models/humans/pilots/pilot_medium_geist_m.mdl"]) PrecacheModel(model)
+    foreach(string weapon in ["mp_weapon_fd_support_rifle","mp_weapon_rocket_launcher","mp_weapon_fd_infantry_frag"]) PrecacheWeapon(weapon)
+    RegisterWeaponDamageSources({mp_weapon_fd_infantry_frag="Militia frag grenade",mp_weapon_fd_support_rifle="Militia rifle"})
+    foreach(asset model in [$"models/humans/grunts/mlt_grunt_rifle.mdl",$"models/humans/pilots/pilot_medium_geist_m.mdl"]) PrecacheModel(model)
     AddDamageCallback("npc_soldier",FDRL_InfantryDamage)
     AddDeathCallback("npc_soldier",FDRL_InfantryDied)
 }
@@ -20,11 +20,11 @@ bool function FDRL_InfantryCurrent(table squad) { return fdrlInfantry.active==sq
 
 table function FDRL_InfantryAttach(table state)
 {
-    table squad={state=state,bodies={},aboard={},ships=[],busy=false,epoch=++fdrlInfantry.epoch,
+    table squad={state=state,bodies={},aboard={},posts={},ships=[],busy=false,epoch=++fdrlInfantry.epoch,
         domeReady=Time()+FDRL_Number(state.dome),batteryReady=Time()+FDRL_Number(state.battery),
         shield=null,shieldUntil=0.0,offer=null,patient=null,offerUntil=0.0,servicing=false,
         nextApproach=0.0,grenadeReady={},buyerRun=null,combatAt=0.0,control=CreateScriptRef()}
-    for(int i=0;i<9;i++) squad.grenadeReady[i] <- Time()+("grenades" in state?FDRL_Number(state.grenades[i]):float(i*2))
+    for(int i=0;i<FDRL_INFANTRY_SIZE;i++) squad.grenadeReady[i] <- Time()+("grenades" in state?FDRL_Number(state.grenades[i]):float(i))
     fdrlInfantry.active=squad
     entity control=expect entity(squad.control)
     SetTeam(control,TEAM_MILITIA)
@@ -64,13 +64,12 @@ string function FDRL_InfantryStatus()
     if(!FDRL_InfantryOwned()) return fdrlInfantry.retry!=null?"Militia Support Squad (retry pending)":"Militia Support Squad"
     int count=0
     foreach(entity npc in fdrlInfantry.active.bodies) if(IsValid(npc) && IsAlive(npc)) count++
-    return "Militia Support Squad ("+count+"/9"+(fdrlInfantry.active.state.pending?", pending":"")+")"
+    return "Militia Support Squad ("+count+"/"+FDRL_INFANTRY_SIZE+(fdrlInfantry.active.state.pending?", pending":"")+")"
 }
 
 asset function FDRL_InfantryModel(int slot)
 {
-    if(slot==5) return $"models/humans/grunts/imc_grunt_shield_captain.mdl"
-    if(slot==6) return $"models/humans/pilots/pilot_medium_geist_m.mdl"
+    if(slot==FDRL_INFANTRY_ENGINEER) return $"models/humans/pilots/pilot_medium_geist_m.mdl"
     return $"models/humans/grunts/mlt_grunt_rifle.mdl"
 }
 
@@ -81,7 +80,7 @@ entity function FDRL_InfantryCreate(table squad,int slot,int team,vector origin,
     npc.s.fdrlInfantrySlot <- slot
     npc.s.fdrlInfantryEpoch <- squad.epoch
     npc.s.fdrlInfantryDeployed <- false
-    SetSpawnOption_Weapon(npc,slot==5?"mp_weapon_fd_support_lmg":"mp_weapon_fd_support_rifle")
+    SetSpawnOption_Weapon(npc,"mp_weapon_fd_support_rifle")
     npc.kv.squadname="fd_militia_support"
     npc.kv.grenadeWeaponName="mp_weapon_fd_infantry_frag"
     npc.Minimap_Hide(TEAM_MILITIA,null)
@@ -92,7 +91,9 @@ entity function FDRL_InfantryCreate(table squad,int slot,int team,vector origin,
 
 string function FDRL_InfantrySettings(int slot)
 {
-    return slot<5?"npc_fd_militia_support":"npc_fd_support_"+["heavy","engineer","technician","antititan"][slot-5]
+    if(slot==FDRL_INFANTRY_ENGINEER) return "npc_fd_support_engineer"
+    if(slot==FDRL_INFANTRY_TECHNICIAN) return "npc_fd_support_technician"
+    return "npc_fd_militia_support"
 }
 
 void function FDRL_InfantryConfigure(table squad,entity npc,int slot,int health)
@@ -107,17 +108,8 @@ void function FDRL_InfantryConfigure(table squad,entity npc,int slot,int health)
     SetTargetName(npc,"fd_militia_support")
     npc.EnableNPCFlag(NPC_STAY_CLOSE_TO_SQUAD | NPC_USE_SHOOTING_COVER | NPC_COMPLETE_ASSAULT_ON_FOUND_ENEMY | NPC_NO_WEAPON_DROP)
     npc.DisableNPCFlag(NPC_ALLOW_FLEE | NPC_ALLOW_PATROL | NPC_ALLOW_INVESTIGATE)
-    if(slot==8)
-    {
-        foreach(entity weapon in npc.GetMainWeapons()) if(weapon.GetWeaponType()==WT_ANTITITAN) npc.TakeWeapon(weapon.GetWeaponClassName())
-        npc.GiveWeapon("mp_weapon_rocket_launcher")
-        SetupMinionForRPGs(npc)
-    }
-    else
-    {
-        foreach(entity weapon in npc.GetMainWeapons()) if(weapon.GetWeaponType()==WT_ANTITITAN) npc.TakeWeapon(weapon.GetWeaponClassName())
-        DisableMinionUsesHeavyWeapons(npc)
-    }
+    foreach(entity weapon in npc.GetMainWeapons()) if(weapon.GetWeaponType()==WT_ANTITITAN) npc.TakeWeapon(weapon.GetWeaponClassName())
+    npc.GiveWeapon("mp_weapon_rocket_launcher")
     // Keep native heavy-weapon switching, with friendly aim independent of
     // enemy difficulty. The native callback would overwrite it on every target.
     npc.SetEnemyChangeCallback(FDRL_InfantryEnemyChanged)
@@ -157,7 +149,8 @@ void function FDRL_InfantryDied(entity npc,var info)
         int slot=expect int(npc.s.fdrlInfantrySlot)
         FDRL_InfantryLost(expect table(fdrlInfantry.active.state),slot)
         if(slot in fdrlInfantry.active.bodies) delete fdrlInfantry.active.bodies[slot]
-        if(slot==7) FDRL_InfantryCancelOffer(expect table(fdrlInfantry.active))
+        if(slot in fdrlInfantry.active.posts) delete fdrlInfantry.active.posts[slot]
+        if(slot==FDRL_INFANTRY_TECHNICIAN) FDRL_InfantryCancelOffer(expect table(fdrlInfantry.active))
     }
     delaythread(10.0) FDRL_InfantryRemoveCorpse(npc)
 }
@@ -170,14 +163,55 @@ vector function FDRL_InfantryHome()
     return IsValid(harvester)?harvester.GetOrigin():<0,0,0>
 }
 
+bool function FDRL_InfantryClearOfHarvester(vector point,float tolerance)
+{
+    entity harvester=GetGlobalNetEnt("FD_activeHarvester")
+    if(!IsValid(harvester)) return false
+    vector offset=point-harvester.GetOrigin()
+    vector localOffset=<DotProduct(offset,AnglesToForward(harvester.GetAngles())),DotProduct(offset,AnglesToRight(harvester.GetAngles())),offset.z>
+    vector mins=harvester.GetBoundingMins()
+    vector maxs=harvester.GetBoundingMaxs()
+    float margin=tolerance+24.0
+    return localOffset.x<mins.x-margin || localOffset.x>maxs.x+margin ||
+        localOffset.y<mins.y-margin || localOffset.y>maxs.y+margin
+}
+
 bool function FDRL_InfantryPost(table squad,entity npc,int slot)
 {
-    vector ornull point=null
-    foreach(int offset in [0,-30,30,-60,60])
+    vector home=FDRL_InfantryHome()
+    bool inner=slot<10
+    float radius=inner?430.0:650.0
+    float yaw=float(slot%10)*36.0+(inner?0.0:18.0)
+    bool clear=FDRL_InfantryClearOfHarvester(npc.GetOrigin(),28.0)
+    entity enemy=npc.GetEnemy()
+    if(clear && FDRL_ArmyEnemy(enemy) && npc.CanSee(enemy) && DistanceSqr(npc.GetOrigin(),home)<800.0*800.0 && DistanceSqr(enemy.GetOrigin(),home)<1800.0*1800.0) return true
+    if(clear && slot in squad.posts && DistanceSqr(npc.GetOrigin(),expect vector(squad.posts[slot]))<150.0*150.0) return true
+    bool stalled=slot in squad.posts && "fdrlPostOrigin" in npc.s && DistanceSqr(npc.GetOrigin(),expect vector(npc.s.fdrlPostOrigin))<48.0*48.0
+    npc.s.fdrlPostOrigin <- npc.GetOrigin()
+    if(stalled && !clear && (!("fdrlPostWarning" in npc.s) || Time()>=npc.s.fdrlPostWarning))
     {
-        vector direction=AnglesToForward(<0,slot*40.0+offset,0>)
-        vector ornull candidate=NavMesh_ClampPointForHullWithExtents(FDRL_InfantryHome()+direction*(slot<6?420.0:280.0),HULL_HUMAN,<160,160,384>)
-        if(candidate!=null && NavMesh_IsPosReachableForAI(npc,expect vector(candidate))) { point=candidate; break }
+        print("[FDRL-INFANTRY] Stalled near Harvester, slot="+slot+" schedule="+npc.GetCurScheduleName()+
+            " previous="+npc.GetPrevScheduleName()+" origin="+npc.GetOrigin()+" post="+squad.posts[slot])
+        npc.s.fdrlPostWarning <- Time()+30.0
+    }
+    if(!stalled) npc.s.fdrlPostShift <- 0
+    else npc.s.fdrlPostShift <- (expect int(npc.s.fdrlPostShift)+1)%5
+    array<int> offsets=[0,-16,16,-32,32]
+    vector ornull point=null
+    for(int i=0;i<offsets.len();i++)
+    {
+        float angle=yaw+offsets[(i+expect int(npc.s.fdrlPostShift))%offsets.len()]
+        vector direction=AnglesToForward(<0,angle,0>)
+        vector ornull candidate=NavMesh_ClampPointForHullWithExtents(home+direction*radius,HULL_HUMAN,<160,160,256>)
+        if(candidate==null) continue
+        expect vector(candidate)
+        if(!FDRL_InfantryClearOfHarvester(candidate,90.0) || !NavMesh_IsPosReachableForAI(npc,candidate)) continue
+        bool reserved=false
+        foreach(int other,vector post in squad.posts)
+            if(other!=slot && DistanceSqr(candidate,post)<96.0*96.0) { reserved=true; break }
+        if(reserved) continue
+        point=candidate
+        break
     }
     if(point==null)
     {
@@ -188,23 +222,41 @@ bool function FDRL_InfantryPost(table squad,entity npc,int slot)
         }
         return false
     }
-    entity enemy=npc.GetEnemy()
-    if(FDRL_ArmyEnemy(enemy) && npc.CanSee(enemy) && DistanceSqr(npc.GetOrigin(),FDRL_InfantryHome())<800.0*800.0 && DistanceSqr(enemy.GetOrigin(),FDRL_InfantryHome())<1800.0*1800.0) return true
-    if(DistanceSqr(npc.GetOrigin(),expect vector(point))<240.0*240.0) return true
+    squad.posts[slot] <- expect vector(point)
+    if(clear && DistanceSqr(npc.GetOrigin(),expect vector(point))<150.0*150.0) return true
     npc.AssaultPoint(expect vector(point))
-    npc.AssaultSetGoalRadius(160.0)
+    npc.AssaultSetGoalRadius(90.0)
     return true
 }
 
-bool function FDRL_InfantryRoute(CallinData drop)
+bool function FDRL_InfantryRoute(CallinData drop,array<CallinData> partners)
 {
     vector home=drop.origin
     // The native nearest search samples a few candidates. Try nearby rear areas
     // too, rather than declaring the whole Harvester area unsafe after one sample.
-    foreach(vector offset in [<0,0,0>,<600,0,0>,< -600,0,0>,<0,600,0>,<0,-600,0>])
+    array<string> animations=GetRandomDropshipDropoffAnims()
+    array<vector> origins=[home,home+<700,0,0>,home+< -700,0,0>,home+<0,700,0>,home+<0,-700,0>]
+    if(partners.len())
     {
-      drop.origin=home+offset
-      foreach(string animation in GetRandomDropshipDropoffAnims())
+        CallinData partner=partners[0]
+        animations=[partner.anim]
+        drop.yaw=partner.yaw
+        drop.yawSet=true
+        drop.style=eDropStyle.FORCED
+        drop.forcedPosition=true
+        // Parallel translations of the same animation keep the flight paths
+        // apart and reach the unload point at the same animation time.
+        vector right=AnglesToRight(<0,partner.yaw,0>)
+        vector forward=AnglesToForward(<0,partner.yaw,0>)
+        origins.clear()
+        foreach(float separation in [640.0,-640.0,900.0,-900.0,1150.0,-1150.0])
+            foreach(float stagger in [0.0,400.0,-400.0])
+                origins.append(partner.origin+right*separation+forward*stagger)
+    }
+    foreach(vector candidate in origins)
+    {
+      drop.origin=candidate
+      foreach(string animation in animations)
       {
         FlightPath path=GetAnalysisForModel(DROPSHIP_MODEL,animation)
         SpawnPointFP spawn=GetSpawnPointForStyle(path,drop)
@@ -240,58 +292,66 @@ bool function FDRL_InfantryRoute(CallinData drop)
 void function FDRL_InfantryDeliver(table squad)
 {
     if(!FDRL_InfantryCurrent(squad) || !fdrlInfantry.intermission || squad.busy || FDRL_CheckpointBusy()) return
-    entity control=expect entity(squad.control)
     array missing=FDRL_InfantryReserve(expect table(squad.state),expect int(fdrlInfantry.wave))
     if(!missing.len()) return
     squad.busy=true
     OnThreadEnd(void function() : (squad) { squad.busy=false })
-    foreach(var manifest in FDRL_InfantryManifests(missing))
+    bool hardFailure=false
+    bool routeMissing=false
+    foreach(array pair in FDRL_InfantryManifests(missing))
     {
         if(!FDRL_InfantryCurrent(squad) || !fdrlInfantry.intermission) break
-        CallinData drop
-        drop.origin=FDRL_InfantryHome()
-        drop.team=TEAM_MILITIA
-        drop.style=eDropStyle.NEAREST
-        drop.squadname="fd_militia_support"
-        drop.side="both"
-        if(!FDRL_InfantryRoute(drop)) continue
-        if(!FDRL_InfantryCurrent(squad) || !fdrlInfantry.intermission) break
-        drop.npcSpawnFuncs.clear()
-        foreach(var value in manifest)
+        array<CallinData> drops
+        foreach(array manifest in pair)
         {
-            int slot=expect int(value)
-            drop.npcSpawnFuncs.append(entity function(int team,vector origin,vector angles) : (squad,slot)
-            { return FDRL_InfantryCreate(squad,slot,team,origin,angles) })
+            CallinData drop
+            drop.origin=FDRL_InfantryHome()
+            drop.team=TEAM_MILITIA
+            drop.style=eDropStyle.NEAREST
+            drop.squadname="fd_militia_support"
+            drop.side="both"
+            if(!FDRL_InfantryRoute(drop,drops)) { routeMissing=true; break }
+            drop.npcSpawnFuncs.clear()
+            foreach(int slot in manifest)
+                drop.npcSpawnFuncs.append(entity function(int team,vector origin,vector angles) : (squad,slot)
+                { return FDRL_InfantryCreate(squad,slot,team,origin,angles) })
+            drops.append(drop)
         }
-        table flight={done=false,error=""}
-        thread FDRL_InfantryFlight(drop,flight,squad)
-        float deadline=Time()+35.0
-        while(FDRL_InfantryCurrent(squad) && fdrlInfantry.intermission && !flight.done && Time()<deadline)
+        if(!FDRL_InfantryCurrent(squad) || !fdrlInfantry.intermission) break
+        if(drops.len()!=pair.len()) continue
+        array<table> flights
+        foreach(CallinData drop in drops)
         {
-            if(IsValid(drop.dropship) && !squad.ships.contains(drop.dropship)) squad.ships.append(drop.dropship)
+            table flight={done=false,error=""}
+            flights.append(flight)
+            thread FDRL_InfantryFlight(drop,flight,squad)
+        }
+        float deadline=Time()+35.0
+        while(FDRL_InfantryCurrent(squad) && fdrlInfantry.intermission && Time()<deadline)
+        {
+            bool done=true
+            foreach(int i,CallinData drop in drops)
+            {
+                if(IsValid(drop.dropship) && !squad.ships.contains(drop.dropship)) squad.ships.append(drop.dropship)
+                if(!flights[i].done) done=false
+            }
+            if(done) break
             wait 0.1
         }
-        // End an unfinished arrival when combat starts. Undelivered slots stay pending.
-        foreach(var value in manifest)
+        FDRL_InfantryStopFlights(squad)
+        foreach(int i,CallinData drop in drops)
         {
-            int slot=expect int(value)
-            if(slot in squad.aboard)
-            {
-                entity npc=expect entity(squad.aboard[slot])
-                if(IsValid(npc)) { npc.Signal("OnDeath"); npc.Destroy() }
-                delete squad.aboard[slot]
-            }
-        }
-        if(IsValid(control)) control.Signal("FDRL_InfantryStopFlight")
-        if(IsValid(drop.dropship)) drop.dropship.Destroy()
-        if(flight.error!="") print("[FDRL-INFANTRY] Transport: "+flight.error)
-        if(FDRL_InfantryCurrent(squad) && fdrlInfantry.intermission && FDRL_InfantryRefundable(expect table(squad.state)) && (flight.error!="" || drop.success))
-        {
-            FDRL_InfantryRefund(squad)
-            return
+            if(IsValid(drop.dropship)) drop.dropship.Destroy()
+            if(flights[i].error!="") print("[FDRL-INFANTRY] Transport: "+flights[i].error)
+            if(flights[i].error!="" || drop.success) hardFailure=true
         }
     }
     if(!FDRL_InfantryCurrent(squad)) return
+    if(fdrlInfantry.intermission && hardFailure && !routeMissing && FDRL_InfantryRefundable(expect table(squad.state)))
+    {
+        FDRL_InfantryRefund(squad)
+        return
+    }
     if(squad.state.pending)
         FDRL_InfantryNotify("Some soldiers are awaiting a safe between-wave arrival.")
     else FDRL_InfantryNotify("Militia Support Squad deployed.")
@@ -355,6 +415,7 @@ void function FDRL_InfantryStopFlights(table squad)
     entity control=expect entity(squad.control)
     if(IsValid(control)) control.Signal("FDRL_InfantryStopFlight")
     foreach(entity ship in squad.ships) if(IsValid(ship)) ship.Destroy()
+    squad.ships.clear()
 }
 
 void function FDRL_InfantryFailWave()
@@ -374,7 +435,12 @@ void function FDRL_InfantrySync(table squad)
             record.origin=FDRL_VectorData(body.GetOrigin())
             record.angles=FDRL_VectorData(body.GetAngles())
         }
-        else { FDRL_InfantryLost(expect table(squad.state),slot); delete squad.bodies[slot] }
+        else
+        {
+            FDRL_InfantryLost(expect table(squad.state),slot)
+            delete squad.bodies[slot]
+            if(slot in squad.posts) delete squad.posts[slot]
+        }
     }
 }
 
@@ -387,7 +453,7 @@ var function FDRL_InfantryCapture()
     data.dome=max(0.0,expect float(squad.domeReady)-Time())
     data.battery=max(0.0,expect float(squad.batteryReady)-Time())
     data.grenades <- []
-    for(int i=0;i<9;i++) data.grenades.append(max(0.0,FDRL_Number(squad.grenadeReady[i])-Time()))
+    for(int i=0;i<FDRL_INFANTRY_SIZE;i++) data.grenades.append(max(0.0,FDRL_Number(squad.grenadeReady[i])-Time()))
     if(IsValid(squad.shield)) data.shield <- {origin=FDRL_VectorData((expect entity(squad.shield)).GetOrigin()),remaining=max(0.0,expect float(squad.shieldUntil)-Time())}
     else if("shield" in data) delete data.shield
     return data
@@ -398,7 +464,7 @@ void function FDRL_InfantryRestore(var data)
     FDRL_InfantryClear(false)
     if(data==null) return
     if(!FDRL_InfantryStateValid(data)) throw "Invalid infantry state"
-    table squad=FDRL_InfantryAttach(DecodeJSON(EncodeJSON(data),true))
+    table squad=FDRL_InfantryAttach(FDRL_InfantryUpgradeState(DecodeJSON(EncodeJSON(data),true)))
     if("shield" in data && data.shield.remaining>0.0)
     {
         squad.shield=FDRL_InfantryDome(squad,FDRL_DataVector(data.shield.origin),FDRL_Number(data.shield.remaining))
@@ -413,7 +479,7 @@ void function FDRL_InfantryRestore(var data)
         npc.s.fdrlInfantrySlot <- slot
         npc.s.fdrlInfantryEpoch <- squad.epoch
         npc.s.fdrlInfantryDeployed <- true
-        SetSpawnOption_Weapon(npc,slot==5?"mp_weapon_fd_support_lmg":"mp_weapon_fd_support_rifle")
+        SetSpawnOption_Weapon(npc,"mp_weapon_fd_support_rifle")
         npc.kv.squadname="fd_militia_support"
         DispatchSpawn(npc)
         FDRL_InfantryConfigure(squad,npc,slot,expect int(record.health))
@@ -478,7 +544,7 @@ void function FDRL_InfantryThink(table squad)
                 npc.ClearBossPlayer()
                 if("fdrlDamageContext" in npc.s) delete npc.s.fdrlDamageContext
             }
-            if(Time()>=nextPost && (slot!=7 || (!squad.servicing && squad.patient==null))) FDRL_InfantryPost(squad,npc,slot)
+            if(Time()>=nextPost && (slot!=FDRL_INFANTRY_TECHNICIAN || (!squad.servicing && squad.patient==null))) FDRL_InfantryPost(squad,npc,slot)
         }
         if(Time()>=nextPost) nextPost=Time()+6.0
         FDRL_InfantrySupport(squad)

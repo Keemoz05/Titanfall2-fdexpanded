@@ -582,6 +582,11 @@ fdrl_clip_3
 ammo_clip_size "8++"
 }
 // FD anti-Titan magazines END
+
+fdrl_wingman_ap
+{
+"titanarmor_critical_hit_required" "0"
+}
 }
 
 	"ui1_enable"		"1"

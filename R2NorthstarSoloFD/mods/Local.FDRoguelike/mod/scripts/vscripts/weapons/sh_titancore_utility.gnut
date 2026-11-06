@@ -415,7 +415,6 @@ bool function IsCoreChargeAvailable( entity player, entity soul )
 	if ( TitanDamageRewardsTitanCoreTime() )
 		{
             #if SERVER
-            if ( FDRL_Titanless( player ) ) return false
             return SoulTitanCore_GetNextAvailableTime( soul ) >= FDRL_CoreMinimum( player )
             #else
             return SoulTitanCore_GetNextAvailableTime( soul ) >= FDRL_ClientCoreMinimum( player )

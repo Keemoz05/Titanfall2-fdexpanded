@@ -83,7 +83,7 @@ try {
         $fdText=Get-Content -LiteralPath $fdLog -Raw
         Copy-Item -LiteralPath $fdLog -Destination (Join-Path $fdReport ($Label+'-native.log'))
         $fdPass= -not $fdEngineDialog -and $fdText -match '\[FD-INFANTRY\] PASS UI' -and $fdText -match '\[FD-INFANTRY\] PASS SERVER finished' -and $fdText -match '\[FD-INFANTRY\] PASS CLIENT' -and $fdText -notmatch '\[FD-INFANTRY\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'
-        if($Mode -eq 'combat' -and $fdText -notmatch '\[FD-INFANTRY\] PASS native rifle/LMG combat'){$fdPass=$false}
+        if($Mode -eq 'combat' -and $fdText -notmatch '\[FD-INFANTRY\] PASS native rifle combat'){$fdPass=$false}
         if($Mode -eq 'integration' -and ($fdText -notmatch '\[FD-INFANTRY\] PASS support and lifecycle' -or $fdText -notmatch '\[FD-INFANTRY\] PASS UI squad purchase')){$fdPass=$false}
         if($Mode -eq 'titan-core'){$fdPass=$fdText -match '\[FD-INFANTRY\] PASS CLIENT' -and $fdText -match '\[FD-ARMY\] PASS finished' -and $fdText -notmatch '\[FD-ARMY\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'}
     }

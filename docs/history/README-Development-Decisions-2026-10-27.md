@@ -56,7 +56,7 @@ countdown. Native results remain installed. Focused native checks pass; see
 Reward cards are shorter, with one main description and short controls/cooldowns.
 Pilot combo messages and Pilot/gold reward footers are removed. Flight says
 `Use VTOL Flight`; selected augment and save messages are simpler. See the
-[text review](../../docs/design/FD-Text-Review.md#installed-text-cleanup-2026-10-24),
+text review (retired report),
 [verification](../../docs/VERIFICATION.md) and [player checks](../../docs/MANUAL_TEST.md).
 
 **Tone, Legion and native results, 2026-10-24.** Gold Tracker Rockets require a

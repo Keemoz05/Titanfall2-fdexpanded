@@ -189,6 +189,11 @@ fdrl_titanless_tactical
 "charge_cooldown_delay" "*0.5"
 }
 
+
+fdrl_wingman_capacity
+{
+"ammo_clip_size" "+200"
+}
 }
 
 	"ordnance_crosshair_always_on_start_index"	"0"

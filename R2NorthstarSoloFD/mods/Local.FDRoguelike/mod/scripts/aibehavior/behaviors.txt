@@ -48,5 +48,8 @@ behavior_fd_auto_follow
 behavior_fd_auto_guard
 
 behavior_fd_titan_buddy
+behavior_fd_titan_close_melee
 behavior_fd_auto_follow_flight
 behavior_fd_auto_guard_flight
+
+behavior_fd_ronin

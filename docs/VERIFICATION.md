@@ -1,5 +1,63 @@
 # Verification status
 
+## Command and Pilot changes: 2026-11-05
+
+See [focused evidence and player checks](verification/FD-Command-Pilot.md) for
+Reinforcement Command, reserve Titans/Kits, Pilot Dash, Air Control, Titan Wingman,
+secondary firearms and Ronin combat. Challenge evolutions and card changes stay
+on hold. The native checks use disposable copies; player saves remain intact.
+
+## Wave test and friendly rodeo repair: 2026-11-05
+
+The owner's wave test reached wave 5 but stayed at the reward gate. The client
+still installed dropship/countdown effects after the server skipped its intro.
+The reward check also rejected gameplay when the native stack retained a closed
+frontend menu. Both paths are repaired. The mounted-friendly welcome now uses
+the native rodeo-start callback and a sound sent directly to the rider. Team
+Titans use their chassis voice instead of the NPC loadout's default BT voice,
+which lacks multiplayer rodeo/status aliases. Sound checks use `DoesAliasExist`.
+
+`controls06 -Entry main-menu` passed the cleared client intro/control state,
+natural reward menu and claim handler, actual native Ready handler, and real
+wave-5 enemy spawns. A native friendly Ion mount reached the rider-only emitter;
+the audio log recorded `diag_gs_titanIon_allyRodeoAttach` playing with audio enabled.
+The same run passed purchases, checkpoint restoration, replacement cancellation
+and a subsequent normal wave-1 Start. `controls07 -Entry fd-menu` also passed the
+intro, natural reward claim, Ready/enemy spawn and native Ion welcome checks.
+It verified friendly-rodeo sound aliases for all seven stock chassis and the
+subsequent normal wave-1 Start. Both temporary profiles were removed; only their
+own processes were stopped.
+This closes gaps in the earlier checks,
+which granted the reward on the server and checked Ready availability without
+pressing it. The fresh test profile's Titanframework install notice is dismissed
+before waiting for normal reward updates.
+
+Evidence stays under `.fd-preparation/test-results/fd-test-run-2026-10-30`.
+`controls01` through `controls05` are failed attempts, including fixture threading
+errors, the fresh-install notice blocking reward UI, and the missing BT alias.
+Physical input, audible volume and moving Titans remain player checks.
+
+Source inventory/hashes passed for 297 local files and 74 upstream overrides,
+with the generated Git allowlist and registered scripts. All 15 profile mocks,
+PowerShell runner parsing and diff whitespace passed. The full source verifier
+still has the existing missing `CONTRIBUTING.md`, `FD-Text-Review.md` and
+`FD-Barrage-Control-Workaround.md` documentation issues.
+
+## Fast test launch and Air Control: 2026-11-04
+
+`fast08` started from Main Menu and skipped Titan selection and the dropship
+intro. `fast09 -Entry fd-menu` also skipped the 14-second briefing wait and
+opened wave 5 preparation about one second after the ground spawn finished.
+Both verified exactly 5,000 coins, reward and Ready, saved-run replacement
+cancellation, saved purchases and a subsequent normal wave 1 Start. The native
+movement probe checked both Air Control values, recovery after a partial native
+reset and return to the baseline after removing the augment.
+
+The fixtures invoked the registered command through the UI script. Physical
+console input and how the movement feels in combat still need player checks.
+Early attempts with script errors or stalled map loads are retained as failed
+test evidence under `.fd-preparation/test-results/fd-test-run-2026-10-30`.
+
 ## Early Master grunt damage: 2026-11-02
 
 `Test-FDGruntDamage.ps1 -Label grunt07` passed 101 native server assertions for

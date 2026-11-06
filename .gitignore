@@ -58,6 +58,7 @@
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/melee/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/rodeo/
+!/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/titan/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/weapons/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/burnmeter/sh_boost_store.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/earn_meter/cl_earn_meter.gnut
@@ -66,6 +67,7 @@
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/melee/_melee_synced_titan.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/rodeo/_rodeo_titan.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/sh_message_utils.gnut
+!/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/titan/sh_titan_embark.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/weapons/mp_titancore_lasercannon.nut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/weapons/sh_stim.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/weapons/mp_titanweapon_arc_cannon.txt
@@ -137,6 +139,7 @@
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/_persistentdata.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/_xp.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/mp/_titan_transfer.nut
+!/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/mp/cl_classic_mp.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_loadouts.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_loadouts_common.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_progression.nut
@@ -149,6 +152,7 @@
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/titanframework_util.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/ui/framework_custom_loadouts_menu.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/ui/t_loadout_menu/framework_edit_custom_titan_loadout_menu.gnut
+!/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/ui/_loadout_shared.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/ui/menu_edit_loadout_titan.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/ui/menu_edit_titan_loadouts.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/ui/menu_team_titan_select.nut

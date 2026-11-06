@@ -2,7 +2,7 @@ param(
     [string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37028,
-    [ValidateSet('infantry','titan-core')][string]$Mode='infantry',
+    [ValidateSet('infantry','titan-core','ronin-combat','command-kits')][string]$Mode='infantry',
     [ValidateSet('ion','scorch','northstar','ronin','tone','legion','vanguard')][string[]]$Types=@('ion','scorch','northstar','ronin','tone','legion','vanguard')
 )
 $ErrorActionPreference='Stop'
@@ -31,7 +31,7 @@ try {
         $fdModeSource=[IO.File]::ReadAllText($fdGameMode)
         [IO.File]::WriteAllText($fdGameMode,$fdModeSource.Replace('untyped',"untyped`nglobal function FD_createHarvester"),[Text.UTF8Encoding]::new($false))
     }
-    $fdFixture=if($Mode -eq 'titan-core'){'fd_titan_ai_verify.nut'}else{'fd_army_verify.nut'}
+    $fdFixture=if($Mode -eq 'titan-core'){'fd_titan_ai_verify.nut'}elseif($Mode -eq 'ronin-combat'){'fd_ronin_combat_verify.nut'}elseif($Mode -eq 'command-kits'){'fd_command_kits_verify.nut'}else{'fd_army_verify.nut'}
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot ('../fixtures/'+$fdFixture)) -Destination (Join-Path $fdMod 'mod/scripts/vscripts')
     $fdMetaPath=Join-Path $fdMod 'mod.json'
     $fdMeta=Get-Content -LiteralPath $fdMetaPath -Raw|ConvertFrom-Json

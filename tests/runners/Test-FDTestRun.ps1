@@ -1,7 +1,8 @@
 param(
     [string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
-    [ValidateRange(37017,37029)][int]$Port=37024
+    [ValidateRange(37017,37029)][int]$Port=37024,
+    [ValidateSet('main-menu','fd-menu')][string]$Entry='main-menu'
 )
 $ErrorActionPreference='Stop'
 if(-not $GameRoot){$GameRoot=Join-Path $PSScriptRoot '../..'}
@@ -29,10 +30,32 @@ try {
     $fdMeta=Get-Content -LiteralPath $fdMetaPath -Raw|ConvertFrom-Json
     $fdMeta.Scripts+=@{Path='fd_test_run_verify.nut';RunOn='UI || MP';UICallback=@{After='FDTestRun_Init'};ServerCallback=@{After='FDTestRun_ServerInit'};ClientCallback=@{After='FDTestRun_ClientInit'}}
     $fdMeta.ConVars+=@{Name='fd_test_run_stage';DefaultValue='0'}
+    $fdMeta.ConVars+=@{Name='fd_test_run_entry';DefaultValue=$Entry}
     $fdServer=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_server.nut'
     [IO.File]::WriteAllText($fdServer,[IO.File]::ReadAllText($fdServer).Replace('untyped',"untyped`nglobal function FDRL_Command"),[Text.UTF8Encoding]::new($false))
+    $fdAppendTargets=@(
+        @('mods/Local.FDRoguelike/mod/scripts/vscripts/ui/fd_rl_menu.nut','fd_test_run_ui_verify.nut'),
+        @('mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut','fd_test_run_ready_verify.nut'),
+        @('mods/peepee.Titanframework/mod/scripts/vscripts/mp/cl_classic_mp.gnut','fd_test_run_intro_verify.nut')
+    )
+    foreach($fdAppend in $fdAppendTargets){
+        $fdTarget=Join-Path $fdProfile $fdAppend[0]
+        $fdHelper=[IO.File]::ReadAllText((Join-Path $PSScriptRoot ('../fixtures/'+$fdAppend[1])))
+        $fdGlobals=($fdHelper -split "\r?\n" | Where-Object {$_ -match '^global function '}) -join "`n"
+        $fdBody=$fdHelper -replace '(?m)^global function [^\r\n]+\r?\n',''
+        $fdTargetSource=[IO.File]::ReadAllText($fdTarget)
+        $fdDeclaration=$fdTargetSource.IndexOf('global function ')
+        if($fdDeclaration -lt 0){throw 'Test append target has no declaration block'}
+        $fdTargetSource=$fdTargetSource.Insert($fdDeclaration,$fdGlobals+"`n")
+        [IO.File]::WriteAllText($fdTarget,$fdTargetSource+"`n"+$fdBody,[Text.UTF8Encoding]::new($false))
+    }
+    $fdVoice=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_army.nut'
+    $fdVoiceSource=[IO.File]::ReadAllText($fdVoice).Replace(
+        '    if(IsValidPlayer(listener)) EmitSoundOnEntityOnlyToPlayer(titan,listener,alias)',
+        '    if(event=="allyRodeoAttach" && IsValidPlayer(listener)) listener.s.fdTestWelcome <- alias'+"`n"+'    if(IsValidPlayer(listener)) EmitSoundOnEntityOnlyToPlayer(titan,listener,alias)')
+    [IO.File]::WriteAllText($fdVoice,$fdVoiceSource,[Text.UTF8Encoding]::new($false))
     [IO.File]::WriteAllText($fdMetaPath,($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
-    $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-nosound','-windowed','-w','1280','-h','720','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0')
+    $fdArgs=@('-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-novid','-windowed','-w','1280','-h','720','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+not_focus_sleep','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0','+ns_print_played_sounds','1')
     $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle Hidden -PassThru
     Write-Output "Started test-owned PID $($fdProcess.Id)"
     $fdDeadline=(Get-Date).AddSeconds(240)
@@ -59,6 +82,11 @@ try {
         $fdText=Get-Content -LiteralPath $fdLog -Raw
         Copy-Item -LiteralPath $fdLog -Destination (Join-Path $fdReport ($Label+'-native.log'))
         $fdPass=$fdText -match '\[FD-TEST-RUN\] PASS UI' -and $fdText -match '\[FD-TEST-RUN\] PASS finished' -and $fdText -match '\[FD-TEST-RUN\] PASS CLIENT' -and $fdText -notmatch '\[FD-TEST-RUN\] FAIL|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'
+        $fdTestPhase=($fdText -split '\[FD-TEST-RUN\] PASS UI',2)[0]
+        if($fdTestPhase -match 'menu_TeamTitanSelectMenu menu opened|Starting Dropship Intro!'){
+            Write-Output 'FAIL the test launch used the stock selection menu or dropship intro.'
+            $fdPass=$false
+        }
     }
     if(Test-Path -LiteralPath $fdProfile){
         $fdResolved=(Resolve-Path -LiteralPath $fdProfile).Path

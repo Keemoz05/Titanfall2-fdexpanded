@@ -1,0 +1,7 @@
+#base "mp_titanability_tether_trap.txt"
+WeaponData
+{
+    // Temporary command-Kit carrier; native NPC tactical slots stay occupied.
+    weaponType ""
+    fire_mode "auto"
+}

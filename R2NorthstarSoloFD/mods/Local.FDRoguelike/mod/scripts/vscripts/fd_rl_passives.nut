@@ -39,7 +39,7 @@ void function FDRL_PassiveKill(entity victim,entity attacker,var info)
     if(!IsValidPlayer(player) || !IsEnemyTeam(victim.GetTeam(),player.GetTeam())) return
     victim.s.fdrlPassiveKillDone <- true
     var run=context.run
-    if(!run.titanless && context.type in run.builds)
+    if(context.type in run.builds)
     {
         var build=run.builds[context.type]
         if(victim.IsTitan() && build.augments.contains("execution_cover"))
@@ -120,7 +120,6 @@ void function FDRL_PilotPassivesReset(entity player)
     player.s.fdrlTripleUsed <- false
     player.s.fdrlTripleArmed <- false
     player.s.fdrlDoubleJumpAt <- -1.0
-    player.s.fdrlAirSampleAt <- -1.0
 }
 
 void function FDRL_PilotPassivesAttach(entity player)
@@ -132,7 +131,7 @@ void function FDRL_PilotPassivesAttach(entity player)
     AddButtonPressedPlayerInputCallback(player,IN_JUMP,FDRL_PilotJumpPressed)
     AddButtonReleasedPlayerInputCallback(player,IN_JUMP,FDRL_PilotJumpReleased)
     FDRL_PilotPassivesReset(player)
-    thread FDRL_PilotMomentumSamples(player)
+    thread FDRL_PilotPassiveThink(player)
 }
 
 void function FDRL_PilotDoubleJump(entity player)
@@ -172,7 +171,44 @@ void function FDRL_PilotJumpPressed(entity player)
     EmitSoundOnEntityExceptToPlayer(player,player,"Jumpjet_Jet_Start_3P")
 }
 
-void function FDRL_PilotMomentumSamples(entity player)
+void function FDRL_PilotAirControl(entity player)
+{
+    if(!IsAlive(player) || player.IsTitan()) return
+    bool applied="fdrlAirControl" in player.s
+    bool enabled=player.GetParent()==null && !player.ContextAction_IsActive() &&
+        !player.IsPhaseShifted() && !FDRL_IsCleanup() && FDRL_PilotHasAugment(player,"soft_landing")
+    if(!enabled && !applied) return
+    float speed=expect float(player.GetPlayerSettingsField("airSpeed"))
+    float accel=expect float(player.GetPlayerSettingsField("airAcceleration"))
+    accel=float(GetCurrentPlaylistVarInt("custom_air_accel_pilot",int(accel)))
+    // No augment-specific air-speed ceiling. Keep the acceleration target at
+    // least as fast as the current horizontal motion, within native physics.
+    vector velocity=player.GetVelocity()
+    float boostedSpeed=max(speed,Length(<velocity.x,velocity.y,0>))
+    float boostedAccel=accel*4.0
+    // Native movement scripts write their own values during a rodeo or sequence.
+    // Only replace the normal baseline and only restore values this perk owns.
+    float currentSpeed=float(player.kv.airSpeed)
+    float currentAccel=float(player.kv.airAcceleration)
+    float previousSpeed=applied?FDRL_Number(player.s.fdrlAirControlSpeed):speed
+    if(enabled && (currentSpeed==speed || (applied && currentSpeed==previousSpeed)) &&
+        (currentAccel==accel || (applied && currentAccel==boostedAccel)))
+    {
+        if(currentSpeed!=boostedSpeed) player.kv.airSpeed=boostedSpeed
+        if(currentAccel!=boostedAccel) player.kv.airAcceleration=boostedAccel
+        if(!applied) player.s.fdrlAirControl <- true
+        player.s.fdrlAirControlSpeed <- boostedSpeed
+    }
+    else if(!enabled && applied)
+    {
+        if(currentSpeed==previousSpeed) player.kv.airSpeed=speed
+        if(currentAccel==boostedAccel) player.kv.airAcceleration=accel
+        delete player.s.fdrlAirControl
+        delete player.s.fdrlAirControlSpeed
+    }
+}
+
+void function FDRL_PilotPassiveThink(entity player)
 {
     player.EndSignal("OnDestroy")
     while(true)
@@ -180,12 +216,8 @@ void function FDRL_PilotMomentumSamples(entity player)
         if(FDRL_IsCleanup() || !FDRL_PilotHasAugment(player,"ordnance_scavenger"))
             foreach(string key in ["fdrlScavengeWeapon","fdrlScavengeFraction"])
                 if(key in player.s) delete player.s[key]
-        if(IsAlive(player) && !player.IsTitan() && !player.IsOnGround() && player.GetParent()==null && !player.ContextAction_IsActive())
-        {
-            player.s.fdrlAirVelocity <- player.GetVelocity()
-            player.s.fdrlAirOrigin <- player.GetOrigin()
-            player.s.fdrlAirSampleAt <- Time()
-        }
+        FDRL_PilotAirControl(player)
+        FDRL_WingmanOwnMount(player)
         if((!IsAlive(player) || player.IsTitan() || !FDRL_PilotHasAugment(player,"hit_and_run") || FDRL_IsCleanup()) && "fdrlHitRunEffect" in player.s)
         {
             StatusEffect_Stop(player,expect int(player.s.fdrlHitRunEffect))
@@ -201,18 +233,4 @@ void function FDRL_PilotLanded(entity player)
     player.s.fdrlTripleUsed <- false
     player.s.fdrlTripleArmed <- false
     player.s.fdrlDoubleJumpAt <- -1.0
-    if(!IsAlive(player) || player.IsTitan() || player.GetParent()!=null || player.ContextAction_IsActive() ||
-        FDRL_IsCleanup() || !FDRL_PilotHasAugment(player,"soft_landing") ||
-        !("fdrlAirVelocity" in player.s) || Time()-FDRL_Number(player.s.fdrlAirSampleAt)>0.1 ||
-        Distance(player.GetOrigin(),expect vector(player.s.fdrlAirOrigin))>128.0) return
-    vector before=expect vector(player.s.fdrlAirVelocity)
-    if(before.z>= -100.0) return
-    vector horizontal=<before.x,before.y,0>
-    if(Length(horizontal)<100.0) return
-    vector origin=player.GetOrigin()+<0,0,8>
-    TraceResults room=TraceHull(origin,origin+Normalize(horizontal)*24.0,< -16,-16,0>,<16,16,52>,[player],player.GetPhysicsSolidMask(),TRACE_COLLISION_GROUP_NONE)
-    if(room.fraction<1.0 || room.startSolid) return
-    vector current=player.GetVelocity()
-    if(Length(<current.x,current.y,0>)<Length(horizontal)*0.90)
-        player.SetVelocity(<horizontal.x*0.90,horizontal.y*0.90,current.z>)
 }

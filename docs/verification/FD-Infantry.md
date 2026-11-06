@@ -1,5 +1,22 @@
 # Militia Support Squad verification
 
+## 20-soldier squad: 2026-11-04
+
+`paired04` deployed all 20 soldiers on Homestead using native paired zipline
+deliveries. Every soldier had an Archer and the expected role health. The
+fixture passed old nine-slot checkpoint loading, repeated restore, once-only
+upkeep, one-time purchase and refund, interrupted flight cleanup, dome
+lifetime and technician service. The test ran without sound and did not
+verify the yellow tint on screen. Other maps and visible arrival timing need
+player checks.
+
+Harvester clearance and separate defense posts are checked in the script.
+The reported bump and jump loop still needs a player reproduction. Repeated
+stalls inside the clearance area log the slot, current and previous schedules,
+position and post.
+
+## Original nine-soldier squad
+
 Updated 2026-10-30. The live purchase and gameplay modules are installed in
 `R2NorthstarSoloFD/mods/Local.FDRoguelike`. The native class registry remains in
 `Local.FDNativeTitans`. No upstream mod files or game binaries were changed for

@@ -1,5 +1,37 @@
 # Friendly combat AI verification
 
+## Friendly rodeo sound repair: 2026-11-05
+
+The native `controls06` test physically mounted an ownerless Ion. Its inherited
+NPC voice was BT, which has no multiplayer friendly-rodeo alias. Team Titans now
+choose the chassis voice. A native rodeo-start callback sends the welcome to
+the mounted Pilot, with a short retry during urgent chatter. Sound validation
+uses actual aliases rather than conversation IDs.
+
+The successful test reached the rider-only emitter and the native audio log
+recorded `diag_gs_titanIon_allyRodeoAttach` playing with audio enabled. Evidence is
+in `.fd-preparation/test-results/fd-test-run-2026-10-30/controls06-native.log`.
+`controls07` repeated the native Ion mount and verified that all seven stock
+chassis friendly-rodeo aliases exist.
+Player checks still cover audible volume, moving Titans and other chassis.
+
+## Melee and Archer check: 2026-11-05
+
+`melee-selector02` recorded a real native melee hit by a fresh ownerless Ion
+against infantry at 120 units. The same fixture verified rifle hits from all
+three soldier roles, an Archer hit on a Titan, and switching back to the rifle.
+Earlier runs with a reused Titan and longer starting distance gave mixed melee
+results. Audio, moving melee targets, other chassis and Archer use against
+Reapers need player checks.
+
+The full Core checks `teamcore01` and `teamcore02` stopped when Scorch missed
+the fixture's activation window. The targeted `scorch-current01` and
+`scorch-baseline01` checks both activated and cleaned up Flame Core. The
+baseline loaded the previous Titan scripts in its own disposable profile.
+The full seven-chassis check remains incomplete for this update.
+
+## Previous friendly AI checks
+
 Updated 2026-11-03. Rules are in the [current plan](../design/FD-Roguelike-Plan.md#friendly-combat-ai-2026-11-03).
 Paid army training is removed. Existing saves were not edited or migrated.
 

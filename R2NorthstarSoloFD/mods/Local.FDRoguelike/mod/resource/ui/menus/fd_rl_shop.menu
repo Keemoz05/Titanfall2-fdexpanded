@@ -27,6 +27,21 @@ zpos -2
 mouseInputEnabled 0
 }
 
+ShopSurface
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 100
+visible 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos -1
+}
+
 Title
 {
 ControlName Label
@@ -86,9 +101,10 @@ wide 345
 tall 48
 visible 1
 enabled 1
-InheritProperties StoreMenuButtonSmall
+InheritProperties RuiSmallButton
 classname ModButton
-zpos 4
+mouseInputEnabled 1
+zpos 8
 }
 
 TabAccent0
@@ -114,9 +130,10 @@ wide 345
 tall 48
 visible 1
 enabled 1
-InheritProperties StoreMenuButtonSmall
+InheritProperties RuiSmallButton
 classname ModButton
-zpos 4
+mouseInputEnabled 1
+zpos 8
 }
 
 TabAccent1
@@ -142,9 +159,10 @@ wide 345
 tall 48
 visible 1
 enabled 1
-InheritProperties StoreMenuButtonSmall
+InheritProperties RuiSmallButton
 classname ModButton
-zpos 4
+mouseInputEnabled 1
+zpos 8
 }
 
 TabAccent2
@@ -403,6 +421,20 @@ zpos 5
 mouseInputEnabled 0
 }
 
+CategoryIcon0
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 32
+tall 32
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 5
+}
+
 CategoryFill0
 {
 ControlName RuiPanel
@@ -484,6 +516,20 @@ wrap 1
 fgcolor "225 236 240 255"
 zpos 5
 mouseInputEnabled 0
+}
+
+CategoryIcon1
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 32
+tall 32
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 5
 }
 
 CategoryFill1
@@ -569,6 +615,20 @@ zpos 5
 mouseInputEnabled 0
 }
 
+CategoryIcon2
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 32
+tall 32
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 5
+}
+
 CategoryFill2
 {
 ControlName RuiPanel
@@ -652,6 +712,20 @@ zpos 5
 mouseInputEnabled 0
 }
 
+CategoryIcon3
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 32
+tall 32
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 5
+}
+
 CategoryFill3
 {
 ControlName RuiPanel
@@ -733,6 +807,20 @@ wrap 1
 fgcolor "225 236 240 255"
 zpos 5
 mouseInputEnabled 0
+}
+
+CategoryIcon4
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 32
+tall 32
+visible 0
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 5
 }
 
 CategoryFill4
@@ -938,7 +1026,7 @@ zpos 5
 TabLabel0
 {
 ControlName Label
-font DefaultBold_53
+font DefaultBold_28
 labelText "ARMORY"
 textAlignment west
 fgcolor "244 245 244 255"
@@ -951,7 +1039,7 @@ zpos 5
 TabLabel1
 {
 ControlName Label
-font DefaultBold_53
+font DefaultBold_28
 labelText "UPGRADES"
 textAlignment west
 fgcolor "244 245 244 255"
@@ -964,7 +1052,7 @@ zpos 5
 TabLabel2
 {
 ControlName Label
-font DefaultBold_53
+font DefaultBold_28
 labelText "AUGMENTS"
 textAlignment west
 fgcolor "244 245 244 255"

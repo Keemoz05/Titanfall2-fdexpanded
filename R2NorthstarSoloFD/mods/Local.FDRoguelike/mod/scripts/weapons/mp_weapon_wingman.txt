@@ -590,6 +590,13 @@ fdrl_titanless_reload
 "reloadempty_time" "*0.666666667"
 }
 
+
+fdrl_wingman_ap
+{
+"titanarmor_critical_hit_required" "0"
+"damage_near_value_titanarmor" "*0.25"
+"damage_far_value_titanarmor" "*0.25"
+}
 }
 
 	"ui1_enable"		"1"
@@ -643,5 +650,6 @@ fdrl_titanless_reload
 				isFiring				weapon_is_firing
 			}
 		}
-	}
+
+}
 }

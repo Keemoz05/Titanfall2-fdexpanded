@@ -89,6 +89,7 @@ bool function FDRL_BodyDataValid( var value )
     {
         if(typeof value!="table" || typeof value.alive!="bool") return false
         if(!value.alive) return value.len()==1
+        if("commandKit" in value && (typeof value.commandKit!="string" || (value.commandKit!="" && !FDRL_CommandKits().contains(expect string(value.commandKit))))) return false
         if(!FDRL_VectorValid(value.origin) || !FDRL_VectorValid(value.angles) || !FDRL_VectorValid(value.velocity) || typeof value.titan!="bool" || typeof value.health!="int" || typeof value.maxHealth!="int" || value.health<1 || value.maxHealth<value.health || value.maxHealth>524287) return false
         if(typeof value.main!="array" || value.main.len()>4 || typeof value.offhands!="table" || value.offhands.len()>10 || typeof value.active!="string" || typeof value.flags!="table" || !FDRL_SnapshotTimersValid(value.remaining)) return false
         foreach(gun in value.main) if(!FDRL_WeaponDataValid(gun)) return false
@@ -193,9 +194,11 @@ bool function FDRL_ValidateRunSnapshot( var run )
     {
         if ( typeof run != "table" ) return false
         if (!FDRL_EvolutionDataValid(run.shared)) return false
+        if("pilotDashPower" in run && !FDRL_SnapshotNumber(run.pilotDashPower,0.0,100.0)) return false
+        if("initialCoins" in run && typeof run.initialCoins!="bool") return false
         if ( "mortarHunter" in run && typeof run.mortarHunter!="bool" ) return false
         table model=FDRL_NewRun()
-        foreach ( key,value in model ) if ( !(key in run) || typeof run[key]!=typeof value ) return false
+        foreach ( key,value in model ) if(key!="initialCoins") if ( !(key in run) || typeof run[key]!=typeof value ) return false
         if ( run.prepared < -1 || run.prepared>20 || run.claimed < -1 || run.claimed>run.prepared || run.waveEarnings<0 || run.retries<0 || run.retries>3 || run.loadoutIndex<0 || run.loadoutIndex>8 ) return false
         if ( !FDRL_TYPES.contains(expect string(run.defender)) ) return false
         if ( typeof run.reward.active!="bool" || typeof run.reward.opening!="int" || run.reward.opening<0 ) return false
@@ -342,6 +345,7 @@ void function FDRL_RestorePlayerBody( entity player, table snapshot )
         wait 3.0
         while ( player.ContextAction_IsActive() || player.GetParent() != null ) WaitFrame()
     }
+    FDRL_PilotDashRestore(player)
     FDRL_Apply(player)
     if ( data.alive ) FDRL_RestoreBodyValues(player,expect table(data))
     if ( snapshot.pet.alive )

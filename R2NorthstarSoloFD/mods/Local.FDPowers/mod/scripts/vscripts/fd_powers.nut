@@ -486,7 +486,7 @@ table function FDPowers_BuffState(entity player)
 
 bool function FDPowers_TestCoreCommand( entity player, array<string> args )
 {
-    if ( !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() || FDRL_Titanless( player ) )
+    if ( !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() )
         return true
     string type = GetTitanCharacterName( player )
     bool monarch = type == "vanguard" && FDRL_Run( player ) != null

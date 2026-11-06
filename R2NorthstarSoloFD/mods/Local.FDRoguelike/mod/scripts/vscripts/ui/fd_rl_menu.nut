@@ -51,6 +51,7 @@ void function FDRL_ClearSessionUI()
 void function FDRL_AddMenus()
 {
     FDRL_ReportUIInit()
+    FDRL_CommandAddMenu()
     AddMenu( "FDRLRewardMenu", $"resource/ui/menus/fd_rl_reward.menu", FDRL_InitReward )
     AddMenu( "FDRLShopMenu", $"resource/ui/menus/fd_rl_shop.menu", FDRL_InitShop )
 }
@@ -155,6 +156,8 @@ bool function FDRL_CanOpenReward()
     // Native Titan selection, editors, submenus and dialogs keep their own input.
     #if UI
     if ( IsDialog( uiGlobal.activeMenu ) || IsLobby() ) return false
+    // The native stack can retain closed frontend menus beneath gameplay's null entry.
+    if ( GetActiveMenu() == null ) return true
     #endif
     var top = GetTopNonDialogMenu()
     return top == null || top == file.reward || top == file.shop
@@ -169,7 +172,8 @@ void function FDRL_InitShop()
     {
         int section = i
         Hud_SetAlpha(Hud_GetChild(file.shop,"Tab"+i),255)
-        Hud_SetVisible(Hud_GetChild(file.shop,"TabLabel"+i),false)
+        RuiSetBool(Hud_GetRui(Hud_GetChild(file.shop,"Tab"+i)),"isVisible",false)
+        Hud_SetVisible(Hud_GetChild(file.shop,"TabLabel"+i),true)
         AddButtonEventHandler( Hud_GetChild( file.shop, "Tab" + i ), UIE_CLICK, void function( var button ) : ( section )
         { FDRL_SetShopSection(section) } )
         AddButtonEventHandler(Hud_GetChild(file.shop,"Tab"+i),UIE_GET_FOCUS,void function(var button) : (section) { FDRL_PaintShopTab(section,true) })
@@ -177,8 +181,9 @@ void function FDRL_InitShop()
     }
     // Upgrade input is handled once by FDRL_InitUpgradeTiles, including real
     // pointer press/release over the visible plus and keyboard/controller input.
-    AddMenuEventHandler( file.shop, eUIEvent.MENU_OPEN, void function() { SetBlurEnabled( false ); FDRL_DrawShop() } )
+    AddMenuEventHandler( file.shop, eUIEvent.MENU_OPEN, void function() { SetBlurEnabled( true ); FDRL_DrawShop() } )
     AddMenuFooterOption( file.shop, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+    AddMenuFooterOption(file.shop,BUTTON_Y,"Command","Command",FDRL_CommandFromMenu)
 }
 
 void function FDRL_SetShopSection( int section )
@@ -190,7 +195,8 @@ void function FDRL_SetShopSection( int section )
 
 void function FDRL_PaintShopTab( int index, bool highlighted )
 {
-    FDRL_Tint(file.shop,"TabAccent"+index,FDRL_MenuColor(),highlighted ? 1.0 : 0.0)
+    FDRL_Tint(file.shop,"TabAccent"+index,<1.0,0.48,0.025>,highlighted ? 1.0 : 0.0)
+    Hud_SetColor(Hud_GetChild(file.shop,"TabLabel"+index),highlighted?255:225,highlighted?184:225,highlighted?0:225,255)
 }
 
 void function FDRL_OpenShopSection( int section )
@@ -210,10 +216,17 @@ void function FDRL_ReturnToArmory()
 
 void function FDRL_UIState( string json )
 {
+    // State packets arrive with a null environment; native footer input needs UI.
+    var openNative=AdvanceMenu.bindenv(getroottable())
     try { file.state = DecodeJSON( json, true ) }
     catch ( ex ) { return }
     file.rerolling = false
     string action = expect string( file.state.action )
+    if("command" in file.state)
+    {
+        FDRL_CommandUIState(file.state,action=="command")
+        if(action=="command" || (action=="update" && FDRL_CommandVisible())) return
+    }
     if ( action == "framework" )
     {
         #if UI
@@ -243,14 +256,14 @@ void function FDRL_UIState( string json )
             #if UI
             CloseAllInGameMenus()
             #endif
-            AdvanceMenu( file.reward )
+            openNative( file.reward )
         }
     }
     else if ( action == "shop" )
     {
         if ( GetTopNonDialogMenu() == file.reward ) CloseActiveMenu()
         if ( file.section==0 ) { FDRL_ReturnToArmory(); return }
-        if ( GetTopNonDialogMenu() != file.shop ) AdvanceMenu( file.shop )
+        if ( GetTopNonDialogMenu() != file.shop ) openNative( file.shop )
     }
     if ( GetTopNonDialogMenu() == file.reward ) FDRL_DrawReward()
     else if ( GetTopNonDialogMenu() == file.shop ) FDRL_DrawShop()
@@ -372,7 +385,8 @@ void function FDRL_DrawShop()
 {
     if ( !file.state.len() ) return
     var menu = file.shop
-    FDRL_Tint( menu, "Backdrop", <0.04, 0.055, 0.07>, 0.94 )
+    FDRL_Tint(menu,"Backdrop",<0,0,0>,0.28)
+    FDRL_PanelTint(menu,"ShopSurface",<0.008,0.008,0.008>,0.88)
     Hud_SetText( Hud_GetChild( menu, "Title" ), "" )
     Hud_SetText( Hud_GetChild( menu, "Summary" ), string(file.state.cash) )
     RuiSetImage(Hud_GetRui(Hud_GetChild(menu,"ShopCashIcon")),"basicImage",$"rui/hud/gametype_icons/bounty_hunt/bh_bonus_icon")
@@ -400,8 +414,6 @@ void function FDRL_ShopClick( int index )
     else if ( file.section == 1 )
     {
         array<string> stats = FDRL_UpgradeStats()
-        if ( index < stats.len() ) ClientCommand( "cmd fd_rl upgrade shared " + stats[index] + " " + file.state.type )
-        else if(index==6) ClientCommand("cmd fd_rl mortar_hunter " + file.state.wave)
-        else if(index==7) ClientCommand("cmd fd_rl militia_squad " + file.state.wave)
+        if ( index >= 0 && index < stats.len() ) ClientCommand( "cmd fd_rl upgrade shared " + stats[index] + " " + file.state.type )
     }
 }

@@ -10,7 +10,7 @@
       {
         "path": "mod/scripts/vscripts/ui/menu_ingame.nut",
         "before_sha256_lf": "2c469dcb14de2658c0a83183f82caff168c6f7b7a724360b17f06db35cba0a0b",
-        "after_sha256_lf": "96f9284a88dca1da82c61d490fdec17e3add07c0c7656cd1b151cb9957f56d29"
+        "after_sha256_lf": "6a7fd9669da2952308d6e0d989f6a7c2723b89b58e632b08710d435a0f06bace"
       },
       {
         "path": "mod/scripts/vscripts/ui/menu_main.nut",
@@ -55,7 +55,7 @@
       {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
         "before_sha256_lf": "885ae07b86b9bb0b8329f11a5df83135f563dae1f164cbc5105102855b8de5b4",
-        "after_sha256_lf": "8e3a4535c37f67734d07f5fe919237bab1261f01917d7c7fbdcc3a500bff347f"
+        "after_sha256_lf": "ce3bc15076579e2e38b7111f76bee00f58ba931524556319898f50427421840a"
       },
       {
         "path": "mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut",
@@ -70,7 +70,7 @@
       {
         "path": "mod/scripts/vscripts/rodeo/_rodeo_titan.gnut",
         "before_sha256_lf": "c1fb39f6b8faf9244e3b714fc552f9d0e96d7b8213fd61ed2720180dccaaab91",
-        "after_sha256_lf": "72e52cca30090a3ef0ce522e28947dfe47f4eed56612193629bee133d525870e"
+        "after_sha256_lf": "7791b7fa7104ea33e7f11716223ab3a63203730ee534715493000ef20d4aac38"
       },
       {
         "path": "mod/scripts/vscripts/sh_message_utils.gnut",
@@ -96,6 +96,11 @@
         "path": "mod/scripts/vscripts/earn_meter/cl_earn_meter.gnut",
         "before_sha256_lf": "602e28d57657b969b6c1635b2ed1774cc28423489bd9a5eec45ed1875854ee6a",
         "after_sha256_lf": "b16bb85e1d533c9eec1b5793824531a0e3486937c4bef045e24243cbf9db3643"
+      },
+      {
+        "path": "mod/scripts/vscripts/titan/sh_titan_embark.gnut",
+        "before_sha256_lf": "b172e252c8a0a0395e715ac4e618b3e6ae7162d323d49efc11fced698710e1fa",
+        "after_sha256_lf": "70c69506b54a0bcce95b2774f9f67f8941c055011bd039082abfe02edee67d08"
       }
     ]
   },
@@ -130,7 +135,7 @@
       {
         "path": "mod/scripts/vscripts/earn_meter/sv_earn_meter.gnut",
         "before_sha256_lf": "f9725c759a70f242fd27a312e1e1460a29a870ed66d9c22d0a3d78cc9ccd833b",
-        "after_sha256_lf": "8a55e6c29dd3f1aba41ac79bf4b45b19a7bcd1afe4b4291578e017f5c334bd22"
+        "after_sha256_lf": "0120d9eb99a647704e5d5c72466a42709dae2af5aa5d7943a68cb47836e7034a"
       },
       {
         "path": "mod/scripts/vscripts/gamemodes/_gamemode_fd.nut",
@@ -140,17 +145,17 @@
       {
         "path": "mod/scripts/vscripts/rodeo/_rodeo_titan.gnut",
         "before_sha256_lf": "7648628cb37630bbd2a199c6bf0b487bb19284074d89034e44131aedc31c416d",
-        "after_sha256_lf": "cd11ed553ce25fd5ae112bff49cf9c616c75a9f3f4c43593966e905e89fb3800"
+        "after_sha256_lf": "9893580acee3e5a1f055d42abd850877d834d79ee0517ab41fe3c68f391dde42"
       },
       {
         "path": "mod/scripts/vscripts/titan/_replacement_titans.gnut",
         "before_sha256_lf": "19e4ee82af80aec45181c68c8daf0cd0f7f8cee70db6c5410040123c3cafb0b2",
-        "after_sha256_lf": "0e1e02c2260e59aa2caa422529cd10280a17c38e2e30b22a60217c2b2af92c24"
+        "after_sha256_lf": "19e4ee82af80aec45181c68c8daf0cd0f7f8cee70db6c5410040123c3cafb0b2"
       },
       {
         "path": "mod/scripts/vscripts/titan/_titan_health.gnut",
         "before_sha256_lf": "58d51695947a93c4c65d5fc788e0e36802b92121391a606449339fcd785a5c64",
-        "after_sha256_lf": "e41e0a0d9edfe5d205fba40432e1c27cf120a5985996efce0b31f31fdcfe8e33"
+        "after_sha256_lf": "07a4edc1e31784ad0a69a333e03d63f09496da417118f60dba4c4da6057496dc"
       },
       {
         "path": "mod/scripts/vscripts/weapons/_vortex.nut",
@@ -245,7 +250,7 @@
       {
         "path": "mod/scripts/vscripts/sh_loadouts.nut",
         "before_sha256_lf": "68e5eeeaa873329612b01a3d8c69eda46b851a43f9148d196535b5b0cb696500",
-        "after_sha256_lf": "58fc7500b5c1b949011747c447f84adeb46cabb1adfe0d33a4632d491519b324"
+        "after_sha256_lf": "f8f545adb630ff10f61ce0681b37417f54d30e1888f8955a2ae09abb24a8cf61"
       },
       {
         "path": "mod/scripts/vscripts/sh_loadouts_common.gnut",
@@ -345,12 +350,22 @@
       {
         "path": "mod/scripts/vscripts/sh_progression.nut",
         "before_sha256_lf": "cba73c63ae946b1d9c988ca600219c2873a6cf57f73c136844884028ce0c5a8f",
-        "after_sha256_lf": "d05d2897aa20b8dde6145cf4e49be95e35b13a96d051d0b53e47c5a4792a6aad"
+        "after_sha256_lf": "f00b3ca5a9e1549c10b790531a5471fa6c226790e66e8f8bdf2d5060c3bf2d03"
       },
       {
         "path": "mod/scripts/vscripts/titanframework/titanframework_util.gnut",
         "before_sha256_lf": "1ae3d6d51f9faf542640fad8fb1cd82c5f7d1d08eb57096cc9503694c50824cf",
         "after_sha256_lf": "452fff532fb4fd3d4a5a5b05fce5e27fcd9cab1528a605091dbbe2b2f8f9081d"
+      },
+      {
+        "path": "mod/scripts/vscripts/mp/cl_classic_mp.gnut",
+        "before_sha256_lf": "ee720a4b41729003f8bd4cbb10741c2079445fbf44525b42184c8f72dd54495e",
+        "after_sha256_lf": "983b5de886332b20f171a1dfddf312a615c5f9ed31f97f227a98c4f213ba098c"
+      },
+      {
+        "path": "mod/scripts/vscripts/ui/_loadout_shared.nut",
+        "before_sha256_lf": "15d160eef8b8f6474ca2b923a3fda26445ad809ac4db7098d13d862d85da35a2",
+        "after_sha256_lf": "c89e037f779179c6b4d1291a277b60fdf65fa5884e6e638895152aa23a8b054d"
       }
     ]
   },
@@ -385,7 +400,7 @@
       {
         "path": "mod/scripts/vscripts/mp_entity_status.gnut",
         "before_sha256_lf": "ccdae281245a683ddb55a144afad07a88741a06cb6bfad73d54886225b1616b6",
-        "after_sha256_lf": "8c205e85f293d3fef242c38a3c79f0a6f076e74d27176dc9867f55ddb8564a47"
+        "after_sha256_lf": "f15dcd0dff2ac7f1a5e92d978ae1ed2d4f66cbe3c090417f42f9d91b269f00d3"
       },
       {
         "path": "mod/scripts/vscripts/ui/modsettings_entity_status.nut",

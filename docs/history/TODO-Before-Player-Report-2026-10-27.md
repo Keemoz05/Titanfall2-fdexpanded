@@ -262,7 +262,7 @@ Historical record. The owner later reported successful player testing on
 ## Text clutter plan: 2026-10-24
 
 - [x] Review the supplied Aegis/reward screenshots and live custom text; list
-  findings and draft replacements in the [text audit](../design/FD-Text-Review.md#text-clutter-audit-2026-10-24-proposal-only).
+  findings and draft replacements in the text audit (retired report).
 - [x] Record the four requested changes as planning only; identify Encore and
   Titanless information that must survive removal of the details paragraph.
 - [x] Receive the coding request and final wording: `Use VTOL Flight`, Encore
@@ -1014,7 +1014,7 @@ scene route without a new approved plan. Prior failure evidence stays local.
 ## Augment shop rework and equipment fixes: 2026-10-14
 
 Coding was requested on 2026-10-14. The code is installed; live gameplay and
-some integration checks remain. See the [plan](../design/FD-Roguelike-Plan.md), [text review](../design/FD-Text-Review.md)
+some integration checks remain. See the [plan](../design/FD-Roguelike-Plan.md), text review (retired report)
 and [chosen layout](../design/FD-UI-Proposals.md).
 
 ### Agreed decisions

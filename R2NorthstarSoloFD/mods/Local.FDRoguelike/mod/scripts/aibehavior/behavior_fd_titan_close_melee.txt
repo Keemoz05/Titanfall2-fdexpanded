@@ -1,0 +1,28 @@
+Selector Common
+	SelectSchedule_MissileDodge
+	CNPC_Titan::SelectSchedule_TitanCore
+	SelectSchedule_Flinch
+	SelectSchedule_DisplaceFromDangerousArea
+	SelectSchedule_MeleeAttack
+	SelectSchedule_LayeredBehavior
+Selector_End
+
+Selector Idle
+	SelectSchedule_Idle
+Selector_End
+
+Selector Alert
+	SelectSchedule_Alert
+Selector_End
+
+Selector Combat
+	SelectSchedule_CombatFace
+Selector_End
+
+Selector CombatAggressive
+	SelectSchedule_CombatFace
+Selector_End
+
+Selector CombatEvasive
+	SelectSchedule_CombatFace
+Selector_End

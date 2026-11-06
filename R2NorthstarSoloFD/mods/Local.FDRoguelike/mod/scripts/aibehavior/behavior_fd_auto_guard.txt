@@ -38,3 +38,29 @@ Selector Combat
 	SelectSchedule_WeaponBlockedByFriend
 	SelectSchedule_CombatFace
 Selector_End
+
+Selector CombatAggressive
+SelectSchedule_StrafeDodge
+	SelectSchedule_MeleeAttack
+	SelectSchedule_EvasiveLowAmmo
+	SelectSchedule_ChaseEnemy
+	SelectSchedule_CircleStrafe
+	SelectSchedule_StationaryLowAmmo
+	SelectSchedule_RangeAttackEvasive
+	SelectSchedule_RangeAttack
+	SelectSchedule_WeaponBlockedByFriend
+	SelectSchedule_CombatFace
+Selector_End
+
+Selector CombatEvasive
+SelectSchedule_StrafeDodge
+	SelectSchedule_MeleeAttack
+	SelectSchedule_EvasiveLowAmmo
+	SelectSchedule_ChaseEnemy
+	SelectSchedule_CircleStrafe
+	SelectSchedule_StationaryLowAmmo
+	SelectSchedule_RangeAttackEvasive
+	SelectSchedule_RangeAttack
+	SelectSchedule_WeaponBlockedByFriend
+	SelectSchedule_CombatFace
+Selector_End

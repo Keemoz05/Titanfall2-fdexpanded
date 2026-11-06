@@ -178,5 +178,10 @@ fdrl_titanless_tactical
 "charge_cooldown_delay" "*0.5"
 }
 
+
+fdrl_wingman_capacity
+{
+"ammo_clip_size" "+400"
+}
 }
 }

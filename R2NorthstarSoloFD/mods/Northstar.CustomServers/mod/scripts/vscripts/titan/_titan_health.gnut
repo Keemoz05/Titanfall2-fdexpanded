@@ -980,7 +980,6 @@ void function FDRL_AddEvolutionCoreCredit( entity titan, float fraction, bool fl
 void function AddCreditToTitanCoreBuilder( entity titan, float credit, bool applyGainMultipliers = true )
 {
 	entity fdOwner = FDRL_TitanOwner( titan )
-	if ( IsValid( fdOwner ) && FDRL_Titanless( fdOwner ) ) return
 	Assert( TitanDamageRewardsTitanCoreTime() )
 
 	entity soul = titan.GetTitanSoul()

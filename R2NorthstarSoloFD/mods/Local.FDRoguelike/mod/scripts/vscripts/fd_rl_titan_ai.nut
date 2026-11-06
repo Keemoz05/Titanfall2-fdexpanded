@@ -11,15 +11,18 @@ bool function FDRL_TitanAI_Eligible(entity titan)
 
 float function FDRL_TitanAI_CoreGain(entity titan)
 {
-    return FDRL_TitanAI_Eligible(titan)?5.0:1.0
+    return FDRL_TitanAI_Eligible(titan)?("fdrlCommandKit" in titan.s && titan.s.fdrlCommandKit=="core"?6.25:5.0):1.0
 }
 
 void function FDRL_TitanAI_Init()
 {
+    AddOnRodeoStartedCallback(FDRL_ArmyTitanRodeoStarted)
     // Titan damage uses the existing native earning path. Small enemies need
     // this extra path because native Titan-damage credit excludes them.
     foreach(string name in ["npc_soldier","npc_spectre","npc_stalker","npc_pilot_elite","npc_super_spectre"])
         AddPostDamageCallback(name,FDRL_TitanAI_SmallEnemyDamage)
+    foreach(string name in ["npc_titan","npc_soldier","npc_spectre","npc_stalker","npc_pilot_elite","npc_super_spectre"])
+        AddPostDamageCallback(name,FDRL_ArmyTitanCombatVoice)
 }
 
 void function FDRL_TitanAI_SmallEnemyDamage(entity victim,var info)
@@ -72,8 +75,11 @@ string function FDRL_TitanAI_Voice(entity titan)
 {
     entity soul=titan.GetTitanSoul()
     string configured=IsValid(soul)?soul.soul.titanLoadout.voice:""
-    foreach(string pack in TITAN_OS_VOICE_PACK)
-        if(("titanos_"+pack).tolower()==configured.tolower()) return pack
+    // Ownerless NPC loadouts inherit BT's default voice, which has no multiplayer
+    // rodeo/status aliases. Give the team Titans their own chassis voice.
+    if(!FDRL_ArmyTeamTitan(titan))
+        foreach(string pack in TITAN_OS_VOICE_PACK)
+            if(("titanos_"+pack).tolower()==configured.tolower()) return pack
     string type=GetTitanCharacterName(titan)
     foreach(string pack in TITAN_OS_VOICE_PACK)
         if(pack.tolower()==type.tolower()) return pack
@@ -84,7 +90,13 @@ void function FDRL_TitanAI_CoreVoice(entity titan,entity weapon,string field)
 {
     if(!FDRL_TitanAI_Eligible(titan) || !IsValid(weapon)) return
     var suffix=weapon.GetWeaponInfoFileKeyField(field)
-    if(typeof suffix!="string" || suffix=="" || !DoesConversationExist(expect string(suffix))) return
+    if(typeof suffix!="string" || suffix=="") return
+    if(FDRL_ArmyTeamTitan(titan))
+    {
+        FDRL_ArmyTitanSpeak(titan,expect string(suffix))
+        return
+    }
+    if(!DoesConversationExist(expect string(suffix))) return
     string voice=FDRL_TitanAI_Voice(titan)
     if(voice!="") EmitSoundOnEntity(titan,"diag_gs_titan"+voice+"_"+suffix)
 }
@@ -115,7 +127,16 @@ void function FDRL_TitanAI_Think(entity titan)
     while(FDRL_TitanAI_Eligible(titan) && IsAlive(titan))
     {
         bool usingCore=TitanCoreInUse(titan)
-        if(wasUsing && !usingCore) lastSelector=""
+        if(wasUsing && !usingCore)
+        {
+            lastSelector=""
+            if(FDRL_TitanType(titan)=="ronin" && titan.GetMainWeapons().len())
+            {
+                entity primary=titan.GetMainWeapons()[0]
+                primary.AllowUse(true)
+                titan.SetActiveWeaponByName(primary.GetWeaponClassName())
+            }
+        }
         wasUsing=usingCore
         if(!titan.ContextAction_IsActive() && titan.GetParent()==null && !titan.IsPhaseShifted() && !TitanCoreInUse(titan))
         {

@@ -1,0 +1,1109 @@
+resource/ui/menus/fd_rl_command.menu
+{
+menu
+{
+ControlName Frame
+xpos 0
+ypos 0
+wide f0
+tall f0
+visible 1
+enabled 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+
+Backdrop
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos -3
+}
+
+Surface
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos -2
+}
+
+Accent
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 0
+}
+
+Title
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font DefaultBold_53
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+Cash
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+CashIcon
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+
+CloseFrame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+CloseFill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+Close
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+CloseText
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+Row0
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 0
+}
+
+image0
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+
+chassis0Frame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+chassis0Fill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+chassis0
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+chassis0Text
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+kit0Frame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+kit0Fill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+kit0
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+kit0Text
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+call0Frame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+call0Fill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+call0
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+call0Text
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+status0
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+Row1
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 0
+}
+
+image1
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+
+chassis1Frame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+chassis1Fill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+chassis1
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+chassis1Text
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+kit1Frame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+kit1Fill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+kit1
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+kit1Text
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+call1Frame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+call1Fill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+call1
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+call1Text
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+status1
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+Row2
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 0
+}
+
+image2
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+
+chassis2Frame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+chassis2Fill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+chassis2
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+chassis2Text
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+kit2Frame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+kit2Fill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+kit2
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+kit2Text
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+call2Frame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+call2Fill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+call2
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+call2Text
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+status2
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+InfantryFrame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+InfantryFill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+Infantry
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+InfantryText
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+InfantryIcon
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+
+InfantryDetail
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+DronesFrame
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+DronesFill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+Drones
+{
+ControlName RuiButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+InheritProperties RuiSmallButton
+classname ModButton
+zpos 8
+}
+
+DronesText
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+DronesIcon
+{
+ControlName RuiPanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+rui "ui/basic_image.rpak"
+mouseInputEnabled 0
+zpos 3
+}
+
+DronesDetail
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+Footer
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+}
+}

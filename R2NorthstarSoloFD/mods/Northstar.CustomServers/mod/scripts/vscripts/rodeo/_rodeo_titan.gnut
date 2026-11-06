@@ -803,7 +803,10 @@ void function RodeoPilotPullsOutWeapon( entity rodeoPilot, entity rodeoTitan, st
 {
 	PlayerRodeoViewCone( rodeoPilot, rodeoTitanType )
 
-	Rodeo_OnFinishClimbOnAnimation( rodeoPilot ) // This is to let code know the rodeoPilot has finished climbing on the rodeo and ready to fire
+	// Wingman's own-Titan bridge uses the stock script sequence. Native target
+	// finding did not create a code-side attachment for this one route.
+	if (!("fdrlWingmanOwnRide" in rodeoPilot.s))
+		Rodeo_OnFinishClimbOnAnimation( rodeoPilot )
 	rodeoPilot.Signal( "FriendlyRodeoDeployWeapon" )
 }
 
