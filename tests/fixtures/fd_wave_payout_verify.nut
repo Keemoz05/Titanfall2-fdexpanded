@@ -54,7 +54,7 @@ void function FDNext_Economy(entity player)
     FDNext_Check(GetPlayerMoney(player)==kept+17,"Ordinary positive cash must not be multiplied")
     AddMoneyToPlayer(player,-17)
     foreach(BoostStoreData data in GetAvailableBoosts()) FDNext_Check(GetPlaylistBoostCost(data.itemRef,data.cost)==prices[data.itemRef],"Armory price changed")
-    FDNext_Check(FDRL_UpgradePrice()==200 && FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==500 && FDRL_MORTAR_PRICE==1000,"Custom shop prices changed")
+    FDNext_Check(FDRL_UpgradePrice()==200 && FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==350 && FDRL_MORTAR_PRICE==1000,"Custom shop prices changed")
     // Complete the controlled payout, then fail the next attempt with banked earnings.
     FDRL_WaveEnd(0,false)
     var run=FDRL_Run(player)

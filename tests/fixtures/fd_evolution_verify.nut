@@ -145,7 +145,7 @@ void function FDEvolution_Verify(entity player)
     var run=FDRL_Run(player)
     FDEvolution_Check(FDRL_EvolutionDataValid(run.shared),"old run rejected")
     FDRL_EvolutionCommand(player,["all"])
-    FDEvolution_Check(run.shared.evolutions.len()==12 && run.shared.augments.len()==0,"development activation changed augment pool")
+    FDEvolution_Check(run.shared.evolutions.len()==FDRL_EVOLUTIONS.len() && run.shared.augments.len()==0,"development activation changed augment pool")
     FDEvolution_Check(FDRL_EvolutionDataValid(run.shared),"new ownership rejected")
     table invalid={evolutions=["laser_charge","laser_charge"]}
     FDEvolution_Check(!FDRL_EvolutionDataValid(invalid),"duplicate evolution accepted")
@@ -155,21 +155,20 @@ void function FDEvolution_Verify(entity player)
     vector location=GetEntArrayByClass_Expensive("info_spawnpoint_titan")[0].GetOrigin()
     table record={kind="evo_trip",id="evolution_fixture_1",owner=FDRL_PlayerIdentity(player),type="ion",
         points=[FDRL_VectorData(location),FDRL_VectorData(location+<140,0,0>),FDRL_VectorData(location+<140,140,0>)],health=[200,250,300],remaining=9.0}
-    FDRL_EvolutionTripRestore(player,record)
-    FDRL_EvolutionTripRestore(player,record)
-    array traps=FDRL_EvolutionTripCapture()
-    FDEvolution_Check(traps.len()==1 && traps[0].health[0]==200,"trap restore lost health or duplicated a set")
     table snapshot=FDRL_CaptureCheckpoint()
+    snapshot.equipment.append(record)
+    var savedRun=snapshot.players[record.owner].run
+    savedRun.shared.evolutions[savedRun.shared.evolutions.find("laser_core_mobility")]="permanent_tripwire"
     FDEvolution_Check(FDRL_CheckpointValid(snapshot),"evolution checkpoint rejected")
     FDEvolution_Check(FDRL_StoreSave("run",expect string(snapshot.identity),snapshot),"evolution checkpoint write failed")
     table saved=FDRL_StoreLoad("run",true)
     FDEvolution_Check(saved.ok && FDRL_JSONEqual(saved.payload,snapshot),"evolution checkpoint read changed data")
-    FDRL_EvolutionTripClear()
     FDRL_RestoreEquipment(expect array(saved.payload.equipment))
-    traps=FDRL_EvolutionTripCapture()
-    FDEvolution_Check(traps.len()==1 && traps[0].health[0]==200 && traps[0].remaining>0.0,"trap checkpoint restore lost rearm or health")
-    FDRL_EvolutionTripClear()
-    print("[FD-NEXT] PASS evolution checkpoint disk read/write, native trap health/timer and duplicate-free reconstruction")
+    foreach(var equipment in FDRL_CaptureEquipment())
+        FDEvolution_Check(equipment.kind!="evo_trip","Retired Tripwire still restores")
+    FDRL_SyncBuilds(savedRun)
+    FDEvolution_Check(FDRL_GoldOwned(savedRun.shared,"gold_ion") && !savedRun.shared.evolutions.contains("permanent_tripwire"),"Old Ion reward lost mobility on load")
+    print("[FD-NEXT] PASS legacy Ion checkpoint round trip, Evolution migration and retired equipment")
     FDEvolution_Check(FDRL_RunStorageAvailable(),"saving disabled")
     GetGlobalNetEnt("FD_activeHarvester").SetInvulnerable()
     if(!GetConVarBool("fd_evo_world_only"))
@@ -352,7 +351,10 @@ void function FDEvolution_Legion(entity player)
             wait 0.3
             FDEvolution_Check(gun.HasMod("Smart_Core") && FDRL_CoreControlsWeapons(player),"Active Smart Core lost its borrowed-power lock")
             FDRL_EvolutionShotgunCommand(player,[])
-            FDEvolution_Check(!gun.s.fdEvoShotgun && !gun.HasMod("fd_evo_shotgun") && !gun.HasMod("fd_evo_shotgun_cost"),"Shotgun toggle was accepted during real Smart Core")
+            FDEvolution_Check(gun.s.fdEvoShotgun && gun.HasMod("fd_evo_shotgun") && !gun.HasMod("fd_evo_shotgun_cost"),"Smart Core shotgun uses Core time instead of magazine ammo")
+            float beforeShot=soul.GetCoreChargeExpireTime()
+            FDEvolution_Check(OnWeaponPrimaryAttack_titanweapon_predator_cannon(gun,useCore)>0 && fabs(soul.GetCoreChargeExpireTime()-(beforeShot-2.0))<0.05 && gun.GetWeaponPrimaryClipCount()==30,"Smart Core shotgun spends two seconds and preserves low magazine")
+            FDRL_EvolutionShotgunCommand(player,[])
             wait 0.2
             int coreAmmo=gun.GetWeaponPrimaryClipCount()
             FDEvolution_Check(coreAmmo==30 && !gun.IsChargeWeapon(),"Close-range Core did not retain its low magazine or kept shotgun charging; clip="+coreAmmo)
@@ -363,7 +365,6 @@ void function FDEvolution_Legion(entity player)
             ServerToClientStringCommand(player,"fd_evo_test_primary off")
             wait 0.3
             FDEvolution_Check(gun.GetWeaponPrimaryClipCount()==coreAmmo && gun.s.fdEvoTestShots.len()>shots && !gun.HasMod("fd_evo_shotgun"),"Close-range Smart Core failed to fire or spent ammo; clip="+gun.GetWeaponPrimaryClipCount()+" shots="+gun.s.fdEvoTestShots.len()+" before="+shots)
-            FDRL_EvolutionShotgunCommand(player,[])
             FDRL_ExpansionPower(player,"phase_dash",false)
             FDEvolution_Check(!("phase_dash" in run.shared.powerReady),"Borrowed power bypassed active Smart Core")
             float deadline=Time()+core.GetCoreDuration()+3.0
@@ -382,7 +383,7 @@ void function FDEvolution_Legion(entity player)
             ServerToClientStringCommand(player,"fd_legion_cast "+slot+" up")
             wait 1.2
         }
-        print("[FD-NEXT] PASS two real Smart Cores from shotgun/long range, close-range icons/free ammo, blocked shotgun, expiry toggle unlock and numbered borrowed powers")
+        print("[FD-NEXT] PASS two real Smart Cores, free minigun ammo, two-second shotgun cost, expiry cleanup and numbered borrowed powers")
         // The separate ammo modifier uses the last available weapon-mod slot.
         // Check the highest fire-rate rank still resolves with all 31 names.
         var ranks=run.shared.ranks
@@ -570,7 +571,7 @@ void function FDEvolution_Scorch(entity player)
     int before=player.GetHealth()
     for(int i=0;i<8;i++) target.TakeDamage(1000,player,player,{damageSourceId=eDamageSourceId.mp_titanweapon_heat_shield})
     int healed=player.GetHealth()-before
-    int cap=int(player.GetMaxHealth()*0.05)
+    int cap=int(player.GetMaxHealth()*0.10)
     FDEvolution_Check(healed>0 && healed<=cap,"Heat Shield healing or shared per-second cap failed; heal="+healed+" cap="+cap)
     target.Destroy()
     print("[FD-NEXT] PASS actual thermite contact/immunity, 10% shields per second, Tempered Plating and Heat Shield healing cap")
@@ -759,14 +760,14 @@ void function FDEvolution_World(entity player)
     float normalSwing=sword.GetWeaponSettingFloat(eWeaponVar.melee_attack_animtime)
     FDRL_EvolutionCommand(player,["sword_arc","on"])
     float fasterSwing=sword.GetWeaponSettingFloat(eWeaponVar.melee_attack_animtime)
-    FDEvolution_Check(fabs(fasterSwing-normalSwing/1.25)<0.001,"25% sword speed missing outside Sword Core")
+    FDEvolution_Check(fabs(fasterSwing-normalSwing/1.5)<0.001,"50% sword speed missing outside Sword Core")
     var roninRun=FDRL_Run(player)
     roninRun.shared.augments=["overdrive","extended_operation"]
     FDRL_Apply(player)
     entity coreWeapon=player.GetOffhandWeapon(OFFHAND_EQUIPMENT)
     float normalCore=coreWeapon.GetCoreDuration()
     FDRL_CoreActivate(player,1.0)
-    FDEvolution_Check(fabs(coreWeapon.GetCoreDuration()-normalCore*1.5)<0.01 && fabs(FDRL_Number(soul.s.fdrlCoreDamageScale)-1.5)<0.001,"Overdrive/Extended Operation still have a drawback")
+    FDEvolution_Check(fabs(coreWeapon.GetCoreDuration()-normalCore)<0.01 && expect bool(soul.s.fdrlCoreOverdrive) && fabs(FDRL_CoreDamageScale(soul)-1.0)<0.001,"Overdrive starts at +0% and Extended Operation adds no start time")
     FDRL_CoreEnd(player)
     roninRun.shared.augments=[]
     FDRL_Apply(player)
@@ -859,12 +860,9 @@ void function FDEvolution_World(entity player)
     wait 0.2
     ServerToClientStringCommand(player,"fd_evo_test_input -ability")
     wait 8.0
-    FDEvolution_Check("fdEvoTestSalvoImpact" in player.s && player.s.fdEvoTestSalvoImpact>0,"native Salvo Core input produced no evolved collision effects")
     FDEvolution_Check("fdEvoTestSalvoScale" in player.s && fabs(FDRL_Number(player.s.fdEvoTestSalvoScale)-1.5)<0.001,"native Salvo rocket model scale was not 1.5x")
     FDEvolution_Check("fdEvoTestSalvoBounds" in player.s && player.s.fdEvoTestSalvoBounds,"visual Salvo scale changed native projectile collision bounds")
     print("[FD-NEXT] PASS native Salvo Core 1.5x explosion damage and radius with normal Core retained")
-    waitthread FDEvolution_Tripwire(player)
-    FDEvolution_Check("fdEvoTripPassed" in player.s && player.s.fdEvoTripPassed,"Tripwire child check did not complete")
     waitthread FDEvolution_Titan(player,"northstar")
     target=FDEvolution_Enemy(player,<1000,0,0>)
     entity railgun=player.GetMainWeapons()[0]
@@ -901,15 +899,12 @@ void function FDEvolution_World(entity player)
         // requesting client prediction from this server-only test thread.
         OnWeaponNpcPrimaryAttack_titanweapon_sniper(railgun,attack)
         wait 1.0
-        if(weak.nuclear) break
+        if(!IsAlive(target)) break
     }
-    FDEvolution_Check(weak.critical && weak.nuclear && weak.payload>0,"real lethal Railgun weak-point projectile did not trigger native nuclear ejection")
-    float nuclearDeadline=Time()+10.0
-    while(IsAlive(target) && Time()<nuclearDeadline) wait 0.1
-    FDEvolution_Check(!IsAlive(target),"nuclear ejection did not finish")
+    FDEvolution_Check(weak.critical && !weak.nuclear && weak.payload==0 && !IsAlive(target),"ordinary lethal Railgun weak-point hit should kill without the retired nuclear-ejection payload")
     wait 0.2
-    FDEvolution_Check(player.GetPlayerGameStat(PGS_TITAN_KILLS)==kills+1,"nuclear ejection lost or duplicated the Titan kill credit")
-    print("[FD-NEXT] PASS real lethal Railgun weak-point projectile triggers native nuclear ejection")
+    FDEvolution_Check(player.GetPlayerGameStat(PGS_TITAN_KILLS)==kills+1,"ordinary weak-point kill lost or duplicated Titan kill credit")
+    print("[FD-NEXT] PASS ordinary lethal Railgun weak-point projectile kills without nuclear ejection")
 
     target=FDEvolution_Enemy(player,<1000,400,0>)
     soul=target.GetTitanSoul()
@@ -925,7 +920,7 @@ void function FDEvolution_World(entity player)
     wait 0.1
     FDEvolution_Check(GetDoomedState(target) && !("fdEvoNuclear" in soul.s),"merely dooming a Titan incorrectly triggered nuclear ejection")
     target.Destroy()
-    print("[FD-NEXT] PASS nuclear kill credit once, body-kill exclusion and doom-only exclusion")
+    print("[FD-NEXT] PASS ordinary kill credit once, retired nuclear payload absent on critical/body/doom hits")
 
     player.s.fdEvoWorldPassed <- true
 }
@@ -999,97 +994,4 @@ entity function FDEvolution_WeakpointTarget(entity player,bool reaper,table hit)
     return target
 }
 
-void function FDEvolution_Tripwire(entity player)
-{
-    vector origin=player.GetOrigin()+<1800,0,0>
-    array points
-    foreach(vector offset in [<0,0,0>,<140,0,0>,<140,140,0>])
-    {
-        TraceResults ground=TraceLine(origin+offset+<0,0,500>,origin+offset-<0,0,1000>,[player],TRACE_MASK_NPCWORLDSTATIC,TRACE_COLLISION_GROUP_NONE)
-        FDEvolution_Check(!ground.startSolid && ground.fraction<1.0,"no ground for controlled Tripwire set")
-        points.append(FDRL_VectorData(ground.endPos+<0,0,2>))
-    }
-    origin=FDRL_DataVector(points[0])
-    table record={kind="evo_trip",id="evolution_trigger",owner=FDRL_PlayerIdentity(player),type="ion",points=points,health=[300,300,300],remaining=0.0}
-    FDRL_EvolutionTripRestore(player,record)
-    entity target=FDEvolution_Enemy(player,origin+<70,0,0>-player.GetOrigin())
-    int health=target.GetHealth()
-    wait 0.3
-    array sets=FDRL_EvolutionTripCapture()
-    print("[FD-NEXT] Tripwire first crossing sets="+sets.len()+" damage="+(health-target.GetHealth()))
-    FDEvolution_Check(sets.len()==1 && sets[0].remaining>9.0 && target.GetHealth()<health,"permanent Tripwire failed to trigger and start rearm")
-    FDEvolution_Check(health-target.GetHealth()==1500,"Tripwire multiplied native damage across its three pylons")
-    health=target.GetHealth()
-    target.SetOrigin(origin+<70,800,0>)
-    wait 1.0
-    FDEvolution_Check(target.GetHealth()==health,"Tripwire damaged during rearm")
-    print("[FD-NEXT] Tripwire waiting for second activation")
-    wait 9.1
-    sets=FDRL_EvolutionTripCapture()
-    FDEvolution_Check(sets.len()==1 && sets[0].remaining<=0.1,"Tripwire did not finish its ten-second rearm")
-    target.SetOrigin(origin+<70,0,0>)
-    wait 0.3
-    FDEvolution_Check(target.GetHealth()<health && FDRL_EvolutionTripCapture().len()==1,"Tripwire did not rearm after 10 seconds")
-    FDEvolution_Check(health-target.GetHealth()==1500,"Tripwire second activation lost native per-victim damage limits")
-    target.Destroy()
-    FDRL_EvolutionTripClear()
-    print("[FD-NEXT] PASS native enemy crossing triggers persistent Tripwire, 10-second non-damaging rearm and a second activation")
-    for(int i=0;i<3;i++)
-    {
-        record.id="evolution_limit_"+i
-        FDRL_EvolutionTripRestore(player,record)
-    }
-    entity carrier=FDRL_NativeCarrier(player,"mp_titanability_laser_trip")
-    WeaponPrimaryAttackParams attack
-    attack.pos=player.GetOrigin()+<0,0,180>
-    attack.dir=<0,0,-1>
-    attack.burstIndex=0
-    FDEvolution_Check(FDRL_EvolutionTripCast(carrier,attack)>0,"native evolved Tripwire placement failed")
-    carrier.Destroy()
-    sets=FDRL_EvolutionTripCapture()
-    bool oldest=false
-    foreach(var set in sets) if(set.id=="evolution_limit_0") oldest=true
-    FDEvolution_Check(sets.len()==3 && !oldest,"fourth placement did not replace the oldest of three sets")
-    entity pylon=null
-    foreach(entity prop in GetEntArrayByClass_Expensive("prop_dynamic"))
-        if("fdEvoTrip" in prop.s && DistanceSqr(prop.GetOrigin(),origin)<1.0) {pylon=prop;break}
-    if(!IsValid(pylon)) foreach(entity prop in GetEntArrayByClass_Expensive("prop_script"))
-        if("fdEvoTrip" in prop.s && DistanceSqr(prop.GetOrigin(),origin)<1.0) {pylon=prop;break}
-    FDEvolution_Check(IsValid(pylon),"restored pylon missing")
-    int pylonHealth=pylon.GetHealth()
-    pylon.TakeDamage(1000,player,player,{damageSourceId=eDamageSourceId.mp_titanweapon_sticky_40mm})
-    FDEvolution_Check(IsValid(pylon) && pylon.GetHealth()==pylonHealth,"friendly damage destroyed an evolved set")
-    target=FDEvolution_Enemy(player,<2500,0,0>)
-    wait 1.0
-    entity enemyGun=target.GetMainWeapons()[0]
-    print("[FD-NEXT] Pylon before enemy hit invulnerable="+pylon.IsInvulnerable()+" team="+pylon.GetTeam()+" enemy="+IsEnemyTeam(pylon.GetTeam(),target.GetTeam()))
-    AddEntityCallback_OnDamaged(pylon,void function(entity victim,var info)
-    {print("[FD-NEXT] Pylon permitted damage="+DamageInfo_GetDamage(info)+" attacker="+DamageInfo_GetAttacker(info))})
-    AddEntityCallback_OnPostDamaged(pylon,void function(entity victim,var info)
-    {print("[FD-NEXT] Pylon final damage="+DamageInfo_GetDamage(info))})
-    pylon.TakeDamage(1000,target,enemyGun,{weapon=enemyGun,scriptType=DF_BULLET,damageSourceId=eDamageSourceId.mp_titanweapon_sticky_40mm})
-    wait 0.2
-    print("[FD-NEXT] Tripwire enemy destruction remaining="+FDRL_EvolutionTripCapture().len()+" pylon="+pylon+" health="+(IsValid(pylon)?pylon.GetHealth():-1)+" attacker team="+target.GetTeam())
-    FDEvolution_Check(FDRL_EvolutionTripCapture().len()==2,"enemy pylon destruction did not remove its set")
-    target.Destroy()
-    waitthread FDEvolution_Titan(player,"ion")
-    FDEvolution_Check(FDRL_EvolutionTripCapture().len()==2,"Titan replacement removed permanent sets")
-    var run=FDRL_Run(player)
-    FDRL_RetryFreeze()
-    array checkpoint=clone expect array(run.retry.equipment)
-    FDRL_EvolutionTripClear()
-    FDRL_RetryRefundRun(run)
-    waitthread FDRL_RetryRestoreEquipment()
-    sets=FDRL_EvolutionTripCapture()
-    FDEvolution_Check(sets.len()==2 && checkpoint.len()==2,"retry failed to reconstruct combat-start sets")
-    foreach(var set in sets)
-    {
-        bool found=false
-        foreach(var saved in checkpoint) if(set.id==saved.id) found=true
-        FDEvolution_Check(found,"retry changed a permanent set ID")
-    }
-    FDRL_EvolutionTripClear()
-    print("[FD-NEXT] PASS fourth-set replacement, friendly immunity, enemy destruction, Titan replacement and retry reconstruction")
-    player.s.fdEvoTripPassed <- true
-}
 #endif

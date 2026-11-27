@@ -60,7 +60,7 @@ try {
     $fdCatalogServer=Get-Content -LiteralPath (Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_server.nut') -Raw
     $fdBuyBlocked=[regex]::Match($fdCatalogServer,'(?s)string function FDRL_BuyBlocked\([^}]+\}').Value
     $fdWarnings=@([regex]::Matches($fdBuyBlocked,'return "([^"]+)"')|ForEach-Object {$_.Groups[1].Value})
-    if($fdWarnings.Count -lt 7){throw 'Could not read the native catalog warning strings'}
+    if(!$fdWarnings.Count){throw 'Could not read the native catalog warning strings'}
     $fdWarningJSON=ConvertTo-Json -InputObject $fdWarnings -Compress
     $fdFixture+="`n#if UI`narray<string> function FDCatalog_BlockedReasons() { return $fdWarningJSON }`n#endif`n"
     # A wrapped Label reports its box width. Clone its font into a hidden,

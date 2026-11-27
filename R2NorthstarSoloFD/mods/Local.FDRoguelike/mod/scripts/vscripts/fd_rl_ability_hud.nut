@@ -98,7 +98,7 @@ array function FDRL_AbilityRows(entity player)
                 duration=4.0
             }
             if(id=="phase_dash" && player.IsPhaseShifted()) {active=true;remaining=player.PhaseShiftTimeRemaining();duration=1.0}
-            if(id=="multi_missiles") {ammo=FDRL_MissileCapacity(FDRL_MissileDebt(run.shared));duration=10.0*FDRL_CooldownScale(player)}
+            if(id=="multi_missiles") {ammo=FDRL_MissileCapacity(FDRL_MissileDebt(run.shared));duration=(FDRL_MISSILE_RECHARGE+FDRL_MISSILE_DELAY)*FDRL_CooldownScale(player)}
             rows.append({id=id,key=build.abilityKeys[id],remaining=remaining,duration=duration,active=active,ammo=ammo})
         }
     }
@@ -121,8 +121,6 @@ array function FDRL_AbilityRows(entity player)
             rows.append({id=id,key=i+4,remaining=remaining,duration=duration,active=active,ammo=-1})
         }
     }
-    if(!player.IsTitan() && FDRL_PilotHasAugment(player,"pilot_dash"))
-        rows.append({id="pilot_dash",key=0,remaining=player.GetDodgePower()>=99.99?0.0:(50.0-(player.GetDodgePower()-floor(player.GetDodgePower()/50.0)*50.0))/7.142857,duration=7.0,active=false,ammo=minint(2,int(floor((player.GetDodgePower()+0.01)/50.0)))})
     return rows
 }
 
@@ -261,7 +259,7 @@ void function FDRL_AbilityRender()
             float remaining=max(0.0,expect float(row.ends)-Time())
             bool cooling=!row.active && remaining>0.0
             string status=row.active?"Active":cooling?int(ceil(remaining))+"s":"Ready"
-            if(row.ammo>=0) status=row.ammo+(row.id=="pilot_dash"?"/2":"/10")+(cooling?" "+int(ceil(remaining))+"s":"")
+            if(row.ammo>=0) status=row.ammo+(row.id=="pilot_dash"?"/2":"/"+FDRL_BORROWED_MISSILE_COUNT)+(cooling?" "+int(ceil(remaining))+"s":"")
             Hud_SetText(fdrlAbilityHUD.keys[i],"["+(row.id=="pilot_dash"?"Shift":FDRL_KeyLabel(expect int(row.key)))+"]")
             Hud_SetText(fdrlAbilityHUD.names[i],FDRL_AbilityName(expect string(row.id)))
             Hud_SetText(fdrlAbilityHUD.states[i],status)

@@ -114,6 +114,9 @@ bool function OnWeaponChargeLevelIncreased_titanweapon_sniper( entity weapon )
 
 function FireSniper( entity weapon, WeaponPrimaryAttackParams attackParams, bool playerFired )
 {
+    int nuclear=FDRL_NuclearAttackState(weapon)
+    if(nuclear<0) return 0
+    int ammoCost=nuclear>0?weapon.GetWeaponPrimaryClipCount():1
 	int chargeLevel = GetTitanSniperChargeLevel( weapon )
 	entity weaponOwner = weapon.GetWeaponOwner()
 	bool weaponHasInstantShotMod = weapon.HasMod( "instant_shot" )
@@ -173,9 +176,12 @@ function FireSniper( entity weapon, WeaponPrimaryAttackParams attackParams, bool
 	#endif
 
 	if ( !shouldCreateProjectile )
-		return 1
+		return ammoCost
 
-	entity bolt = weapon.FireWeaponBolt( attackParams.pos, attackParams.dir, SNIPER_PROJECTILE_SPEED, DF_GIB | DF_BULLET | DF_ELECTRICAL, DF_EXPLOSION | DF_RAGDOLL, playerFired, 0 )
+	int directFlags=DF_GIB | DF_BULLET | DF_ELECTRICAL
+	int splashFlags=DF_EXPLOSION | DF_RAGDOLL
+	if(nuclear>0) { directFlags = directFlags | DF_SKIPS_DOOMED_STATE; splashFlags = splashFlags | DF_SKIPS_DOOMED_STATE }
+	entity bolt = weapon.FireWeaponBolt( attackParams.pos, attackParams.dir, SNIPER_PROJECTILE_SPEED, directFlags, splashFlags, playerFired, 0 )
 	if ( bolt )
 	{
 		bolt.kv.gravity = 0.001
@@ -199,10 +205,11 @@ function FireSniper( entity weapon, WeaponPrimaryAttackParams attackParams, bool
 		#if SERVER
 			Assert( weaponOwner == weapon.GetWeaponOwner() )
 			bolt.SetOwner( weaponOwner )
+            if(nuclear>0) FDRL_NuclearLaunched(weapon,bolt)
 		#endif
 	}
 
-	return 1
+	return ammoCost
 }
 
 int function GetTitanSniperChargeLevel( entity weapon )
@@ -240,6 +247,7 @@ void function OnWeaponStartZoomIn_titanweapon_sniper( entity weapon )
 void function OnWeaponStartZoomOut_titanweapon_sniper( entity weapon )
 {
 	#if SERVER
+    FDRL_NuclearCancel(weapon)
 	if ( weapon.HasMod( "pas_northstar_optics" ) )
 	{
 		entity weaponOwner = weapon.GetWeaponOwner()
@@ -253,6 +261,7 @@ void function OnWeaponStartZoomOut_titanweapon_sniper( entity weapon )
 void function OnWeaponOwnerChanged_titanweapon_sniper( entity weapon, WeaponOwnerChangedParams changeParams )
 {
 	#if SERVER
+    FDRL_NuclearCancel(weapon)
 	if ( IsValid( changeParams.oldOwner ) && changeParams.oldOwner.IsPlayer() )
 		RemoveThreatScopeColorStatusEffect( changeParams.oldOwner )
 	#endif

@@ -1,17 +1,12 @@
-# Documentation
+# Frontier Defense Expanded documentation
 
-The owner reports successful player testing on **2026-10-27**. The game works
-successfully so far. Repeated general testing warnings have been consolidated.
+Start with the [player guide](../README.md) and [installation steps](INSTALLATION.md).
 
-- [Root README](../README.md): listing, features, screenshots and controls.
-- [Setup](../README.md#setup): normal Northstar mod installation.
-- [Verification](VERIFICATION.md): current status and earlier evidence.
-- [Regression checklist](MANUAL_TEST.md): short checks for future changes.
-- [Plan](design/FD-Roguelike-Plan.md) and [TODO](design/FD-Roguelike-TODO.md): feature rules and current work.
-- [Augment catalog](design/FD-Augment-Catalog.md): effects, limits and category bonuses.
-- [Roadmap](ROADMAP.md): installed features and later scope.
-- [Release readiness](release/Thunderstore-Readiness.md) and [package contents](release/Package-Contents.md).
-- [History](history/README.md): dated decisions and detailed test records.
+- [Current plan](design/FD-Roguelike-Plan.md) links to the game rules.
+- [Remaining work](design/FD-Roguelike-TODO.md) lists open work and deferred features.
+- [Player test checklist](MANUAL_TEST.md) gives the checks to run in game.
+- [Verification](VERIFICATION.md) links to test results and their limits.
+- [Release readiness](release/Release-Readiness.md) records the package status.
+- [History](history/README.md) links to earlier decisions and unresolved evidence.
 
-Packaging and uploads remain on hold. `.fd-preparation` contains local recovery
-and test data; players do not need it. The frozen ZIP remains unchanged.
+Use the current plan for active rules. Use dated evidence to investigate a fault or compare test results.

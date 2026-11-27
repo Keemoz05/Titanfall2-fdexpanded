@@ -6,8 +6,87 @@ void function FDRL_MobilityAttach( entity player )
     if ( "fdrlDodgeCallback" in player.s ) return
     player.s.fdrlDodgeCallback <- true
     AddPlayerMovementEventCallback( player, ePlayerMovementEvents.DODGE, FDRL_Dodged )
+    AddButtonPressedPlayerInputCallback( player, IN_OFFHAND2, FDPowers_CoreHoverPressed )
+    AddButtonPressedPlayerInputCallback( player, IN_OFFHAND3, FDRL_IonCorePressed )
+    AddButtonReleasedPlayerInputCallback( player, IN_OFFHAND3, FDRL_IonCoreReleased )
+    AddButtonPressedPlayerInputCallback( player, IN_OFFHAND3, FDRL_FlightCorePressed )
     FDRL_PilotPassivesAttach(player)
     thread FDRL_SlipstreamMovement( player )
+}
+
+void function FDRL_IonCoreReleased( entity player )
+{
+    if ( !FDRL_IonLaserCoreActive( player ) || !FDRL_EvolutionHas( player, "laser_core_mobility" ) ) return
+    entity core = player.GetOffhandWeapon( OFFHAND_EQUIPMENT )
+    core.s.fdrlLaserCanStop <- true
+}
+
+void function FDRL_IonCorePressed( entity player )
+{
+    if ( !FDRL_IonLaserCoreActive( player ) || !FDRL_EvolutionHas( player, "laser_core_mobility" ) ) return
+    entity core = player.GetOffhandWeapon( OFFHAND_EQUIPMENT )
+    if ( !( "fdrlLaserCanStop" in core.s ) || !expect bool( core.s.fdrlLaserCanStop ) ) return
+    core.s.fdrlLaserCanStop = false
+    core.s.fdrlLaserStopRequested <- true
+    core.s.fdrlLaserStopCommandUntil <- Time() + 0.15
+    entity soul = player.GetTitanSoul()
+    // Manual cancellation never triggers the full-duration Aftershock.
+    soul.s.fdrlCoreNaturalEnd <- Time() + 1.0
+    if ( core.IsDischarging() )
+        core.ForceSustainedDischargeEnd()
+    else
+        core.ForceChargeEndNoAttack()
+}
+
+bool function FDRL_EvolutionFlightCoreActive( entity player )
+{
+    if ( GAMETYPE != "fd" || !IsValidPlayer( player ) || !IsAlive( player ) || !player.IsTitan() || FDRL_TitanType( player ) != "northstar" ) return false
+    if ( !FDRL_EvolutionHas( player, "flight_clusters" ) || !IsTitanCoreFiring( player ) ) return false
+    entity core = player.GetOffhandWeapon( OFFHAND_EQUIPMENT )
+    return IsValid( core ) && core.GetWeaponClassName() == "mp_titancore_flight_core" && core.IsDischarging()
+}
+
+void function FDRL_FlightCorePressed( entity player )
+{
+    if ( !FDRL_EvolutionFlightCoreActive( player ) ) return
+    entity soul = player.GetTitanSoul()
+    // Ignore the press that started the Core.
+    if ( Time() - soul.GetCoreChargeStartTime() < 0.5 ) return
+    entity core = player.GetOffhandWeapon( OFFHAND_EQUIPMENT )
+    // Like Ion: cancelling spends the charge and never triggers Aftershock.
+    soul.s.fdrlCoreNaturalEnd <- Time() + 1.0
+    SoulTitanCore_SetExpireTime( soul, Time() )
+    core.ForceSustainedDischargeEnd()
+}
+
+void function FDRL_IonCoreDash( entity player, entity weapon )
+{
+    entity soul = player.GetTitanSoul()
+    if ( !IsValid( soul ) ) return
+    weapon.EndSignal( "OnDestroy" )
+    weapon.EndSignal( "OnSustainedDischargeEnd" )
+    player.EndSignal( "OnDestroy" )
+    player.EndSignal( "OnDeath" )
+    player.EndSignal( "DisembarkingTitan" )
+    player.EndSignal( "TitanEjectionStarted" )
+    player.EndSignal( "CoreEnd" )
+    svGlobal.levelEnt.EndSignal( "CleanUpEntitiesForRoundEnd" )
+
+    // Use Sword Core's meter and recharge rate without changing Ion's melee.
+    ServerToClientStringCommand( player, "fd_rl_dash_meter 1" )
+    player.Server_SetDodgePower( 100.0 )
+    player.SetPowerRegenRateScale( 6.5 )
+    OnThreadEnd( function() : ( player, soul )
+    {
+        if ( !IsValid( player ) ) return
+        ServerToClientStringCommand( player, "fd_rl_dash_meter 0" )
+        float normalScale = 1.0
+        if ( IsValid( soul ) && player.GetTitanSoul() == soul && "fdrlDashRegenScale" in soul.s )
+            normalScale = expect float( soul.s.fdrlDashRegenScale )
+        player.SetPowerRegenRateScale( normalScale )
+    } )
+    while ( FDRL_EvolutionHas( player, "laser_core_mobility" ) )
+        WaitFrame()
 }
 
 void function FDRL_SlipstreamMovement( entity player )
@@ -45,7 +124,7 @@ void function FDRL_Dodged( entity player )
     if ( !player.IsTitan() || !IsAlive( player ) ) return
     // Mark the burst at the native event, before any flight velocity write.
     // Polling charge alone can see it one frame late and cancel the impulse.
-    if ( FDRL_HasAugment( player, "afterburner" ) || FDRL_IonLaserCoreActive( player ) )
+    if ( FDRL_IonLaserCoreActive( player ) )
         FDRL_RecordFlightDash( player )
     if ( !FDRL_HasAugment( player, "slipstream" ) ) return
     entity soul = player.GetTitanSoul()

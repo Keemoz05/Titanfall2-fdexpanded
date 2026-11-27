@@ -29,7 +29,7 @@ WeaponData
 	"OnWeaponSustainedDischargeEnd"					"OnAbilityEnd_LaserCannon"
 	"OnWeaponChargeBegin"							"OnAbilityCharge_LaserCannon"
 	"OnWeaponChargeEnd"								"OnAbilityChargeEnd_LaserCannon"
-	"OnWeaponAttemptOffhandSwitch"					"CheckCoreAvailable"
+	"OnWeaponAttemptOffhandSwitch"					"OnLaserCannonAttemptOffhandSwitch"
 
 	"readymessage"									"#HUD_CORE_ONLINE_ATLAS_LASER"
 	"readyhint"										"#HUD_CORE_ONLINE_ATLAS_LASER_HINT"

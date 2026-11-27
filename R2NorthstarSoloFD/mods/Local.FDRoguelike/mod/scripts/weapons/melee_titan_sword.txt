@@ -199,10 +199,10 @@ WeaponData
 	
 fd_evo_sword_speed
 {
-"melee_attack_animtime" "*0.8"
-"melee_lunge_time" "*0.8"
-"melee_raise_recovery_animtime_normal" "*0.8"
-"melee_raise_recovery_animtime_quick" "*0.8"
+"melee_attack_animtime" "*0.6667"
+"melee_lunge_time" "*0.6667"
+"melee_raise_recovery_animtime_normal" "*0.6667"
+"melee_raise_recovery_animtime_quick" "*0.6667"
 }
 }
 }

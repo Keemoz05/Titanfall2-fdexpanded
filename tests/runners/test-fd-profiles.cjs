@@ -83,10 +83,10 @@ try {
   const fields=JSON.parse('{'+progression.split('fdrlProfileFieldTypes')[1].split('{')[1].split('}')[0].replace(/\["([^"\]]+)"\]\s*=/g,'"$1":').replace(/,\s*$/,'')+'}');
   const paths=JSON.parse(fn(progression,'FDRL_ProgressionPaths').match(/return (\[[\s\S]*\])/)[1]);
   const disk=path.join(temp,'save_data');fs.mkdirSync(disk);
-  const state={slot:'legacy', time:0, connected:false, launchBusy:false, pending:false, failedWrite:'', dialogs:[], applyFailure:false, seq:100, capacity:4};
+  const state={slot:'legacy', time:0, connected:false, launchBusy:false, pending:false, failedWrite:'', dialogs:[], applyFailure:false, seq:100, capacity:4, menus:['MainMenu'], shown:'MainMenu'};
   const context=vm.createContext({console, Buffer, Math, Error, state, paths, fields,
     fdrlStorageBusy:{}, fdrlStorageSerial:0, fdrlProfileResolvedTypes:{},fdrlProfileFieldTypes:fields,
-    fdrlProfileSlots:{catalog:{schema:1,active:'',entries:[]},ready:false,busy:false,prompting:false,error:''},
+    fdrlProfileSlots:{catalog:{schema:1,active:'',entries:[]},ready:false,busy:false,error:''},
     fdrlLobbyProfile:{ready:true,applying:false,error:''},fdrlProfileView:{},fdrlProgressionUIReady:false,fdrlPilotUIReady:false,fdrlTitanUIReady:false,fdrlPilotCacheReady:null,fdrlTitanCacheReady:null,fdrlPilotCacheSerial:0,
     FDRL_PROFILE_TYPES:['ion','scorch','northstar','ronin','tone','legion','vanguard','archon','brute4'],FDRL_TYPES:['ion','scorch','northstar','ronin','tone','legion','vanguard','archon','brute4'],MAX_GEN:100,FDRL_PROFILE_ITEM_MAX_GEN:99,
     GetConVarString:()=>state.slot,SetConVarString:(_n,v)=>state.slot=v,GetConVarBool:()=>false,
@@ -104,7 +104,9 @@ try {
     GetDataTableInt:(p,r)=>r>0?0:p.includes('fd_titan')?440:p.includes('player')?2500:p.includes('titan')?500:p.includes('faction')?100:400,
     GetDataTableString:(_p,r,c)=>c==='type'?(r?'PILOT_SECONDARY':'PILOT_PRIMARY'):'normal',
     RandomIntRange:()=>++state.seq,minint:Math.min,maxint:Math.max,int:Math.trunc,float:Number,string:String,ceil:Math.ceil,
-    GetElementsByClassname:()=>vm.runInContext(`Array(${state.capacity})`,context),GetMenu:x=>x,
+    GetElementsByClassname:()=>vm.runInContext(`Array(${state.capacity})`,context),GetMenu:x=>x,GetActiveMenu:()=>state.menus.at(-1),IsDialog:menu=>menu==="Dialog",FDRL_ProfileOpenInput:()=>{},
+    IsMenuInMenuStack:menu=>state.menus.includes(menu),
+    CloseActiveMenu:(_cancelled, reopen=true)=>{state.menus.pop();state.shown=reopen?state.menus.at(-1):null;},
     AddDialogButton:(data,label,callback)=>{(data.buttons??=[]).push({label,callback});},AddDialogFooter:()=>{},OpenDialog:data=>{assert(data.buttons.length<=state.capacity,'Native dialog capacity exceeded');state.dialogs.push(data);},CloseAllDialogs:()=>{},
     Progression_SetPreference:v=>state.progression=v,FDRL_ClearSessionUI:()=>{},
     FDRL_ApplyLocalLoadouts:encoded=>{if(state.applyFailure)throw Error('Injected apply failure');state.applied=JSON.parse(Buffer.from(encoded,'hex').toString());},
@@ -125,14 +127,16 @@ try {
   `,context);
   // Test objects must be created in the same realm as the adapted source.
   context.fdrlStorageBusy=vm.runInContext('({})',context);
-  context.fdrlProfileSlots=vm.runInContext('({catalog:{schema:1,active:"",entries:[]},ready:false,busy:false,prompting:false,error:""})',context);
+  context.fdrlProfileSlots=vm.runInContext('({catalog:{schema:1,active:"",entries:[]},ready:false,busy:false,error:""})',context);
+  Object.assign(context.fdrlProfileSlots,{menu:'Profiles',nameMenu:'Name',draft:'',selected:0});
   context.FDRL_ProgressionPaths=()=>vm.runInContext(JSON.stringify(paths),context);
   context.FDRL_ProfilePaths=()=>context.FDRL_ProgressionPaths();
   const load=(s,names)=>names.forEach(name=>{const js=adapt(fn(s,name));try{vm.runInContext(js,context,{filename:name+'.adapted.js'});}catch(e){fs.writeFileSync(path.join(reportDir,`${name}.failed.js`),js);throw e;}});
   load(progression,['FDRL_ProfileFieldType']);
   load(profile,['FDRL_EmptyProfile','FDRL_ProfileFieldValid','FDRL_ProfileValid','FDRL_LobbyLoadoutPath','FDRL_LobbyApplying','FDRL_ApplySelectedProfile']);
-  load(profiles,['FDRL_ProfileSlotValid','FDRL_ProfileCatalogValid','FDRL_ProfileIsMaxed','FDRL_ProfileCosmeticField','FDRL_ProfileXPTableTotal','FDRL_FreshProgression','FDRL_NewLocalProfile','FDRL_ProfilesReady','FDRL_ProfileSelectionName','FDRL_ProfilesInitialize','FDRL_ProfileMenuAvailable','FDRL_FirstProfileChoice','FDRL_CreateProfileDialog','FDRL_CreateProfileChoice','FDRL_ProfileMenu','FDRL_ProfileMenuError','FDRL_CreateProfile','FDRL_SelectProfile','FDRL_ActivateProfile']);
+  load(profiles,['FDRL_ProfileSlotValid','FDRL_ProfileCatalogValid','FDRL_ProfileIsMaxed','FDRL_ProfileCosmeticField','FDRL_ProfileXPTableTotal','FDRL_FreshProgression','FDRL_NewLocalProfile','FDRL_ProfilesReady','FDRL_ProfileSelectionName','FDRL_ProfilesInitialize','FDRL_ProfileMenuAvailable','FDRL_FirstProfileChoice','FDRL_CreateProfileDialog','FDRL_CreateProfileChoice','FDRL_ProfileMenuError','FDRL_DefaultProfileName','FDRL_ProfileCleanName','FDRL_ProfileNameValid','FDRL_CreateProfile','FDRL_SelectProfile','FDRL_RenameProfile','FDRL_ActivateProfile']);
   load(storage,['FDRL_StorageBusy','FDRL_JSONEqual','FDRL_ReadRecord','FDRL_VerifiedWrite','FDRL_EnvelopeValid','FDRL_StoreBase','FDRL_StoreLoad','FDRL_StoreSave','FDRL_StoreSaveLocked','FDRL_FinishPath','FDRL_StoreFinish','FDRL_FinishRecordValid']);
+  load(profiles,['FDRL_ProfileReturn','FDRL_ConfirmDeleteProfile','FDRL_SelectedProfileSlot']);
   const call=(name,...args)=>{try{return context[name](...args);}finally{context.endCallbacks.splice(0).reverse().forEach(cb=>cb());}};
   const check=(name,test)=>{test();checks.push(name);};
   const copy=v=>JSON.parse(JSON.stringify(v));
@@ -145,10 +149,22 @@ try {
   check('Fresh install asks before creating a progression profile',()=>{
     assert(call('FDRL_ProfilesInitialize'));assert.equal(context.fdrlProfileSlots.catalog.entries.length,0);assert.equal(state.slot,'');
     call('FDRL_FirstProfileChoice');assert.equal(state.dialogs.at(-1).header,'CHOOSE YOUR FIRST PROFILE');assert.equal(state.dialogs.at(-1).buttons.length,2);
-    context.fdrlProfileSlots.prompting=false;
+    assert.equal(call('FDRL_SelectedProfileSlot'),'');
+  });
+  check('Completing the name form reopens its frontend in every profile flow',()=>{
+    for(const menus of [['MainMenu','Name'],['MainMenu','FD setup','Name'],['MainMenu','FD setup','Profiles','Name']]){
+      state.menus=[...menus];
+      state.shown='Name';
+      call('FDRL_ProfileReturn');
+      const frontend=menus.includes('FD setup')?'FD setup':'MainMenu';
+      assert.equal(state.menus.at(-1),frontend);
+      assert.equal(state.shown,frontend);
+    }
+    state.menus=['MainMenu'];
   });
   check('Fully maxed creation: all nine Aegis values, normal credits, zero match stats',()=>{
-    call('FDRL_CreateProfile',true);assert.equal(context.fdrlProfileSlots.catalog.entries.length,1);
+    call('FDRL_CreateProfile',true,'  Maxed test  ');assert.equal(context.fdrlProfileSlots.catalog.entries.length,1);
+    assert.equal(call('FDRL_ProfileSelectionName'),'Maxed test');
     assert(call('FDRL_ProfilesReady'));const p=call('FDRL_StoreLoad','profile').payload;
     assert(Object.values(p.aegis).every(x=>x===440));assert.equal(p.creation,'maxed');assert.equal(p.customXP['#DEFAULT_TITAN_1'],49500);
     const fresh=call('FDRL_FreshProgression',true);
@@ -164,6 +180,23 @@ try {
     const fresh=call('FDRL_FreshProgression',false);assert.equal(fresh.xp,0);assert.equal(fresh.gen,1);assert.equal(fresh.credits,20);
   });
   const normalSlot=state.slot;
+  check('Delete confirmation names and captures the selected inactive slot',()=>{
+    const deleted=[];
+    context.FDRL_DeleteProfile=slot=>deleted.push(slot);
+    state.menus=['MainMenu','FD setup','Profiles'];
+    call('FDRL_ConfirmDeleteProfile');
+    const confirmation=state.dialogs.at(-1);
+    assert.match(confirmation.message,/"Maxed test"/);
+    assert.equal(confirmation.buttons[0].label,'#CANCEL');
+    confirmation.buttons[0].callback();
+    assert.deepEqual(deleted,[]);
+    context.fdrlProfileSlots.selected=1;
+    confirmation.buttons[1].callback();
+    assert.deepEqual(deleted,[maxSlot]);
+    context.fdrlProfileSlots.selected=0;
+    state.menus=['MainMenu'];
+    assert.equal(state.slot,normalSlot);
+  });
   check('Switching restores the matching checkpoint; finished runs stay isolated',()=>{
     assert(call('FDRL_StoreSave','run','normalrun',makeRun('normalrun',1)));
     call('FDRL_SelectProfile',maxSlot);assert.equal(state.slot,maxSlot,context.fdrlProfileSlots.error);assert.equal(call('FDRL_StoreLoad','run',true).payload.wave,3);
@@ -190,9 +223,47 @@ try {
     call('FDRL_SelectProfile',maxSlot);assert.equal(state.slot,normalSlot);assert.equal(fs.readFileSync(file,'utf8'),'broken');fs.writeFileSync(file,saved);
     call('FDRL_SelectProfile',normalSlot);
   });
-  check('Native dialog pagination stays within the available button count',()=>{
-    call('FDRL_CreateProfile',false);call('FDRL_CreateProfile',false);
-    for(const cap of [3,4,6,8]){state.capacity=cap;call('FDRL_ProfileMenu');assert(state.dialogs.at(-1).buttons.length<=cap);}state.capacity=4;
+  check('Renaming an inactive slot keeps both progression and checkpoints',()=>{
+    const progress=copy(call('FDRL_StoreLoad','profile',false,maxSlot).payload);
+    const run=copy(call('FDRL_StoreLoad','run',true,maxSlot).payload);
+    assert(!call('FDRL_RenameProfile',maxSlot,'  '));
+    assert(!call('FDRL_RenameProfile',maxSlot,'a'.repeat(49)));
+    state.failedWrite='fd_profiles_v1.head.json';
+    assert(!call('FDRL_RenameProfile',maxSlot,'Failed name'));
+    state.failedWrite='';
+    assert.equal(call('FDRL_StoreLoad','profiles').payload.entries[0].name,'Maxed test');
+    assert(call('FDRL_RenameProfile',maxSlot,'  Test build  '));
+    assert.equal(call('FDRL_StoreLoad','profiles').payload.entries[0].name,'Test build');
+    assert.equal(state.slot,normalSlot);
+    assert.deepEqual(copy(call('FDRL_StoreLoad','profile',false,maxSlot).payload),progress);
+    assert.deepEqual(copy(call('FDRL_StoreLoad','run',true,maxSlot).payload),run);
+    call('FDRL_SelectProfile',maxSlot);assert.equal(call('FDRL_ProfileSelectionName'),'Test build');
+    call('FDRL_SelectProfile',normalSlot);
+  });
+  check('Creation reports write and activation failures with the right recovery',()=>{
+    let nameError='';
+    context.FDRL_ProfileNameError=message=>nameError=message;
+    state.menus=['MainMenu','FD setup','Profiles','Name'];
+    state.failedWrite='fd_profiles_v1.head.json';
+    call('FDRL_CreateProfile',false,'Failed write',true);
+    state.failedWrite='';
+    assert.equal(nameError,'Could not save the profile list.');
+    assert.equal(state.menus.at(-1),'Name');
+    assert.equal(state.slot,normalSlot);
+    assert.equal(call('FDRL_StoreLoad','profiles').payload.entries.length,2);
+
+    state.applyFailure=true;
+    call('FDRL_CreateProfile',false,'Saved profile',true);
+    state.applyFailure=false;
+    const saved=call('FDRL_StoreLoad','profiles').payload;
+    assert.equal(saved.entries.length,3);
+    assert.equal(saved.entries.find(entry=>entry.slot===saved.active).name,'Saved profile');
+    assert.equal(state.shown,'FD setup');
+    assert.match(state.dialogs.at(-1).message,/Your new profile was saved/);
+    call('FDRL_SelectProfile',saved.active);
+    assert(call('FDRL_ProfilesReady'));
+    assert.equal(state.slot,saved.active);
+    state.menus=['MainMenu'];
   });
   check('Existing progress is adopted in place with its old run intact',()=>{
     fs.readdirSync(disk).filter(n=>n.startsWith('fd_profiles_v1')).forEach(n=>fs.unlinkSync(path.join(disk,n)));

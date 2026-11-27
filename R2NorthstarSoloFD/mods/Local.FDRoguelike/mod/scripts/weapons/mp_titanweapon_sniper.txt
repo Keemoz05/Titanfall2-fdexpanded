@@ -24,6 +24,7 @@ WeaponData
 	"OnWeaponStartZoomIn"							"OnWeaponStartZoomIn_titanweapon_sniper"
 	"OnWeaponStartZoomOut"							"OnWeaponStartZoomOut_titanweapon_sniper"
 	"OnWeaponOwnerChanged"							"OnWeaponOwnerChanged_titanweapon_sniper"
+    "OnProjectileCollision" "FDRL_NuclearCollision"
 
 	// Menu Stats
 	"stat_damage" 									"95"
@@ -424,6 +425,7 @@ WeaponData
 
 
 
+
 fdrl_clip_0
 {
 "ammo_clip_size" "1++"
@@ -605,22 +607,27 @@ ads_move_speed_scale "0.850000000"
 fdrl_fire_rate_1
 {
 "fire_rate" "*1.1"
+"charge_time" "*0.909091"
 }
 fdrl_fire_rate_2
 {
 "fire_rate" "*1.2"
+"charge_time" "*0.833333"
 }
 fdrl_fire_rate_3
 {
 "fire_rate" "*1.3"
+"charge_time" "*0.769231"
 }
 fdrl_fire_rate_4
 {
 "fire_rate" "*1.4"
+"charge_time" "*0.714286"
 }
 fdrl_fire_rate_5
 {
 "fire_rate" "*1.5"
+"charge_time" "*0.666667"
 }
 // FD primary fire rate END
 }

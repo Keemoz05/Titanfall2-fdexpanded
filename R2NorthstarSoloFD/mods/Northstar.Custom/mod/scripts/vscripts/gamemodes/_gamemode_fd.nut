@@ -51,6 +51,7 @@ global int difficultyLevel
 global bool useCustomFDLoad
 
 const float FD_HARVESTER_PERIMETER_DIST = 1200.0
+const float FD_MASTER_GRUNT_DAMAGE_SCALE = 0.3
 
 struct {
 	table< string, array<vector> > smokePoints
@@ -262,6 +263,8 @@ void function GamemodeFD_Init()
 	ScoreEvent_SetupScoreValuesForFrontierDefense()
 	
 	difficultyLevel = FD_GetDifficultyLevel() //Refresh this only on map load, to avoid midgame commands messing up with difficulties (i.e setting mp_gamemode fd_hard midgame in a regular match through console on local host would immediately make Stalkers spawns with EPG)
+	if ( difficultyLevel == eFDDifficultyLevel.MASTER )
+		SetGameModeDamageFinalCallback( FD_ScaleMasterGruntDamage )
 	file.easymodeSmartPistol = GetCurrentPlaylistVarInt( "fd_smart_pistol_easy_mode", 0 ) == 1
 	
 	#if SERVER
@@ -573,6 +576,7 @@ void function LoadEntities()
 	SetGlobalNetInt( "FD_currentWave", 0 )
 	EarnMeterMP_SetPassiveMeterGainEnabled( false ) // Initially don't give passive earnmeter otherwise waiting players can get it
 
+	// Keep the native unused-retry Aegis bonus. Solo ignores the limit; multiplayer uses it.
 	int maxRestarts = GetCurrentPlaylistVarInt( "roundscorelimit", 3 ) - 1 // Minus one because current round already counts
 	FD_SetMaxAllowedRestarts( maxRestarts )
 	FD_SetNumAllowedRestarts( maxRestarts )
@@ -1002,39 +1006,43 @@ bool function runWave( int waveIndex, bool shouldDoBuyTime )
 		resetWaveEvents()
 		SetPlayerDeathsHidden( true )
 		
-		if ( FD_PlayersHaveRestartsLeft() )
-		{
-			SetWinner( TEAM_IMC )
-			PlayFactionDialogueToTeam( "fd_baseDeath", TEAM_MILITIA, true )
-			foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
-			{
-				Remote_CallFunction_NonReplay( player, "ServerCallback_FD_DisplayHarvesterKiller", FD_GetNumRestartsLeft(), getHintForTypeId( highestDamageSource[0] ), highestDamageSource[0], highestDamage[0] / totalDamage, highestDamageSource[1], highestDamage[1] / totalDamage , highestDamageSource[2], highestDamage[2] / totalDamage )
-				player.SetNoTarget( true )
-				player.SetInvulnerable()
-			}
-		}
-		else
+		// Solo retries without limit. Multiplayer uses the difficulty's normal retries.
+		bool finalDefeat = FDRL_MultiplayerRun() && !FD_PlayersHaveRestartsLeft()
+		if ( finalDefeat )
 		{
 			SetRoundBased( false )
 			AddTeamRoundScoreNoStateChange( TEAM_IMC )
 			SetWinner( TEAM_IMC, "#FD_TOTAL_DEFEAT_HINT", "#FD_TOTAL_DEFEAT_HINT" )
-			print( "Finishing match, no more retries left" )
+			print( "Finishing multiplayer match, no more retries left" )
 			PlayFactionDialogueToTeam( "fd_matchDefeat", TEAM_MILITIA, true )
+		}
+		else
+		{
+			SetWinner( TEAM_IMC )
+			PlayFactionDialogueToTeam( "fd_baseDeath", TEAM_MILITIA, true )
+		}
+		if ( totalDamage > 0.0 )
+			for ( int i = 0; i < highestDamage.len(); i++ )
+				highestDamage[i] /= totalDamage
+		foreach ( entity player in GetPlayerArrayOfTeam( TEAM_MILITIA ) )
+		{
+			Remote_CallFunction_NonReplay( player, "ServerCallback_FD_DisplayHarvesterKiller", FD_GetNumRestartsLeft(), getHintForTypeId( highestDamageSource[0] ), highestDamageSource[0], highestDamage[0], highestDamageSource[1], highestDamage[1], highestDamageSource[2], highestDamage[2] )
+			player.SetNoTarget( true )
+			player.SetInvulnerable()
 		}
 		
 		wait 8
 		
-		if ( FD_PlayersHaveRestartsLeft() )
-		{
-			FD_DecrementRestarts() //Decrement restarts in here to avoid issues
-			foreach ( entity player in GetPlayerArray() )
-				Highlight_ClearFriendlyHighlight( player ) //Clear Highlight for dropship animation
-		}
-		else
+		if ( finalDefeat )
 		{
 			RegisterPostSummaryScreenForMatch( false ) //Do it here to override the settings established in _challenges.gnut
 			FDRL_Defeat()
+			return false
 		}
+		if ( FD_GetNumRestartsLeft() > 0 )
+			FD_DecrementRestarts()
+		foreach ( entity player in GetPlayerArray() )
+			Highlight_ClearFriendlyHighlight( player ) //Clear Highlight for dropship animation
 		
 		return false
 	}
@@ -1252,7 +1260,12 @@ int function FD_CountPayoutHumans( array<entity> players )
 int function FD_ScaleWavePayout( int basePayout, int humans )
 {
 	// Keep a four-player base budget; three humans receive exactly 4/3, rounded down.
-	return int( float(maxint(0,basePayout)) * 4.0 / float(maxint(1,minint(4,humans))) )
+	int players = maxint(1,minint(4,humans))
+	int team = maxint(0,basePayout) * 4
+	// Multiplayer adds a third of the solo budget per extra player: 2,400 + 800 each.
+	if ( FDRL_MultiplayerRun() )
+		team += maxint(0,basePayout) * 4 * ( players - 1 ) / 3
+	return team / players
 }
 
 void function WaveBreak_ShowPlayerBonus()
@@ -1269,6 +1282,7 @@ void function WaveBreak_ShowPlayerBonus()
 	int wavePayout = FD_ScaleWavePayout( basePayout, FD_CountPayoutHumans(payoutPlayers) )
 	// Late joiners keep the native base catch-up; do not bank earlier solo multipliers.
 	SetJoinInProgressBonus( basePayout )
+	FDRL_WavePayoutPaid( wavePayout ) // Multiplayer late joiners get half of each paid wave bonus.
 	foreach ( entity player in payoutPlayers )
 	{
 		if ( isSecondWave() )
@@ -2138,14 +2152,16 @@ void function FD_DamageToMoney( entity victim, var damageInfo )
 	}
 }
 
-bool function FD_IsEarlyMasterGruntAttack( entity attacker )
+bool function FD_IsMasterGruntAttack( entity attacker )
 {
-	if ( difficultyLevel != eFDDifficultyLevel.MASTER || !IsValid( attacker ) || attacker.GetTeam() != TEAM_IMC || !IsGrunt( attacker ) )
-		return false
+	return difficultyLevel == eFDDifficultyLevel.MASTER && IsValid( attacker ) && attacker.GetTeam() == TEAM_IMC && IsGrunt( attacker )
+}
 
-	// FD stores wave 1 as index 0. Retries and Resume use the same wave index.
-	int waveIndex = GetGlobalNetInt( "FD_currentWave" )
-	return waveIndex >= 0 && waveIndex < 3
+void function FD_ScaleMasterGruntDamage( entity victim, var damageInfo )
+{
+	// The Harvester scales its own damage after its weapon-specific rules.
+	if ( FD_IsMasterGruntAttack( DamageInfo_GetAttacker( damageInfo ) ) && victim != fd_harvester.harvester )
+		DamageInfo_ScaleDamage( damageInfo, FD_MASTER_GRUNT_DAMAGE_SCALE )
 }
 
 void function DamageScaleByDifficulty( entity ent, var damageInfo )
@@ -2286,10 +2302,6 @@ void function DamageScaleByDifficulty( entity ent, var damageInfo )
 	if ( difficultyLevel < eFDDifficultyLevel.MASTER && ( IsMinion( attacker ) || IsStalker( attacker ) || IsFragDrone( attacker ) ) ) //On Vanilla, Light Infantry does not scale damage to players for Hard or below
 		return
 	
-	// Give Auto-Titans time to hold early lanes before the player's build develops.
-	if ( ent.IsNPC() && ent.IsTitan() && FD_IsEarlyMasterGruntAttack( attacker ) )
-		return
-
 	DamageInfo_ScaleDamage( damageInfo, GetCurrentPlaylistVarFloat( "fd_player_damage_scalar", 1.0 ) )
 }
 
@@ -2378,7 +2390,11 @@ void function OnHarvesterDamaged( entity harvester, var damageInfo )
 	damageAmount *= GetCurrentPlaylistVarFloat( "fd_player_damage_scalar", 1.0 )
 	*/
 	
-	damageAmount *= MultiplierPerPlayer * PlayersInMatch
+	// Multiplayer runs: 0.5, 0.6, 0.7, 0.8 for one to four players, since enemies also get tougher.
+	if ( FDRL_MultiplayerRun() )
+		damageAmount *= 0.4 + 0.1 * float( maxint( 1, minint( 4, GetPlayerArrayOfTeam( TEAM_MILITIA ).len() ) ) )
+	else
+		damageAmount *= MultiplierPerPlayer * PlayersInMatch
 	
 	//All of this multiplies after difficulty damage scalar
 	//These are not 1:1 to vanilla yet just for gameplay sanity, since on vanilla there are atrocious things that can happen which will be restored later
@@ -2439,8 +2455,8 @@ void function OnHarvesterDamaged( entity harvester, var damageInfo )
 	}
 	
 	// Apply after weapon-specific rules, including fixed Arc Grenade shield damage.
-	if ( FD_IsEarlyMasterGruntAttack( attacker ) )
-		damageAmount *= 0.5
+	if ( FD_IsMasterGruntAttack( attacker ) )
+		damageAmount *= FD_MASTER_GRUNT_DAMAGE_SCALE
 
 	float shieldPercent = ( ( harvester.GetShieldHealth().tofloat() / harvester.GetShieldHealthMax() ) * 100 )
 	if ( shieldPercent < 100 && !file.harvesterShieldDown )

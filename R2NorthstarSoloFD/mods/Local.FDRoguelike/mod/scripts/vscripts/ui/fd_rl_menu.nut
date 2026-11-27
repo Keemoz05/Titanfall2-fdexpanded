@@ -310,7 +310,7 @@ void function FDRL_DrawReward()
         if ( !gold && category != "Pilot" && id != "cash" )
         {
             int count = expect int( file.state.counts[category] )
-            progress = category + ": " + count + " -> " + ( count + 1 )
+            progress = "Owned " + count + " -> " + ( count + 1 )
         }
         FDRL_Tint( menu, "CardBorder" + i, color, file.focused == i ? 1.0 : 0.32 )
         FDRL_Tint( menu, "CardFill" + i, gold ? <0.24,0.13,0.025> : <0.07, 0.095, 0.115>, 0.98 )

@@ -9,6 +9,7 @@ global function OnWeaponTossPrep_weapon_arc_trap
 #if SERVER
 global function FDRL_CreateArcTrap
 global function AddArcTrapTriggeredCallback
+global function FDRL_ShieldBreakerBurst
 #endif
 
 const float ARC_TRAP_ANGLE_LIMIT = 0.55
@@ -427,8 +428,36 @@ void function ActivateArcTrap( entity owner, entity mover, entity projectile, en
 	//wait ARC_TRAP_DROP_DURATION*0.5
 }
 
+void function FDRL_ShieldBreakerBurst( entity attacker, vector origin )
+{
+    WaitFrame()
+    if ( FDRL_IsCleanup() ) return
+    if ( !IsValid( attacker ) || attacker.GetTeam() != TEAM_MILITIA )
+        attacker = GetTeamEnt( TEAM_MILITIA )
+
+    entity anchor = CreateScriptMover( origin )
+    OnThreadEnd( void function() : ( anchor ) { if ( IsValid( anchor ) ) anchor.Destroy() } )
+    svGlobal.levelEnt.EndSignal( "CleanUpEntitiesForRoundEnd" )
+    entity ball = AttachBallLightningToProp( anchor, attacker, eDamageSourceId.mp_weapon_arc_trap )
+    OnThreadEnd( void function() : ( ball ) { if ( IsValid( ball ) ) ball.Destroy() } )
+    ball.s.fdrlShieldBreakerBurst <- true
+    ball.e.ballLightningData.humanRadius = ARC_TRAP_RADIUS * 1.5
+    ball.e.ballLightningData.radius = ARC_TRAP_RADIUS * 1.5
+    ball.e.ballLightningData.damageToPilots = 1
+    ball.e.ballLightningData.damage = 10
+    StartParticleEffectInWorld( GetParticleSystemIndex( ARC_TRAP_START_FX ), origin, <0,0,0> )
+    EmitSoundAtPosition( TEAM_MILITIA, origin, "Wpn_ArcTrap_Activate" )
+    wait ARC_TRAP_DURATION
+}
+
 void function ArcTrap_DamagedTarget( entity victim, var damageInfo )
 {
+    entity source = DamageInfo_GetInflictor( damageInfo )
+    if ( IsValid( source ) && "fdrlShieldBreakerBurst" in source.s && victim.GetTeam() != TEAM_IMC )
+    {
+        DamageInfo_SetDamage( damageInfo, 0 )
+        return
+    }
 
 	//Arc traps do not effect arc titans while their ability is active.
 	if ( victim.GetTargetName() == "empTitan" && victim.IsTitan() )

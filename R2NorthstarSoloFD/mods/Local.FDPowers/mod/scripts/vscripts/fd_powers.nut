@@ -4,17 +4,21 @@ global function FDPowers_WallCommand
 global function FDPowers_RepairShield
 global function FDPowers_FlightVelocity
 global function FDPowers_FlightCommand
+global function FDPowers_CoreHoverPressed
 global function FDPowers_SetBuild
 global function FDPowers_HUDText
 global function FDPowers_BuffState
 global function FDPowers_Capture
 global function FDPowers_Restore
+global function FDPowers_RearmCooldowns
 
 const FD_POWER_WALL = "mp_titanability_particle_wall"
 const FD_POWER_REPAIR_FRACTION = 0.50
 const FD_POWER_FLIGHT_DURATION = 6.0
 const FD_POWER_FLIGHT_COOLDOWN = 18.0
 const FD_POWER_FLIGHT_SPEED = 250.0
+const FD_POWER_CORE_HOVER_SPEED = 450.0
+const FD_POWER_CORE_HOVER_ACCELERATION = 1350.0
 
 struct FDPowerState
 {
@@ -22,6 +26,8 @@ struct FDPowerState
     bool fieldRepair = false
     bool ionFlight = false
     bool flying = false
+    bool coreHover = false
+    float coreHoverInputAt = 0.0
     float flightReadyAt = 0.0
     float flightEndsAt = 0.0
     float flightStartedAt = 0.0
@@ -57,6 +63,7 @@ void function FDPowers_Init()
     AddClientCommandCallback( "fd_power_legion", FDPowers_LegionCommand )
     AddClientCommandCallback( "fd_power_ion", FDPowers_IonCommand )
     AddClientCommandCallback( "fd_flight", FDPowers_FlightCommand )
+    AddClientCommandCallback( "fd_ion_core_hover", FDPowers_CoreHoverCommand )
     AddClientCommandCallback( "fd_power_test_core", FDPowers_TestCoreCommand )
     AddClientCommandCallback( "fd_power_status", FDPowers_StatusCommand )
     AddClientCommandCallback( "fd_power_reset", FDPowers_ResetCommand )
@@ -88,8 +95,7 @@ void function FDPowers_Message( entity player, string message )
     print( "[FDPOWER] " + message )
     if ( player in file.players )
         FDPowers_State( player ).nextFlightHudAt = Time() + 4.5
-    if ( IsValidPlayer( player ) )
-        SendHudMessage( player, message, -1, 0.34, 110, 225, 255, 255, 0.1, 4.0, 0.2 )
+    // Keep diagnostics without blue HUD notices.
 }
 
 bool function FDPowers_LegionCommand( entity player, array<string> args )
@@ -229,7 +235,7 @@ void function FDPowers_Restore( entity player, table data )
     if ( !IsAlive(player) || !player.IsTitan() ) return
     FDPowerState state = FDPowers_State(player)
     state.dashUntil = Time()+FDRL_Number(data.dash)
-    if ( data.flight > 0.0 && FDRL_HasAugment(player,"ion_flight") )
+    if ( data.flight > 0.0 && !state.coreHover && FDRL_HasAugment(player,"ion_flight") )
     {
         state.flying = true
         state.flightEndsAt = Time()+FDRL_Number(data.flight)
@@ -282,6 +288,8 @@ bool function FDPowers_FlightCommand( entity player, array<string> args )
     FDPowerState state = FDPowers_State( player )
     if ( !FDRL_HasAugment( player, "ion_flight" ) )
         return true
+    if ( state.coreHover )
+        return true
     if ( state.flying )
     {
         player.Signal( "FDPowers_StopFlight" )
@@ -310,9 +318,37 @@ bool function FDPowers_FlightCommand( entity player, array<string> args )
     return true
 }
 
+void function FDPowers_CoreHoverPressed( entity player )
+{
+    if ( !FDPowers_Allowed( player ) || !FDRL_IonLaserCoreActive( player ) || !IsTitanCoreFiring( player ) ||
+        !FDRL_EvolutionHas( player, "laser_core_mobility" ) || player.ContextAction_IsActive() ||
+        player.GetParent() != null || player.IsPhaseShifted() )
+        return
+    entity soul = player.GetTitanSoul()
+    if ( !IsValid( soul ) ) return
+    FDPowerState state = FDPowers_State( player )
+    // A G press may also arrive as the bound Tactical input.
+    if ( Time() < state.coreHoverInputAt ) return
+    state.coreHoverInputAt = Time() + 0.12
+    // A press can end either active flight. The next press starts the Core hover.
+    if ( state.flying || state.coreHover )
+    {
+        player.Signal( "FDPowers_StopFlight" )
+        return
+    }
+    state.coreHover = true
+    thread FDPowers_Flight( player, state, soul, 0.0, player.GetOffhandWeapon( OFFHAND_EQUIPMENT ) )
+}
+
+bool function FDPowers_CoreHoverCommand( entity player, array<string> args )
+{
+    if ( args.len() == 0 ) FDPowers_CoreHoverPressed( player )
+    return true
+}
+
 // Borrow Northstar's acceleration curve for takeoff, then hold altitude.
 // This is an additional scripted active power; no engine offhand slot is consumed.
-vector function FDPowers_FlightVelocity( vector current, float elapsed )
+vector function FDPowers_FlightVelocity( vector current, float elapsed, float speed = FD_POWER_FLIGHT_SPEED )
 {
     if ( elapsed < 0.5 )
         current.z = GraphCapped( elapsed, 0.0, 0.5, 225.0, 450.0 )
@@ -321,16 +357,16 @@ vector function FDPowers_FlightVelocity( vector current, float elapsed )
     else
         current.z = 0.0
     vector horizontal = <current.x, current.y, 0>
-    if ( Length( horizontal ) > FD_POWER_FLIGHT_SPEED )
+    if ( Length( horizontal ) > speed )
     {
-        horizontal = Normalize( horizontal ) * FD_POWER_FLIGHT_SPEED
+        horizontal = Normalize( horizontal ) * speed
         current.x = horizontal.x
         current.y = horizontal.y
     }
     return current
 }
 
-void function FDPowers_Flight( entity player, FDPowerState state, entity soul, float elapsed = 0.0 )
+void function FDPowers_Flight( entity player, FDPowerState state, entity soul, float elapsed = 0.0, entity core = null )
 {
     player.EndSignal( "OnDestroy" )
     player.EndSignal( "OnDeath" )
@@ -339,11 +375,18 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
     player.EndSignal( "OnSyncedMelee" )
     player.EndSignal( "FDPowers_StopFlight" )
     svGlobal.levelEnt.EndSignal( "CleanUpEntitiesForRoundEnd" )
+    bool coreHover = IsValid( core )
+    if ( coreHover )
+    {
+        core.EndSignal( "OnDestroy" )
+        core.EndSignal( "OnSustainedDischargeEnd" )
+        player.EndSignal( "CoreEnd" )
+    }
     array<entity> flightFX
     table sharedTimers = FDRL_SharedTimers( player )
     float cooldownScale = FDRL_CooldownScale( player )
     float startedAt = Time() - elapsed
-    state.flightStartedAt = startedAt
+    if ( !coreHover ) state.flightStartedAt = startedAt
     // Read the active settings once. Cleanup does not overwrite a newly spawned pilot/Titan.
     // GetPlayerSettingsField returns a boxed float. A float(...) conversion on
     // that value raises "Cannot cast type float to float" in this game's VM.
@@ -353,15 +396,19 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
     table movementState = expect table( player.s )
     table flightLocks = { dodge = false }
 
-    OnThreadEnd( function() : ( player, state, soul, flightFX, normalAirSpeed, normalAirAcceleration, normalGravity, sharedTimers, cooldownScale, flightLocks )
+    OnThreadEnd( function() : ( player, state, soul, flightFX, normalAirSpeed, normalAirAcceleration, normalGravity, sharedTimers, cooldownScale, flightLocks, coreHover )
     {
-        state.flying = false
-        state.flightEndsAt = 0.0
-        state.flightStartedAt = 0.0
-        // Cancel/interrupt never clears cooldown. It starts from the actual end of flight.
-        float endingScale = IsValidPlayer( player ) ? FDRL_CooldownScale( player ) : cooldownScale
-        state.flightReadyAt = Time() + FD_POWER_FLIGHT_COOLDOWN * endingScale
-        sharedTimers.flight <- state.flightReadyAt
+        if ( coreHover ) state.coreHover = false
+        else
+        {
+            state.flying = false
+            state.flightEndsAt = 0.0
+            state.flightStartedAt = 0.0
+            // Cancel/interrupt never clears cooldown. It starts from the actual end of flight.
+            float endingScale = IsValidPlayer( player ) ? FDRL_CooldownScale( player ) : cooldownScale
+            state.flightReadyAt = Time() + FD_POWER_FLIGHT_COOLDOWN * endingScale
+            sharedTimers.flight <- state.flightReadyAt
+        }
         foreach ( fx in flightFX )
             if ( IsValid( fx ) )
                 fx.Destroy()
@@ -377,16 +424,20 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
                 player.kv.gravity = normalGravity
                 if ( IsAlive( player ) )
                 {
+                    vector velocity = player.GetVelocity()
+                    if ( coreHover && velocity.z > 0.0 )
+                        player.SetVelocity( <velocity.x, velocity.y, 0> )
                     EmitSoundOnEntityOnlyToPlayer( player, player, "titan_flight_descent_1p" )
                     EmitSoundOnEntityExceptToPlayer( player, player, "titan_flight_descent_3p" )
                 }
             }
         }
-        print( "[FDPOWER] Flight ended; movement restored; cooldown=" + FD_POWER_FLIGHT_COOLDOWN )
+        if ( !coreHover ) print( "[FDPOWER] Flight ended; movement restored; cooldown=" + FD_POWER_FLIGHT_COOLDOWN )
     } )
 
-    player.kv.airSpeed = FD_POWER_FLIGHT_SPEED
-    player.kv.airAcceleration = 540
+    float speed = coreHover ? FD_POWER_CORE_HOVER_SPEED : FD_POWER_FLIGHT_SPEED
+    player.kv.airSpeed = speed
+    player.kv.airAcceleration = coreHover ? FD_POWER_CORE_HOVER_ACCELERATION : 540.0
     player.kv.gravity = 0.0
     // Own only Flight's dash lock. Other ability/context locks remain independent.
     // Check each attachment separately; Ion does not promise Northstar's full thruster set.
@@ -403,18 +454,17 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
     EmitSoundOnEntityExceptToPlayer( player, player, "titan_flight_liftoff_3p" )
     EmitSoundOnEntityOnlyToPlayer( player, player, "titan_flight_hover_1p" )
     EmitSoundOnEntityExceptToPlayer( player, player, "titan_flight_hover_3p" )
-    print( "[FDPOWER] Flight started: 6 seconds; primary, core and offhands retained." )
+    if ( !coreHover ) print( "[FDPOWER] Flight started: 6 seconds; primary, core and offhands retained." )
     float previousDashPower = player.GetDodgePower()
-    while ( Time() < state.flightEndsAt )
+    while ( coreHover ? FDRL_IonLaserCoreActive( player ) && FDRL_EvolutionHas( player, "laser_core_mobility" ) : Time() < state.flightEndsAt )
     {
         if ( !FDPowers_Allowed( player ) || !IsAlive( player ) || !player.IsTitan() || player.GetTitanSoul() != soul || player.ContextAction_IsActive() || player.GetParent() != null )
             break
         entity harvester = GetGlobalNetEnt( "FD_activeHarvester" )
         if ( IsValid( harvester ) && !IsHarvesterAlive( harvester ) )
             break
-        bool afterburner = FDRL_HasAugment( player, "afterburner" )
-        bool allowDash = afterburner || FDRL_IonLaserCoreActive( player )
-        player.kv.airAcceleration = afterburner ? 1080 : 540
+        bool allowDash = coreHover || FDRL_IonLaserCoreActive( player )
+        player.kv.airAcceleration = coreHover ? FD_POWER_CORE_HOVER_ACCELERATION : 540.0
         if ( flightLocks.dodge && allowDash )
         {
             player.Server_TurnDodgeDisabledOff()
@@ -441,15 +491,14 @@ void function FDPowers_Flight( entity player, FDPowerState state, entity soul, f
         if ( allowDash && Time() < state.dashUntil )
             player.SetVelocity( FDRL_FlightDashVelocity( player, velocity ) )
         else
-            player.SetVelocity( FDPowers_FlightVelocity( velocity, Time() - startedAt ) )
+            player.SetVelocity( FDPowers_FlightVelocity( velocity, Time() - startedAt, speed ) )
         WaitFrame()
     }
 }
 
 void function FDPowers_FlightHUD( entity player )
 {
-    string status = FDPowers_HUDText( player )
-    if ( status != "" ) SendHudMessage( player, status, 0.03, 0.70, 110, 225, 255, 255, 0.0, 1.1, 0.0 )
+    // The compact ability HUD owns status presentation; no blue text overlay.
 }
 
 string function FDPowers_HUDText( entity player )
@@ -482,6 +531,32 @@ table function FDPowers_BuffState(entity player)
     foreach(FDPowerWall entry in file.walls)
         if(entry.owner==player && IsValid(entry.wall)) wall=max(wall,entry.expires)
     return {flight=state.flying?state.flightEndsAt:0.0,wall=wall}
+}
+
+// Monarch Full Rearm: make Flight and Particle Wall ready only while they are
+// on cooldown. A flight in progress or a standing wall is left alone.
+array<string> function FDPowers_RearmCooldowns( entity player, bool flight, bool wall )
+{
+    array<string> reset
+    if ( !FDPowers_Allowed( player ) )
+        return reset
+    FDPowerState state = FDPowers_State( player )
+    table timers = FDRL_SharedTimers( player )
+    table active = FDPowers_BuffState( player )
+    float now = Time()
+    if ( flight && !state.flying && "flight" in timers && expect float( timers.flight ) > now )
+    {
+        state.flightReadyAt = now
+        timers.flight <- now
+        reset.append( "ion_flight" )
+    }
+    if ( wall && expect float( active.wall ) <= now && "wall" in timers && expect float( timers.wall ) > now )
+    {
+        state.wallReadyAt = now
+        timers.wall <- now
+        reset.append( "legion_wall" )
+    }
+    return reset
 }
 
 bool function FDPowers_TestCoreCommand( entity player, array<string> args )

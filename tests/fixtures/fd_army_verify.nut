@@ -46,6 +46,7 @@ void function FDArmyVerify_Run()
     try
     {
         table state=FDRL_InfantryNewState("army_fixture",0)
+        FDRL_InfantryApplyUpgrade(state); FDRL_InfantryApplyUpgrade(state)
         FDArmyVerify_Check(FDRL_InfantryStateValid(state),"existing squad state remains valid")
         table squad=FDRL_InfantryAttach(state)
         fdrlInfantry.intermission=false
@@ -189,9 +190,18 @@ void function FDArmyVerify_Run()
                 print("[FD-ARMY] Archer probe enemy="+specialist.GetEnemy()+" expected="+armored+" valid="+FDRL_ArmyEnemy(armored)+" clear="+lockPath.fraction+" hit="+lockPath.hitEnt+" weapon="+active)
                 archerSwitch=IsValid(active) && active.GetWeaponClassName()=="mp_weapon_rocket_launcher"
                 deadline=Time()+20.0
+                float nextArcherTrace=0.0
                 while(Time()<deadline && rockets.hits==0)
                 {
                     FDRL_InfantryWeaponForEnemy(specialist)
+                    if(Time()>=nextArcherTrace)
+                    {
+                        nextArcherTrace=Time()+4.0
+                        entity gun=specialist.GetActiveWeapon()
+                        print("[FD-ARMY] Archer schedule="+specialist.GetCurScheduleName()+" prev="+specialist.GetPrevScheduleName()+
+                            " see="+specialist.CanSee(armored)+" distance="+Distance(specialist.GetOrigin(),armored.GetOrigin())+
+                            " clip="+(IsValid(gun)?gun.GetWeaponPrimaryClipCount():-1)+" rockets="+rockets.hits)
+                    }
                     wait 0.25
                 }
                 archerHit=rockets.hits>0
@@ -205,6 +215,11 @@ void function FDArmyVerify_Run()
             }
             specialist.Destroy()
         }
+        FDArmyVerify_Check(archerSwitch,"native Archer switch against Titan armor")
+        FDArmyVerify_Check(archerHit,"actual native Archer hit against Titan")
+        FDArmyVerify_Check(rifleSwitch,"soldier returns to rifle for infantry")
+        if(!GetConVarBool("fd_army_weapons_only"))
+        {
         if(IsValid(enemy)) enemy.Destroy()
         enemy=FDArmyVerify_Target(expect vector(targetPoint))
         created.append(enemy)
@@ -274,9 +289,7 @@ void function FDArmyVerify_Run()
             wait 0.1
         }
         FDArmyVerify_Check(swings.hits>0,"actual team Titan melee hit against close infantry")
-        FDArmyVerify_Check(archerSwitch,"native Archer switch against Titan armor")
-        FDArmyVerify_Check(archerHit,"actual native Archer hit against Titan")
-        FDArmyVerify_Check(rifleSwitch,"soldier returns to rifle for infantry")
+        }
         print("[FD-ARMY] PASS finished")
     }
     catch(ex) { print("[FD-ARMY] FAIL "+ex) }

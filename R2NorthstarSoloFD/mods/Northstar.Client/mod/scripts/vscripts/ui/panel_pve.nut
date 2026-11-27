@@ -431,7 +431,7 @@ var function PostGameDisplayPVE()
 				break
 			case eFDXPType.RETRIES_REMAINING:
 				printt( "eFDXPType.RETRIES_REMAINING", earnedXPForType )
-				PostGame_AddGeneric( earnedXPForType, maxXPForType, Localize( "#POSTGAME_SCORE_FD_RETRIES_N_N", earnedXPForType, maxXPForType), "", "", $"" )
+				PostGame_AddGeneric( earnedXPForType, maxXPForType, "Unused-retry XP", "", "", $"" )
 				break
 			case eFDXPType.PERFECT_COMPOSITION:
 				printt( "eFDXPType.PERFECT_COMPOSITION", earnedXPForType )

@@ -1,0 +1,310 @@
+resource/ui/menus/fd_rl_profile_name.menu
+{
+menu
+{
+ControlName Frame
+xpos 0
+ypos 0
+wide f0
+tall f0
+visible 1
+enabled 1
+PaintBackgroundType 0
+infocus_bgcolor_override "0 0 0 0"
+outoffocus_bgcolor_override "0 0 0 0"
+
+Vignette
+{
+ControlName ImagePanel
+InheritProperties MenuVignette
+}
+
+Panel
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 0
+}
+
+Title
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+font DefaultBold_53
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 4
+}
+
+Mode
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+font Default_24
+labelText ""
+textAlignment west
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 4
+}
+
+Error
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+font Default_20
+labelText ""
+textAlignment west
+wrap 1
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 4
+}
+
+SaveBorder
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+SaveFill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+SaveText
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+font Default_28
+labelText ""
+textAlignment center
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+BackBorder
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+BackFill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+BackText
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+font Default_28
+labelText ""
+textAlignment center
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+CancelBorder
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 1
+}
+
+CancelFill
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 2
+}
+
+CancelText
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+font Default_28
+labelText ""
+textAlignment center
+wrap 0
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 5
+}
+
+Save
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+classname ModButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+mouseInputEnabled 1
+zpos 8
+}
+
+Back
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+classname ModButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+mouseInputEnabled 1
+zpos 8
+}
+
+Cancel
+{
+ControlName RuiButton
+InheritProperties RuiSmallButton
+classname ModButton
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+mouseInputEnabled 1
+zpos 8
+}
+
+Name
+{
+ControlName TextEntry
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 1
+enabled 1
+editable 1
+textHidden 0
+maxchars 48
+NumericInputOnly 0
+textAlignment west
+font Default_30
+keyboardTitle "Profile name"
+keyboardDescription "Enter a profile name"
+allowRightClickMenu 0
+allowSpecialCharacters 1
+unicode 1
+zpos 5
+}
+}
+}

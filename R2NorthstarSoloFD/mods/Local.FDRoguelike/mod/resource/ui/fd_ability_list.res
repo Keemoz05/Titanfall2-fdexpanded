@@ -1,5 +1,38 @@
+#base "fd_reticle_arcs.res"
 "Resource/UI/FDAbilityList.res"
 {
+    FDRLTrialHintBack
+    {
+        ControlName ImagePanel
+        xpos 26
+        ypos 756
+        wide 536
+        tall 62
+        zpos 2101
+        visible 0
+        enabled 1
+        image "vgui/white"
+        scaleImage 1
+        drawColor "14 20 24 230"
+        mouseInputEnabled 0
+    }
+    FDRLTrialHint
+    {
+        ControlName Label
+        xpos 40
+        ypos 758
+        wide 508
+        tall 58
+        zpos 2102
+        visible 0
+        enabled 1
+        font Default_22
+        labelText ""
+        textAlignment west
+        wrap 1
+        fgcolor_override "235 245 250 255"
+        mouseInputEnabled 0
+    }
     FDRLAbilityKey0
     {
         ControlName Label

@@ -6,63 +6,21 @@ entity function FDRL_InfantryTechnician(table squad)
     return FDRL_INFANTRY_TECHNICIAN in squad.bodies ? expect entity(squad.bodies[FDRL_INFANTRY_TECHNICIAN]) : null
 }
 
-entity function FDRL_InfantryOffer(table squad)
-{
-    return squad.offer==null?null:expect entity(squad.offer)
-}
-
 bool function FDRL_InfantryPatient(entity titan)
 {
     if(!(IsValid(titan) && IsAlive(titan) && titan.IsTitan() && titan.GetTeam()==TEAM_MILITIA &&
-        IsValid(titan.GetTitanSoul()) && !titan.IsPhaseShifted() && GetHealthFrac(titan)<0.6 &&
-        DistanceSqr(titan.GetOrigin(),FDRL_InfantryHome())<=1200.0*1200.0)) return false
-    int cap=GetDoomedState(titan)?int(GetTitanSoulDoomedHealth(titan.GetTitanSoul())):titan.GetMaxHealth()
-    return titan.GetHealth()<cap
-}
-
-bool function FDRL_InfantryLooking(entity player,entity npc)
-{
-    vector delta=npc.GetWorldSpaceCenter()-player.EyePosition()
-    return LengthSqr(delta)>1.0 && DotProduct(AnglesToForward(player.EyeAngles()),Normalize(delta))>=0.75
-}
-
-bool function FDRL_InfantryCanAccept(entity player)
-{
-    if(!FDRL_InfantryOwned() || !IsValidPlayer(player) || !IsAlive(player) || player.GetTeam()!=TEAM_MILITIA ||
-        player.ContextAction_IsActive() || player.IsPhaseShifted() || FDRL_CheckpointBusy()) return false
-    table squad=expect table(fdrlInfantry.active)
-    entity npc=FDRL_InfantryTechnician(squad)
-    if(squad.offer!=player || squad.servicing || !IsValid(npc) || !IsAlive(npc) || Time()<squad.batteryReady || Time()>squad.offerUntil ||
-        !FDRL_InfantryPatient(expect entity(squad.patient))) return false
-    entity titan=expect entity(squad.patient)
-    if(titan.IsPlayer() && titan!=player) return false
-    return Length(titan.GetVelocity())<100.0 && DistanceSqr(npc.GetOrigin(),titan.GetOrigin())<260.0*260.0 &&
-        DistanceSqr(player.GetOrigin(),npc.GetOrigin())<320.0*320.0 && FDRL_InfantryLooking(player,npc)
-}
-
-void function FDRL_InfantryUsePressed(entity player)
-{
-    if("fdrlInfantryPress" in player.s) delete player.s.fdrlInfantryPress
-    if(FDRL_InfantryCanAccept(player)) player.s.fdrlInfantryPress <- {at=Time(),squad=fdrlInfantry.active,patient=fdrlInfantry.active.patient}
-}
-
-void function FDRL_InfantryUseReleased(entity player)
-{
-    if(!("fdrlInfantryPress" in player.s)) return
-    var press=player.s.fdrlInfantryPress
-    delete player.s.fdrlInfantryPress
-    if(Time()-press.at>0.3 || fdrlInfantry.active!=press.squad || !FDRL_InfantryCanAccept(player) || fdrlInfantry.active.patient!=press.patient) return
-    table squad=expect table(fdrlInfantry.active)
-    squad.servicing=true
-    thread FDRL_InfantryBatteryService(squad,player,expect entity(squad.patient))
+        IsValid(titan.GetTitanSoul()) && !titan.IsPhaseShifted() && !titan.ContextAction_IsActive())) return false
+    if(titan.IsNPC() && titan.e.isHotDropping) return false
+    return true
 }
 
 void function FDRL_InfantryCancelOffer(table squad)
 {
-    if(IsValidPlayer(FDRL_InfantryOffer(squad))) ServerToClientStringCommand(expect entity(squad.offer),"fd_rl_infantry_hint 0")
+    // Old offers are never resumed. Support now uses a real ground battery.
     squad.offer=null
     squad.patient=null
     squad.offerUntil=0.0
+    squad.servicing=false
 }
 
 bool function FDRL_InfantryHeal(entity titan)
@@ -74,127 +32,149 @@ bool function FDRL_InfantryHeal(entity titan)
     int amount=int(GetSegmentHealthForTitan(titan)*GetCurrentPlaylistVarFloat("battery_health_frac",0.5))
     titan.SetHealth(minint(cap,titan.GetHealth()+amount))
     soul.SetShieldHealth(soul.GetShieldHealthMax())
-    // Deliberately do not call Rodeo_ApplyBatteryToTitan: it also grants Core and undoom.
+    // Keep the existing service amount, no Core grant and no undoom.
     return true
 }
 
-void function FDRL_InfantryBatteryService(table squad,entity player,entity titan)
+array<entity> function FDRL_InfantryTitans()
 {
+    array<entity> result=GetNPCArrayByClass("npc_titan")
+    foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA)) if(player.IsTitan()) result.append(player)
+    return result
+}
+
+entity function FDRL_InfantryCreateBattery(table squad,vector origin,float remaining=60.0)
+{
+    entity battery=Rodeo_CreateBatteryPack()
+    // This squad owns ground expiry and Titan service. Suppress native touch
+    // until a Pilot carries it, so it cannot also grant a native Titan service.
+    battery.s.touchEnabledTime=Time()+remaining+1.0
+    battery.SetOrigin(origin)
+    SetTeam(battery,TEAM_MILITIA)
+    SetTargetName(battery,"fd_militia_battery")
+    squad.groundBattery=battery
+    squad.batteryUntil=Time()+remaining
+    return battery
+}
+
+void function FDRL_InfantryPickupBattery(table squad)
+{
+    entity battery=expect entity(squad.groundBattery)
+    if(!IsValid(battery)) return
+    // A carried battery belongs to native inventory, never ground expiry.
+    if(IsValid(battery.GetParent())) { squad.groundBattery=null; squad.batteryUntil=0.0; return }
+    if(Time()>=squad.batteryUntil) { battery.Destroy(); squad.groundBattery=null; return }
+    foreach(entity pilot in GetPlayerArrayOfTeam(TEAM_MILITIA))
+    {
+        if(!IsAlive(pilot) || pilot.IsTitan() || pilot.IsPhaseShifted() || PlayerHasMaxBatteryCount(pilot) ||
+            Distance2D(pilot.GetOrigin(),battery.GetOrigin())>64.0 || fabs(pilot.GetOrigin().z-battery.GetOrigin().z)>96.0) continue
+        array<entity> ignored=[battery,pilot]
+        foreach(entity body in squad.bodies) if(IsValid(body)) ignored.append(body)
+        TraceResults trace=TraceLine(battery.GetOrigin()+<0,0,16>,pilot.GetWorldSpaceCenter(),ignored,TRACE_MASK_SHOT,TRACE_COLLISION_GROUP_NONE)
+        if(trace.startSolid || trace.fraction<0.999) continue
+        // Hand ownership to native rodeo before the next support/save tick.
+        // Carried batteries use normal carry, install, throw and death rules.
+        squad.groundBattery=null
+        squad.batteryUntil=0.0
+        Rodeo_PilotPicksUpBattery_Silent(pilot,battery)
+        battery.s.touchEnabledTime=0.0
+        EmitSoundOnEntityOnlyToPlayer(pilot,pilot,"UI_TitanBattery_Pilot_PickUp")
+        return
+    }
+    entity selected=null
+    foreach(entity titan in FDRL_InfantryTitans())
+    {
+        if(!FDRL_InfantryPatient(titan) || Distance2D(titan.GetOrigin(),battery.GetOrigin())>260.0 || fabs(titan.GetOrigin().z-battery.GetOrigin().z)>128.0) continue
+        array<entity> ignored=[battery,titan]
+        foreach(entity body in squad.bodies) if(IsValid(body)) ignored.append(body)
+        TraceResults trace=TraceLine(battery.GetOrigin()+<0,0,16>,titan.GetOrigin()+<0,0,48>,ignored,TRACE_MASK_SHOT,TRACE_COLLISION_GROUP_NONE)
+        if(trace.startSolid || trace.fraction<0.999) continue
+        if(!IsValid(selected) || GetHealthFrac(titan)<GetHealthFrac(selected)) selected=titan
+    }
+    if(IsValid(selected) && FDRL_InfantryHeal(selected))
+    {
+        // Consume before the next think; one battery can never heal two Titans.
+        squad.groundBattery=null
+        battery.Destroy()
+        EmitSoundOnEntity(selected,"UI_TitanBattery_Pilot_Give_TitanBattery")
+    }
+}
+
+void function FDRL_InfantryBatterySupport(table squad)
+{
+    FDRL_InfantryPickupBattery(squad)
     entity npc=FDRL_InfantryTechnician(squad)
-    OnThreadEnd(void function() : (squad,npc)
+    if(!IsValid(npc) || !IsAlive(npc)) { FDRL_InfantryCancelOffer(squad); return }
+    bool ready=Time()>=squad.batteryReady && !IsValid(squad.groundBattery)
+    npc.Minimap_SetCustomState(ready?eMinimapObject_npc.FD_TURRET:eMinimapObject_npc.AI_TDM_AI)
+    if(!ready) { FDRL_InfantryCancelOffer(squad); return }
+    // Supply must not depend on chasing a moving Titan or a single approach
+    // point. Drop at the technician; eligible Titans collect it nearby.
+    FDRL_InfantryCancelOffer(squad)
+    if(Time()<squad.nextApproach) return
+    squad.nextApproach=Time()+2.0
+    foreach(vector offset in [<0,0,0>,<80,0,0>,< -80,0,0>,<0,80,0>,<0,-80,0>])
     {
-        squad.servicing=false
-        squad.nextApproach=Time()+4.0
-        if(IsValid(npc)) npc.SetEfficientMode(false)
-        FDRL_InfantryCancelOffer(squad)
-    })
-    float end=Time()+2.0
-    int previousHealth=titan.GetHealth()
-    if(IsValid(npc)) npc.SetEfficientMode(true)
-    while(Time()<end)
-    {
-        if(!FDRL_InfantryCurrent(squad) || FDRL_CheckpointBusy() || !IsValid(npc) || !IsAlive(npc) || !FDRL_InfantryPatient(titan) ||
-            !IsValidPlayer(player) || !IsAlive(player) || player.ContextAction_IsActive() ||
-            titan.GetHealth()>previousHealth ||
-            Length(titan.GetVelocity())>=100.0 || DistanceSqr(npc.GetOrigin(),titan.GetOrigin())>=260.0*260.0 ||
-            ("fdrlUnderFireUntil" in npc.s && npc.s.fdrlUnderFireUntil>Time())) return
-        npc.kv.grenadeWeaponName=""
-        previousHealth=titan.GetHealth()
-        wait 0.1
-    }
-    if(FDRL_InfantryHeal(titan))
-    {
+        vector ornull ground=NavMesh_ClampPointForHullWithExtents(npc.GetOrigin()+offset,HULL_HUMAN,<64,64,96>)
+        if(ground==null || !FDRL_InfantryClearOfHarvester(expect vector(ground),28.0)) continue
+        FDRL_InfantryCreateBattery(squad,expect vector(ground)+<0,0,8>)
         squad.batteryReady=Time()+60.0
-        EmitSoundOnEntity(titan,"UI_TitanBattery_Pilot_Give_TitanBattery")
+        npc.Minimap_SetCustomState(eMinimapObject_npc.AI_TDM_AI)
+        print("[FDRL-INFANTRY] Technician dropped a battery; recharging for 60 seconds.")
+        return
     }
+}
+
+bool function FDRL_InfantryTryDome(table squad)
+{
+    if(!(FDRL_INFANTRY_ENGINEER in squad.bodies) || Time()<squad.domeReady || IsValid(squad.shield)) return false
+    entity engineer=expect entity(squad.bodies[FDRL_INFANTRY_ENGINEER])
+    if(!IsValid(engineer) || !IsAlive(engineer)) return false
+    entity threatened=null
+    foreach(entity body in squad.bodies)
+    {
+        if(!IsValid(body) || !IsAlive(body) || !("fdrlUnderFireUntil" in body.s) || body.s.fdrlUnderFireUntil<=Time() ||
+            DistanceSqr(engineer.GetOrigin(),body.GetOrigin())>=700.0*700.0) continue
+        // Place protection at the soldier actually taking fire. The old two-hit
+        // gate and placement at a distant engineer often left no useful dome.
+        array<entity> ignored
+        foreach(entity ally in squad.bodies) if(IsValid(ally)) ignored.append(ally)
+        if(body!=engineer)
+        {
+            TraceResults trace=TraceLine(engineer.EyePosition(),body.EyePosition(),ignored,TRACE_MASK_SHOT,TRACE_COLLISION_GROUP_NONE)
+            if(trace.startSolid || trace.fraction<0.999) continue
+        }
+        if(!IsValid(threatened) || GetHealthFrac(body)<GetHealthFrac(threatened)) threatened=body
+    }
+    if(!IsValid(threatened)) return false
+    vector ornull ground=NavMesh_ClampPointForHullWithExtents(threatened.GetOrigin(),HULL_HUMAN,<64,64,96>)
+    if(ground==null || !FDRL_InfantryClearOfHarvester(expect vector(ground),28.0)) return false
+    squad.shield=FDRL_InfantryDome(squad,expect vector(ground),16.0)
+    squad.shieldUntil=Time()+16.0
+    squad.domeReady=Time()+25.0
+    print("[FDRL-INFANTRY] Engineer dome deployed; recharging for 30 seconds.")
+    return true
 }
 
 void function FDRL_InfantrySupport(table squad)
 {
     if(FDRL_CheckpointBusy()) { FDRL_InfantryCancelOffer(squad); return }
-    foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA))
-    {
-        if(!("fdrlInfantryUseBound" in player.s))
-        {
-            AddButtonPressedPlayerInputCallback(player,IN_USE,FDRL_InfantryUsePressed)
-            AddButtonReleasedPlayerInputCallback(player,IN_USE,FDRL_InfantryUseReleased)
-            player.s.fdrlInfantryUseBound <- true
-        }
-    }
-    // Only one soldier has a grenade opportunity at a time. Native selection,
-    // safety, trajectories, animations and ordinary per-NPC cooldowns still apply.
     int grenadeSlot=int(floor(Time()/3.0))%FDRL_INFANTRY_SIZE
-    foreach(int slot,entity body in squad.bodies)
+    foreach(int slot,entity npc in squad.bodies)
     {
-        entity npc=body
-        bool supporting=(slot==FDRL_INFANTRY_TECHNICIAN && (expect bool(squad.servicing) || squad.patient!=null))
+        bool supporting=slot==FDRL_INFANTRY_TECHNICIAN && squad.patient!=null
         npc.kv.grenadeWeaponName=slot==grenadeSlot && !supporting && Time()>=squad.grenadeReady[slot] ? "mp_weapon_fd_infantry_frag" : ""
-        if(!supporting) npc.DisableNPCFlag(NPC_DISABLE_SENSING)
+        if(!supporting && !("fdrlInfantryReturning" in npc.s && npc.s.fdrlInfantryReturning)) npc.DisableNPCFlag(NPC_DISABLE_SENSING)
     }
-    if(FDRL_INFANTRY_ENGINEER in squad.bodies && Time()>=squad.domeReady && !IsValid(squad.shield))
-    {
-        entity engineer=expect entity(squad.bodies[FDRL_INFANTRY_ENGINEER])
-        int threatened=0
-        foreach(entity body in squad.bodies)
-            if("fdrlUnderFireUntil" in body.s && body.s.fdrlUnderFireUntil>Time() && DistanceSqr(engineer.GetOrigin(),body.GetOrigin())<700.0*700.0) threatened++
-        if(threatened>=2)
-        {
-            squad.shield=FDRL_InfantryDome(squad,engineer.GetOrigin(),8.0)
-            squad.shieldUntil=Time()+8.0
-            squad.domeReady=Time()+45.0
-        }
-    }
-    entity npc=FDRL_InfantryTechnician(squad)
-    if(!IsValid(npc) || !IsAlive(npc)) { FDRL_InfantryCancelOffer(squad); return }
-    npc.Minimap_SetCustomState(Time()>=squad.batteryReady?eMinimapObject_npc.FD_TURRET:eMinimapObject_npc.AI_PVEOBJECTIVE)
-    if(squad.servicing) return
-    if("fdrlUnderFireUntil" in npc.s && npc.s.fdrlUnderFireUntil>Time())
-    { FDRL_InfantryCancelOffer(squad); squad.nextApproach=Time()+4.0; return }
-    if(Time()<squad.batteryReady) { FDRL_InfantryCancelOffer(squad); return }
-    if(squad.patient!=null && (!FDRL_InfantryPatient(expect entity(squad.patient)) || Time()>squad.offerUntil))
-    { FDRL_InfantryCancelOffer(squad); squad.nextApproach=Time()+4.0 }
-    if(squad.patient==null && Time()>=squad.nextApproach)
-    {
-        array<entity> titans=GetNPCArrayByClass("npc_titan")
-        foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA)) if(player.IsTitan()) titans.append(player)
-        entity selected=null
-        vector selectedSide=<0,0,0>
-        foreach(entity titan in titans)
-        {
-            if(!FDRL_InfantryPatient(titan)) continue
-            vector ornull side=NavMesh_ClampPointForHullWithExtents(titan.GetOrigin()+AnglesToRight(titan.GetAngles())*160.0,HULL_HUMAN,<100,100,160>)
-            if(side==null || !FDRL_InfantryClearOfHarvester(expect vector(side),80.0) || !NavMesh_IsPosReachableForAI(npc,expect vector(side))) continue
-            if(IsValid(selected) && GetHealthFrac(titan)>=GetHealthFrac(selected)) continue
-            selected=titan
-            selectedSide=expect vector(side)
-        }
-        if(IsValid(selected))
-        {
-            squad.patient=selected
-            squad.offerUntil=Time()+20.0
-            npc.AssaultPoint(selectedSide)
-            npc.AssaultSetGoalRadius(80.0)
-        }
-        else squad.nextApproach=Time()+2.0
-    }
-    if(squad.patient==null) return
-    entity titan=expect entity(squad.patient)
-    entity recipient=titan.IsPlayer()?titan:null
-    if(!IsValid(recipient))
-        foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA))
-            if(IsAlive(player) && DistanceSqr(player.GetOrigin(),npc.GetOrigin())<320.0*320.0 && FDRL_InfantryLooking(player,npc)) { recipient=player; break }
-    if(squad.offer!=recipient)
-    {
-        if(IsValidPlayer(FDRL_InfantryOffer(squad))) ServerToClientStringCommand(expect entity(squad.offer),"fd_rl_infantry_hint 0")
-        squad.offer=recipient
-    }
-    if(IsValidPlayer(recipient)) ServerToClientStringCommand(recipient,"fd_rl_infantry_hint "+(FDRL_InfantryCanAccept(recipient)?"1":"2"))
+    FDRL_InfantryTryDome(squad)
+    FDRL_InfantryBatterySupport(squad)
 }
 
 entity function FDRL_InfantryDome(table squad,vector origin,float duration)
 {
     entity control=expect entity(squad.control)
     entity shield=CreateBubbleShieldWithSettings(TEAM_MILITIA,origin,<0,0,0>,control,duration)
+    FDRL_InfantryDomeAbsorber(shield)
     // Match the Roguelike elite's yellow on both native team effects.
     foreach(string key in ["friendlyColoredFX","enemyColoredFX"])
         if(key in shield.s && IsValid(expect entity(shield.s[key])))

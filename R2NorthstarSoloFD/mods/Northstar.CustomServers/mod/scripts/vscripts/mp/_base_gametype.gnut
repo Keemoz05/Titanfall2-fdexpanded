@@ -312,6 +312,16 @@ bool function ScriptCallback_ShouldEntTakeDamage( entity ent, damageInfo )
 	entity inflictor = DamageInfo_GetInflictor( damageInfo )
 	bool entIsPlayer = ent.IsPlayer()
 
+	if ( IsValid( inflictor ) && "fdrlCommandNuclearBlast" in inflictor.s )
+	{
+		entity owner = ent.GetOwner()
+		if ( ent.GetTeam() == TEAM_MILITIA || ( IsValid( owner ) && owner.GetTeam() == TEAM_MILITIA ) )
+		{
+			DamageInfo_SetDamageForce( damageInfo, <0,0,0> )
+			return false
+		}
+	}
+
 	if ( !attacker )
 		return false
 

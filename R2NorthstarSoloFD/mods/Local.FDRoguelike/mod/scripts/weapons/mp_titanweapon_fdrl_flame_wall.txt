@@ -112,7 +112,7 @@ WeaponData
 	// Behavior
 	"grenade_fuse_time"								"10.0"
 	"fire_rate"										"1.25"
-	"deploy_time"									"0.15"
+	"deploy_time"									"0.1"
 	"vortex_refire_behavior"						"frag_grenade"
 	"allow_empty_fire"								"0"
 	"reload_enabled"								"0"

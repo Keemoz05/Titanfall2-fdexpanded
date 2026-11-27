@@ -61,7 +61,7 @@ for path in [*(ROOT / 'players/mp').glob('titan*.set'), ROOT / 'players/mp/pilot
         sprint = re.search(r'(?m)^\s*sprintspeed\s+"?([0-9.]+)', original)
         if stance_mods and sprint:
             speed = float(sprint.group(1))
-            definitions = [f'fdrl_pose_sprint_{bit}\n{{\nsprintspeed "{speed * .1 * bit:.9g}++"\n}}' for bit in [1, 2, 4]]
+            definitions = [f'fdrl_pose_sprint_{bit}\n{{\nsprintspeed "{speed * .15 * bit:.9g}++"\n}}' for bit in [1, 2, 4]]
             text = insert(text, [(start + a, start + b) for a, b in stance_mods[:1]], '\n// FD sprint pose BEGIN\n' + '\n'.join(definitions) + '\n// FD sprint pose END\n')
     for a, b in blocks(text, 'PoseMods'):
         count = len(re.findall(r'(?m)^\s*\w+\s*\{', text[a:b]))

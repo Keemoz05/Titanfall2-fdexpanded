@@ -95,16 +95,9 @@ void function FDShell_Run()
         }
         print( "[FD-SHELL] PASS real map/difficulty clicks and preview updates: 12 maps, five difficulties" )
 
-        foreach ( string button, string target in { ButtonRow1x0 = "ControlsMenu", ButtonRow1x1 = "AudioMenu", ButtonRow1x2 = "VideoMenu" } )
-        {
-            FDShell_Click( menu, button )
-            wait 0.4
-            FDShell_Check( GetTopNonDialogMenu() == GetMenu( target ), "Submenu action " + target )
-            UICodeCallback_NavigateBack()
-            wait 0.2
-            FDShell_Check( GetTopNonDialogMenu() == menu && !IsConnected(), "Return from " + target )
-        }
-        print( "[FD-SHELL] PASS disconnected Controls/Audio/Video actions and return" )
+        // Settings were removed from this menu; they stay in the main menu.
+        FDShell_Check( Hud_GetChild( menu, "Multiplayer" ) != null, "Multiplayer button missing" )
+        print( "[FD-SHELL] PASS setup column without settings" )
 
         // Test the supported-save presentation without creating or enabling saves.
         soloUI.resumeFound = true
@@ -130,12 +123,12 @@ void function FDShell_Run()
         SetConVarInt( "fd_solo_port", FDSolo_LaunchPort() )
         // StartFresh yields once before map loading; cancel before that yield.
         FDSolo_StartFresh()
-        FDShell_Check( soloUI.starting && !Hud_IsEnabled( Hud_GetChild( menu, "ButtonRow1x0" ) ), "Launch leaves settings enabled" )
-        FDSolo_OpenSubmenu( "ControlsMenu" )
+        FDShell_Check( soloUI.starting && !Hud_IsEnabled( Hud_GetChild( menu, "ButtonRow0x0" ) ), "Launch leaves setup enabled" )
+        FDSolo_OpenSubmenu( "FDSoloMapsMenu" )
         FDShell_Check( GetTopNonDialogMenu() == menu, "Submenu bypasses launch lock" )
         FDShell_Click( menu, "Back" )
         WaitFrame()
-        FDShell_Check( !IsConnected() && !soloUI.starting && Hud_IsEnabled( Hud_GetChild( menu, "ButtonRow1x0" ) ), "Prelaunch cancel failed" )
+        FDShell_Check( !IsConnected() && !soloUI.starting && Hud_IsEnabled( Hud_GetChild( menu, "ButtonRow0x0" ) ), "Prelaunch cancel failed" )
         print( "[FD-SHELL] PASS conditional Resume, hidden focus, invalid-port message, launch locks and cancel" )
         FDShell_Click( menu, "Back" )
         wait 0.3

@@ -64,23 +64,8 @@ if ($Phase -eq 'expansion-player') {
     $fdAnimationSource = $fdAnimationSource.Insert($fdAnimationOffset,"`n" + '            FDBorrowedAnimationVerify_Played( player, viewModel, name, sequence )')
     [IO.File]::WriteAllText($fdAnimationPath,$fdAnimationSource,[Text.UTF8Encoding]::new($false))
 }
-if ($NoUI) {
-    $fdVerifyPath = Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_augment_verify.nut'
-    [IO.File]::WriteAllText($fdVerifyPath,((Get-Content -LiteralPath $fdVerifyPath -Raw).Replace('    FDRL_UIVerify()','')),[Text.UTF8Encoding]::new($false))
-} else {
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_augment_ui_stub.nut') -Destination (Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_augment_ui_stub.nut') -Force
-$fdMeta.Scripts += @{Path='fd_augment_ui_stub.nut';RunOn='SERVER && MP'}
-$fdUIVerify = (Get-Content -LiteralPath (Join-Path $fdLocalMod 'mod\scripts\vscripts\ui\fd_rl_menu.nut') -Raw).Replace('ClientCommand(', 'FDRLStub_ClientCommand(')
-[IO.File]::WriteAllText((Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_rl_menu_verify.nut'),$fdUIVerify,[Text.UTF8Encoding]::new($false))
-$fdMeta.Scripts += @{Path='fd_rl_menu_verify.nut';RunOn='SERVER && MP'}
-$fdClientSource = Get-Content -LiteralPath (Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_rl_client.nut') -Raw
-# The global ClientCommand is UI-only. Do not let the SERVER-VM stub hide its use in CLIENT code.
-if ($fdClientSource -match '(?<![\w.])ClientCommand\s*\(') { throw 'CLIENT script must call player.ClientCommand, not the UI-only global ClientCommand' }
-$fdClientVerify = $fdClientSource.Replace('player.ClientCommand(', 'FDRLStub_ClientCommand(')
-$fdClientVerify = $fdClientVerify.Replace("`r`n", "`n").Replace('#if CLIENT' + "`n" + '    RegisterSignal( "FDRL_StopGateHUD" )', '#if SERVER' + "`n" + '    RegisterSignal( "FDRL_StopGateHUD" )').Replace('#if CLIENT' + "`n" + 'void function FDRL_GateCommand', '#if SERVER' + "`n" + 'void function FDRL_GateCommand').Replace('GetLocalClientPlayer()', 'FDRLStub_LocalClientPlayer()').Replace('RuiCreate(', 'FDRLStub_CreateRui(').Replace('clGlobal.topoFullScreen', 'null').Replace('RUI_DRAW_HUD', '0')
-[IO.File]::WriteAllText((Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_rl_client_verify.nut'),$fdClientVerify,[Text.UTF8Encoding]::new($false))
-$fdMeta.Scripts += @{Path='fd_rl_client_verify.nut';RunOn='SERVER && MP'}
-}
+# The old SERVER-VM UI stub check (reward cards and Tab/Item shop rows) is retired;
+# the native UI and Catalog runners cover the real menus. -NoUI is kept as a no-op.
 $fdMeta.ConVars += @{Name='fd_rl_verify_phase';DefaultValue=$Phase}
 $fdMeta.ConVars += @{Name='fd_rl_verify_titan';DefaultValue=$PlayerTitan}
 $fdMeta.ConVars += @{Name='fd_rl_verify_barrage_guns';DefaultValue=[string]$BarrageGuns}

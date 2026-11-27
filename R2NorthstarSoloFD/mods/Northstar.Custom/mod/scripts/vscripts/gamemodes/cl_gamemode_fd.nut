@@ -370,7 +370,6 @@ void function CLFD_RegisterNetworkFunctions()
 		return
 
 	RegisterNetworkedVariableChangeCallback_ent( "FD_activeHarvester", ActiveHarvesterChanged )
-	RegisterNetworkedVariableChangeCallback_int( "FD_restartsRemaining", NumRetriesChanged )
 	RegisterNetworkedVariableChangeCallback_bool( "boostStoreOpen", BoostStoreStateChanged )
 	RegisterNetworkedVariableChangeCallback_bool( "FD_waveActive", WaveActiveChanged )
 	RegisterNetworkedVariableChangeCallback_int( "numSuperRodeoGrenades", UpdateSuperRodeoBatteryCount )
@@ -533,11 +532,6 @@ bool function AllTeammatesReady()
 	return true
 }
 
-void function NumRetriesChanged( entity player, int old, int new, bool actuallyChanged )
-{
-	RuiSetBool( ClGameState_GetRui(), "hasRestarted", FD_HasRestarted() )
-}
-
 void function ActiveHarvesterChanged( entity player, entity oldEnt, entity newEnt, bool actuallyChanged )
 {
 	if ( newEnt == null )
@@ -552,8 +546,6 @@ void function ActiveHarvesterChanged( entity player, entity oldEnt, entity newEn
 	RuiTrackInt( ClGameState_GetRui(), "currentWave", null, RUI_TRACK_SCRIPT_NETWORK_VAR_GLOBAL_INT, GetNetworkedVariableIndex( "FD_currentWave" ) )
 	RuiTrackInt( ClGameState_GetRui(), "maxWaves", null, RUI_TRACK_SCRIPT_NETWORK_VAR_GLOBAL_INT, GetNetworkedVariableIndex( "FD_totalWaves" ) )
 	FD_WaveStateChanged( null, 0, 0, false )
-
-	RuiTrackInt( ClGameState_GetRui(), "restartsRemaining", null, RUI_TRACK_SCRIPT_NETWORK_VAR_GLOBAL_INT, GetNetworkedVariableIndex( "FD_restartsRemaining" ) )
 
 	RuiSetString( ClGameState_GetRui(), "difficultyString", FD_GetDifficultyString() )
 
@@ -1539,20 +1531,13 @@ void function FD_WaveRestart( entity ent, var info )
 {
 	AnnouncementData announcement = Announcement_Create( "#COOP_WAVE_RESTARTING" )
 	announcement.drawOverScreenFade = true
-	Announcement_SetSubText( announcement, GetRetryString( GetGlobalNetInt("FD_restartsRemaining") ) )
+	Announcement_SetSubText( announcement, "Unlimited retries" )
 	Announcement_SetPurge( announcement, true )
 	Announcement_SetSoundAlias( announcement, "UI_InGame_CoOp_TryAgain" )
 	Announcement_SetDuration( announcement, 3.5 )
 	AnnouncementFromClass( GetLocalViewPlayer(), announcement )
 
-	if ( FD_PlayersHaveRestartsLeft() )
-	{
-		PlayFactionDialogueOnLocalClientPlayer( "fd_waveRestart" )
-	}
-	else
-	{
-		PlayFactionDialogueOnLocalClientPlayer( "fd_waveRedoFinal" )
-	}
+	PlayFactionDialogueOnLocalClientPlayer( "fd_waveRestart" )
 }
 
 void function FD_AmmoRefilled( entity ent, var info )
@@ -1979,15 +1964,15 @@ string function GetWaveStatusString( int currentWave )
 	return Localize( "#WAVE_STATUS_FINAL" )
 }
 
-void function ServerCallback_FD_DisplayHarvesterKiller( int retries, int hintId, int killerNameId1, float damageFrac1, int killerNameId2, float damageFrac2, int killerNameId3, float damageFrac3 )
+void function ServerCallback_FD_DisplayHarvesterKiller( int unusedRetries, int hintId, int killerNameId1, float damageFrac1, int killerNameId2, float damageFrac2, int killerNameId3, float damageFrac3 )
 {
 	thread HideScoreboard()
 	clGlobal.lockScoreboard = true
 
-	thread DisplayHarvesterKiller_Thread( retries, hintId, killerNameId1, damageFrac1, killerNameId2, damageFrac2, killerNameId3, damageFrac3 )
+	thread DisplayHarvesterKiller_Thread( hintId, killerNameId1, damageFrac1, killerNameId2, damageFrac2, killerNameId3, damageFrac3 )
 }
 
-void function DisplayHarvesterKiller_Thread( int retries, int hintId, int killerNameId1, float damageFrac1, int killerNameId2, float damageFrac2, int killerNameId3, float damageFrac3 )
+void function DisplayHarvesterKiller_Thread( int hintId, int killerNameId1, float damageFrac1, int killerNameId2, float damageFrac2, int killerNameId3, float damageFrac3 )
 {
 	array<string> names
 	array<int> damages
@@ -2015,8 +2000,6 @@ void function DisplayHarvesterKiller_Thread( int retries, int hintId, int killer
 	AnnouncementFromClass( player, announcement )
 
 	player.EndSignal( "OnDestroy" )
-
-	retries -= 1 // HACK: this is because it hasn't been updated yet, it will get updated when the round resets
 
 	if ( killerNameId1 != -1 ) // if this is -1, assume no one killed the harvester
 	{
@@ -2049,7 +2032,7 @@ void function DisplayHarvesterKiller_Thread( int retries, int hintId, int killer
 			}
 		}
 
-		RuiSetString( rui, "retryString", GetRetryString(retries) )
+		RuiSetString( rui, "retryString", "Unlimited retries" )
 
 		string hint = ""
 		if ( hintId != -1 )
@@ -2066,7 +2049,7 @@ void function DisplayHarvesterKiller_Thread( int retries, int hintId, int killer
 
 		AnnouncementData announcement2 = Announcement_Create( "#COOP_WAVE_TRY_AGAIN" )
 		announcement2.drawOverScreenFade = true
-		Announcement_SetSubText( announcement2, GetRetryString(retries) )
+		Announcement_SetSubText( announcement2, "Unlimited retries" )
 		Announcement_SetPurge( announcement2, true )
 		Announcement_SetStyle( announcement2, ANNOUNCEMENT_STYLE_QUICK )
 		Announcement_SetSoundAlias( announcement2, "UI_InGame_CoOp_TryAgain" )
@@ -2116,16 +2099,6 @@ int function FD_GetPilotTitanStatus( entity player, int currentStatus )
 
 
 	return ePlayerStatusType.PTS_TYPE_WAVE_NOT_READY
-}
-
-string function GetRetryString( int retries )
-{
-	if ( retries > 1 )
-		return Localize( "#WAVE_RETRIES_REMAINING", string( retries ) )
-	else if ( retries == 1 )
-		return Localize( "#WAVE_RETRIES_REMAINING_ONE", string( retries ) )
-
-	return "#WAVE_RETRIES_REMAINING_NONE"
 }
 
 void function FD_IntroMusicInit()

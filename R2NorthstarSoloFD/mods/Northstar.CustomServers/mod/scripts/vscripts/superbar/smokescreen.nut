@@ -39,6 +39,7 @@ global struct SmokescreenStruct
 	float dangerousAreaRadius = -1.0
 	int dpsPilot = 30
 	int dpsTitan = 2200
+	bool fdRechargingSmoke = false
 
 	array<vector> fxOffsets
 }
@@ -80,6 +81,24 @@ void function Smokescreen_Init()
 void function Smokescreen( SmokescreenStruct smokescreen )
 {
     #if SERVER
+    if ( GAMETYPE == "fd" && smokescreen.isElectric &&
+        smokescreen.damageSource == eDamageSourceId.mp_titanability_smoke &&
+        IsAlive( smokescreen.attacker ) && smokescreen.attacker.IsTitan() &&
+        IsValid( smokescreen.weaponOrProjectile ) &&
+        [ "mp_titanability_smoke", "mp_titanability_electric_smoke" ].contains( smokescreen.weaponOrProjectile.GetWeaponClassName() ) )
+    {
+        var context = FDRL_DamageContext( smokescreen.attacker )
+        if ( context != null && FDRL_Owns( context.run.builds[context.type], "recharging_smoke" ) )
+        {
+            smokescreen.fdRechargingSmoke = true
+            // Match the native Maelstrom damage floor, including on Monarch.
+            smokescreen.dpsPilot = maxint( smokescreen.dpsPilot, 90 )
+            smokescreen.dpsTitan = maxint( smokescreen.dpsTitan, 1350 )
+            smokescreen.smokescreenFX = FX_ELECTRIC_SMOKESCREEN_HEAL
+            smokescreen.deploySound1p = SFX_SMOKE_DEPLOY_BURN_1P
+            smokescreen.deploySound3p = SFX_SMOKE_DEPLOY_BURN_3P
+        }
+    }
     var fdContext = FDRL_DamageContext( smokescreen.weaponOrProjectile )
     if ( fdContext == null ) fdContext = FDRL_DamageContext( smokescreen.attacker )
     if ( fdContext != null )
@@ -95,6 +114,10 @@ void function Smokescreen( SmokescreenStruct smokescreen )
     #endif
 	SmokescreenFXStruct fxInfo = Smokescreen_CalculateFXStruct( smokescreen )
 	file.allSmokescreenFX.append( fxInfo )
+	#if SERVER
+	if ( smokescreen.fdRechargingSmoke )
+		thread FDRechargeSmokeShield( smokescreen.attacker, fxInfo, smokescreen.lifetime, smokescreen.fxXYRadius, smokescreen.fxZRadius )
+	#endif
 
 	array<entity> thermiteBurns = GetActiveThermiteBurnsWithinRadius( fxInfo.center, fxInfo.radius )
 	foreach ( thermiteBurn in thermiteBurns )
@@ -133,6 +156,38 @@ void function Smokescreen( SmokescreenStruct smokescreen )
 
 	thread DestroySmokescreen( smokescreen, smokescreen.lifetime, fxInfo, traceBlocker, fxEntities )
 }
+
+#if SERVER
+void function FDRechargeSmokeShield( entity titan, SmokescreenFXStruct fxInfo, float lifetime, float radius, float height )
+{
+    titan.EndSignal( "OnDeath" )
+    titan.EndSignal( "OnDestroy" )
+    svGlobal.levelEnt.EndSignal( "CleanUpEntitiesForRoundEnd" )
+    entity soul = titan.GetTitanSoul()
+    float expires = Time() + lifetime
+    float shieldCredit = 0.0
+    while ( Time() + 0.24 <= expires && IsValid( soul ) && IsAlive( titan ) &&
+        titan.IsTitan() && titan.GetTitanSoul() == soul && !FDRL_IsCleanup() )
+    {
+        wait 0.25
+        if ( !titan.IsTitan() || titan.GetTitanSoul() != soul || FDRL_IsCleanup() ) return
+        vector center = titan.GetWorldSpaceCenter()
+        foreach ( vector puff in fxInfo.fxWorldPositions )
+        {
+            if ( Distance2D( center, puff ) > radius || fabs( center.z - puff.z ) > height ) continue
+            if ( TraceLine( puff, center, [ titan ], TRACE_MASK_SOLID_BRUSHONLY, TRACE_COLLISION_GROUP_NONE ).fraction < 1.0 ) continue
+            if ( "fdrlSmokeShieldAt" in soul.s && Time() - FDRL_Number( soul.s.fdrlSmokeShieldAt ) < 0.24 ) break
+            soul.s.fdrlSmokeShieldAt <- Time()
+            int maximum = soul.GetShieldHealthMax()
+            shieldCredit += maximum * 0.025
+            int restored = int( shieldCredit )
+            shieldCredit -= float( restored )
+            soul.SetShieldHealth( minint( maximum, soul.GetShieldHealth() + restored ) )
+            break
+        }
+    }
+}
+#endif
 
 SmokescreenFXStruct function Smokescreen_CalculateFXStruct( SmokescreenStruct smokescreen )
 {

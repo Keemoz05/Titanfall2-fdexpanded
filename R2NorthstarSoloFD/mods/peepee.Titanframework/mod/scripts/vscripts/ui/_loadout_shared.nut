@@ -1297,9 +1297,21 @@ void function OnWeaponButton_Focused( var button )
 
 	int itemType = file.buttonItemData[ button ].itemType
 	int buttonID = int( Hud_GetScriptID( button ) )
+	int previewCategory=uiGlobal.editingWeaponCategory
+	if(FDRL_FlexibleBackup() && uiGlobal.editingLoadoutProperty=="weapon3")
+	{
+		// Backup combines primary guns and secondary guns in one category.
+		// The preview must use the selected gun's native list, not that mixed index.
+		array<ItemDisplayData> nativeItems=GetVisibleItemsOfType(itemType)
+		buttonID=-1
+		foreach(int index,ItemDisplayData item in nativeItems)
+			if(item.ref==itemRef) { buttonID=index; break }
+		if(buttonID<0) return
+		previewCategory=-1
+	}
 
 	if ( itemType == eItemTypes.PILOT_PRIMARY || itemType == eItemTypes.PILOT_SECONDARY )
-		RunMenuClientFunction( "PreviewPilotWeapon", itemType, buttonID, uiGlobal.editingWeaponCategory )
+		RunMenuClientFunction( "PreviewPilotWeapon", itemType, buttonID, previewCategory )
 }
 
 void function OnWeaponButton_LostFocus( var button )

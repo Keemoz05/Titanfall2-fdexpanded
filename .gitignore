@@ -6,7 +6,6 @@
 !/.gitattributes
 !/AGENTS.md
 !/README.md
-!/CONTRIBUTING.md
 !/THIRD_PARTY_NOTICES.md
 !/LICENSE
 !/manifest.json
@@ -57,6 +56,7 @@
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/earn_meter/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/melee/
+!/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/mp/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/rodeo/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/titan/
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/weapons/
@@ -65,6 +65,7 @@
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/_gamemode_fd.nut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/melee/_melee_synced_titan.gnut
+!/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/mp/spawn_wave.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/rodeo/_rodeo_titan.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/sh_message_utils.gnut
 !/R2NorthstarSoloFD/mods/Northstar.Custom/mod/scripts/vscripts/titan/sh_titan_embark.gnut
@@ -84,17 +85,21 @@
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/gamemodes/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/item_inventory/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/pilot/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/rodeo/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/superbar/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/titan/
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/vehicle/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/weapons/
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/cfg/autoexec_ns_server.cfg
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_anim.gnut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_codecallbacks_common.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_loadouts_mp.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_on_spawned.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_remote_functions_mp.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/_utility_shared.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/_ai_mortar_spectres.gnut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/_ai_personal_shield.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/ai/_ai_turret.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/earn_meter/sv_earn_meter.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/gamemodes/_gamemode_fd.nut
@@ -103,11 +108,14 @@
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_changemap.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_codecallbacks.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_gamestate_mp.nut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_goblin_dropship.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/mp/_score.nut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/pilot/_zipline.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/rodeo/_rodeo_titan.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/superbar/smokescreen.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/titan/_replacement_titans.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/titan/_titan_health.gnut
+!/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/vehicle/_vehicle_dropship_new.nut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/weapon_xp.gnut
 !/R2NorthstarSoloFD/mods/Northstar.CustomServers/mod/scripts/vscripts/weapons/_vortex.nut
 
@@ -121,6 +129,7 @@
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/resource/ui/menus/
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/mp/
+!/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titan/
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/ui/
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/resource/ui/menus/panels/
@@ -145,6 +154,7 @@
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_progression.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_titan_xp.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_weapon_xp.gnut
+!/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titan/sh_titan.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titan_xp.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/fd_framework_bridge.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/io_persistence/client/io_persistence_util.gnut
@@ -181,6 +191,15 @@
 !/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/entity_status_layout.gnut
 !/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/mp_entity_status.gnut
 !/R2NorthstarSoloFD/mods/Raintrap341.EntityStatus/mod/scripts/vscripts/ui/modsettings_entity_status.nut
+
+# Modified source only: Moblin.Archon
+!/R2NorthstarSoloFD/mods/Moblin.Archon/
+/R2NorthstarSoloFD/mods/Moblin.Archon/**
+!/R2NorthstarSoloFD/mods/Moblin.Archon/mod/
+!/R2NorthstarSoloFD/mods/Moblin.Archon/mod/scripts/
+!/R2NorthstarSoloFD/mods/Moblin.Archon/mod/scripts/vscripts/
+!/R2NorthstarSoloFD/mods/Moblin.Archon/mod/scripts/vscripts/weapons/
+!/R2NorthstarSoloFD/mods/Moblin.Archon/mod/scripts/vscripts/weapons/mp_weapon_tether.nut
 
 # Runtime, generated output and credentials stay local.
 __pycache__/

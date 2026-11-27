@@ -33,7 +33,7 @@ WeaponData
 
 	"offhand_keep_primary_in_hand" 					"1"
 
-	"OnWeaponPrimaryAttack"							"OnWeaponPrimaryAttack_titanability_rearm"
+	"OnWeaponPrimaryAttack"							"OnWeaponPrimaryAttack_fdrl_rearm"
 	"OnWeaponNPCPrimaryAttack"						"OnWeaponNPCPrimaryAttack_titanability_rearm"
 	"OnWeaponAttemptOffhandSwitch"					"OnWeaponAttemptOffhandSwitch_titanability_rearm"
 

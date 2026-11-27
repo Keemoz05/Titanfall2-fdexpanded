@@ -1,103 +1,103 @@
+// Difficulty list in the Frontier Defense Expanded menu style. Placed by fd_solo.nut.
 resource/ui/menus/fd_solo_difficulty.menu
 {
-menu
-{
-ControlName Frame
-xpos 0
-ypos 0
-wide f0
-tall f0
-visible 1
-enabled 1
-PaintBackgroundType 0
-infocus_bgcolor_override "0 0 0 0"
-outoffocus_bgcolor_override "0 0 0 0"
-Vignette
-{
-ControlName ImagePanel
-InheritProperties MenuVignette
-}
-Title
-{
-ControlName Label
-InheritProperties MenuTitle
-labelText "CHOOSE DIFFICULTY"
-}
-Difficulty0
-{
-ControlName RuiButton
-InheritProperties RuiSmallButton
-xpos c-250
-ypos 170
-wide 500
-tall 65
-visible 1
-enabled 1
-navUp Difficulty4
-navDown Difficulty1
-navLeft Difficulty0
-navRight Difficulty0
-}
-Difficulty1
-{
-ControlName RuiButton
-InheritProperties RuiSmallButton
-xpos c-250
-ypos 255
-wide 500
-tall 65
-visible 1
-enabled 1
-navUp Difficulty0
-navDown Difficulty2
-navLeft Difficulty1
-navRight Difficulty1
-}
-Difficulty2
-{
-ControlName RuiButton
-InheritProperties RuiSmallButton
-xpos c-250
-ypos 340
-wide 500
-tall 65
-visible 1
-enabled 1
-navUp Difficulty1
-navDown Difficulty3
-navLeft Difficulty2
-navRight Difficulty2
-}
-Difficulty3
-{
-ControlName RuiButton
-InheritProperties RuiSmallButton
-xpos c-250
-ypos 425
-wide 500
-tall 65
-visible 1
-enabled 1
-navUp Difficulty2
-navDown Difficulty4
-navLeft Difficulty3
-navRight Difficulty3
-}
-Difficulty4
-{
-ControlName RuiButton
-InheritProperties RuiSmallButton
-xpos c-250
-ypos 510
-wide 500
-tall 65
-visible 1
-enabled 1
-navUp Difficulty3
-navDown Difficulty0
-navLeft Difficulty4
-navRight Difficulty4
-}
-
-}
+    menu
+    {
+        ControlName Frame
+        xpos 0
+        ypos 0
+        wide f0
+        tall f0
+        visible 1
+        enabled 1
+        PaintBackgroundType 0
+        infocus_bgcolor_override "0 0 0 0"
+        outoffocus_bgcolor_override "0 0 0 0"
+        Vignette
+        {
+            ControlName ImagePanel
+            InheritProperties MenuVignette
+        }
+        Title
+        {
+            ControlName Label
+            InheritProperties MenuTitle
+            labelText "CHOOSE DIFFICULTY"
+        }
+        ImgTopBar
+        {
+            ControlName ImagePanel
+            InheritProperties MenuTopBar
+        }
+        Backdrop
+        {
+            ControlName ImagePanel
+            image "vgui/HUD/white"
+            scaleImage 1
+            drawColor "0 0 0 170"
+            visible 1
+            mouseInputEnabled 0
+            zpos -1
+        }
+        CurrentMark
+        {
+            ControlName ImagePanel
+            image "vgui/HUD/white"
+            scaleImage 1
+            drawColor "255 184 0 255"
+            visible 1
+            mouseInputEnabled 0
+            zpos 5
+        }
+        Difficulty0
+        {
+            ControlName RuiButton
+            InheritProperties RuiStartMatchButton
+            visible 1
+            enabled 1
+            navUp Difficulty4
+            navDown Difficulty1
+        }
+        Difficulty1
+        {
+            ControlName RuiButton
+            InheritProperties RuiStartMatchButton
+            visible 1
+            enabled 1
+            navUp Difficulty0
+            navDown Difficulty2
+        }
+        Difficulty2
+        {
+            ControlName RuiButton
+            InheritProperties RuiStartMatchButton
+            visible 1
+            enabled 1
+            navUp Difficulty1
+            navDown Difficulty3
+        }
+        Difficulty3
+        {
+            ControlName RuiButton
+            InheritProperties RuiStartMatchButton
+            visible 1
+            enabled 1
+            navUp Difficulty2
+            navDown Difficulty4
+        }
+        Difficulty4
+        {
+            ControlName RuiButton
+            InheritProperties RuiStartMatchButton
+            visible 1
+            enabled 1
+            navUp Difficulty3
+            navDown Difficulty0
+        }
+        FooterButtons
+        {
+            ControlName CNestedPanel
+            InheritProperties FooterButtons
+        }
+    }
 }

@@ -1,0 +1,42 @@
+# Release readiness
+
+The release is a standalone folder on GitHub Releases. Thunderstore or Nexus pages may
+point to it. The root [player guide](../../README.md) is the listing text. Players use
+the [installation steps](../INSTALLATION.md). The first release is a friends test.
+
+## Why standalone
+
+The mod ships changed copies of the three Northstar mods and four community mods.
+When two enabled mods share a name, Northstar turns both off. So the package can't go
+into a normal mod-manager profile. It runs from its own `R2FDExpanded` folder instead,
+started by `Play FD Expanded.bat` (`NorthstarLauncher.exe -profile=R2FDExpanded`).
+
+## Build
+
+1. `python tools/build_profile.py --download` builds a clean profile from the
+   hash-checked archives in `dependencies.lock.json` plus the tracked changes.
+2. `python tools/package_standalone.py --output .fd-preparation/releases/FD-Expanded-<version>.zip`
+   checks the build against current source and writes the ZIP and a `.sha256.txt` file.
+3. Run `tests/runners/Test-FDStandalonePackage.ps1` on the ZIP (see [tests](../../tests/README.md)).
+
+The ZIP holds `Play FD Expanded.bat` and `R2FDExpanded/` (Northstar 1.31.13 `Northstar.dll`,
+`LEGAL.txt`, 12 mods, `enabledmods.json`, `fd-package.json` and `docs/` with licenses).
+Test helpers (`Local.FDQuickTest`, `fd_test_run`, free Titan and Core commands) are
+included on purpose for the friends test.
+
+## 0.1.0 friends test build (2026-11-25)
+
+- `FD-Expanded-0.1.0.zip`: 1,370 files, 121,824,386 bytes, build fingerprint `36870b28e145`.
+- SHA-256 `2c2cae652b458e4cc6446af70511b8f34475a28cd9814f526dbd7ca941b3544c`.
+- Clean build matched the live mods exactly, except three unused EntityStatus draft images.
+- Package test passed: all files matched, all 12 mods loaded once, no script errors,
+  main menu reached. An earlier failed run was a log-buffering gap in the test, not a stall.
+
+## Before a public release
+
+- Play the friends test: install from the ZIP, full match, Retry, Save/Resume, LAN and internet join.
+- Record TitanFramework and EntityStatus permission evidence and notices. Review adapted game material.
+- Decide whether test helpers stay in the public build.
+- Add the release link and showcase video to the README. Upload only on request.
+
+See the [distribution status](../../manifests/distribution-status.json) for release records.

@@ -1,7 +1,7 @@
 untyped
 globalize_all_functions
 
-const array<string> FDRL_BUFF_IDS = ["slipstream","shield_gate","core_guard","overdrive","extended_operation","ion_flight","legion_wall","heat_shield","vortex_shield","hit_and_run","stim","cloak","phase"]
+const array<string> FDRL_BUFF_IDS = ["slipstream","shield_gate","core_guard","overdrive","extended_operation","ion_flight","legion_wall","heat_shield","vortex_shield","stim","cloak","phase"]
 
 string function FDRL_BuffName(string id)
 {
@@ -60,8 +60,6 @@ array function FDRL_ActiveBuffs(entity player)
     }
     else
     {
-        if(FDRL_PilotHasAugment(player,"hit_and_run") && "fdrlHitRunUntil" in player.s)
-            FDRL_AddBuff(rows,"hit_and_run",player.s.fdrlHitRunUntil,3.0)
         if("fdrlStimEndsAt" in player.s && StatusEffect_Get(player,eStatusEffect.speed_boost)>0.0)
             FDRL_AddBuff(rows,"stim",player.s.fdrlStimEndsAt)
         if(IsCloaked(player)) FDRL_AddBuff(rows,"cloak",player.GetCloakEndTime())

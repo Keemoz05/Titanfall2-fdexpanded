@@ -57,7 +57,7 @@ $fdFrameworkMeta.Scripts += @{Path='fd_native_ui_verify.nut';RunOn='UI';UICallba
 [IO.File]::WriteAllText((Join-Path $fdFrameworkMod 'mod.json'),($fdFrameworkMeta | ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
 $fdTabSource = Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_rl_tab.nut'
 [IO.File]::WriteAllText($fdTabSource,((Get-Content $fdTabSource -Raw).Replace('untyped',"untyped`nglobal function FDRL_TestNativeTab`nglobal function FDRL_TestNativeTabDelayed") + "`n" + (Get-Content (Join-Path $PSScriptRoot '../fixtures/fd_native_tab_verify.nut') -Raw).Replace('global function FDRL_TestNativeTabDelayed','').Replace('global function FDRL_TestNativeTab','')),[Text.UTF8Encoding]::new($false))
-[IO.File]::WriteAllText($fdTabSource,(Get-Content $fdTabSource -Raw).Replace('    file.ready = true','    file.ready = true`n    FDRL_TestNativeTabDelayed()').Replace('`n',"`n"),[Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllText($fdTabSource,(Get-Content $fdTabSource -Raw).Replace('    file.ready = true','    file.ready = true`n    FDRL_TestNativeTabDelayed()`n    RunUIScript("FDNativeUIVerify_Check")').Replace('`n',"`n"),[Text.UTF8Encoding]::new($false))
 $fdClientSource = Join-Path $fdLocalMod 'mod\scripts\vscripts\fd_rl_client.nut'
 [IO.File]::WriteAllText($fdClientSource,(Get-Content $fdClientSource -Raw).Replace('FDRL_TabInit()','FDRL_TabInit()`n    FDRL_TestNativeTab()').Replace('`n',"`n"),[Text.UTF8Encoding]::new($false))
 

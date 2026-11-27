@@ -286,6 +286,7 @@ void function OnTeamTitanSelectMenu_NavigateBack()
 		return
 	}
 
+	if ( FDSolo_LeaveMenu( true ) ) return
 	LeaveDialog()
 	return
 }

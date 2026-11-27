@@ -22,9 +22,10 @@ void function FDRL_PassiveTitanThink(entity titan,var build)
     float previous="fdrlShieldTickAt" in soul.s?FDRL_Number(soul.s.fdrlShieldTickAt):Time()
     soul.s.fdrlShieldTickAt <- Time()
     if(!build.augments.contains("shield_recovery") || FDRL_IsCleanup() || !IsAlive(titan) ||
-        titan.ContextAction_IsActive() || Time()-FDRL_Number(soul.s.fdrlLastDamageAt)<5.0) return
+        titan.ContextAction_IsActive() || Time()-FDRL_Number(soul.s.fdrlLastDamageAt)<10.0) return
     float elapsed=min(1.0,max(0.0,Time()-previous))
-    int amount=int(floor(soul.GetShieldHealthMax()*0.10*elapsed))
+    int amount=int(floor(soul.GetShieldHealthMax()*0.05*elapsed))
+    // Shield-only restoration. Excess cannot become Titan health.
     if(amount>0) soul.SetShieldHealth(minint(soul.GetShieldHealthMax(),soul.GetShieldHealth()+amount))
 }
 
@@ -54,35 +55,6 @@ void function FDRL_PassiveKill(entity victim,entity attacker,var info)
             }
         }
     }
-    // Benefits only apply to living Pilots on foot, including Titanless. Damage
-    // from an Auto-Titan or another owned Titan source is not a Pilot kill.
-    if(!context.pilot || !IsAlive(player) || player.IsTitan()) return
-    if(run.pilotAugments.contains("ordnance_scavenger")) FDRL_OrdnanceScavenge(player)
-    if(run.pilotAugments.contains("hit_and_run"))
-    {
-        if("fdrlHitRunEffect" in player.s) StatusEffect_Stop(player,expect int(player.s.fdrlHitRunEffect))
-        player.s.fdrlHitRunEffect <- StatusEffect_AddTimed(player,eStatusEffect.speed_boost,0.25,3.0,0.0)
-        player.s.fdrlHitRunUntil <- Time()+3.0
-    }
-}
-
-void function FDRL_OrdnanceScavenge(entity player)
-{
-    entity weapon=player.GetOffhandWeapon(OFFHAND_ORDNANCE)
-    if(!IsValid(weapon)) return
-    int capacity=weapon.GetWeaponSettingInt(eWeaponVar.ammo_clip_size)
-    if(capacity<=0) return
-    int clip=weapon.GetWeaponPrimaryClipCount()
-    if(!("fdrlScavengeWeapon" in player.s) || player.s.fdrlScavengeWeapon!=weapon)
-    {
-        player.s.fdrlScavengeWeapon <- weapon
-        player.s.fdrlScavengeFraction <- 0.0
-    }
-    if(clip>=capacity) { player.s.fdrlScavengeFraction=0.0; return }
-    float progress=FDRL_Number(player.s.fdrlScavengeFraction)+maxint(1,weapon.GetWeaponSettingInt(eWeaponVar.ammo_per_shot))*0.20
-    int restored=int(floor(progress+0.0001))
-    weapon.SetWeaponPrimaryClipCount(minint(capacity,clip+restored))
-    player.s.fdrlScavengeFraction=clip+restored>=capacity?0.0:progress-restored
 }
 
 void function FDRL_KillSmoke(vector origin,entity player,entity attacker,var context)
@@ -110,13 +82,7 @@ void function FDRL_KillSmoke(vector origin,entity player,entity attacker,var con
 
 void function FDRL_PilotPassivesReset(entity player)
 {
-    if("fdrlHitRunEffect" in player.s)
-    {
-        StatusEffect_Stop(player,expect int(player.s.fdrlHitRunEffect))
-        delete player.s.fdrlHitRunEffect
-    }
-    foreach(string key in ["fdrlHitRunUntil","fdrlScavengeWeapon","fdrlScavengeFraction","fdrlPassiveKillDone"])
-        if(key in player.s) delete player.s[key]
+    if("fdrlPassiveKillDone" in player.s) delete player.s.fdrlPassiveKillDone
     player.s.fdrlTripleUsed <- false
     player.s.fdrlTripleArmed <- false
     player.s.fdrlDoubleJumpAt <- -1.0
@@ -124,6 +90,7 @@ void function FDRL_PilotPassivesReset(entity player)
 
 void function FDRL_PilotPassivesAttach(entity player)
 {
+    AddPlayerMovementEventCallback(player,ePlayerMovementEvents.DODGE,FDRL_PilotDashUsed)
     AddPlayerMovementEventCallback(player,ePlayerMovementEvents.DOUBLE_JUMP,FDRL_PilotDoubleJump)
     AddPlayerMovementEventCallback(player,ePlayerMovementEvents.TOUCH_GROUND,FDRL_PilotLanded)
     AddPlayerMovementEventCallback(player,ePlayerMovementEvents.JUMP,FDRL_PilotNativeJump)
@@ -181,11 +148,10 @@ void function FDRL_PilotAirControl(entity player)
     float speed=expect float(player.GetPlayerSettingsField("airSpeed"))
     float accel=expect float(player.GetPlayerSettingsField("airAcceleration"))
     accel=float(GetCurrentPlaylistVarInt("custom_air_accel_pilot",int(accel)))
-    // No augment-specific air-speed ceiling. Keep the acceleration target at
-    // least as fast as the current horizontal motion, within native physics.
-    vector velocity=player.GetVelocity()
-    float boostedSpeed=max(speed,Length(<velocity.x,velocity.y,0>))
-    float boostedAccel=accel*4.0
+    // Raise the native air wish speed without chasing existing momentum.
+    // Native air movement preserves faster earned momentum without adding a shove.
+    float boostedSpeed=speed*1.25
+    float boostedAccel=accel*2.5
     // Native movement scripts write their own values during a rodeo or sequence.
     // Only replace the normal baseline and only restore values this perk owns.
     float currentSpeed=float(player.kv.airSpeed)
@@ -213,17 +179,8 @@ void function FDRL_PilotPassiveThink(entity player)
     player.EndSignal("OnDestroy")
     while(true)
     {
-        if(FDRL_IsCleanup() || !FDRL_PilotHasAugment(player,"ordnance_scavenger"))
-            foreach(string key in ["fdrlScavengeWeapon","fdrlScavengeFraction"])
-                if(key in player.s) delete player.s[key]
         FDRL_PilotAirControl(player)
         FDRL_WingmanOwnMount(player)
-        if((!IsAlive(player) || player.IsTitan() || !FDRL_PilotHasAugment(player,"hit_and_run") || FDRL_IsCleanup()) && "fdrlHitRunEffect" in player.s)
-        {
-            StatusEffect_Stop(player,expect int(player.s.fdrlHitRunEffect))
-            delete player.s.fdrlHitRunEffect
-            if("fdrlHitRunUntil" in player.s) delete player.s.fdrlHitRunUntil
-        }
         WaitFrame()
     }
 }

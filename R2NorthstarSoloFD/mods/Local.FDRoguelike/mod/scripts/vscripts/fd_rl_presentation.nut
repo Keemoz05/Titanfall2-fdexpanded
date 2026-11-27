@@ -7,12 +7,11 @@ var function OnWeaponPrimaryAttack_fdrl_presentation( entity weapon, WeaponPrima
     // The saved key equips one borrowed copy. Its native fire controller casts
     // once; its one round prevents a second attack from mouse input. Shields
     // keep their held sphere, and Pulse Blade fires only from its toss event.
-    // Fire Wall's existing saved-command cast also consumes just one round.
     string name = weapon.GetWeaponClassName()
     if ( name == "mp_weapon_fdrl_grenade_sonar" ) return 0
     if ( name == "mp_titanweapon_fdrl_heat_shield" || name == "mp_titanweapon_fdrl_vortex_shield" ) return 0
-    if ( name == "mp_titanweapon_fdrl_flame_wall" ) return 1
-    #if SERVER
+    // Native prediction supplies the first-person beam, muzzle and screen FX.
+    // Each carrier lives for one cast, so latch independently in both realms.
     if ( !( "fdrlPresentationFired" in weapon.s ) )
     {
         weapon.s.fdrlPresentationFired <- true
@@ -22,9 +21,9 @@ var function OnWeaponPrimaryAttack_fdrl_presentation( entity weapon, WeaponPrima
             case "mp_titanweapon_fdrl_laser_lite": OnWeaponPrimaryAttack_titanweapon_laser_lite( weapon, attackParams ); break
             case "mp_titanweapon_fdrl_arc_wave": OnWeaponPrimaryAttack_titanweapon_arc_wave( weapon, attackParams ); break
             case "mp_titanweapon_fdrl_dumbfire_rockets": OnWeaponPrimaryAttack_titanweapon_dumbfire_rockets( weapon, attackParams ); break
+            case "mp_titanweapon_fdrl_flame_wall": OnWeaponPrimaryAttack_FlameWall( weapon, attackParams ); break
         }
     }
-    #endif
     return 1
 }
 

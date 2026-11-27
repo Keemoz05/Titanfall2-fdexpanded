@@ -2,6 +2,12 @@ untyped
 globalize_all_functions
 
 #if SERVER
+void function FDRL_PilotDashUsed(entity player)
+{
+    if(!IsAlive(player) || player.IsTitan() || !FDRL_PilotHasAugment(player,"pilot_dash")) return
+    EmitSoundOnEntityOnlyToPlayer(player,player,"Jumpjet_Jet_Start_1P")
+    EmitSoundOnEntityExceptToPlayer(player,player,"Jumpjet_Jet_Start_3P")
+}
 void function FDRL_PilotDashServerInit()
 {
     if(GAMETYPE!="fd") return
@@ -32,11 +38,56 @@ struct
     float pressed=-1.0
     bool held=false
     bool owned=false
+    array<var> tracks
+    array<var> bars
+    array arcs
+    bool ready=false
     bool wingman=false
 } fdPilotDash
+
+table function FDRL_ReticleArcCreate(string trackName,string barName,int start,int count)
+{
+    table arc={track=HudElement(trackName),bar=HudElement(barName),segments=[],bases=[],widths=[],shown=false}
+    for(int i=0;i<count;i++)
+    {
+        var base=HudElement(trackName+"Segment"+i)
+        var fill=HudElement(barName+"Segment"+i)
+        // Native image rotation is counterclockwise in screen coordinates.
+        float rotation=-45.0+(float(start+i)+0.5)*90.0/40.0
+        Hud_SetRotation(base,rotation)
+        Hud_SetRotation(fill,rotation)
+        arc.segments.append(fill)
+        arc.bases.append(base)
+        arc.widths.append(Hud_GetBaseWidth(fill))
+    }
+    return arc
+}
+
+// Native image panels share one curve and an unlit solid HUD material.
+void function FDRL_ReticleArcPaint(table arc,bool visible,float charge,vector readyColor)
+{
+    Hud_SetVisible(arc.track,visible)
+    Hud_SetVisible(arc.bar,visible && charge>0.0)
+    if(!visible && !arc.shown) return
+    arc.shown=visible
+    foreach(var base in arc.bases) Hud_SetVisible(base,visible)
+    if(!visible) foreach(var segment in arc.segments) Hud_Hide(segment)
+    if(!visible) return
+    for(int i=0;i<arc.segments.len();i++)
+    {
+        float portion=clamp(charge*float(arc.segments.len())-float(i),0.0,1.0)
+        var segment=arc.segments[i]
+        Hud_SetVisible(segment,portion>0.0)
+        Hud_SetWidth(segment,maxint(1,int(float(arc.widths[i])*portion)))
+        if(charge>=0.999) Hud_SetColor(segment,int(readyColor.x),int(readyColor.y),int(readyColor.z),255)
+        else Hud_SetColor(segment,235,235,235,255)
+    }
+}
 void function FDRL_PilotDashClientInit()
 {
     if(GAMETYPE!="fd") return
+    PrecacheHUDMaterial($"vgui/fdrl/reticle_white")
+    AddCallback_OnClientScriptInit(FDRL_PilotDashHUDCreate)
     RegisterButtonPressedCallback(KEY_LSHIFT,void function(entity player)
     {
         if(fdPilotDash.held) return
@@ -57,6 +108,34 @@ void function FDRL_PilotDashPacket(table packet)
 {
     fdPilotDash.owned="pilotAugments" in packet && expect bool(packet.pilotAugments.contains("pilot_dash"))
     fdPilotDash.wingman="titanless" in packet && expect bool(packet.titanless)
+}
+void function FDRL_PilotDashHUDCreate(entity unused)
+{
+    if(fdPilotDash.ready) return
+    for(int i=0;i<2;i++)
+    {
+        fdPilotDash.tracks.append(HudElement("FDRLPilotDashTrack"+i))
+        fdPilotDash.bars.append(HudElement("FDRLPilotDashBar"+i))
+        fdPilotDash.arcs.append(FDRL_ReticleArcCreate("FDRLPilotDashTrack"+i,"FDRLPilotDashBar"+i,i==0?0:21,19))
+    }
+    fdPilotDash.ready=true
+    thread FDRL_PilotDashHUDThink()
+}
+void function FDRL_PilotDashHUDThink()
+{
+    while(true)
+    {
+        entity player=GetLocalClientPlayer()
+        bool visible=fdPilotDash.owned && IsValid(player) && IsAlive(player) && !player.IsTitan() &&
+            GetLocalViewPlayer()==player && !clGlobal.isMenuOpen && !clGlobal.isSoloDialogMenuOpen &&
+            !clGlobal.showingScoreboard && (player.GetCinematicEventFlags() & CE_FLAG_HIDE_MAIN_HUD)==0
+        for(int i=0;i<2;i++)
+        {
+            float charge=visible?clamp((player.GetDodgePower()-i*50.0)/50.0,0.0,1.0):0.0
+            FDRL_ReticleArcPaint(expect table(fdPilotDash.arcs[i]),visible,charge,<0,235,245>)
+        }
+        WaitFrame()
+    }
 }
 bool function FDRL_ClientWingman() { return fdPilotDash.wingman }
 void function FDRL_PilotDashInput(entity player)

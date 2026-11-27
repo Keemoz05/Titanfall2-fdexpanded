@@ -1,7 +1,6 @@
 untyped
 globalize_all_functions
 
-global const int FDRL_MORTAR_PRICE = 1000
 global const int FDRL_MORTAR_SIZE = 4
 table fdrlMortarSquads
 table fdrlMortarShields={next=0.0,units=[]}
@@ -159,14 +158,14 @@ void function FDRL_MortarThink( entity drone, table squad, int slot )
     float nextMove=0.0
     while ( IsAlive(drone) && !FDRL_IsCleanup() && squad.run.unfinished )
     {
-        entity owner=FDRL_PlayerForRun(squad.run)
+        entity owner=FDRL_MortarOperator(squad)
         if ( !IsValidPlayer(owner) ) { drone.ClearEnemy(); wait 1.0; continue }
         if ( drone.GetOwner()!=owner ) { drone.SetOwner(owner); drone.SetBossPlayer(owner) }
         // Capture the owner's current combat chassis for each new volley. Native
         // projectiles retain that context after death, embark or next-type edits.
         entity body=owner.IsTitan() ? owner : owner.GetPetTitan()
         string type=IsValid(body) && IsAlive(body) ? FDRL_TitanType(body) : FDFW_Type(GetActiveTitanLoadout(owner).titanClass)
-        drone.s.fdrlDamageContext <- {run=squad.run,type=type,pilot=false}
+        drone.s.fdrlDamageContext <- {run=FDRL_Run(owner),type=type,pilot=false}
         entity target=FDRL_MortarTarget(drone.GetOrigin(),drone.GetEnemy())
         if ( IsValid(target) )
         {
@@ -215,6 +214,16 @@ table function FDRL_MortarCreate( entity player, vector origin, var restored = n
 
 vector function FDRL_MortarSpawnPoint(entity player,vector origin,int slot,array used)
 {
+    vector ornull point=FDRL_MortarFindLaunch(player,origin,slot,used)
+    entity harvester=GetGlobalNetEnt("FD_activeHarvester")
+    if(point==null && IsValid(harvester) && harvester.GetOrigin()!=origin)
+        point=FDRL_MortarFindLaunch(player,harvester.GetOrigin(),slot,used)
+    if(point==null) throw "No clear drone launch position near the buyer or Harvester"
+    return expect vector(point)
+}
+
+vector ornull function FDRL_MortarFindLaunch(entity player,vector origin,int slot,array used)
+{
     for(int sample=0;sample<24;sample++)
     {
         vector point=origin+AnglesToForward(<0,slot*90.0+float(sample%8)*45.0,0>)*(240.0+float(sample/8)*120.0)+<0,0,180.0+float(sample/8)*120.0>
@@ -224,8 +233,7 @@ vector function FDRL_MortarSpawnPoint(entity player,vector origin,int slot,array
         foreach(entity unit in used) if(IsValid(unit) && DistanceSqr(unit.GetOrigin(),point)<100.0*100.0) occupied=true
         if(!occupied) return point
     }
-    throw "No clear drone launch position near the owner"
-    unreachable
+    return null
 }
 
 void function FDRL_MortarSpawn(table squad,entity player,vector origin,var restored=null)
@@ -265,6 +273,9 @@ entity function FDRL_MortarSpawnDrone(table squad,entity player,vector point,int
         drone.s.fdrlMortarSlot <- slot
         drone.s.fdrlDamageContext <- {run=squad.run,type=FDFW_Type(GetActiveTitanLoadout(player).titanClass),pilot=false}
         DispatchSpawn(drone)
+        drone.Minimap_SetCustomState(eMinimapObject_npc.AI_PVEOBJECTIVE)
+        drone.Minimap_AlwaysShow(TEAM_MILITIA,null)
+        drone.Minimap_SetAlignUpright(true)
         drone.SetHearingSensitivity(0)
         drone.SetAttackMode(true)
         drone.SetTitle("Mortar Hunter Drone")
@@ -335,6 +346,45 @@ void function FDRL_MortarStartWave(entity player,int wave)
 bool function FDRL_MortarOwned(var run) { return run!=null && "mortarHunter" in run && expect bool(run.mortarHunter) }
 var function FDRL_MortarSquad(var run) { return run in fdrlMortarSquads ? fdrlMortarSquads[run] : null }
 
+// One squad per team. It belongs to the match, so it stays when the buyer leaves.
+var function FDRL_MortarTeamSquad()
+{
+    foreach(var run,var squad in fdrlMortarSquads) return squad
+    return null
+}
+bool function FDRL_MortarTeamOwned()
+{
+    if(fdrlMortarSquads.len()>0) return true
+    foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA)) if(FDRL_MortarOwned(FDRL_Run(player))) return true
+    foreach(run in FDRL_AwayRuns()) if(FDRL_MortarOwned(run)) return true
+    return false
+}
+int function FDRL_MortarTeamCount()
+{
+    var squad=FDRL_MortarTeamSquad()
+    return squad==null ? 0 : FDRL_MortarLiving(expect table(squad)).len()
+}
+// The buyer directs the drones. While the buyer is away, another player does.
+entity function FDRL_MortarOperator(table squad)
+{
+    entity owner=FDRL_PlayerForRun(squad.run)
+    if(IsValidPlayer(owner)) return owner
+    foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA)) if(IsValidPlayer(player) && FDRL_Run(player)!=null) return player
+    return null
+}
+// Refill a squad whose buyer is away; present buyers refill through FDRL_MortarStartWave.
+void function FDRL_MortarStartWaveAway(int wave)
+{
+    entity harvester=GetGlobalNetEnt("FD_activeHarvester")
+    foreach(var run,var squad in clone fdrlMortarSquads)
+    {
+        if(IsValidPlayer(FDRL_PlayerForRun(run)) || squad.refreshedWave==wave || squad.busy) continue
+        if("retry" in run && run.retry.wave==wave && run.retry.restored) continue
+        entity operator=FDRL_MortarOperator(expect table(squad))
+        if(IsValidPlayer(operator) && IsValid(harvester) && FDRL_MortarRestoreFull(operator,expect table(squad),harvester.GetOrigin())) squad.refreshedWave=wave
+    }
+}
+
 int function FDRL_MortarCount(var run)
 {
     return run in fdrlMortarSquads ? FDRL_MortarLiving(expect table(fdrlMortarSquads[run])).len() : 0
@@ -402,34 +452,37 @@ void function FDRL_MortarBindUse(entity player)
 
 void function FDRL_MortarUse(entity player)
 {
-    if(FDRL_InfantryCanAccept(player)) return
     var squad=FDRL_MortarSquad(FDRL_Run(player))
+    if(squad==null) squad=FDRL_MortarTeamSquad()
     if(squad!=null) FDRL_MortarRebuild(player,expect table(squad))
 }
 
 void function FDRL_MortarRepairHint(table squad)
 {
-    entity previous=null
-    bool shown=false
+    // Any teammate can repair the team's squad near the Harvester.
+    table shown={}
     while(squad.run.unfinished && FDRL_MortarSquad(squad.run)==squad)
     {
-        entity owner=FDRL_PlayerForRun(squad.run)
-        if(IsValidPlayer(owner) && owner!=previous) FDRL_MortarBindUse(owner)
-        bool available=FDRL_MortarCanRepair(owner,squad)
-        if(IsValidPlayer(previous) && previous!=owner) ServerToClientStringCommand(previous,"fd_rl_mortar_hint 0")
-        if(IsValidPlayer(owner) && (available || shown)) ServerToClientStringCommand(owner,"fd_rl_mortar_hint "+(available ? "1" : "0"))
-        previous=owner
-        shown=available
+        foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA))
+        {
+            if(!IsValidPlayer(player) || FDRL_Run(player)==null) continue
+            FDRL_MortarBindUse(player)
+            bool available=FDRL_MortarCanRepair(player,squad)
+            bool was=player in shown && expect bool(shown[player])
+            if(available || was) ServerToClientStringCommand(player,"fd_rl_mortar_hint "+(available ? "1" : "0"))
+            shown[player] <- available
+        }
+        foreach(var player,var value in clone shown) if(!IsValid(player)) delete shown[player]
         wait 0.25
     }
-    if(IsValidPlayer(previous)) ServerToClientStringCommand(previous,"fd_rl_mortar_hint 0")
+    foreach(var player,var value in shown) if(IsValid(player) && expect bool(value)) ServerToClientStringCommand(expect entity(player),"fd_rl_mortar_hint 0")
 }
 
 bool function FDRL_MortarCanRepair(entity player,table squad)
 {
     entity harvester=GetGlobalNetEnt("FD_activeHarvester")
     if(FDRL_MortarSquad(squad.run)!=squad || !IsValidPlayer(player) || !IsAlive(player) || player.IsTitan() || player.IsPhaseShifted() || player.ContextAction_IsActive() || FDRL_CheckpointBusy() || FDRL_IsCleanup() || GetGameState()!=eGameState.Playing ||
-        FDRL_Run(player)!=squad.run || !FDRL_MortarOwned(squad.run) || squad.busy || !FDRL_MortarNeedsRepair(squad) || !IsValid(harvester) || DistanceSqr(player.GetOrigin(),harvester.GetOrigin())>450.0*450.0) return false
+        FDRL_Run(player)==null || !FDRL_MortarOwned(squad.run) || squad.busy || !FDRL_MortarNeedsRepair(squad) || !IsValid(harvester) || DistanceSqr(player.GetOrigin(),harvester.GetOrigin())>450.0*450.0) return false
     return true
 }
 
@@ -440,6 +493,20 @@ bool function FDRL_MortarRebuild(entity player,table squad)
     { FDRL_Message(player,"No clear drone launch position. Try again near the Harvester."); return false }
     ServerToClientStringCommand(player,"fd_rl_mortar_hint 0")
     return true
+}
+
+void function FDRL_MortarRetryRestoreAway(var run)
+{
+    if(!FDRL_MortarOwned(run) || FDRL_MortarSquad(run)!=null || !("retry" in run)) return
+    entity operator=null
+    foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA)) if(operator==null && IsValidPlayer(player) && FDRL_Run(player)!=null) operator=player
+    if(!IsValidPlayer(operator)) return
+    array records="mortar" in run.retry ? expect array(run.retry.mortar) : []
+    table squad={run=run,units=[],busy=true,refreshedWave=-1}
+    try { FDRL_MortarSpawn(squad,operator,operator.GetOrigin(),records) }
+    catch(ex) { print("[FDRL-MORTAR] Away squad restore failed: "+ex); return }
+    squad.refreshedWave=run.retry.wave
+    FDRL_MortarAttach(operator,squad)
 }
 
 void function FDRL_MortarRetryRestore(entity player,table retry)

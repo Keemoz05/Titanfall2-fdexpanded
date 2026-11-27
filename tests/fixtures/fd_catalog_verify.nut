@@ -23,6 +23,14 @@ void function FDCatalog_AugmentRevision()
     FDRL_Check(!run.reward.cards.contains("field_repair") && !run.reward.cards.contains("emergency_activation"),"Old removed reward cards refresh")
     FDRL_Check(FDRL_RetryRefundRun(run)==2250 && run.shared.augments.len()==0 && !run.titanless && !run.pilotAugments.contains("titanless") && run.pilotAugments.contains("pulse_holo") && run.pilotAugments.contains("battery_raider"),"Old Titanless and retired payments refund once without removing combo/passive")
     FDRL_Check(FDRL_RetryRefundRun(run)==0,"Titanless refund cannot repeat")
+    run.pilotAugments.extend(["ordnance_scavenger","hit_and_run"])
+    FDRL_Check(FDRL_ValidateRunSnapshot(run),"Retired Pilot ownership still loads")
+    foreach(string id in ["ordnance_scavenger","hit_and_run"])
+        FDRL_Check(!FDRL_POOL.contains(id) && !FDRL_OfferEligible(run,"ion",id) && FDRL_BuyBlocked(run,id)!="","Retired Pilot perk removed from shop and rewards: "+id)
+    run.retry=FDRL_NewRetryRecord(1)
+    run.retry.paid=[{kind="augment",ref="ordnance_scavenger",cost=350}]
+    FDRL_Check(FDRL_RetryRefundRun(run)==350 && !run.pilotAugments.contains("ordnance_scavenger") &&
+        run.pilotAugments.contains("hit_and_run"),"Retry refunds a retired Pilot purchase at its original price")
     foreach(bool titanlessFirst in [false,true])
     {
         table fresh=FDRL_NewRun()
@@ -33,7 +41,7 @@ void function FDCatalog_AugmentRevision()
         FDRL_RetryRefundRun(fresh)
         FDRL_Check(fresh.titanless && fresh.pilotAugments.len()==3,"Earlier Titanless/combo/passive survive retry")
     }
-    print("[FD-CATALOG] PASS augment revision: 45 IDs, retired save compatibility, Titanless Pilot migration/order/limits and actual-price retry refunds")
+    print("[FD-CATALOG] PASS augment revision: 44 IDs, retired save compatibility, Titanless Pilot migration/order/limits and actual-price retry refunds")
 }
 
 void function FDCatalog_ServerInit()
@@ -58,9 +66,9 @@ void function FDCatalog_Model()
         table run=FDRL_NewRun()
         FDRL_Prepare(run,0)
         FDRL_Check(!("curse" in run) && !("activeCurse" in run) && !("sale" in run.builds.ion),"Retired rules have no new stored state")
-        FDRL_Check(FDRL_BuyBlocked(run,"field_repair")!="" && FDRL_BuyBlocked(run,"afterburner")!="","Paid prerequisites block")
+        FDRL_Check(FDRL_BuyBlocked(run,"field_repair")!="" && FDRL_BuyBlocked(run,"afterburner")!="","Retired augments stay blocked")
         run.shared.augments=["legion_wall","ion_flight"]
-        FDRL_Check(FDRL_BuyBlocked(run,"field_repair")!="" && FDRL_BuyBlocked(run,"afterburner")=="","Afterburner returns when Borrowed Flight is owned")
+        FDRL_Check(FDRL_BuyBlocked(run,"field_repair")!="" && FDRL_BuyBlocked(run,"afterburner")!="","Retired Afterburner stays blocked with Borrowed Flight")
         foreach(string type in FDRL_TYPES)
         {
             FDRL_Check(FDRL_BuyBlocked(run,"ion_flight")=="Owned" && !FDRL_OfferEligible(run,type,"ion_flight"),"Owned global augment excluded on "+type)
@@ -69,7 +77,8 @@ void function FDCatalog_Model()
         run.pilotAugments=["pulse_holo","battery_raider"]
         FDRL_Check(FDRL_BuyBlocked(run,"movement_demon")!="" && FDRL_BuyBlocked(run,"cloak_phase")!="" && FDRL_BuyBlocked(run,"battery_raider")=="Owned","Pilot combo and passive ownership")
         run.titanless=true
-        FDRL_Check(FDRL_BuyBlocked(run,"shield_gate")!="","Titanless purchase restriction")
+        // Titanless no longer blocks Titan purchases; they can be bought for later.
+        FDRL_Check(FDRL_BuyBlocked(run,"shield_gate")=="","Titanless still allows Titan purchases")
         run.titanless=false
         run.shared.augments.append("shield_gate")
         run.shared.ranks.magazine=2
@@ -91,9 +100,11 @@ void function FDCatalog_Model()
         FDRL_Check(!pick.reward.cards.contains(card) && !FDRL_RewardToken(pick,oldClick,"ion"),"Ready owned card is replaced and old click rejected")
         pick.shared.augments=[]
         foreach(string id in FDRL_POOL) if(!FDRL_IsPilotAugment(id)) pick.shared.augments.append(id)
-        pick.pilotAugments=["titanless","battery_raider","pulse_holo"]
+        // Own every Pilot augment; one owned combo blocks the other combos.
+        pick.pilotAugments=["pulse_holo"]
+        foreach(string id in FDRL_POOL) if(FDRL_IsPilotAugment(id) && !FDRL_IsPilotCombo(id)) pick.pilotAugments.append(id)
         FDRL_RefreshCards(pick,"ion")
-        FDRL_Check(FDRL_JSONEqual(pick.reward.cards,["cash","cash","cash"]),"Exhausted free cards fall back to cash")
+        FDRL_Check(FDRL_JSONEqual(pick.reward.cards,["cash","cash","cash"]),"Exhausted free cards fall back to cash: "+EncodeJSON({cards=pick.reward.cards}))
         run.retry=FDRL_NewRetryRecord(0)
         run.retry.paid=[{kind="armory",ref="burnmeter_arc_trap",cost=125},{kind="upgrade",ref="magazine",cost=1},{kind="armory",ref="burnmeter_harvester_shield",cost=100},{kind="armory",ref="burnmeter_arc_trap",cost=400}]
         run.cash=74
@@ -118,9 +129,9 @@ void function FDCatalog_Model()
             FDRL_Check(FDRL_CategoryBonusText(category,2)!=FDRL_CategoryBonusText(category,4),"Tier four replaces tier two "+category)
         }
         SetConVarInt("fd_rl_test_prices",0)
-        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==500 && FDRL_UpgradePrice()==200,"Normal prices")
+        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==350 && FDRL_UpgradePrice()==200,"Normal prices")
         SetConVarInt("fd_rl_test_prices",1)
-        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==500 && FDRL_UpgradePrice()==200,"Testing retains normal prices")
+        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==350 && FDRL_UpgradePrice()==200,"Testing retains normal prices")
         print("[FD-CATALOG] PASS MODEL native shared/cards/assets, catalog restrictions, nine-Titan ownership, refunds, prices and category text")
     }
     catch(ex) { print("[FD-CATALOG] FAIL MODEL "+ex) }
@@ -292,25 +303,25 @@ void function FDCatalog_Payments(entity player)
             FDRL_HandleCommand(player,["upgrade","shared",stat,type])
             FDRL_Check(run.shared.ranks[stat]==5 && GetPlayerMoney(player)==200,"Point cap takes no payment: "+stat)
         }
-        SetMoneyForPlayer(player,499)
+        SetMoneyForPlayer(player,349)
         FDRL_HandleCommand(player,["buy",""+run.prepared,type,"shield_gate"])
-        FDRL_Check(!run.shared.augments.contains("shield_gate") && GetPlayerMoney(player)==499,"499 coins cannot buy an augment")
-        SetMoneyForPlayer(player,500)
+        FDRL_Check(!run.shared.augments.contains("shield_gate") && GetPlayerMoney(player)==349,"349 coins cannot buy an augment")
+        SetMoneyForPlayer(player,350)
         FDRL_HandleCommand(player,["buy",""+run.prepared,type,"shield_gate"])
-        FDRL_Check(run.shared.augments.contains("shield_gate") && GetPlayerMoney(player)==0,"500 coins buys one augment")
-        SetMoneyForPlayer(player,500)
+        FDRL_Check(run.shared.augments.contains("shield_gate") && GetPlayerMoney(player)==0,"350 coins buys one augment")
+        SetMoneyForPlayer(player,350)
         FDRL_HandleCommand(player,["buy",""+run.prepared,type,"shield_gate"])
-        FDRL_Check(GetPlayerMoney(player)==500 && run.retry.paid.len()==26,"Duplicate augment takes no payment or ledger entry")
+        FDRL_Check(GetPlayerMoney(player)==350 && run.retry.paid.len()==26,"Duplicate augment takes no payment or ledger entry")
         foreach(var record in run.retry.paid)
-            FDRL_Check(record.cost==(record.kind=="augment" ? 500 : 200),"Retry ledger records the actual new payment")
-        FDRL_Check(FDRL_RetryRefundRun(run)==5500 && FDRL_RetryRefundRun(run)==0,"Five full rows and one augment refund their actual payments once")
+            FDRL_Check(record.cost==(record.kind=="augment" ? 350 : 200),"Retry ledger records the actual new payment")
+        FDRL_Check(FDRL_RetryRefundRun(run)==5350 && FDRL_RetryRefundRun(run)==0,"Five full rows and one augment refund their actual payments once")
         foreach(string stat in FDRL_STATS) FDRL_Check(run.shared.ranks[stat]==0,"Paid ranks roll back: "+stat)
         FDRL_Apply(player)
     }
     run.retry=FDRL_NewRetryRecord(expect int(run.prepared))
     SetConVarInt("fd_rl_test_prices",0)
     FDRL_Check(FDRL_MORTAR_PRICE==1000,"Mortar Hunter squad price stays 1000")
-    print("[FD-CATALOG] PASS payments: normal/testing, five rows, caps, 199/200 and 499/500 boundaries, duplicates and actual-paid ledgers")
+    print("[FD-CATALOG] PASS payments: normal/testing, five rows, caps, 199/200 and 349/350 boundaries, duplicates and actual-paid ledgers")
 }
 
 void function FDCatalog_Server()
@@ -336,9 +347,9 @@ void function FDCatalog_Server()
             FDRL_Check(!IsItemLocked(player,ref),"Solo support item is available: "+ref)
         foreach ( string chassis in ["ion","scorch","northstar","ronin","tone","legion","vanguard","#DEFAULT_TITAN_1","#DEFAULT_TITAN_6"] ) FDRL_Check(IsTitanLoadoutAvailable(player,chassis),"Solo Titan is available: "+chassis)
         SetConVarInt("fd_rl_test_prices",0)
-        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==500 && FDRL_UpgradePrice()==200,"Normal augment/point prices")
+        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==350 && FDRL_UpgradePrice()==200,"Normal augment/point prices")
         SetConVarInt("fd_rl_test_prices",1)
-        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==500 && FDRL_UpgradePrice()==200,"Testing retains normal prices")
+        FDRL_Check(FDRL_ShopPrice(GetConVarInt("fd_rl_augment_price"))==350 && FDRL_UpgradePrice()==200,"Testing retains normal prices")
         SetMoneyForPlayer(player,2000)
         FDRL_HandleCommand(player,["buy",""+run.prepared,type,"field_repair"])
         FDRL_Check(GetPlayerMoney(player)==2000 && !run.shared.augments.contains("field_repair"),"Blocked prerequisite takes no payment")
@@ -346,11 +357,11 @@ void function FDCatalog_Server()
         string offered = expect string(run.reward.cards[0])
         array<string> stale = ["choose",""+run.prepared,"0",type,""+run.reward.opening,""+run.reward.revisions[0],offered]
         FDRL_HandleCommand(player,["buy",""+run.prepared,type,offered])
-        FDRL_Check(GetPlayerMoney(player)==1500 && FDRL_BuyBlocked(run,offered)=="Owned" && !run.reward.cards.contains(offered),"Normal payment refreshes ready free cards")
+        FDRL_Check(GetPlayerMoney(player)==1650 && FDRL_BuyBlocked(run,offered)=="Owned" && !run.reward.cards.contains(offered),"Normal payment refreshes ready free cards")
         int claimed = expect int(run.claimed)
         FDRL_HandleCommand(player,stale)
         FDRL_HandleCommand(player,["buy",""+run.prepared,type,offered])
-        FDRL_Check(run.claimed==claimed && GetPlayerMoney(player)==1500,"Old reward and duplicate paid clicks reject")
+        FDRL_Check(run.claimed==claimed && GetPlayerMoney(player)==1650,"Old reward and duplicate paid clicks reject")
         int bought = 1
         for ( int pass=0; pass<2; pass++ )
             foreach ( string id in FDRL_POOL )
@@ -358,7 +369,7 @@ void function FDCatalog_Server()
                 if ( id=="titanless" || FDRL_BuyBlocked(run,id)!="" ) continue
                 SetMoneyForPlayer(player,2000)
                 FDRL_HandleCommand(player,["buy",""+run.prepared,type,id])
-                FDRL_Check(FDRL_BuyBlocked(run,id)=="Owned" && GetPlayerMoney(player)==1500,"Catalog normal-price purchase "+id)
+                FDRL_Check(FDRL_BuyBlocked(run,id)=="Owned" && GetPlayerMoney(player)==1650,"Catalog normal-price purchase "+id)
                 bought++
             }
         FDRL_Check(bought==35,"All non-exclusive non-Titanless augments buy without a wave cap")
@@ -586,7 +597,7 @@ void function FDCatalog_MenuModel()
                 var panePos=Hud_GetAbsPos(catalogUI.pane)
                 if(!GetConVarBool("fd_catalog_component") && (pos[0]<panePos[0] || pos[1]<panePos[1]-1 || pos[0]+Hud_GetWidth(button)>panePos[0]+Hud_GetWidth(catalogUI.pane)+1 || pos[1]+Hud_GetHeight(button)>panePos[1]+Hud_GetHeight(catalogUI.pane)+1)) throw "Revealed card outside pane: "+id+" x="+pos[0]+" y="+pos[1]+" pane="+panePos[0]+","+panePos[1]+" cardHeight="+Hud_GetHeight(button)+" paneHeight="+Hud_GetHeight(catalogUI.pane)+" scroll="+catalogUI.scroll+" contentY="+Hud_GetY(catalogUI.content)
                 if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogTitle"+index))!=FDRL_Name(id)) throw "Card title mismatch"
-                if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState"+index))!="500 coins") throw "Card price mismatch: "+id
+                if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState"+index))!="350 coins") throw "Card price mismatch: "+id
                 if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogDetails"+index)).tolower().find("added titan key")!=null) throw "Generic key wording remains"
                 if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogDescription"+index))!=FDRL_Description(id)) throw "Card description mismatch: "+id
                 foreach(string prefix in ["CatalogTitle","CatalogDescription","CatalogState"])
@@ -611,17 +622,17 @@ void function FDCatalog_MenuModel()
             if(Hud_IsVisible(Hud_GetChild(menu,"CatalogScrollCapture"))!=(catalogUI.maxScroll>0)) throw "Scrollbar overflow visibility"
             seen+=ids.len()
         }
-        if(seen!=45) throw "Catalog missing IDs"
+        if(seen!=44) throw "Catalog missing IDs"
         catalogUI.category=1
         FDRL_DrawCatalog(menu,state,true)
-        int afterburner=catalogUI.visible.find("afterburner")
-        if(afterburner<0) throw "Afterburner card missing from Mobility"
+        int card=catalogUI.visible.find("ion_flight")
+        if(card<0) throw "Borrowed Flight card missing from Mobility"
         var metric=FDRL_CatalogChild("FooterMeasure")
         foreach(string warning in FDCatalog_BlockedReasons())
         {
-            state.catalog.afterburner=warning
+            state.catalog.ion_flight=warning
             FDRL_DrawCatalog(menu,state,true)
-            var footer=FDRL_CatalogChild("CatalogState"+afterburner)
+            var footer=FDRL_CatalogChild("CatalogState"+card)
             int width=Hud_GetWidth(footer)
             Hud_SetText(metric,warning)
             int textWidth=Hud_GetTextWidth(metric)
@@ -629,25 +640,25 @@ void function FDCatalog_MenuModel()
             if(textWidth>width) throw "Blocked shop warning wraps below its footer: "+warning+" text="+textWidth+" width="+width
             print("[FD-CATALOG] FOOTER "+warning+" text="+textWidth+" width="+width)
         }
-        var footer=FDRL_CatalogChild("CatalogState"+afterburner)
+        var footer=FDRL_CatalogChild("CatalogState"+card)
         int width=Hud_GetWidth(footer)
         Hud_SetText(metric,"Requires native VTOL or Borrowed Flight.")
         int oldWidth=Hud_GetTextWidth(metric)
         if(oldWidth<=width) throw "Footer check did not reproduce the original wrapping bug"
         print("[FD-CATALOG] PASS original warning exceeds footer: text="+oldWidth+" width="+width)
         wait 0.5
-        ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-shop-blocked-afterburner")
+        ClientCommand("jpeg fd_presentation_"+GetConVarString("fd_catalog_label")+"-shop-blocked-warning")
         wait 0.5
-        state.catalog.afterburner=""
+        state.catalog.ion_flight=""
         FDRL_DrawCatalog(menu,state,true)
         print("[FD-CATALOG] PASS all live blocked warnings fit the existing single-line footer")
         catalogUI.category=0
-        state.cash=499
+        state.cash=349
         FDRL_DrawCatalog(menu,state,true)
-        if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState0"))!="500 coins") throw "499-coin augment price text"
-        state.cash=500
+        if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState0"))!="350 coins") throw "349-coin augment price text"
+        state.cash=350
         FDRL_DrawCatalog(menu,state,true)
-        if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState0")).find("Not enough coins.")!=null) throw "500-coin augment affordability text"
+        if(Hud_GetUTF8Text(FDRL_CatalogChild("CatalogState0")).find("Not enough coins.")!=null) throw "350-coin augment affordability text"
         FDRL_SetShopSection(1)
         foreach(int cash in [199,200,999,1000])
         {
@@ -661,7 +672,7 @@ void function FDCatalog_MenuModel()
         state.cash=2000
         FDRL_UIState(EncodeJSON(state))
         FDRL_SetShopSection(2)
-        print("[FD-CATALOG] PASS UI prices: 45 cards at 500, six upgrades at 200, squad at 1000, exact affordability boundaries")
+        print("[FD-CATALOG] PASS UI prices: 44 cards at 500, six upgrades at 200, squad at 1000, exact affordability boundaries")
         catalogUI.category=2
         catalogUI.scroll=200.0
         FDRL_DrawCatalog(menu,state,true)
@@ -695,8 +706,8 @@ void function FDCatalog_MenuModel()
         FDRL_DrawCatalog(menu,state,true)
         if(Hud_GetUTF8Text(Hud_GetChild(menu,"CategoryBonus0"))!="Take 30% less damage.") throw "Four-augment category bonus text"
         waitthread FDCatalog_Presentation(state)
-        if(GetConVarBool("fd_catalog_component")) print("[FD-CATALOG] PASS COMPONENT all 45 cards, fixed 4x3 layout and current bonus; no graphics-frame, physical-input or screenshot verification")
-        else print("[FD-CATALOG] PASS UI all 45 native cards, bounds, categories, owned input, fixed grid and current bonus")
+        if(GetConVarBool("fd_catalog_component")) print("[FD-CATALOG] PASS COMPONENT all 44 cards, fixed 4x3 layout and current bonus; no graphics-frame, physical-input or screenshot verification")
+        else print("[FD-CATALOG] PASS UI all 44 native cards, bounds, categories, owned input, fixed grid and current bonus")
         SetConVarInt("fd_catalog_presentation_done",1)
         if(GetConVarBool("fd_catalog_menu_only") && GetConVarBool("fd_catalog_direct"))
         {

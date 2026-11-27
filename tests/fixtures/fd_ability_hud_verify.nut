@@ -121,7 +121,7 @@ void function FDAbility_Verify(int stage)
         {
             FDAbility_Require(Hud_GetUTF8Text(fdrlAbilityHUD.keys[8])=="[9]","Ninth binding missing")
             FDAbility_Require(Hud_GetUTF8Text(fdrlAbilityHUD.states[7])=="Active","Held-shield active state missing")
-            FDAbility_Require(Hud_GetUTF8Text(fdrlAbilityHUD.states[8]).find("/10")!=null,"Missile capacity missing")
+            FDAbility_Require(Hud_GetUTF8Text(fdrlAbilityHUD.states[8]).find("/6")!=null,"Missile capacity missing")
             FDAbility_Require(Hud_IsVisible(fdrlAbilityHUD.footer) && Hud_GetUTF8Text(fdrlAbilityHUD.footer).find("Encore")!=null && Hud_GetUTF8Text(fdrlAbilityHUD.footer).find("Core")!=null,"Core/Encore status was lost")
             FDAbility_Require(Hud_GetTextWidth(fdrlAbilityHUD.footer)<=Hud_GetWidth(fdrlAbilityHUD.footer),"Core footer clipped")
         }

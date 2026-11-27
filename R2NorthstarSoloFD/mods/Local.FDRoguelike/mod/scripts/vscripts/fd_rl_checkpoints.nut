@@ -100,7 +100,7 @@ table function FDRL_PlayerCheckpoint( entity player )
     if("missile_delay" in live.shared.timers) run.shared.timers.missile_delay <- max(0.0,expect float(live.shared.timers.missile_delay)-Time())
     if ( "pilotReady" in run ) run.pilotReady = FDRL_DurationTable( run.pilotReady, false )
     if ( "pilotActive" in run ) run.pilotActive = {}
-    run.monarch = { count = 0, owned = [], scaling = 0 }
+    run.monarch = { count = 0, owned = [], scaling = 0, cores = 0 }
     foreach ( type, build in run.builds )
     {
         build.lastStandUsed = false
@@ -128,10 +128,15 @@ table function FDRL_CaptureCheckpoint()
     if ( IsValid(harvester) ) harvesterData = { health=harvester.GetHealth(), shield=harvester.GetShieldHealth() }
     int wave = GetGlobalNetInt( "FD_currentWave" )
     if ( !fdrlCheckpoint.combat ) foreach ( identity, snapshot in players ) wave = expect int( snapshot.run.nextWave )
-    return { schema = 2, spawn = "fresh_pilot", phase = fdrlCheckpoint.combat ? "combat" : "intermission", identity = fdrlCheckpoint.identity, unfinished = true, map = GetMapName(), playlist = GetCurrentPlaylistName(),
+    table checkpoint={ schema = 2, spawn = "fresh_pilot", phase = fdrlCheckpoint.combat ? "combat" : "intermission", identity = fdrlCheckpoint.identity, unfinished = true, map = GetMapName(), playlist = GetCurrentPlaylistName(),
         wave = wave, retries = FD_GetNumRestartsLeft(), reserve = GetTeamReserve(),
         harvester = harvesterData,
-        players = players, friendlies = FDTitanTeam_Capture(), equipment = FDRL_CaptureEquipment(), infantry = FDRL_InfantryCapture() }
+        players = players, friendlies = FDTitanTeam_Capture(), equipment = FDRL_CaptureEquipment() }
+    // Native JSON drops null fields. Omit this optional field when no squad exists
+    // so the verified read-back still matches the captured checkpoint.
+    var infantry=FDRL_InfantryCapture()
+    if(infantry!=null) checkpoint.infantry <- infantry
+    return checkpoint
 }
 
 bool function FDRL_CheckpointValid( var data )
@@ -163,7 +168,7 @@ bool function FDRL_CheckpointValid( var data )
 void function FDRL_CheckpointInit()
 {
     AddClientCommandCallback( "fd_rl_leave", FDRL_LeaveCommand )
-    if ( FDRL_RunStorageAvailable() && GetConVarBool("fd_rl_resume") )
+    if ( FDRL_RunSavingActive() && GetConVarBool("fd_rl_resume") )
         ClassicMP_SetCustomIntro( ClassicMP_DefaultNoIntro_Setup, ClassicMP_DefaultNoIntro_GetLength() )
     fdrlCheckpoint.identity = "run_" + RandomIntRange( 1, 1000000000 ) + "_" + RandomIntRange( 1, 1000000000 )
 }
@@ -171,7 +176,7 @@ void function FDRL_CheckpointInit()
 void function FDRL_CheckpointBeforeMatch()
 {
     fdrlCheckpoint.ready = true
-    if ( !FDRL_RunStorageAvailable() || !GetConVarBool( "fd_rl_resume" ) )
+    if ( !FDRL_RunSavingActive() || !GetConVarBool( "fd_rl_resume" ) )
     {
         foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA)) FDRL_ReportBegin(player,fdrlCheckpoint.identity,false)
         return
@@ -180,6 +185,12 @@ void function FDRL_CheckpointBeforeMatch()
     if ( !loaded.ok || loaded.absent || !FDRL_CheckpointValid( loaded.payload ) || !loaded.payload.unfinished || loaded.payload.map != GetMapName() || loaded.payload.playlist != GetCurrentPlaylistName() || loaded.payload.wave >= WaveSpawnEvents.len() )
         throw "Saved run could not be validated; existing files were preserved"
     fdrlCheckpoint.resume = expect table( loaded.payload )
+    // Late LAN joins use the saved match mode, regardless of the menu's next-run setting.
+    foreach(identity,snapshot in loaded.payload.players)
+    {
+        FDRL_SetMatchRewardCards(FDRL_CardsEnabled(snapshot.run))
+        break
+    }
     fdrlCheckpoint.identity = expect string( loaded.identity )
     fdrlCheckpoint.restoring = true
     fdrlCheckpoint.resumed = true
@@ -239,7 +250,8 @@ void function FDRL_RestoreWorld()
         harvester.SetShieldHealth( expect int( data.harvester.shield ) )
     }
     UpdateTeamReserve( expect int( data.reserve ) )
-    FDTitanTeam_Restore( expect table( data.friendlies ) )
+    // The restore lock is released when its own thread ends.
+    waitthread FDTitanTeam_Restore( expect table( data.friendlies ) )
     FDRL_RestoreEquipment( expect array( data.equipment ) )
     FDRL_InfantryRestore("infantry" in data?data.infantry:null)
     fdrlCheckpoint.restoring = false
@@ -248,7 +260,7 @@ void function FDRL_RestoreWorld()
 
 void function FDRL_FreezeCheckpoint()
 {
-    if ( !FDRL_RunStorageAvailable() ) return
+    if ( !FDRL_RunSavingActive() ) return
     fdrlCheckpoint.combat = true
     fdrlCheckpoint.start = FDRL_CaptureCheckpoint()
     fdrlCheckpoint.skipWaveIntro = false
@@ -263,10 +275,19 @@ bool function FDRL_ResumeIntermission() { return fdrlCheckpoint.resumed && fdrlC
 
 bool function FDRL_LeaveCommand( entity player, array<string> args )
 {
-    if ( args.len() != 1 || ![ "save", "abandon" ].contains( args[0] ) || fdrlCheckpoint.leaving ) return true
+    if ( args.len() != 1 || ![ "save", "abandon", "setup" ].contains( args[0] ) || fdrlCheckpoint.leaving ) return true
+    if ( args[0] == "save" && FDRL_MultiplayerRun() ) { FDRL_LeaveFailed(player,"Multiplayer runs are not saved. Use End match to leave."); return true }
     if ( args[0] == "save" && !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Run saving is disabled in settings. Use Leave and abandon to keep permanent progress and exit."); return true }
     if ( !NSIsPlayerLocalPlayer(player) || (args[0]=="save" && GetPlayerArrayOfTeam(TEAM_MILITIA).len()!=1) )
     { FDRL_LeaveFailed(player,"Save/resume currently supports a solo local match."); return true }
+    if ( args[0] == "setup" )
+    {
+        if ( GetGameState() >= eGameState.Playing )
+            FDRL_LeaveFailed(player,"The match has started. Use Leave Match from the pause menu.")
+        else
+            thread FDRL_LeaveSetup(player)
+        return true
+    }
     if ( !GetConVarBool("fd_rl_local_progression") ) { FDSolo_EndLocalMatch(); return true }
     if ( !fdrlCheckpoint.ready || fdrlCheckpoint.restoring ) { FDRL_LeaveFailed(player,"Wait for the match to finish loading before leaving."); return true }
     thread FDRL_VerifiedLeave( player, args[0] == "save" )
@@ -279,11 +300,40 @@ void function FDRL_LeaveFailed(entity player, string message)
     if ( IsValidPlayer(player) ) ServerToClientStringCommand(player,"FDSoloLeaveFailed " + FDRL_HexEncode(message))
 }
 
+void function FDRL_LeaveSetup( entity player )
+{
+    player.EndSignal("OnDestroy")
+    fdrlCheckpoint.leaving = true
+    OnThreadEnd( void function() { fdrlCheckpoint.leaving = false } )
+    try
+    {
+        if ( FDRL_ServerProfileReady(player) && !FDRL_ProfileFlushCurrent(player) )
+        {
+            FDRL_LeaveFailed(player,"Could not save your profile changes. Try leaving again.")
+            return
+        }
+        if ( GetGameState() >= eGameState.Playing )
+        {
+            FDRL_LeaveFailed(player,"The match has started. Use Leave Match from the pause menu.")
+            return
+        }
+        // No wave checkpoint belongs to this setup. Keep any saved run intact.
+        FDRL_Cleanup()
+        print("[FDRL-CHECKPOINT] VERIFIED LEAVE setup")
+        FDSolo_EndLocalMatch()
+    }
+    catch(ex)
+    {
+        print("[FDRL-CHECKPOINT] SETUP LEAVE FAILED " + ex)
+        FDRL_LeaveFailed(player,"Could not leave the match. Try again.")
+    }
+}
+
 void function FDRL_VerifiedLeave( entity player, bool save )
 {
     if ( fdrlCheckpoint.leaving ) return
     player.EndSignal("OnDestroy")
-    if ( save && !FDRL_RunStorageAvailable() ) { FDRL_LeaveFailed(player,"Run saving is disabled in settings. Use Leave and abandon to keep permanent progress and exit."); return }
+    if ( save && !FDRL_RunSavingActive() ) { FDRL_LeaveFailed(player,FDRL_MultiplayerRun() ? "Multiplayer runs are not saved. Use End match to leave." : "Run saving is disabled in settings. Use Leave and abandon to keep permanent progress and exit."); return }
     fdrlCheckpoint.leaving = true
     OnThreadEnd( void function() { fdrlCheckpoint.leaving = false } )
     try
@@ -302,7 +352,8 @@ void function FDRL_VerifiedLeave( entity player, bool save )
             print("[FDRL-CHECKPOINT] LEAVE run record")
             if ( save && !fdrlCheckpoint.terminal )
                 ok = FDRL_CheckpointValid(snapshot) && FDRL_StoreSave("run",fdrlCheckpoint.identity,snapshot)
-            else if ( FDRL_RunStorageAvailable() ) ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
+            // Multiplayer never touches run records, so the solo save stays as it was.
+            else if ( FDRL_RunSavingActive() ) ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
         }
         // Keep XP earned during the run write too. This check is immediate when
         // the already verified permanent record is current.
@@ -331,7 +382,7 @@ bool function FDRL_VerifyTerminalCheckpoint()
     bool ok = true
     try
     {
-        if ( FDRL_RunStorageAvailable() ) ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
+        if ( FDRL_RunSavingActive() ) ok = FDRL_StoreFinish(fdrlCheckpoint.identity)
         foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
             if ( !FDRL_ProfileFlushCurrent(player) ) ok = false
     }

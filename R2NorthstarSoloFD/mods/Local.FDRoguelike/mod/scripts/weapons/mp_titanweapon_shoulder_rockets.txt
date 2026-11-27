@@ -22,7 +22,7 @@ WeaponData
 	// Models
 	"viewmodel"   									"models/weapons/titan_bt_rocket_pod/atpov_titan_bt_rocket_pod.mdl"
 
-	"OnWeaponAttemptOffhandSwitch"					"OnWeaponAttemptOffhandSwitch_titanweapon_shoulder_rockets"
+	"OnWeaponAttemptOffhandSwitch"					"OnWeaponAttemptOffhandSwitch_fdrl_monarch_missiles"
 	"OnWeaponOwnerChanged"							"OnWeaponOwnerChanged_titanweapon_shoulder_rockets"
 	"OnWeaponPrimaryAttack"							"OnWeaponPrimaryAttack_fdrl_monarch_missiles"
 	"OnWeaponChargeBegin"							"OnWeaponChargeBegin_titanweapon_shoulder_rockets"
@@ -404,11 +404,11 @@ fdrl_cd_titan_5
 			"smart_ammo_target_max_locks_heavy"				"6"
 			"smart_ammo_search_angle" 						"30"
 			"smart_ammo_unlock_debounce_time"				"0.2"
-			"smart_ammo_new_target_delay"					"0.15"
+			"smart_ammo_new_target_delay"					"0.3"
 			"smart_ammo_apply_new_target_delay_to_first_target" "1"
 			"projectile_trail_effect_0"						"Rocket_Smoke_SMALL_Titan_mod"
 			"hud_icon"										"rui/titan_loadout/passive/monarch_core_multi_target"
-			"smart_ammo_lock_type"							"any"
+			"smart_ammo_lock_type"							"large"
 
 			"npc_min_burst"   								"3"
 			"npc_max_burst"   								"3"
@@ -416,24 +416,17 @@ fdrl_cd_titan_5
 			"npc_rest_time_between_bursts_max"					"4"
 
 			"viewmodel"   									"models/weapons/titan_bt_rocket_pod/atpov_titan_bt_rocket_pod_right.mdl"
-            "explosionradius" "*1.5"
-            "charge_cooldown_time" "*0.5"
-            "charge_cooldown_delay" "*0.5"
-            "smart_ammo_targeting_time_min" "*0.5"
-            "smart_ammo_targeting_time_max" "*0.5"
-            "smart_ammo_target_max_locks_normal" "6"
-
 		}
 
 		upgradeCore_MissileRack_Vanguard
 		{
 			"smart_ammo_search_angle" 						"30"
 			"smart_ammo_unlock_debounce_time"				"0.2"
-			"smart_ammo_new_target_delay"					"0.15"
+			"smart_ammo_new_target_delay"					"0.3"
 			"smart_ammo_apply_new_target_delay_to_first_target" "1"
 			"projectile_trail_effect_0"						"Rocket_Smoke_SMALL_Titan_mod"
 			"hud_icon"										"rui/titan_loadout/passive/monarch_core_multi_target"
-			"smart_ammo_lock_type"							"any"
+			"smart_ammo_lock_type"							"large"
 
 			"npc_min_burst"   								"6"
 			"npc_max_burst"   								"6"
@@ -441,23 +434,11 @@ fdrl_cd_titan_5
 			"npc_rest_time_between_bursts_max"					"4"
 
 			"viewmodel"   									"models/weapons/titan_bt_rocket_pod/atpov_titan_bt_rocket_pod_right.mdl"
-            "explosionradius" "*1.5"
-            "charge_cooldown_time" "*0.5"
-            "charge_cooldown_delay" "*0.5"
-            "smart_ammo_targeting_time_min" "*0.5"
-            "smart_ammo_targeting_time_max" "*0.5"
-            "smart_ammo_target_max_locks_normal" "12"
-
 		}
 
 		fd_balance
 		{
-			"damage_near_value_titanarmor"				"*0.8"
-			"damage_far_value_titanarmor"				"*0.8"
-			"explosion_damage"							"*0.8"
-			"explosion_damage_heavy_armor"				"*0.8"
-			"damage_near_value"   						"*0.8"
-			"damage_far_value"							"*0.8"
+			// FD Expanded removes Monarch's native 80% FD damage cut.
 		}
 
 

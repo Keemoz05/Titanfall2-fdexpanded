@@ -10,12 +10,17 @@ global function FDTitanTeam_NamesValid
 global function FDTitanTeam_Status
 global function FDTitanTeam_Command
 global function FDTitanTeam_CommandValid
+global function FDTitanTeam_ClearOfHarvester
+global function FDTitanTeam_FindGuardPost
 
 const float FD_GUARD_FIGHT_RADIUS = 600.0
 const float FD_GUARD_RETURN_RADIUS = 900.0
 const float FD_GUARD_HOME_RADIUS = 300.0
 const float FD_ATTACK_FIGHT_RADIUS = 800.0
 const float FD_MOVE_STALL_TIME = 6.0
+const float FD_LEDGE_MIN_DROP = 96.0
+const float FD_LEDGE_MAX_DROP = 480.0
+const float FD_LEDGE_RETRY_TIME = 8.0
 const float FD_TARGET_RETRY_TIME = 20.0
 const float FD_FRIENDLY_RESPAWN_DELAY = 30.0
 const int FD_SEARCH_POINTS_PER_FRAME = 2
@@ -44,12 +49,19 @@ struct FDTitanMotion {
     table<entity, FDTitanDeferred> deferred
     vector rejectedGoal = < 0, 0, 0 >
     float rejectUntil = 0.0
+    array<vector> failedGoals
+    array<float> failedUntil
+    vector progressOrigin = <0,0,0>
+    float movementAt = 0.0
+    float ledgeCheckAt = 0.0
 }
 
 struct {
     array<string> chassis = [ "", "", "" ]
     array<string> kits = [ "", "", "" ]
+    array<string> orders = [ "defend", "attack", "attack" ]
     array<bool> called = [ false, false, false ]
+    array<string> buyers = [ "", "", "" ]
     array<int> revisions = [ 0, 0, 0 ]
     entity defender = null
     string defenderType = ""
@@ -75,6 +87,7 @@ void function FDTitanGuard_Init()
     if ( GAMETYPE != "fd" )
         return
     AddCallback_GameStateEnter( eGameState.Playing, FDTitanGuard_OnPlaying )
+    RegisterSignal("FDTitanTeam_OrderChanged")
     AddClientCommandCallback( "fd_titan_status", FDTitanGuard_Status )
     print( "[FDTITAN] Ready v0.4.1: native team, 30-second replacement delay, quiet patrols and reachable firing positions. No AI pilots." )
 }
@@ -135,7 +148,7 @@ void function FDTitanGuard_Manager()
                 file.attackers[i-1]=titan; file.attackerSpawnPoints[i-1]=point
                 file.attackerRespawnAt[i-1]=-1.0; file.attackerDrops[i-1]++
             }
-            thread FDTitanGuard_Guard(titan,point)
+            FDTitanTeam_StartOrder(titan,i,point)
         }
         wait 0.25
     }
@@ -159,8 +172,8 @@ array function FDTitanTeam_Status()
     {
         entity titan=bodies[i]
         bool alive=IsValid(titan)&&IsAlive(titan)
-        table row={name=file.names[i],role="GUARD",type=file.chassis[i],kit=file.kits[i],called=file.called[i],
-            revision=file.revisions[i],health=0,maximum=0,shield=0,shieldMax=0,doomed=false,remaining=0,status="In reserve",activeKit=""}
+        table row={name=file.names[i],role=file.orders[i]=="attack"?"HUNTER":"GUARD",order=file.orders[i],type=file.chassis[i],kit=file.kits[i],called=file.called[i],
+            buyer=FDRL_MultiplayerRun()?file.buyers[i]:"",revision=file.revisions[i],health=0,maximum=0,shield=0,shieldMax=0,doomed=false,remaining=0,status="In reserve",activeKit="",nukeReady=false}
         if(file.called[i]&&!alive)
         {
             row.remaining=maxint(0,int(ceil(FDTitanTeam_RespawnDeadline(false,deadlines[i],Time())-Time())))
@@ -168,10 +181,11 @@ array function FDTitanTeam_Status()
         }
         if(alive)
         {
-            row.status=titan.e.isHotDropping?"Titanfall inbound":"Defending Harvester"
+            row.status=titan.e.isHotDropping?"Titanfall inbound":file.orders[i]=="attack"?"Hunting enemies":"Defending Harvester"
             row.type=FDRL_TitanType(titan)
             row.health=titan.GetHealth(); row.maximum=titan.GetMaxHealth()
             row.activeKit="fdrlCommandKit" in titan.s?titan.s.fdrlCommandKit:""
+            row.nukeReady=FDRL_CommandNukeReady(titan)
             entity soul=titan.GetTitanSoul()
             if(IsValid(soul)) { row.shield=soul.GetShieldHealth(); row.shieldMax=soul.GetShieldHealthMax(); row.doomed=soul.IsDoomed() }
         }
@@ -199,6 +213,7 @@ vector ornull function FDTitanGuard_FindHome( vector harvesterPos )
         float distance = Distance2D( harvesterPos, point )
         if ( distance < 300.0 || distance > 1800.0 || fabs( point.z - harvesterPos.z ) > 768.0 )
             continue
+        if ( !FDTitanTeam_ClearOfHarvester(point) ) continue
         bool occupied = false
         // Reserve landing points while hotdrops are overhead. NPC origins can be in the sky.
         if ( IsValid( file.defender ) && IsAlive( file.defender ) && Distance( file.home, point ) < 350.0 )
@@ -317,8 +332,13 @@ table function FDTitanTeam_Capture()
     array<float> deadlines=[file.defenderRespawnAt,file.attackerRespawnAt[0],file.attackerRespawnAt[1]]
     for(int i=0;i<3;i++)
     {
-        table slot={body=FDRL_BodyData(bodies[i]),remaining=max(0.0,deadlines[i]-Time()),
-            drops=i==0?file.drops:file.attackerDrops[i-1],chassis=file.chassis[i],kit=file.kits[i],called=file.called[i]}
+        entity titan=bodies[i]
+        bool ejecting=IsValid(titan) && IsAlive(titan) && "fdrlCommandNuking" in titan.s
+        table body={alive=false}
+        if(!ejecting) body=FDRL_BodyData(titan)
+        float remaining=ejecting?FD_FRIENDLY_RESPAWN_DELAY:max(0.0,deadlines[i]-Time())
+        table slot={body=body,remaining=remaining,
+            drops=i==0?file.drops:file.attackerDrops[i-1],chassis=file.chassis[i],kit=file.kits[i],called=file.called[i],order=file.orders[i]}
         slot.kitRemaining <- FDRL_CommandKitRemaining(bodies[i])
         slots.append(slot)
     }
@@ -340,8 +360,10 @@ void function FDTitanTeam_Restore(table data)
         table body=expect table(slot.body)
         // Legacy saves keep their already deployed/replacing team, with no Kit.
         file.called[i]="called" in slot?expect bool(slot.called):true
+        if(!file.called[i]) file.buyers[i]=""
         file.chassis[i]="chassis" in slot?expect string(slot.chassis):(body.alive?FDRL_TitanTypeFromPreset(expect string(body.loadout.setFile)):file.defenderType)
         file.kits[i]="kit" in slot?expect string(slot.kit):""
+        file.orders[i]="order" in slot?expect string(slot.order):"defend"
         file.revisions[i]++
         entity old=i==0?file.defender:file.attackers[i-1]
         if(IsValid(old)) { old.Destroy(); WaitFrame() }
@@ -352,8 +374,8 @@ void function FDTitanTeam_Restore(table data)
             FDRL_RestoreStatBaseline(titan,expect table(body.statBaseline))
             FDRL_RestoreBodyValues(titan,body)
             string activeKit="commandKit" in body?expect string(body.commandKit):file.kits[i]
-            FDRL_CommandKitAttach(titan,activeKit,false,"kitRemaining" in slot?FDRL_Number(slot.kitRemaining):20.0)
-            thread FDTitanGuard_Guard(titan,FDRL_DataVector(body.origin))
+            FDRL_CommandKitAttach(titan,activeKit,false,"kitRemaining" in slot?FDRL_Number(slot.kitRemaining):FDRL_COMMAND_TETHER_COOLDOWN)
+            FDTitanTeam_StartOrder(titan,i,FDRL_DataVector(body.origin))
         }
         float deadline=IsValid(titan)?-1.0:Time()+min(FD_FRIENDLY_RESPAWN_DELAY,FDRL_Number(slot.remaining))
         if(i==0) { file.defender=titan; file.defenderRespawnAt=deadline; file.drops=expect int(slot.drops) }
@@ -363,6 +385,7 @@ void function FDTitanTeam_Restore(table data)
 
 void function FDTitanTeam_Attack( entity titan, int number )
 {
+    titan.EndSignal("FDTitanTeam_OrderChanged")
     titan.EndSignal( "OnDeath" )
     titan.EndSignal( "OnDestroy" )
     svGlobal.levelEnt.EndSignal( "CleanUpEntitiesForRoundEnd" )
@@ -379,6 +402,14 @@ void function FDTitanTeam_Attack( entity titan, int number )
 
     while ( IsAlive( titan ) )
     {
+        // A Core or native action can deliberately stop locomotion. Resume
+        // the watchdog after that action, without cancelling normal abilities.
+        if(titan.ContextAction_IsActive() || titan.IsPhaseShifted() || TitanCoreInUse(titan))
+        {
+            motion.progressAt=Time(); motion.movementAt=Time(); motion.progressOrigin=titan.GetOrigin()
+            wait 1.0
+            continue
+        }
         FDTitanTeam_PruneDeferred( motion, titan )
         entity nativeEnemy = titan.GetEnemy()
         // Native AI can shoot hostile equipment. Props must never enter the
@@ -397,11 +428,19 @@ void function FDTitanTeam_Attack( entity titan, int number )
             else
             {
                 titan.ClearEnemy()
+                titan.ClearEnemyMemory()
                 nativeEnemy = null
             }
         }
-        if ( motion.mode == "recover" && Time() < motion.travelUntil && Distance( titan.GetOrigin(), motion.goal ) > 180.0 && !FDTitanTeam_LiveEnemy( nativeEnemy ) )
+        if ( motion.mode == "recover" && Time() < motion.travelUntil && Distance( titan.GetOrigin(), motion.goal ) > 180.0 )
         {
+            wait 1.0
+            continue
+        }
+        if(motion.mode=="recover" && Distance(titan.GetOrigin(),motion.goal)>180.0 && FDTitanTeam_Stalled(titan,motion))
+        {
+            FDTitanTeam_RejectGoal(motion)
+            FDTitanTeam_Recover(titan,motion,number,motion.goal)
             wait 1.0
             continue
         }
@@ -438,7 +477,7 @@ void function FDTitanTeam_Attack( entity titan, int number )
                 if ( goal == null )
                 {
                     FDTitanTeam_DeferTarget( titan, motion, target, "no reachable firing/approach point" )
-                    FDTitanTeam_Recover( titan, motion, number )
+                    FDTitanTeam_Recover( titan, motion, number, targetBefore )
                     wait 1.0
                     continue
                 }
@@ -454,12 +493,15 @@ void function FDTitanTeam_Attack( entity titan, int number )
             bool clearShot = FDTitanTeam_HasShot( titan, target, titan.GetOrigin() )
             float distance = Distance( titan.GetOrigin(), motion.goal )
             bool stalled = FDTitanTeam_Stalled( titan, motion )
-            if ( clearShot )
+            if ( clearShot && distance <= 180.0 )
+            {
                 motion.progressAt = Time()
-            if ( !clearShot && ( stalled || ( motion.firingGoal && distance <= 100.0 ) ) )
+                motion.movementAt = Time()
+            }
+            if ( (stalled && distance > 180.0) || (!clearShot && ( stalled || ( motion.firingGoal && distance <= 100.0 ) )) )
             {
                 FDTitanTeam_DeferTarget( titan, motion, target, "blocked shot or no movement progress" )
-                FDTitanTeam_Recover( titan, motion, number )
+                FDTitanTeam_Recover( titan, motion, number, target.GetOrigin() )
             }
             else if ( motion.firingGoal && !clearShot && distance > 100.0 && Time() < motion.travelUntil )
             {
@@ -486,7 +528,7 @@ void function FDTitanTeam_Attack( entity titan, int number )
 
 bool function FDTitanTeam_LiveEnemy( entity target )
 {
-    return IsValid( target ) && ( target.IsNPC() || target.IsPlayer() ) && IsAlive( target ) && target.GetTeam() == TEAM_IMC
+    return IsValid( target ) && ( target.IsNPC() || target.IsPlayer() ) && IsAlive( target ) && target.GetTeam() == TEAM_IMC && target.GetClassName()!="npc_frag_drone"
 }
 
 bool function FDTitanTeam_IsDeferred( FDTitanMotion motion, entity target )
@@ -566,7 +608,7 @@ vector ornull function FDTitanTeam_FindAttackPoint( entity titan, entity target 
         if ( direct != null )
         {
             expect vector( direct )
-            if ( NavMesh_IsPosReachableForAI( titan, direct ) && target.GetOrigin().z - direct.z <= 180.0 )
+            if ( FDTitanTeam_PointSafe( titan, direct, false ) && target.GetOrigin().z - direct.z <= 180.0 )
                 return direct
         }
     }
@@ -605,6 +647,9 @@ vector ornull function FDTitanTeam_FindAttackPoint( entity titan, entity target 
 
 void function FDTitanTeam_Order( entity titan, FDTitanMotion motion, vector goal, string mode )
 {
+    // Target churn must not restart the physical movement watchdog.
+    if(motion.movementAt==0.0 || Distance(titan.GetOrigin(),motion.goal)<=180.0)
+    { motion.progressOrigin=titan.GetOrigin(); motion.movementAt=Time() }
     motion.goal = goal
     motion.mode = mode
     motion.activeGoal = true
@@ -615,13 +660,29 @@ void function FDTitanTeam_Order( entity titan, FDTitanMotion motion, vector goal
 
 bool function FDTitanTeam_Stalled( entity titan, FDTitanMotion motion )
 {
+    if(Distance(titan.GetOrigin(),motion.progressOrigin)>=60.0)
+    { motion.progressOrigin=titan.GetOrigin(); motion.movementAt=Time() }
     float distance = Distance( titan.GetOrigin(), motion.goal )
     if ( distance < motion.bestDistance - 60.0 )
     {
         motion.bestDistance = distance
         motion.progressAt = Time()
     }
-    return Time() - motion.progressAt >= FD_MOVE_STALL_TIME
+    return Time() - motion.progressAt >= FD_MOVE_STALL_TIME || Time()-motion.movementAt>=FD_MOVE_STALL_TIME
+}
+
+void function FDTitanTeam_RejectGoal(FDTitanMotion motion)
+{
+    if(!motion.activeGoal) return
+    motion.rejectedGoal=motion.goal
+    motion.rejectUntil=Time()+FD_TARGET_RETRY_TIME
+    // Remember several failed exits. Alternating between two bad points must
+    // not erase the first failure and trap a Titan on the same ledge.
+    for(int i=motion.failedUntil.len()-1;i>=0;i--)
+        if(motion.failedUntil[i]<=Time()) { motion.failedUntil.remove(i); motion.failedGoals.remove(i) }
+    if(motion.failedGoals.len()>=16) { motion.failedGoals.remove(0); motion.failedUntil.remove(0) }
+    motion.failedGoals.append(motion.goal)
+    motion.failedUntil.append(Time()+60.0)
 }
 
 void function FDTitanTeam_DeferTarget( entity titan, FDTitanMotion motion, entity target, string reason )
@@ -634,19 +695,30 @@ void function FDTitanTeam_DeferTarget( entity titan, FDTitanMotion motion, entit
     rejected.targetOrigin = target.GetOrigin()
     rejected.titanOrigin = titan.GetOrigin()
     motion.deferred[target] <- rejected
-    motion.rejectedGoal = motion.goal
-    motion.rejectUntil = Time() + FD_TARGET_RETRY_TIME
+    FDTitanTeam_RejectGoal(motion)
     motion.target = null
     motion.activeGoal = false
     if ( titan.GetEnemy() == target )
+    {
         titan.ClearEnemy()
+        titan.ClearEnemyMemory()
+    }
     print( "[FDTITAN] " + titan.GetTitle() + " target deferred for " + delay + "s: " + reason + " enemy=" + target )
 }
 
-bool function FDTitanTeam_PointSafe( entity titan, vector point, bool defender )
+bool function FDTitanTeam_PointSafe( entity titan, vector point, bool defender, bool requireReachable = true )
 {
-    if ( !NavMesh_IsPosReachableForAI( titan, point ) )
+    if(requireReachable && titan in file.movement)
+    {
+        FDTitanMotion motion=file.movement[titan]
+        for(int i=0;i<motion.failedGoals.len();i++)
+            if(motion.failedUntil[i]>Time() && Distance(point,motion.failedGoals[i])<300.0) return false
+    }
+    if ( !FDTitanTeam_ClearOfHarvester(point) ) return false
+    if ( requireReachable && !NavMesh_IsPosReachableForAI( titan, point ) )
         return false
+    TraceResults hull=TraceHull(point+<0,0,8>,point+<0,0,8>,titan.GetBoundingMins(),titan.GetBoundingMaxs(),[titan],TRACE_MASK_TITANSOLID,TRACE_COLLISION_GROUP_NONE)
+    if(hull.startSolid || hull.allSolid) return false
     foreach ( entity player in GetPlayerArray() )
         if ( IsAlive( player ) && Distance( player.GetOrigin(), point ) < 220.0 )
             return false
@@ -666,6 +738,115 @@ bool function FDTitanTeam_PointSafe( entity titan, vector point, bool defender )
     if ( GetMapName() == "mp_homestead" && Distance( point, < -800, -4250, -63 > ) < 400.0 )
         return false
     return true
+}
+
+TraceResults function FDTitanTeam_TraceMove( entity titan, vector start, vector end )
+{
+    return TraceHull( start, end, titan.GetBoundingMins(), titan.GetBoundingMaxs(),
+        [ titan ], TRACE_MASK_TITANSOLID, TRACE_COLLISION_GROUP_NONE )
+}
+
+vector ornull function FDTitanTeam_LedgeLanding( entity titan, vector origin, vector edge, bool defender )
+{
+    TraceResults lift = FDTitanTeam_TraceMove( titan, origin, origin + <0,0,8> )
+    if ( lift.startSolid || lift.fraction < 1.0 )
+        return null
+    TraceResults across = FDTitanTeam_TraceMove( titan, origin + <0,0,8>, edge )
+    if ( across.startSolid || across.fraction < 1.0 )
+        return null
+    TraceResults down = FDTitanTeam_TraceMove( titan, edge, edge - <0,0,FD_LEDGE_MAX_DROP + 8.0> )
+    if ( down.startSolid || down.fraction >= 1.0 || down.surfaceNormal.z < 0.7 ||
+        !IsValid( down.hitEnt ) || !down.hitEnt.IsWorld() || origin.z - down.endPos.z < FD_LEDGE_MIN_DROP )
+        return null
+    vector landing = down.endPos
+    vector ornull navPoint = NavMesh_ClampPointForHullWithExtents( landing, HULL_TITAN, <64,64,48> )
+    if ( navPoint == null || Distance( landing, expect vector( navPoint ) ) > 64.0 ||
+        !FDTitanTeam_PointSafe( titan, landing, defender, false ) )
+        return null
+    foreach ( string classname in [ "trigger_hurt", "trigger_out_of_bounds" ] )
+        foreach ( entity trigger in GetEntArrayByClass_Expensive( classname ) )
+            if ( trigger.ContainsPoint( landing + <0,0,32> ) || trigger.ContainsPoint( ( landing + edge ) * 0.5 ) )
+                return null
+    return landing
+}
+
+bool function FDTitanTeam_CanHop( entity titan )
+{
+    return IsAlive( titan ) && !titan.e.isHotDropping && !IsValid( titan.GetParent() ) &&
+        !IsValid( GetRodeoPilot( titan ) ) && !titan.ContextAction_IsActive() &&
+        !titan.IsPhaseShifted() && !TitanCoreInUse( titan )
+}
+
+bool function FDTitanTeam_TryLedgeHop( entity titan, FDTitanMotion motion, vector toward, bool defender )
+{
+    if ( Time() < motion.ledgeCheckAt || !FDTitanTeam_CanHop( titan ) || !titan.IsOnGround() )
+        return false
+    motion.ledgeCheckAt = Time() + FD_LEDGE_RETRY_TIME
+    vector origin = titan.GetOrigin()
+    float yaw = VectorToAngles( toward - origin ).y
+    foreach ( float offset in [ 0.0, -45.0, 45.0, -90.0, 90.0, -135.0, 135.0, 180.0 ] )
+    {
+        vector direction = AnglesToForward( <0,yaw + offset,0> )
+        foreach ( float distance in [ 160.0, 280.0, 400.0 ] )
+        {
+            FDTitanTeam_SearchStep()
+            if ( !FDTitanTeam_CanHop( titan ) || !titan.IsOnGround() || Distance( titan.GetOrigin(), origin ) > 12.0 )
+                return false
+            vector edge = origin + direction * distance + <0,0,8>
+            vector ornull landing = FDTitanTeam_LedgeLanding( titan, origin, edge, defender )
+            if ( landing == null )
+                continue
+            expect vector( landing )
+            if ( defender && Distance2D( landing, toward ) > max( FD_GUARD_RETURN_RADIUS, Distance2D( origin, toward ) ) )
+                continue
+            FDTitanTeam_Hop( titan, motion, edge, landing )
+            return true
+        }
+    }
+    return false
+}
+
+void function FDTitanTeam_Hop( entity titan, FDTitanMotion motion, vector edge, vector landing )
+{
+    vector origin = titan.GetOrigin()
+    titan.AssaultPointClamped( origin )
+    titan.AssaultSetFightRadius( 0.0 )
+    motion.goal = landing
+    motion.activeGoal = true
+    motion.mode = "ledge-hop"
+    float start = Time()
+    float crossingTime = Distance2D( origin, edge ) / 450.0
+    float fallTime = sqrt( (edge.z - landing.z) / 400.0 )
+    // Move the same NPC through the checked path one frame at a time. Trace
+    // again before each step because players and Titans can enter the path.
+    while ( FDTitanTeam_CanHop( titan ) )
+    {
+        float elapsed = Time() - start
+        float across = min( elapsed / crossingTime, 1.0 )
+        float down = clamp( (elapsed - crossingTime) / fallTime, 0.0, 1.0 )
+        vector next = origin + (edge - origin) * across
+        next += (landing - edge) * (down * down)
+        TraceResults path = FDTitanTeam_TraceMove( titan, titan.GetOrigin(), next )
+        if ( path.startSolid || ( path.fraction < 1.0 &&
+            ( !IsValid( path.hitEnt ) || !path.hitEnt.IsWorld() || Distance( path.endPos, landing ) > 2.0 ) ) )
+            break
+        titan.SetOrigin( path.endPos )
+        if ( down == 1.0 )
+            break
+        WaitFrame()
+    }
+    motion.activeGoal = false
+    motion.pauseUntil = Time() + 1.0
+    motion.progressAt = Time()
+    motion.movementAt = Time()
+    motion.progressOrigin = titan.GetOrigin()
+    if ( origin.z - motion.progressOrigin.z >= FD_LEDGE_MIN_DROP && Distance( motion.progressOrigin, landing ) <= 2.0 )
+    {
+        motion.deferred.clear()
+        print( "[FDTITAN] " + titan.GetTitle() + " used ledge recovery at " + origin + " -> " + landing )
+    }
+    if ( FDTitanTeam_CanHop( titan ) )
+        titan.AssaultPointClamped( titan.GetOrigin() )
 }
 
 array<vector> function FDTitanTeam_PatrolPoints( vector home, int number, bool defender )
@@ -695,6 +876,8 @@ void function FDTitanTeam_HoldForCombat( entity titan, FDTitanMotion motion )
     motion.target = null
     motion.activeGoal = false
     motion.pauseUntil = Time() + 3.0
+    motion.movementAt=Time()
+    motion.progressOrigin=titan.GetOrigin()
 }
 
 void function FDTitanTeam_Patrol( entity titan, FDTitanMotion motion, vector home, int number, bool defender )
@@ -715,8 +898,9 @@ void function FDTitanTeam_Patrol( entity titan, FDTitanMotion motion, vector hom
         {
             if ( Distance( titan.GetOrigin(), motion.goal ) > arrival )
             {
-                motion.rejectedGoal = motion.goal
-                motion.rejectUntil = Time() + FD_TARGET_RETRY_TIME
+                FDTitanTeam_RejectGoal(motion)
+                if ( FDTitanTeam_TryLedgeHop( titan, motion, defender ? home : motion.goal, defender ) )
+                    return
             }
             titan.AssaultPointClamped( titan.GetOrigin() )
             motion.activeGoal = false
@@ -744,7 +928,9 @@ void function FDTitanTeam_Patrol( entity titan, FDTitanMotion motion, vector hom
         FDTitanTeam_Order( titan, motion, point, "patrol" )
         return
     }
-    // Invalid/occupied routes are retried slowly; never force a teleport.
+    if ( FDTitanTeam_TryLedgeHop( titan, motion, home, defender ) )
+        return
+    // Invalid or occupied routes are retried slowly.
     motion.mode = "waiting-for-patrol"
     motion.pauseUntil = Time() + 4.0
     titan.AssaultPointClamped( titan.GetOrigin() )
@@ -752,27 +938,50 @@ void function FDTitanTeam_Patrol( entity titan, FDTitanMotion motion, vector hom
 
 bool function FDTitanTeam_PausePatrolForEnemy( entity titan, FDTitanMotion motion, entity enemy )
 {
-    if ( !FDTitanTeam_LiveEnemy( enemy ) || FDTitanTeam_IsDeferred( motion, enemy ) )
+    if ( !FDTitanTeam_LiveEnemy( enemy ) || FDTitanTeam_IsDeferred( motion, enemy ) || !FDTitanTeam_HasShot(titan,enemy,titan.GetOrigin()) )
         return false
     FDTitanTeam_HoldForCombat( titan, motion )
     return true
 }
 
-void function FDTitanTeam_Recover( entity titan, FDTitanMotion motion, int number )
+void function FDTitanTeam_Recover( entity titan, FDTitanMotion motion, int number, vector toward, bool defender = false )
 {
-    // Try a short lateral/backward move before returning to target selection.
+    motion.activeGoal=false
+    // Include native Titan lane points. Local sideways probes alone can remain
+    // on the same raised ledge forever, especially on Homestead and Rise.
     array<vector> offsets = [ < 450, 0, 0 >, < 0, 450, 0 >, < -450, 0, 0 >, < 0, -450, 0 > ]
+    array<vector> candidates
+    foreach(entity spawn in GetEntArrayByClass_Expensive("info_spawnpoint_titan"))
+        if(Distance(titan.GetOrigin(),spawn.GetOrigin())<=6000.0) candidates.append(spawn.GetOrigin())
+    foreach(float radius in [450.0,900.0,1350.0])
     for ( int i = 0; i < offsets.len(); i++ )
+        candidates.append(titan.GetOrigin()+offsets[(i+number)%offsets.len()]*(radius/450.0)-<0,0,192>)
+    vector ornull best=null
+    float score=99999999.0
+    foreach(vector candidate in candidates)
     {
         FDTitanTeam_SearchStep()
         if ( !IsValid( titan ) || !IsAlive( titan ) ) return
-        vector ornull point = NavMesh_ClampPointForHullWithExtents( titan.GetOrigin() + offsets[( i + number ) % offsets.len()], HULL_TITAN, < 128, 128, 256 > )
+        vector ornull point = NavMesh_ClampPointForHullWithExtents( candidate, HULL_TITAN, < 128, 128, 512 > )
         if ( point == null )
             continue
         expect vector( point )
-        if ( Distance( titan.GetOrigin(), point ) < 250.0 || !FDTitanTeam_PointSafe( titan, point, false ) )
+        if ( Distance( titan.GetOrigin(), point ) < 250.0 ||
+            (Time()<motion.rejectUntil && Distance(point,motion.rejectedGoal)<300.0) || !FDTitanTeam_PointSafe( titan, point, defender ) )
             continue
-        FDTitanTeam_Order( titan, motion, point, "recover" )
+        float value=Distance(titan.GetOrigin(),point)
+        // Prefer a reachable lower lane over another point on the same shelf.
+        if(point.z<titan.GetOrigin().z-96.0) value-=3000.0
+        if(value<score) { best=point; score=value }
+    }
+    if ( (best == null || (expect vector(best)).z > titan.GetOrigin().z - FD_LEDGE_MIN_DROP) &&
+        FDTitanTeam_TryLedgeHop( titan, motion, toward, defender ) )
+        return
+    if(best!=null)
+    {
+        FDTitanTeam_Order( titan, motion, expect vector(best), "recover" )
+        motion.progressOrigin=titan.GetOrigin()
+        motion.movementAt=Time()
         motion.travelUntil = Time() + FD_MOVE_STALL_TIME
         titan.AssaultSetFightRadius( 0.0 )
         return
@@ -782,60 +991,126 @@ void function FDTitanTeam_Recover( entity titan, FDTitanMotion motion, int numbe
     motion.pauseUntil = Time() + 3.0
 }
 
-void function FDTitanGuard_Guard( entity titan, vector home )
+bool function FDTitanTeam_ClearOfHarvester(vector point)
 {
+    entity harvester=GetGlobalNetEnt("FD_activeHarvester")
+    if(!IsValid(harvester)) return false
+    vector delta=point-harvester.GetOrigin()
+    vector offset=<DotProduct(delta,AnglesToForward(harvester.GetAngles())),DotProduct(delta,AnglesToRight(harvester.GetAngles())),delta.z>
+    vector mins=harvester.GetBoundingMins()
+    vector maxs=harvester.GetBoundingMaxs()
+    // Clearance includes the Titan hull, not only the destination point.
+    return offset.x<mins.x-160.0 || offset.x>maxs.x+160.0 || offset.y<mins.y-160.0 || offset.y>maxs.y+160.0
+}
+
+vector ornull function FDTitanTeam_FindGuardPost(entity titan,vector home,int slot)
+{
+    vector ornull best=null
+    float distance=99999999.0
+    foreach(float radius in [480.0,800.0,1120.0,1440.0])
+    for(int i=0;i<8;i++)
+    {
+        vector direction=AnglesToForward(<0,float((i+slot*2)%8)*45.0,0>)
+        vector ornull point=NavMesh_ClampPointForHullWithExtents(home+direction*radius,HULL_TITAN,<192,192,512>)
+        if(point==null || !FDTitanTeam_PointSafe(titan,expect vector(point),true)) continue
+        expect vector(point)
+        bool reserved=false
+        foreach(entity other in GetNPCArrayByClass("npc_titan"))
+            if(other!=titan && IsAlive(other) && "fdrlGuardPost" in other.s && Distance(point,expect vector(other.s.fdrlGuardPost))<350.0) { reserved=true; break }
+        if(reserved) continue
+        if(titan in file.movement)
+        {
+            FDTitanMotion motion=file.movement[titan]
+            if(Time()<motion.rejectUntil && Distance(point,motion.rejectedGoal)<300.0) continue
+        }
+        float value=Distance(titan.GetOrigin(),point)+radius*0.25
+        if(value<distance) { best=point; distance=value }
+    }
+    return best
+}
+
+void function FDTitanGuard_Guard( entity titan, vector home,int slot=0 )
+{
+    titan.EndSignal("FDTitanTeam_OrderChanged")
     titan.EndSignal( "OnDeath" )
     titan.EndSignal( "OnDestroy" )
     svGlobal.levelEnt.EndSignal( "CleanUpEntitiesForRoundEnd" )
     WaitTillHotDropComplete( titan )
     FDTitanMotion motion
     file.movement[titan] <- motion
-    OnThreadEnd( function() : ( titan ) { if ( titan in file.movement ) delete file.movement[titan] } )
-    titan.AssaultSetGoalRadius( FD_GUARD_HOME_RADIUS )
-    titan.AssaultSetArrivalTolerance( 180.0 )
-    titan.AssaultSetFightRadius( FD_GUARD_FIGHT_RADIUS )
-    titan.AssaultPointClamped( home )
-    print( "[FDTITAN] Ion landed. Close guard order issued at " + home )
+    OnThreadEnd( function() : ( titan )
+    {
+        if ( titan in file.movement ) delete file.movement[titan]
+        if(IsValid(titan) && "fdrlGuardPost" in titan.s) delete titan.s.fdrlGuardPost
+    } )
+    titan.AssaultSetGoalRadius( 120.0 )
+    titan.AssaultSetArrivalTolerance( 100.0 )
+    vector harvesterHome = home
+    vector ornull post=FDTitanTeam_FindGuardPost(titan,home,slot)
+    while(post==null)
+    {
+        titan.AssaultPointClamped(titan.GetOrigin())
+        if ( !FDTitanTeam_TryLedgeHop( titan, motion, harvesterHome, true ) )
+            wait 4.0
+        post=FDTitanTeam_FindGuardPost(titan,home,slot)
+    }
+    home=expect vector(post)
+    titan.s.fdrlGuardPost <- home
+    bool returning = Distance(titan.GetOrigin(),home)>FD_GUARD_HOME_RADIUS
+    titan.AssaultSetFightRadius( returning?0.0:FD_GUARD_FIGHT_RADIUS )
+    FDTitanTeam_Order(titan,motion,home,returning?"return-home":"guard")
+    print( "[FDTITAN] Guard post issued at " + home )
 
-    bool returning = false
     while ( IsAlive( titan ) )
     {
-        float distance = Distance( titan.GetOrigin(), home )
-        if ( distance > FD_GUARD_RETURN_RADIUS && !returning )
+        float distance=Distance(titan.GetOrigin(),home)
+        bool fighting=FDTitanTeam_LiveEnemy(titan.GetEnemy())
+        if(titan.ContextAction_IsActive() || titan.IsPhaseShifted() || !titan.IsOnGround() || TitanCoreInUse(titan))
+        { motion.progressAt=Time(); motion.movementAt=Time(); wait 1.0; continue }
+        bool strandedAbove = titan.GetOrigin().z - home.z >= FD_LEDGE_MIN_DROP && !NavMesh_IsPosReachableForAI( titan, home )
+        if(returning)
         {
-            returning = true
-            motion.activeGoal = false
-            motion.mode = "return-home"
-            // A zero fight radius prioritizes movement back to the assault point.
-            titan.AssaultSetFightRadius( 0.0 )
-            titan.AssaultPointClamped( home )
-            print( "[FDTITAN] Ion outside guard area; return order issued." )
-        }
-        else if ( returning && distance <= FD_GUARD_HOME_RADIUS )
-        {
-            returning = false
-            motion.activeGoal = false
-            titan.AssaultSetFightRadius( FD_GUARD_FIGHT_RADIUS )
-            print( "[FDTITAN] Ion back in guard area." )
-        }
-        else if ( !returning && distance > FD_GUARD_HOME_RADIUS && !FDTitanTeam_LiveEnemy( titan.GetEnemy() ) && motion.mode != "patrol" )
-        {
-            titan.AssaultPointClamped( home )
-        }
-        else if ( !returning )
-        {
-            if ( FDTitanTeam_LiveEnemy( titan.GetEnemy() ) )
+            if(distance<=FD_GUARD_HOME_RADIUS && !strandedAbove)
             {
-                if ( motion.mode == "patrol" )
-                    titan.AssaultPointClamped( home )
-                motion.activeGoal = false
-                motion.mode = "guard-combat"
-                motion.pauseUntil = Time() + 3.0
-                titan.AssaultSetGoalRadius( FD_GUARD_HOME_RADIUS )
-                titan.AssaultSetArrivalTolerance( 180.0 )
+                returning=false
+                motion.activeGoal=false
+                motion.mode="guard-hold"
+                titan.AssaultSetFightRadius(FD_GUARD_FIGHT_RADIUS)
             }
-            else
-                FDTitanTeam_Patrol( titan, motion, home, 0, true )
+            else if((motion.activeGoal && FDTitanTeam_Stalled(titan,motion)) || (!motion.activeGoal && Time()>=motion.pauseUntil))
+            {
+                FDTitanTeam_RejectGoal(motion)
+                if ( strandedAbove && FDTitanTeam_TryLedgeHop( titan, motion, home, true ) )
+                {
+                    wait 1.0
+                    continue
+                }
+                post=FDTitanTeam_FindGuardPost(titan,harvesterHome,slot)
+                if(post!=null)
+                {
+                    home=expect vector(post); titan.s.fdrlGuardPost=home
+                    FDTitanTeam_Order(titan,motion,home,"return-home")
+                    motion.progressOrigin=titan.GetOrigin(); motion.movementAt=Time()
+                    titan.AssaultSetFightRadius(0.0)
+                }
+                else FDTitanTeam_Recover(titan,motion,slot,harvesterHome,true)
+            }
+            else if(motion.mode=="recover" && Distance(titan.GetOrigin(),motion.goal)<=180.0)
+                FDTitanTeam_Order(titan,motion,home,"return-home")
+        }
+        else if(distance>FD_GUARD_RETURN_RADIUS || (!fighting && (distance>FD_GUARD_HOME_RADIUS || strandedAbove)))
+        {
+            returning=true
+            titan.AssaultSetFightRadius(0.0)
+            FDTitanTeam_Order(titan,motion,home,"return-home")
+        }
+        else if(motion.mode!="guard-hold")
+        {
+            // Hold a reachable post outside the objective instead of circling
+            // through its centre. Native fighting can still interrupt this goal.
+            titan.AssaultPointClamped(home)
+            motion.mode="guard-hold"
+            motion.activeGoal=false
         }
         wait 1.0
     }
@@ -888,6 +1163,7 @@ void function FDTitanTeam_PrintMovement( entity titan )
 
 bool function FDTitanTeam_CommandValid(table slot)
 {
+    if("order" in slot && (typeof slot.order!="string" || !["attack","defend"].contains(expect string(slot.order)))) return false
     if(!("called" in slot)) return true
     if(!("chassis" in slot) || !("kit" in slot)) return false
     if(typeof slot.called!="bool" || typeof slot.chassis!="string" || typeof slot.kit!="string") return false
@@ -900,7 +1176,8 @@ bool function FDTitanTeam_CommandValid(table slot)
 
 bool function FDTitanTeam_Command(entity player,int slot,int revision,string action,string choice)
 {
-    if(!NSIsPlayerLocalPlayer(player) || !IsAlive(player) || slot<0 || slot>=3 || file.restoring || FDRL_CheckpointBusy() ||
+    // Any player may command the team's Titans. Revisions reject a stale second click.
+    if(!IsAlive(player) || slot<0 || slot>=3 || file.restoring || FDRL_CheckpointBusy() ||
         FDRL_IsCleanup() || GetGameState()!=eGameState.Playing || revision!=file.revisions[slot]) return false
     if(action=="chassis")
     {
@@ -912,15 +1189,53 @@ bool function FDTitanTeam_Command(entity player,int slot,int revision,string act
         if(!FDRL_CommandKits().contains(choice)) return false
         file.kits[slot]=choice
     }
+    else if(action=="order")
+    {
+        if(!["attack","defend"].contains(choice)) return false
+        file.orders[slot]=choice
+        entity titan=slot==0?file.defender:file.attackers[slot-1]
+        if(IsValid(titan) && IsAlive(titan)) FDTitanTeam_StartOrder(titan,slot,titan.GetOrigin())
+    }
     else if(action=="call")
     {
         if(file.called[slot] || file.chassis[slot]=="" || file.kits[slot]=="") return false
+        int bought=0
+        foreach(bool called in file.called) if(called) bought++
+        if(!FDRL_CommandPayTitan(player,slot,bought)) return false
         // Reserve before the manager can yield/create a body; repeated calls fail.
         file.called[slot]=true
+        file.buyers[slot]=player.GetPlayerName()
         if(slot==0) file.defenderRespawnAt=0.0
         else file.attackerRespawnAt[slot-1]=0.0
+    }
+    else if(action=="self_destruct")
+    {
+        entity titan=slot==0?file.defender:file.attackers[slot-1]
+        if(!FDRL_CommandNuke(titan)) return false
+        titan.Signal("FDTitanTeam_OrderChanged")
     }
     else return false
     file.revisions[slot]++
     return true
+}
+
+void function FDTitanTeam_StartOrder(entity titan,int slot,vector fallback)
+{
+    if("fdrlCommandNuking" in titan.s) return
+    titan.Signal("FDTitanTeam_OrderChanged")
+    titan.s.fdrlTeamOrder <- file.orders[slot]
+    // Replace the native movement goal too. Ending its script alone leaves the
+    // previous assault active while the new routine searches for a target.
+    if(!titan.e.isHotDropping)
+    {
+        titan.AssaultSetFightRadius(0.0)
+        titan.AssaultPointClamped(titan.GetOrigin())
+    }
+    if(file.orders[slot]=="attack") thread FDTitanTeam_Attack(titan,slot+1)
+    else
+    {
+        entity harvester=GetGlobalNetEnt("FD_activeHarvester")
+        vector home=IsValid(harvester)?harvester.GetOrigin():fallback
+        thread FDTitanGuard_Guard(titan,home,slot)
+    }
 }

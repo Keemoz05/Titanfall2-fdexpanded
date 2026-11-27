@@ -381,6 +381,22 @@ void function ServerCallback_VanguardUpgradeMessage( int upgradeID )
 		case 9:
 			AnnouncementMessageSweep( GetLocalClientPlayer(), Localize( "#GEAR_VANGUARD_CORE9" ), Localize( "#GEAR_VANGUARD_CORE9_UPGRADEDESC" ), <255, 135, 10> )
 			break
+		// FD Expanded six-Core path: Cores 4, 5 and 6 use the same native upgrade popup.
+		case 10:
+			FDRL_MonarchCorePopup( "Siphon Smoke", "Energy Siphon leaves Electric Smoke and slows enemies." )
+			break
+		case 11:
+			FDRL_MonarchCorePopup( "Full Rearm", "Rearm refills shields and additional abilities. Faster executions." )
+			break
+		case 12:
+			FDRL_MonarchCorePopup( "Monarch Evolution", "Monarch gains all upgrades." )
+			break
 	}
+}
+
+void function FDRL_MonarchCorePopup( string title, string description )
+{
+	AnnouncementMessageSweep( GetLocalClientPlayer(), title, description, <255, 135, 10> )
+	print( "[FDRL] Monarch Core popup shown: " + title + " | " + description )
 }
 #endif

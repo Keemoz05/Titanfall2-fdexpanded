@@ -135,13 +135,22 @@ var function FDRL_EvolutionPredatorNative( entity weapon, WeaponPrimaryAttackPar
 
 	if ( weapon.HasMod("fd_evo_shotgun") && !weapon.HasMod("LongRangePowerShot") && !weapon.HasMod("CloseRangePowerShot") )
     {
-        if ( weapon.HasMod("Smart_Core") || weapon.GetWeaponPrimaryClipCount()<35 ) return 0
+        bool smartCore = weapon.HasMod("Smart_Core")
+        if ( smartCore )
+        {
+            entity soul = owner.GetTitanSoul()
+            if ( !IsValid( soul ) || soul.GetCoreChargeExpireTime() - Time() < 2.0 ) return 0
+        }
+        else if ( weapon.GetWeaponPrimaryClipCount()<35 ) return 0
         #if SERVER
             if(owner.IsPlayer()) owner.Anim_PlayGesture("ACT_SCRIPT_CUSTOM_ATTACK2",0.2,0.2,-1.0)
         #endif
         ShotgunBlast(weapon,attackParams.pos,attackParams.dir,16,DF_GIB | DF_EXPLOSION | DF_KNOCK_BACK,1.0,10.0)
+        #if SERVER
+            if ( smartCore ) FDRL_SpendSmartCoreShotgunTime( owner.GetTitanSoul() )
+        #endif
         weapon.EmitWeaponSound_1p3p("Weapon_Predator_Powershot_ShortRange_1P","Weapon_Predator_Powershot_ShortRange_3P")
-        return 35
+        return smartCore ? 1 : 35
     }
 	bool hasLongRangePowerShot = weapon.HasMod( "LongRangePowerShot" )
 	bool hasCloseRangePowerShot = weapon.HasMod( "CloseRangePowerShot" )

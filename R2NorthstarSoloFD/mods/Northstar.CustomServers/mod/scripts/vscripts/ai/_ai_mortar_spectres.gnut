@@ -98,6 +98,8 @@ void function MortarSpectreSquadThink( array< entity > spectres, entity harveste
 	{
 		vector shieldoffset = PositionOffsetFromOriginAngles( mortarPosition.origin, shieldangle, 80, 0, 0 )
 		mortarshield = CreateShieldWithSettings( OriginToGround( shieldoffset + < 0, 0, 128> ), shieldangle, 112, 80, 150, 9999.0, TURRET_SHIELD_WALL_HEALTH, $"P_pilot_cover_shield" )
+		table shieldState = expect table( mortarshield.s )
+		shieldState.fdrlPhysicalShieldTeam <- TEAM_IMC
 		mortarshield.SetParent( squadMarker, "", true ) //Parent to the Mortar Icon, so when that gets destroyed, this also goes with it
 		mortarshield.EndSignal( "OnDestroy" )
 		mortarshield.SetBlocksRadiusDamage( true )

@@ -2,6 +2,8 @@
 WeaponData
 {
 	"bypass_semiauto_hold_protection" "1"
+	"OnWeaponChargeBegin" "OnWeaponChargeBegin_titanweapon_heat_shield"
+	"OnWeaponChargeEnd" "OnWeaponChargeEnd_titanweapon_heat_shield"
 	"charge_time" "4.0"
 	"charge_cooldown_time" "0.0"
 	"charge_cooldown_delay" "0.0"
@@ -142,10 +144,10 @@ WeaponData
 	"zoom_time_in"									"0.125"
 	"zoom_time_out"   								"0.125"
 	"zoom_fov"										"75"
-	"holster_time"									".2"
-	"deploy_time" 									".2"
-	"lower_time"  									".2"
-	"raise_time"  									".2"
+	"holster_time"									"0.1"
+	"deploy_time" 									"0.1"
+	"lower_time"  									"0.1"
+	"raise_time"  									"0.1"
 	"play_offhand_charging_anim"  					"1"
 	"offhand_blocks_sprint"							"1"
 	"allow_empty_fire"								"1"

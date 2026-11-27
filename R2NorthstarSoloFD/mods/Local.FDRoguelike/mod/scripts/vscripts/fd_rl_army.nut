@@ -12,9 +12,6 @@ global struct FDRLArmyVoice
     bool doomed=false
     bool critical=false
     float riderDownUntil=0.0
-    string engage=""
-    string lastEngage=""
-    float repeatAt=0.0
 }
 
 bool function FDRL_ArmyEnemy(entity enemy)
@@ -39,6 +36,14 @@ void function FDRL_ArmyAim(entity npc)
 void function FDRL_InfantryEnemyChanged(entity npc)
 {
     if(!IsValid(npc) || !IsAlive(npc)) return
+    if("fdrlInfantryReturning" in npc.s && npc.s.fdrlInfantryReturning)
+    {
+        npc.ClearEnemy()
+        npc.ClearEnemyMemory()
+        return
+    }
+    if("fdrlInfantryDefending" in npc.s && npc.s.fdrlInfantryDefending &&
+        FDRL_InfantryDropDefenseTarget(npc,FDRL_InfantryHome())) return
     FDRL_InfantryWeaponForEnemy(npc)
     FDRL_ArmyAim(npc)
     entity enemy=npc.GetEnemy()
@@ -133,29 +138,6 @@ void function FDRL_ArmyTitanStatus(entity titan,FDRLArmyVoice voice)
         voice.riderDownUntil=0.0
 }
 
-void function FDRL_ArmyTitanEngagement(entity titan,FDRLArmyVoice voice)
-{
-    entity enemy=titan.GetEnemy()
-    string event=""
-    if(FDRL_ArmyEnemy(enemy) && titan.CanSee(enemy))
-    {
-        array<entity> attackers=GetTitansHitMeInTime(titan.GetTitanSoul(),5.0)
-        int engaged=enemy.IsTitan()?1:0
-        foreach(entity attacker in attackers)
-            if(attacker!=enemy && FDRL_ArmyEnemy(attacker)) engaged++
-        if(engaged>1) event="autoEngageTitans"
-        else if(engaged==1) event="autoEngageTitan"
-        else if(FDRL_TitanAI_Infantry(enemy)) event="autoEngageGrunt"
-    }
-    if(event=="") { voice.engage=""; return }
-    if(event!=voice.engage && (event!=voice.lastEngage || Time()>=voice.repeatAt) && FDRL_ArmyTitanSpeak(titan,event))
-    {
-        voice.engage=event
-        voice.lastEngage=event
-        voice.repeatAt=Time()+28.0
-    }
-}
-
 entity function FDRL_ArmyTitanMeleeTarget(entity titan,array<entity> enemies)
 {
     if(titan.ContextAction_IsActive() || titan.GetParent()!=null || titan.IsPhaseShifted() ||
@@ -226,7 +208,8 @@ void function FDRL_ArmyTitanCombat(entity titan)
                 var cue=titan.s.fdrlArmyCombatVoice
                 if(Time()>=cue.until || FDRL_ArmyTitanSpeak(titan,expect string(cue.event))) delete titan.s.fdrlArmyCombatVoice
             }
-            FDRL_ArmyTitanEngagement(titan,voice)
+            // Shared units pick their own enemies. Personal Auto-Titan engage
+            // lines imply a player target order, so reserve them for pet Titans.
         }
         entity current=titan.GetEnemy()
         if(meleeUntil>0.0)
@@ -244,7 +227,7 @@ void function FDRL_ArmyTitanCombat(entity titan)
                 entity primary=titan.GetMainWeapons().len()?titan.GetMainWeapons()[0]:null
                 if(IsValid(primary)) { primary.AllowUse(true); titan.SetActiveWeaponByName(primary.GetWeaponClassName()) }
             }
-            if(FDRL_ArmyEnemy(previousTarget) && (!FDRL_ArmyEnemy(current) || current==meleeTarget))
+            if(FDRL_TitanAI_Enemy(previousTarget) && (!FDRL_TitanAI_Enemy(current) || current==meleeTarget))
                 titan.SetEnemy(previousTarget)
             meleeUntil=0.0
             current=titan.GetEnemy()
@@ -268,17 +251,16 @@ void function FDRL_ArmyTitanCombat(entity titan)
         }
         // Keep nearby heavy engagements. Otherwise clear small threats in a
         // useful shooting range instead of taking distant low-angle potshots.
-        if(!FDRL_ArmyEnemy(current) || FDRL_ArmySmallEnemy(current) || DistanceSqr(titan.GetOrigin(),current.GetOrigin())>900.0*900.0)
+        if(!FDRL_TitanAI_Enemy(current) || FDRL_ArmySmallEnemy(current) || DistanceSqr(titan.GetOrigin(),current.GetOrigin())>900.0*900.0)
         {
             entity best=null
             float bestScore=-1.0
             foreach(entity enemy in enemies)
             {
-                if(!FDRL_ArmySmallEnemy(enemy)) continue
+                if(!FDRL_TitanAI_Enemy(enemy) || !FDRL_ArmySmallEnemy(enemy)) continue
                 float distance=Distance(titan.GetOrigin(),enemy.GetOrigin())
                 if(distance>1200.0) continue
                 float score=1200.0-distance+(enemy==current?300.0:0.0)
-                if(enemy.GetClassName()=="npc_frag_drone") score+=600.0
                 if(score<=bestScore || !titan.CanSee(enemy)) continue
                 TraceResults shot=TraceLine(titan.EyePosition(),enemy.GetWorldSpaceCenter(),[titan,enemy],TRACE_MASK_SHOT,TRACE_COLLISION_GROUP_NONE)
                 if(shot.startSolid || shot.fraction<0.999) continue
@@ -309,13 +291,13 @@ void function FDRL_ArmyTitanCombatVoice(entity victim,var info)
 
 // Scores favour reachable infantry threats near the Harvester. Only visible
 // enemies are assigned: no wall tracking, locked targets or scripted damage.
-float function FDRL_InfantryTargetScore(entity npc,entity enemy,vector home)
+float function FDRL_InfantryTargetScore(entity npc,entity enemy,vector home,bool attack=false)
 {
-    if(!FDRL_ArmyEnemy(enemy) || DistanceSqr(enemy.GetOrigin(),home)>1800.0*1800.0 || DistanceSqr(npc.GetOrigin(),enemy.GetOrigin())>2000.0*2000.0) return -1.0
+    if(!(attack?FDRL_ArmyEnemy(enemy):FDRL_InfantryDefenseTarget(enemy,home)) || DistanceSqr(npc.GetOrigin(),enemy.GetOrigin())>2000.0*2000.0) return -1.0
     bool heavy=enemy.IsTitan() || enemy.GetClassName()=="npc_super_spectre"
     float score=heavy?5600.0:5000.0
     if(enemy.GetClassName()=="npc_frag_drone" && DistanceSqr(enemy.GetOrigin(),home)<700.0*700.0) score+=4000.0
-    score+=1800.0-Distance(enemy.GetOrigin(),home)
+    score+=1800.0-Distance(enemy.GetOrigin(),attack?npc.GetOrigin():home)
     if(npc.GetEnemy()==enemy) score+=600.0
     return score
 }
@@ -324,23 +306,31 @@ void function FDRL_InfantryCombat(table squad)
 {
     if(Time()<squad.combatAt) return
     squad.combatAt=Time()+1.0
+    bool attack=squad.state.order=="attack"
+    vector home=FDRL_InfantryHome()
     array<entity> enemies=GetNPCArrayOfTeam(TEAM_IMC)
     foreach(int slot,entity npc in squad.bodies)
     {
         if(!IsValid(npc) || !IsAlive(npc) || (slot==FDRL_INFANTRY_TECHNICIAN && (squad.servicing || squad.patient!=null))) continue
+        if(!attack && "fdrlInfantryReturning" in npc.s && npc.s.fdrlInfantryReturning)
+        {
+            npc.ClearEnemy()
+            npc.ClearEnemyMemory()
+            continue
+        }
         FDRL_ArmyAim(npc)
         entity best=null
         float score=-1.0
         foreach(entity enemy in enemies)
         {
-            float candidate=FDRL_InfantryTargetScore(npc,enemy,FDRL_InfantryHome())
+            float candidate=FDRL_InfantryTargetScore(npc,enemy,home,attack)
             if(candidate<=score || !npc.CanSee(enemy)) continue
             best=enemy
             score=candidate
         }
         if(IsValid(best) && npc.GetEnemy()!=best) npc.SetEnemy(best)
-        // Stop stale sound/prop targets from owning a soldier's entire schedule.
-        else if(!IsValid(best) && IsValid(npc.GetEnemy()) && !FDRL_ArmyEnemy(npc.GetEnemy())) npc.ClearEnemy()
+        else if(attack && !IsValid(best) && IsValid(npc.GetEnemy()) && !FDRL_ArmyEnemy(npc.GetEnemy())) npc.ClearEnemy()
+        if(!attack) FDRL_InfantryDefendEnemy(npc,IsValid(best)?best:npc.GetEnemy(),home)
         FDRL_InfantryWeaponForEnemy(npc)
     }
 }

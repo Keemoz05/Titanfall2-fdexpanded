@@ -194,15 +194,15 @@ PoseMods
 // FD sprint pose BEGIN
 fdrl_pose_sprint_1
 {
-sprintspeed "38++"
+sprintspeed "57++"
 }
 fdrl_pose_sprint_2
 {
-sprintspeed "76++"
+sprintspeed "114++"
 }
 fdrl_pose_sprint_4
 {
-sprintspeed "152++"
+sprintspeed "228++"
 }
 // FD sprint pose END
 }

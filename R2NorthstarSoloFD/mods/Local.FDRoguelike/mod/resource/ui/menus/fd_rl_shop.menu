@@ -13,6 +13,40 @@ PaintBackgroundType 0
 infocus_bgcolor_override "0 0 0 0"
 outoffocus_bgcolor_override "0 0 0 0"
 
+UpgradeTipBack
+{
+ControlName ImagePanel
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+image "vgui/white"
+scaleImage 1
+drawColor "255 255 255 255"
+mouseInputEnabled 0
+zpos 19
+}
+
+UpgradeTip
+{
+ControlName Label
+xpos 0
+ypos 0
+wide 100
+tall 40
+visible 0
+enabled 1
+font Default_20
+labelText ""
+textAlignment west
+wrap 1
+fgcolor "235 235 235 255"
+mouseInputEnabled 0
+zpos 20
+}
+
 Backdrop
 {
 ControlName RuiPanel

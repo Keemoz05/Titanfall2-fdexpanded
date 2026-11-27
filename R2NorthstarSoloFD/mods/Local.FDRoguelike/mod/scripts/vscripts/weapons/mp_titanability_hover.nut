@@ -1,6 +1,10 @@
 global function MpTitanAbilityHover_Init
 global function OnWeaponPrimaryAttack_TitanHover
 const LERP_IN_FLOAT = 0.5
+// Cluster Flight Core Evolution: faster, sharper flight with free height control.
+const float FDRL_EVO_FLIGHT_SPEED_BONUS = 350.0
+const float FDRL_EVO_FLIGHT_ACCELERATION = 1620.0
+const float FDRL_EVO_FLIGHT_VERTICAL = 450.0
 
 #if SERVER
 global function NPC_OnWeaponPrimaryAttack_TitanHover
@@ -57,8 +61,11 @@ void function FlyerHovers( entity player, HoverSounds soundInfo, float flightTim
 	player.EndSignal( "TitanEjectionStarted" )
 
 	// Only this hover's lock is owned here. Other Core/context locks stay intact.
-    bool afterburner = player.IsPlayer() && FDRL_HasAugment(player, "afterburner")
-    bool ownsDodgeLock = player.IsPlayer() && !afterburner
+    // Only Flight Core passes the Core hover sound; the tactical hover never does.
+    bool evoFlight = player.IsPlayer() && soundInfo.hover_1p == "Titan_Core_Flight_Hover_1P" && FDRL_EvolutionHas( player, "flight_clusters" )
+    // The Evolution Flight Core keeps native dash; other hovers lock it.
+    bool ownsDodgeLock = player.IsPlayer() && !evoFlight
+    if ( evoFlight ) horizVel += FDRL_EVO_FLIGHT_SPEED_BONUS
     entity flightSoul = player.GetTitanSoul()
     float previousDashPower = player.IsPlayer() ? player.GetDodgePower() : 0.0
     float dashUntil = 0.0
@@ -71,7 +78,8 @@ void function FlyerHovers( entity player, HoverSounds soundInfo, float flightTim
 	{
 		if ( ownsDodgeLock ) player.Server_TurnDodgeDisabledOn()
 	    player.kv.airSpeed = horizVel
-	    player.kv.airAcceleration = afterburner ? 1080 : 540
+	    player.kv.airAcceleration = evoFlight ? FDRL_EVO_FLIGHT_ACCELERATION : 540.0
+	    if ( evoFlight ) ServerToClientStringCommand( player, "fd_rl_flight_core_hint" )
 	    player.kv.gravity = 0.0
 	}
 
@@ -140,14 +148,18 @@ void function FlyerHovers( entity player, HoverSounds soundInfo, float flightTim
 		soul = player
 
 	float fadeTime = 0.75
-	if ( !afterburner ) StatusEffect_AddTimed( soul, eStatusEffect.dodge_speed_slow, 0.65, flightTime + fadeTime, fadeTime )
+	if ( !evoFlight ) StatusEffect_AddTimed( soul, eStatusEffect.dodge_speed_slow, 0.65, flightTime + fadeTime, fadeTime )
 
 	vector startOrigin = player.GetOrigin()
 
 	for ( ;; )
 	{
 		float timePassed = Time() - startTime
-		if ( timePassed > flightTime )
+		// Extended Operation kills lengthen Flight Core; keep hovering until it ends.
+		if ( timePassed > flightTime + FDRL_CoreFlightBonus( player ) )
+			break
+		// A cancelled Evolution Flight Core ends the hover with the Core.
+		if ( evoFlight && timePassed > LERP_IN_FLOAT && !IsTitanCoreFiring( player ) )
 			break
 
 		float height
@@ -155,13 +167,20 @@ void function FlyerHovers( entity player, HoverSounds soundInfo, float flightTim
 		 	height = GraphCapped( timePassed, 0, LERP_IN_FLOAT, RISE_VEL * 0.5, RISE_VEL )
 		 else
 		 	height = GraphCapped( timePassed, LERP_IN_FLOAT, LERP_IN_FLOAT + 0.75, RISE_VEL, 70 )
+		if ( evoFlight && timePassed >= LERP_IN_FLOAT )
+		{
+			if ( player.IsInputCommandHeld( IN_DUCK ) )
+				height = -FDRL_EVO_FLIGHT_VERTICAL
+			else if ( player.IsInputCommandHeld( IN_JUMP ) )
+				height = FDRL_EVO_FLIGHT_VERTICAL
+		}
 
 		height *= movestunEffect
 
 		vector vel = player.GetVelocity()
 		vel.z = height
         // Retain the real native dash burst, then return to normal cruise speed.
-        if ( afterburner )
+        if ( evoFlight )
         {
             float dashPower = player.GetDodgePower()
             if ( dashPower < previousDashPower - 0.1 ) dashUntil = Time() + 0.3

@@ -1,0 +1,58 @@
+// Host screen: one Host Game button for now. Placed by fd_solo.nut.
+resource/ui/menus/fd_solo_host.menu
+{
+    menu
+    {
+        ControlName Frame
+        xpos 0
+        ypos 0
+        wide f0
+        tall f0
+        visible 1
+        enabled 1
+        PaintBackgroundType 0
+        infocus_bgcolor_override "0 0 0 0"
+        outoffocus_bgcolor_override "0 0 0 0"
+        Vignette
+        {
+            ControlName ImagePanel
+            InheritProperties MenuVignette
+        }
+        Title
+        {
+            ControlName Label
+            InheritProperties MenuTitle
+            labelText "HOST MATCH"
+        }
+        ImgTopBar
+        {
+            ControlName ImagePanel
+            InheritProperties MenuTopBar
+        }
+        HostGame
+        {
+            ControlName RuiButton
+            InheritProperties RuiStartMatchButton
+            visible 1
+            enabled 1
+            navUp HostGame
+            navDown HostGame
+        }
+        Status
+        {
+            ControlName Label
+            font Default_24
+            labelText ""
+            textAlignment north-west
+            wrap 1
+            fgcolor_override "255 180 80 255"
+            visible 1
+            mouseInputEnabled 0
+        }
+        FooterButtons
+        {
+            ControlName CNestedPanel
+            InheritProperties FooterButtons
+        }
+    }
+}

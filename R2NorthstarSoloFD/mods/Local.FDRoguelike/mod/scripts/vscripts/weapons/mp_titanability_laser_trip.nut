@@ -98,11 +98,6 @@ var function OnWeaponNPCPrimaryAttack_titanweapon_laser_trip( entity weapon, Wea
 
 var function OnWeaponPrimaryAttack_titanweapon_laser_trip( entity weapon, WeaponPrimaryAttackParams attackParams )
 {
-    #if SERVER
-        if(FDRL_EvolutionHas(weapon.GetWeaponOwner(),"permanent_tripwire")) return FDRL_EvolutionTripCast(weapon,attackParams)
-    #else
-        if(weapon.HasMod("fd_evo_tripwire")) return weapon.GetWeaponSettingInt(eWeaponVar.ammo_min_to_fire)
-    #endif
 	entity owner = weapon.GetWeaponOwner()
 	int curCost = weapon.GetWeaponCurrentEnergyCost()
 	if ( !owner.CanUseSharedEnergy( curCost ) )

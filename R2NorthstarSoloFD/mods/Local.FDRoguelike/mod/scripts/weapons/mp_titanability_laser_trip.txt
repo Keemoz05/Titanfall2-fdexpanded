@@ -182,12 +182,6 @@ WeaponData
 
 	Mods
 	{
-// FD evolutions BEGIN
-fd_evo_tripwire
-{
-}
-// FD evolutions END
-
 fdrl_cd_titan_1
 {
 "regen_ammo_refill_rate" "*1.086956522"

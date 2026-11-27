@@ -147,6 +147,7 @@ void function FDRL_RemoveCarrier( entity weapon )
     {
         owner.SetActiveWeaponByName( previous.GetWeaponClassName() )
         owner.DeployWeapon()
+        ServerToClientStringCommand( owner, "fd_rl_select_gun " + previous.GetWeaponClassName() )
     }
 }
 
@@ -182,15 +183,22 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
 {
     if ( release )
     {
-        if ( id=="multi_missiles" ) FDRL_MissileRelease(player)
+        if ( id=="multi_missiles" && "fdrlPaint" in player.s && player.s.fdrlPaint.source=="borrowed" ) FDRL_MissileRelease(player)
         if ( ( id == "heat_shield" || id == "vortex_shield" ) && "fdrlHeldShield" in player.s && player.s.fdrlHeldShield == id ) player.Signal( "FDRL_ReleaseShield" )
         return
     }
     if ( player.ContextAction_IsActive() || player.GetParent() != null || player.IsPhaseShifted() || !IsValid( player.GetTitanSoul() ) ) { FDRL_PowerBlocked(player,id,"context/parent/phase/soul"); return }
     if ( FDRL_CoreControlsWeapons( player ) ) { FDRL_PowerBlocked(player,id,"Core weapon lock"); return }
+    // Expedition missiles paint in the background: the primary weapon, shields
+    // and native offhands stay usable, so the carrier checks below do not apply.
+    if(id=="multi_missiles")
+    {
+        if(FDRL_TitanType(player)!="vanguard") FDRL_MissileCast(player,"borrowed")
+        return
+    }
     local build = FDRL_Run( player ).builds[FDRL_TitanType( player )]
     if ( !( "powerReady" in build ) ) build.powerReady <- {}
-    if ( id!="multi_missiles" && id in build.powerReady && build.powerReady[id] > Time() ) { FDRL_PowerBlocked(player,id,"cooldown "+(build.powerReady[id]-Time())); return }
+    if ( id in build.powerReady && build.powerReady[id] > Time() ) { FDRL_PowerBlocked(player,id,"cooldown "+(build.powerReady[id]-Time())); return }
     bool held = id == "heat_shield" || id == "vortex_shield"
     if ( "fdrlHeldShield" in player.s || IsVortexing( player ) ) { FDRL_PowerBlocked(player,id,"native/borrowed shield active"); return }
     // One borrowed carrier may lend an inventory slot at a time. A second cast
@@ -198,12 +206,6 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
     foreach ( entity carried in player.GetMainWeapons() ) if ( "fdrlCarrier" in carried.s ) { FDRL_PowerBlocked(player,id,"carrier still present: "+carried.GetWeaponClassName()); return }
     entity active = player.GetActiveWeapon()
     if ( IsValid( active ) && active.IsWeaponOffhand() ) { FDRL_PowerBlocked(player,id,"native offhand active"); return }
-    if(id=="multi_missiles")
-    {
-        if(FDRL_TitanType(player)=="vanguard" || FDRL_MissileCapacity(FDRL_MissileDebt(FDRL_Run(player).shared))<1) return
-        thread FDRL_MissileCast(player,active)
-        return
-    }
     float cooldown = ( id == "arc_wave" || id == "fire_wall" || id == "laser_shot" ) ? 10.0 : 12.0
     cooldown *= 1.0 - 0.08 * expect int( build.ranks.ability )
     build.powerReady[id] <- Time() + cooldown
@@ -224,12 +226,7 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
     }
     else
     {
-        if ( id == "fire_wall" )
-        {
-            thread FDRL_AnimatedFireWall( player, weapon, active )
-            return
-        }
-        if ( id == "energy_siphon" || id == "arc_wave" || id == "laser_shot" || id == "cluster_missile" )
+        if ( id == "fire_wall" || id == "energy_siphon" || id == "arc_wave" || id == "laser_shot" || id == "cluster_missile" )
             thread FDRL_AnimatedAttack( player, weapon, active )
         else
         {
@@ -247,6 +244,9 @@ bool function FDRL_EquipPresentation( entity player, entity weapon, entity prima
     weapon.AllowUse( true )
     player.SetActiveWeaponByName( weapon.GetWeaponClassName() )
     player.DeployWeapon()
+    // Send at selection time; the client waits for replication and selects the
+    // same inventory slot before sending the predicted native input edge.
+    ServerToClientStringCommand( player, "fd_rl_animation " + weapon.GetWeaponClassName() + " " + sequence )
     asset model = weapon.GetWeaponInfoFileKeyFieldAsset( "viewmodel" )
     float deadline = Time() + 1.0
     while ( Time() < deadline )
@@ -254,8 +254,6 @@ bool function FDRL_EquipPresentation( entity player, entity weapon, entity prima
         entity viewModel = player.GetViewModelEntity()
         if ( player.GetActiveWeapon() == weapon && IsValid( viewModel ) && viewModel.GetModelName() == model && viewModel.Anim_HasSequence( sequence ) )
         {
-            // First-person playback belongs to the client, like the cockpit.
-            ServerToClientStringCommand( player, "fd_rl_animation " + weapon.GetWeaponClassName() + " " + sequence )
             return true
         }
         WaitFrame()
@@ -266,15 +264,7 @@ bool function FDRL_EquipPresentation( entity player, entity weapon, entity prima
 
 void function FDRL_AnimatedFireWall( entity player, entity weapon, entity primary )
 {
-    player.EndSignal( "OnDestroy" )
-    player.EndSignal( "OnDeath" )
-    player.EndSignal( "OnChangedPlayerClass" )
-    weapon.EndSignal( "OnDestroy" )
-    OnThreadEnd( void function() : ( weapon ) { if ( IsValid( weapon ) ) thread FDRL_RemoveCarrier( weapon ) } )
-    if ( !FDRL_EquipPresentation( player, weapon, primary, "attack_seq" ) ) return
-    FDRL_NativeAttack( player, weapon, "fire_wall" )
-    float duration = player.GetViewModelEntity().GetSequenceDuration( "attack_seq" )
-    wait duration + weapon.GetWeaponSettingFloat( eWeaponVar.charge_time )
+    waitthread FDRL_AnimatedAttack( player, weapon, primary )
 }
 
 void function FDRL_AnimatedAttack( entity player, entity weapon, entity primary )
@@ -293,7 +283,9 @@ void function FDRL_AnimatedAttack( entity player, entity weapon, entity primary 
         print( "[FDRL] Borrowed native controller did not fire: " + weapon.GetWeaponClassName() )
         return
     }
-    wait player.GetViewModelEntity().GetSequenceDuration( sequence )
+    // The native fire event has already played its wind-up. Keep only a short
+    // recovery instead of waiting that entire animation a second time.
+    wait 0.2
 }
 
 void function FDRL_HeldShield( entity player, entity weapon, string id, entity primary )
@@ -328,8 +320,8 @@ void function FDRL_HeldShield( entity player, entity weapon, string id, entity p
     // attachment are present. Keep the native first-person particle effect.
     weapon.SetWeaponChargeFraction( 0.0 )
     if ( !FDRL_EquipPresentation( player, weapon, primary, "charge_seq" ) ) return
-    if ( id == "vortex_shield" ) OnWeaponChargeBegin_titanweapon_vortex_shield( weapon )
-    else OnWeaponChargeBegin_titanweapon_heat_shield( weapon )
+    // Charge callbacks run through the native controller in SERVER and CLIENT.
+    // Starting here also would duplicate the sphere and omit predicted FX.
     float until = Time() + 4.0
     player.s.fdrlHeldShieldUntil <- until
     while ( Time() < until && !FDRL_IsCleanup() && !player.IsPhaseShifted() && player.GetActiveWeapon() == weapon ) WaitFrame()

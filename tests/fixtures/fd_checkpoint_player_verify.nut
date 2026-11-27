@@ -70,10 +70,18 @@ void function FDRL_VerifyCheckpointPlayer(entity player)
 void function FDRL_VerifyCheckpointDrones( entity player )
 {
     local run = FDRL_Run( player )
-    FDRL_SalvageDrones( player.GetOrigin() + <0,0,300>, TEAM_MILITIA, { run = run, type = "tone", pilot = false } )
+    // Salvage Drones left the augment pool; restore still accepts saved drone records.
+    for ( int i = 0; i < 5; i++ )
+    {
+        entity drone = CreateRocketDrone( TEAM_MILITIA, player.GetOrigin() + <i * 60, 0, 300>, <0,0,0> )
+        drone.s.fdrlDamageContext <- { run = run, type = "tone", pilot = false }
+        drone.s.fdrlSalvageExpires <- Time() + 30.0
+        DispatchSpawn( drone )
+        thread FDRL_SalvageDroneLifetime( drone )
+    }
     array saved = []
     foreach ( record in FDRL_CaptureEquipment() ) if ( record.kind == "drone" ) saved.append( record )
-    FDRL_Check( saved.len() == 5, "All five salvage drones carry a durable lifetime and original damage context" )
+    FDRL_Check( saved.len() == 5, "All five saved drones carry a durable lifetime and original damage context" )
     foreach ( entity drone in GetNPCArrayByClass( "npc_drone" ) ) if ( "fdrlSalvageExpires" in drone.s ) drone.Destroy()
     foreach ( record in saved ) record.remaining = 1.4
     saved[0].remaining = 0.6

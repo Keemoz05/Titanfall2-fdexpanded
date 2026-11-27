@@ -147,7 +147,12 @@ bool function FDRL_EquipmentDataValid( var data, table players )
             }
             if ( record.kind == "evo_trip" )
             {
-                if (!("id" in record) || !FDRL_EvolutionTripRecordValid(record)) return false
+                // Accept retired Tripwire records from old checkpoints.
+                if (!("id" in record) || typeof record.type!="string" || !FDRL_TYPES.contains(expect string(record.type)) ||
+                    typeof record.points!="array" || record.points.len()!=3 || typeof record.health!="array" || record.health.len()!=3 ||
+                    !FDRL_SnapshotNumber(record.remaining,0.0,10.0)) return false
+                foreach(var point in record.points) if(!FDRL_VectorValid(point)) return false
+                foreach(var health in record.health) if(typeof health!="int" || health<1 || health>300) return false
                 int count=0
                 foreach(var item in data) if(item.kind=="evo_trip" && item.owner==record.owner) count++
                 if(count>3) return false
@@ -197,8 +202,10 @@ bool function FDRL_ValidateRunSnapshot( var run )
         if("pilotDashPower" in run && !FDRL_SnapshotNumber(run.pilotDashPower,0.0,100.0)) return false
         if("initialCoins" in run && typeof run.initialCoins!="bool") return false
         if ( "mortarHunter" in run && typeof run.mortarHunter!="bool" ) return false
+        if("rewardCards" in run && typeof run.rewardCards!="bool") return false
+        if("trial" in run && !FDRL_TrialValid(run.trial)) return false
         table model=FDRL_NewRun()
-        foreach ( key,value in model ) if(key!="initialCoins") if ( !(key in run) || typeof run[key]!=typeof value ) return false
+        foreach ( key,value in model ) if(!["initialCoins","rewardCards","trial"].contains(expect string(key))) if ( !(key in run) || typeof run[key]!=typeof value ) return false
         if ( run.prepared < -1 || run.prepared>20 || run.claimed < -1 || run.claimed>run.prepared || run.waveEarnings<0 || run.retries<0 || run.retries>3 || run.loadoutIndex<0 || run.loadoutIndex>8 ) return false
         if ( !FDRL_TYPES.contains(expect string(run.defender)) ) return false
         if ( typeof run.reward.active!="bool" || typeof run.reward.opening!="int" || run.reward.opening<0 ) return false
@@ -395,7 +402,6 @@ array function FDRL_CaptureEquipment()
             angles=FDRL_VectorData(trap.GetAngles()),reward=trap.e.burnReward,round=trap.e.fd_roundDeployed,
             remaining="fdrlArcReady" in trap.s ? max(0.0,FDRL_Number(trap.s.fdrlArcReady)-Time()) : 0.0})
     }
-    result.extend(FDRL_EvolutionTripCapture())
     return result
 }
 
@@ -410,7 +416,6 @@ void function FDRL_CopyEquipmentIdentity( entity destination, entity source ) { 
 
 void function FDRL_ClearOwnedEquipment()
 {
-    FDRL_EvolutionTripClear()
     foreach ( entity turret in GetNPCArrayByClass("npc_turret_sentry") )
         if ( IsValid(turret) && IsValidPlayer(turret.GetBossPlayer()) && turret.GetTeam()==TEAM_MILITIA ) turret.Destroy()
     foreach ( entity trap in GetProjectileArray() )
@@ -424,7 +429,8 @@ void function FDRL_RestoreEquipment( array data )
 {
     foreach(int index, record in data)
     {
-        if(!["turret","drone","arc","evo_trip"].contains(expect string(record.kind))) throw "Unknown deployed-equipment snapshot"
+        if ( record.kind == "evo_trip" ) continue
+        if(!["turret","drone","arc"].contains(expect string(record.kind))) throw "Unknown deployed-equipment snapshot"
         entity owner=null
         foreach(entity player in GetPlayerArrayOfTeam(TEAM_MILITIA))
             if(FDRL_PlayerIdentity(player)==record.owner) owner=player
@@ -434,7 +440,6 @@ void function FDRL_RestoreEquipment( array data )
         foreach ( existing in FDRL_CaptureEquipment() )
             if ( "id" in existing && existing.id == id ) exists = true
         if ( exists ) continue
-        if ( record.kind == "evo_trip" ) { FDRL_EvolutionTripRestore(owner,expect table(record)); continue }
         if ( record.kind == "arc" ) { FDRL_CreateArcTrap(owner,expect table(record)); continue }
         if ( record.kind == "drone" )
         {

@@ -1,6 +1,6 @@
 {
   "Name": "Local.FDSolo",
-  "Description": "Native Frontier Defense Expanded selection and local listen hosting with LAN friends.",
+  "Description": "Native Frontier Defense Expanded selection, solo runs and multiplayer hosting and joining.",
   "Version": "0.1.0",
   "LoadPriority": 6,
   "RequiredOnClient": true,
@@ -12,7 +12,10 @@
     { "Name": "fd_solo_return", "DefaultValue": "0" },
     { "Name": "fd_solo_session", "DefaultValue": "0" },
     { "Name": "fd_solo_test_run", "DefaultValue": "0" },
-    { "Name": "fd_solo_lan_hint", "DefaultValue": "LAN-IP", "Flags": "ARCHIVE_PLAYERPROFILE" }
+    { "Name": "fd_solo_lan_hint", "DefaultValue": "LAN-IP", "Flags": "ARCHIVE_PLAYERPROFILE" },
+    { "Name": "fd_solo_multiplayer", "DefaultValue": "0" },
+    { "Name": "fd_solo_join_address", "DefaultValue": "", "Flags": "ARCHIVE_PLAYERPROFILE" },
+    { "Name": "fd_solo_share_address", "DefaultValue": "", "Flags": "ARCHIVE_PLAYERPROFILE" }
   ],
   "ConCommands": [
     { "Name": "fd_test_run", "Function": "FDSolo_TestRunCommand", "Context": "UI", "HelpString": "Start a fresh FD run at wave 5 with 5000 coins, using the selected map and difficulty." }

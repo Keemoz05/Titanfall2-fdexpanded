@@ -186,6 +186,16 @@ void function FDRL_ReportReceive(int index,int total,string chunk)
 void function FDRL_ReportContinueUI(var button)
 {
     if(!FDRL_ReportActive() || fdrlReportContinuing) return
+    if(FDSolo_IsGuest())
+    {
+        // Only the host ends the match; everyone returns to the menu together.
+        DialogData data
+        data.header="Waiting for the host"
+        data.message="The host's Continue ends the match. You then return to the menu."
+        AddDialogButton(data,"#OK")
+        OpenDialog(data)
+        return
+    }
     fdrlReportContinuing=true
     ClientCommand("cmd fd_rl_report_continue "+fdrlReportView.identity)
 }

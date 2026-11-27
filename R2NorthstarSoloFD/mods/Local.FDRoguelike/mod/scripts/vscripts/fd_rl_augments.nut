@@ -18,6 +18,7 @@ global function FDRL_DamageBuild
 global function FDRL_FirepowerDamage
 global function FDRL_WeakpointDamage
 global function FDRL_DamageContext
+global function FDRL_ShieldBreakerApplies
 global function FDRL_CaptureDamageSource
 global function FDRL_SourceSpawned
 global function FDRL_MeleeRepairDamage
@@ -264,6 +265,24 @@ void function FDRL_AugmentCheck( var condition, string message )
     if ( !condition ) throw message
 }
 
+
+bool function FDRL_ShieldBreakerApplies( entity shield, entity attacker, entity source )
+{
+    if ( GAMETYPE != "fd" || FDRL_IsCleanup() || !IsValid( attacker ) ) return false
+    int shieldTeam
+    if ( "fdrlPhysicalShieldTeam" in shield.s )
+        shieldTeam = expect int( shield.s.fdrlPhysicalShieldTeam )
+    else if ( shield.GetTargetName() == GUN_SHIELD_WALL && IsValid( shield.GetOwner() ) )
+        shieldTeam = shield.GetOwner().GetTeam()
+    else
+        return false
+    if ( attacker.GetTeam() != TEAM_MILITIA || shieldTeam != TEAM_IMC ) return false
+
+    var context = FDRL_DamageContext( source )
+    if ( context == null && attacker.IsTitan() ) context = FDRL_DamageContext( attacker )
+    return context != null && !context.pilot && context.type in context.run.builds &&
+        FDRL_Owns( context.run.builds[context.type], "shield_breaker" )
+}
 
 function FDRL_DamageContext( entity source )
 {

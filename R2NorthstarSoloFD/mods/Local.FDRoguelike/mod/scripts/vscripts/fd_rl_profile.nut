@@ -183,6 +183,7 @@ struct
 void function FDRL_ProfileServerInit()
 {
     AddClientCommandCallback( "fd_rl_profile", FDRL_ProfileReceive )
+    AddClientCommandCallback( "fd_rl_profile_missing", FDRL_ProfileMissing )
     AddClientCommandCallback( "fd_rl_profile_ack", FDRL_ProfileAck )
     thread FDRL_ProfileManager()
 }
@@ -201,9 +202,32 @@ void function FDRL_ProfileRequest( entity player )
     }
     if ( !( player in fdrlProfiles.profiles ) )
     {
-        FDRL_Message( player, "Could not load your saved progress. Your saved files were kept." )
         print( "[FDRL-PROFILE] LOAD FAILED; player=" + player.GetPlayerName() )
+        FDRL_ProfileRefuse( player )
     }
+}
+
+// Every player needs a loaded profile before playing. The client reports a
+// missing or unreadable profile at once; the 90-second wait is the fallback.
+bool function FDRL_ProfileMissing( entity player, array<string> args )
+{
+    if ( args.len() != 1 || !( player in fdrlProfiles.incoming ) || player in fdrlProfiles.profiles ) return true
+    if ( args[0] != string( fdrlProfiles.incoming[player].token ) ) return true
+    print( "[FDRL-PROFILE] No profile loaded; player=" + player.GetPlayerName() )
+    FDRL_ProfileRefuse( player )
+    return true
+}
+
+void function FDRL_ProfileRefuse( entity player )
+{
+    if ( !IsValidPlayer( player ) || player in fdrlProfiles.profiles ) return
+    if ( NSIsPlayerLocalPlayer( player ) )
+    {
+        // The host leaves its own match and is told why in the menu.
+        ServerToClientStringCommand( player, "fd_rl_profile_required" )
+        return
+    }
+    NSDisconnectPlayer( player, "Load a profile in Frontier Defense Expanded before joining." )
 }
 
 bool function FDRL_ProfileReceive( entity player, array<string> args )
@@ -557,6 +581,7 @@ struct
 void function FDRL_ProfileClientInit()
 {
     AddServerToClientStringCommandCallback( "fd_rl_profile_request", FDRL_LocalProfileRequest )
+    AddServerToClientStringCommandCallback( "fd_rl_profile_required", void function( array<string> args ) { RunUIScript( "FDRL_ProfileRequiredReturn" ) } )
     AddServerToClientStringCommandCallback( "fd_rl_profile_store", FDRL_LocalProfileStore )
     AddServerToClientStringCommandCallback( "fd_rl_profile_ready", FDRL_ProfileReadyCommand )
 }
@@ -579,15 +604,15 @@ void function FDRL_LocalProfileExport( string token )
 {
     fdrlLocalProfile.exporting = true
     OnThreadEnd( void function() { fdrlLocalProfile.exporting = false } )
-    if (!FDRL_ProfileSlotValid(GetConVarString("fd_rl_profile_slot"))) { print("[FDRL-PROFILE] Choose a profile before joining"); return }
+    if (!FDRL_ProfileSlotValid(GetConVarString("fd_rl_profile_slot"))) { FDRL_LocalProfileUnavailable(token,"Choose a profile before joining"); return }
     table loaded = FDRL_StoreLoad( "profile" )
-    if ( !loaded.ok ) { print( "[FDRL-PROFILE] Local file load failed; no reset" ); return }
+    if ( !loaded.ok ) { FDRL_LocalProfileUnavailable(token,"Local file load failed; no reset"); return }
     if ( loaded.absent )
     {
-        print("[FDRL-PROFILE] Selected profile is missing; choose a profile in the FD menu")
+        FDRL_LocalProfileUnavailable(token,"Selected profile is missing; choose a profile in the FD menu")
         return
     }
-    if ( !FDRL_ProfileValid( loaded.payload ) ) { print( "[FDRL-PROFILE] Invalid existing profile; preserved" ); return }
+    if ( !FDRL_ProfileValid( loaded.payload ) ) { FDRL_LocalProfileUnavailable(token,"Invalid existing profile; preserved"); return }
     if ( !loaded.payload.initialized && !loaded.payload.custom.len() ) loaded.payload.custom = FDRL_DefaultCustomLibrary()
     waitthread FDRL_ApplyLocalLoadouts(FDRL_HexEncode(EncodeJSON(loaded.payload)))
     RunUIScript("FDRL_ApplyProfileUI",FDRL_HexEncode(EncodeJSON(loaded.payload)))
@@ -610,6 +635,14 @@ void function FDRL_LocalProfileExport( string token )
         // below Northstar's client string-command limit, including normal input.
         wait 0.05
     }
+}
+
+// No profile is loaded, so this player cannot play. Saved files are never changed.
+void function FDRL_LocalProfileUnavailable( string token, string reason )
+{
+    print( "[FDRL-PROFILE] " + reason )
+    entity player = GetLocalClientPlayer()
+    if ( IsValid( player ) ) player.ClientCommand( "fd_rl_profile_missing " + token )
 }
 
 void function FDRL_LocalProfileStore( array<string> args )
@@ -709,6 +742,35 @@ void function FDRL_RetryLobbySave()
 }
 
 void function FDRL_ProfileUIInit() { thread FDRL_LoadProfileAegisUI(); thread FDRL_PilotConnectionWatch() }
+
+bool fdrlProfileRequiredShown = false
+// No profile is loaded: leave the match, then explain in the menu.
+void function FDRL_ProfileRequiredReturn()
+{
+    // RunUIScript arrives without the UI environment that menus and dialogs need.
+    var returnUI = FDRL_ProfileRequiredReturnUI.bindenv( getroottable() )
+    returnUI()
+}
+
+void function FDRL_ProfileRequiredReturnUI()
+{
+    if ( fdrlProfileRequiredShown ) return
+    fdrlProfileRequiredShown = true
+    FDSolo_ReturnToMainMenu()
+    thread FDRL_ProfileRequiredNotice()
+}
+
+void function FDRL_ProfileRequiredNotice()
+{
+    while ( IsConnected() ) WaitFrame()
+    wait 1.0
+    fdrlProfileRequiredShown = false
+    DialogData data
+    data.header = "PROFILE NEEDED"
+    data.message = "Load or create a profile in Frontier Defense Expanded before playing."
+    AddDialogButton( data, "#OK" )
+    OpenDialog( data )
+}
 void function FDRL_PilotConnectionWatch()
 {
     bool connected=false

@@ -16,6 +16,15 @@ void function FDRL_EvolutionClientInit()
         if ( GetKeyBinding(KEY_B) != "" ) return
         player.ClientCommand("fd_shotgun")
     } )
+    AddServerToClientStringCommandCallback("fd_rl_legion_hint",FDRL_LegionHintCommand)
+}
+
+void function FDRL_LegionHintCommand(array<string> args)
+{
+    // Sent once when the Legion Power-Up unlocks. A user bind on B replaces
+    // the mode switch, so the hint would be wrong then.
+    if(GetKeyBinding(KEY_B)!="") return
+    AddPlayerHint(5.0,0.5,$"","Press B to switch modes")
 }
 
 void function FDRL_TonePodCommand(array<string> args)
@@ -109,7 +118,6 @@ void function FDRL_EvolutionInit()
     PrecacheWeapon("mp_titanweapon_fdrl_arc_wave")
     PrecacheParticleSystem($"P_wpn_meteor_exp_trail")
     PrecacheParticleSystem($"P_impact_exp_arcball_default")
-    FDRL_EvolutionTripInit()
     thread FDRL_EvolutionManager()
 }
 
@@ -117,7 +125,7 @@ bool function FDRL_EvolutionHas( entity titan, string id )
 {
     if ( GAMETYPE != "fd" || !IsValid(titan) || !titan.IsTitan() || FDRL_IsCleanup() ) return false
     local data=FDRL_DamageBuild(titan)
-    return expect bool(data!=null && "shared" in data.run && "evolutions" in data.run.shared && data.run.shared.evolutions.contains(id))
+    return FDRL_TrialHas(titan,id) || expect bool(data!=null && "shared" in data.run && "evolutions" in data.run.shared && data.run.shared.evolutions.contains(id))
 }
 
 bool function FDRL_EvolutionCommand(entity player,array<string> args)
@@ -141,7 +149,6 @@ bool function FDRL_EvolutionCommand(entity player,array<string> args)
         if(enabled && index<0) run.shared.evolutions.append(id)
         else if(!enabled && index>=0) run.shared.evolutions.remove(index)
     }
-    if(!enabled && (args[0]=="all" || args[0]=="permanent_tripwire")) FDRL_EvolutionTripRemoveOwner(FDRL_PlayerIdentity(player))
     FDRL_Apply(player)
     FDRL_Message(player,enabled?"Evolution effects enabled for this run.":"Evolution effects disabled for this run.")
     return true
@@ -182,15 +189,13 @@ void function FDRL_EvolutionWeapon(entity titan,entity weapon)
     if(name=="mp_titanweapon_predator_cannon")
     {
         if(!("fdEvoShotgun" in weapon.s) && weapon.HasMod("fd_evo_shotgun")) weapon.s.fdEvoShotgun <- true
-        // Also clear stale shotgun state if a native Core was started elsewhere.
-        if(weapon.HasMod("Smart_Core") && (("fdEvoShotgun" in weapon.s && weapon.s.fdEvoShotgun) || weapon.HasMod("fd_evo_shotgun"))) FDRL_EvolutionLegionCoreStart(titan)
         bool owned=FDRL_EvolutionHas(titan,"legion_shotgun")
         bool active="fdEvoShotgun" in weapon.s && expect bool(weapon.s.fdEvoShotgun) && owned
         bool powerShot=weapon.HasMod("CloseRangePowerShot") || weapon.HasMod("LongRangePowerShot")
         if(!owned && weapon.HasMod("fd_evo_shotgun")) FDRL_EvolutionShotgunOff(weapon)
         if(active && !powerShot) FDRL_EvolutionMod(weapon,"LongRangeAmmo",false)
         FDRL_EvolutionMod(weapon,"fd_evo_shotgun",active && !powerShot)
-        FDRL_EvolutionMod(weapon,"fd_evo_shotgun_cost",active && !powerShot)
+        FDRL_EvolutionMod(weapon,"fd_evo_shotgun_cost",active && !powerShot && !weapon.HasMod("Smart_Core"))
     }
     if(name=="mp_titanweapon_sticky_40mm" || name=="mp_titanweapon_tracker_rockets") FDRL_EvolutionMod(weapon,"fd_evo_tone",FDRL_EvolutionHas(titan,"tone_barrage"))
     if(name=="mp_titanweapon_tracker_rockets" && titan.IsPlayer() && !("fdEvoToneInput" in titan.s))
@@ -200,7 +205,6 @@ void function FDRL_EvolutionWeapon(entity titan,entity weapon)
         titan.s.fdEvoToneInput <- true
     }
     if(name=="mp_titancore_salvo_core") FDRL_EvolutionMod(weapon,"fd_evo_salvo",FDRL_EvolutionHas(titan,"super_salvo"))
-    if(name=="mp_titanability_laser_trip") FDRL_EvolutionMod(weapon,"fd_evo_tripwire",FDRL_EvolutionHas(titan,"permanent_tripwire"))
 }
 
 void function FDRL_EvolutionApply(entity titan)
@@ -215,7 +219,8 @@ bool function FDRL_EvolutionShotgunCommand(entity player,array<string> args)
 {
     if(args.len()!=0 || !IsValidPlayer(player) || !IsAlive(player) || !FDRL_EvolutionHas(player,"legion_shotgun") || FDRL_TitanType(player)!="legion" || player.ContextAction_IsActive() || player.IsPhaseShifted()) return true
     entity weapon=player.GetActiveWeapon()
-    if(!IsValid(weapon) || weapon.GetWeaponClassName()!="mp_titanweapon_predator_cannon" || weapon.IsReloading() || weapon.HasMod("CloseRangePowerShot") || weapon.HasMod("LongRangePowerShot") || weapon.HasMod("Smart_Core") || TitanCoreInUse(player) || FDRL_CoreControlsWeapons(player)) return true
+    if(!IsValid(weapon) || weapon.GetWeaponClassName()!="mp_titanweapon_predator_cannon" || weapon.IsReloading() || weapon.HasMod("CloseRangePowerShot") || weapon.HasMod("LongRangePowerShot")) return true
+    if(!weapon.HasMod("Smart_Core") && (TitanCoreInUse(player) || FDRL_CoreControlsWeapons(player))) return true
     bool active="fdEvoShotgun" in weapon.s && expect bool(weapon.s.fdEvoShotgun)
     if(active) FDRL_EvolutionShotgunOff(weapon)
     else
@@ -314,6 +319,7 @@ void function FDRL_EvolutionPostDamage(entity victim,var info,float shieldDamage
     if(DamageInfo_GetForceKill(info) || IsInstantDeath(info)) return
     float actual=max(0.0,min(DamageInfo_GetDamage(info),float(victim.GetHealth())))+max(0.0,shieldDamage)
     if(actual<=0.0) return
+    FDRL_TrialDamage(victim,info,actual)
     int source=DamageInfo_GetDamageSourceIdentifier(info)
     entity attackWeapon=DamageInfo_GetWeapon(info)
     bool laser=source==eDamageSourceId.mp_titanweapon_laser_lite || (IsValid(attackWeapon) && ["mp_titanweapon_laser_lite","mp_titanweapon_fdrl_laser_lite"].contains(attackWeapon.GetWeaponClassName()))
@@ -331,7 +337,7 @@ void function FDRL_EvolutionPostDamage(entity victim,var info,float shieldDamage
     if(source==eDamageSourceId.mp_titanweapon_heat_shield && FDRL_EvolutionHas(attacker,"heat_heal"))
     {
         entity soul=attacker.GetTitanSoul()
-        float maximum=float(attacker.GetMaxHealth())*0.05
+        float maximum=float(attacker.GetMaxHealth())*0.10
         if(!("fdEvoHealHistory" in soul.s)) soul.s.fdEvoHealHistory <- []
         array history=expect array(soul.s.fdEvoHealHistory)
         float used=0.0
@@ -341,7 +347,7 @@ void function FDRL_EvolutionPostDamage(entity victim,var info,float shieldDamage
             else used+=FDRL_Number(history[i].amount)
         }
         float fraction="fdEvoHealFraction" in soul.s?FDRL_Number(soul.s.fdEvoHealFraction):0.0
-        float wanted=actual*0.2+fraction
+        float wanted=actual*0.4+fraction
         int amount=minint(int(floor(wanted)),maxint(0,int(floor(maximum-used))))
         amount=minint(amount,attacker.GetMaxHealth()-attacker.GetHealth())
         soul.s.fdEvoHealFraction <- wanted-floor(wanted)
@@ -362,34 +368,11 @@ bool function FDRL_EvolutionOwnThermite(entity victim,var info)
     return true
 }
 
-bool function FDRL_EvolutionNuclearKill(entity victim,var info)
-{
-    if(!IsValid(victim) || !victim.IsNPC() || !victim.IsTitan() || !IsAlive(victim) || DamageInfo_GetDamage(info)<victim.GetHealth()) return false
-    entity attacker=DamageInfo_GetAttacker(info)
-    var context=FDRL_DamageContext(DamageInfo_GetInflictor(info))
-    if(context==null) context=FDRL_DamageContext(attacker)
-    bool owned=context!=null && !(expect bool(context.pilot)) && "shared" in context.run && "evolutions" in context.run.shared && expect bool(context.run.shared.evolutions.contains("railgun_nuke"))
-    if(!owned || !IsValid(attacker) || !IsEnemyTeam(victim.GetTeam(),attacker.GetTeam()) || DamageInfo_GetDamageSourceIdentifier(info)!=eDamageSourceId.mp_titanweapon_sniper) return false
-    // Titan_NPCTookDamage already recorded the native weak-point result before
-    // shield/kill handling. Use that result instead of testing mutated damage.
-    if(!(DamageInfo_GetCustomDamageType(info) & DF_CRITICAL)) return false
-    entity soul=victim.GetTitanSoul()
-    if(!IsValid(soul) || soul.IsEjecting() || "fdEvoNuclear" in soul.s || DamageInfo_GetForceKill(info) || IsInstantDeath(info)) return false
-    soul.s.fdEvoNuclear <- true
-    entity player=FDRL_PlayerForRun(context.run)
-    soul.soul.nukeAttacker=IsValidPlayer(player)?player:attacker
-    NPC_SetNuclearPayload(victim)
-    DamageInfo_SetDamage(info,0.0)
-    if(victim.ContextAction_IsBusy()) victim.ContextAction_ClearBusy()
-    thread TitanEjectPlayer(victim,true)
-    return true
-}
-
 void function FDRL_EvolutionTagCore(entity source,entity owner)
 {
     FDRL_CaptureDamageSource(source,owner)
     entity soul=owner.GetTitanSoul()
-    source.s.fdEvoCoreScale <- IsValid(soul) && "fdrlCoreDamageScale" in soul.s?FDRL_Number(soul.s.fdrlCoreDamageScale):1.0
+    source.s.fdEvoCoreScale <- IsValid(soul)?FDRL_CoreDamageScale(soul):1.0 // Overdrive ramp at fire time
 }
 
 void function FDRL_EvolutionSword(entity titan)
@@ -500,7 +483,7 @@ void function FDRL_EvolutionFlightLaunched(entity projectile,entity owner)
     if(!FDRL_EvolutionHas(owner,"flight_clusters")) return
     FDRL_CaptureDamageSource(projectile,owner)
     entity soul=owner.GetTitanSoul()
-    projectile.s.fdEvoFlightScale <- IsValid(soul) && "fdrlCoreDamageScale" in soul.s?FDRL_Number(soul.s.fdrlCoreDamageScale):1.0
+    projectile.s.fdEvoFlightScale <- IsValid(soul)?FDRL_CoreDamageScale(soul):1.0 // Overdrive ramp at fire time
 }
 
 void function FDRL_EvolutionFlightImpact(entity projectile,vector pos,vector normal)
@@ -526,7 +509,7 @@ void function FDRL_EvolutionClusters(entity source,entity owner,vector pos,vecto
     while(Time()<end && !FDRL_IsCleanup() && IsValid(owner))
     {
         vector point=pos+<RandomFloatRange(-80,80),RandomFloatRange(-80,80),8>
-        Explosion(point,owner,source,16.5,37.5,150,220,SF_ENVEXPLOSION_NO_DAMAGEOWNER,point,0,DF_EXPLOSION,eDamageSourceId["fd_evo_cluster"],CLUSTER_ROCKET_FX_TABLE)
+        Explosion(point,owner,source,8.25,18.75,150,220,SF_ENVEXPLOSION_NO_DAMAGEOWNER,point,0,DF_EXPLOSION,eDamageSourceId["fd_evo_cluster"],CLUSTER_ROCKET_FX_TABLE)
         wait 0.2
     }
 }
@@ -540,6 +523,11 @@ void function FDRL_EvolutionManager()
         last=Time()
         array<entity> bodies=GetPlayerArray()
         bodies.extend(GetNPCArrayByClass("npc_titan"))
+        foreach(entity player in GetPlayerArray())
+        {
+            bool nuclear=IsAlive(player) && player.IsTitan() && FDRL_TitanType(player)=="northstar" && FDRL_EvolutionHas(player,"railgun_nuke")
+            if(player.GetPlayerNetBool("fdrlNuclearOwned")!=nuclear) player.SetPlayerNetBool("fdrlNuclearOwned",nuclear)
+        }
         foreach(entity titan in bodies)
         {
             if(!IsAlive(titan) || !titan.IsTitan() || !FDRL_EvolutionHas(titan,"thermite_shields")) continue
@@ -560,7 +548,6 @@ void function FDRL_EvolutionManager()
             // Native thermite owns damage cadence. The shared per-tick helper
             // prevents overlapping segments from damaging the same victim twice.
         }
-        FDRL_EvolutionTripThink()
         wait 0.05
     }
 }
@@ -573,7 +560,6 @@ void function FDRL_EvolutionCleanup()
         if(IsValid(trail.source)) trail.source.Destroy()
     }
     fdEvo.trails=[]
-    FDRL_EvolutionTripClear()
 }
 
 void function FDRL_EvolutionToneReleased(entity owner)

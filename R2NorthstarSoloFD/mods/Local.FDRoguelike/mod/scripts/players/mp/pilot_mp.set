@@ -30,6 +30,9 @@
 
 		wallrunAdsType				"ADS"
 
+        // Decay is retained velocity: 1 keeps speed; 0 stops the slide.
+        slidedecel                 0
+        slidevelocitydecay         1
         slideFOVScale               1.1 // scales fov by this amount while sliding
         slideFOVLerpInTime          0.25 // lerp in over this time
         slideFOVLerpOutTime         0.25 // lerp out over this time
@@ -169,15 +172,15 @@ grappleEnabled 1
 // FD sprint pose BEGIN
 fdrl_pose_sprint_1
 {
-sprintspeed "26++"
+sprintspeed "39++"
 }
 fdrl_pose_sprint_2
 {
-sprintspeed "52++"
+sprintspeed "78++"
 }
 fdrl_pose_sprint_4
 {
-sprintspeed "104++"
+sprintspeed "156++"
 }
 // FD sprint pose END
 }

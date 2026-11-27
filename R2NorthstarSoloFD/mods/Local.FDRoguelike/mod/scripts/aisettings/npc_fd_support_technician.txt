@@ -2,7 +2,7 @@
 npc_fd_support_technician
 {
     IsGenericGrunt 0
-    Health 750
+    Health 75
     DefaultWeapon "mp_weapon_fd_support_rifle"
     DefaultModelName "models/humans/grunts/mlt_grunt_rifle.mdl"
     DefaultModelName_MIL "models/humans/grunts/mlt_grunt_rifle.mdl"

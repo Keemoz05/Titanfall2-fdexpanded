@@ -36,7 +36,13 @@ void function FDRL_InitUpgradeTiles(var menu)
         RegisterButtonReleasedCallback(key,void function(var unused) : (key) { FDRL_UpgradeReleased(key) })
     }
     AddMenuEventHandler(menu,eUIEvent.MENU_OPEN,void function() { thread FDRL_UpgradeFeedbackThread() })
-    AddMenuEventHandler(menu,eUIEvent.MENU_CLOSE,void function() { upgradeUI.mouseSlot=-1; upgradeUI.hoverSlot=-1; upgradeUI.feedbackSerial++ })
+    AddMenuEventHandler(menu,eUIEvent.MENU_CLOSE,void function()
+    {
+        upgradeUI.mouseSlot=-1
+        upgradeUI.hoverSlot=-1
+        upgradeUI.feedbackSerial++
+        FDRL_ControlTooltip(upgradeUI.menu,"UpgradeTip","","")
+    })
 }
 
 // Use the same pointer bounds as purchases; invisible native focus is unreliable.
@@ -56,10 +62,12 @@ void function FDRL_UpgradeFeedback()
     if(hovered>=0 && hovered!=upgradeUI.hoverSlot) FDRL_UpgradeFocus(hovered)
     upgradeUI.hoverSlot=hovered
     var focus=GetFocus()
+    int tip=IsControllerModeActive()?-1:FDRL_UpgradePointerSlot(true)
     for(int i=0;i<6;i++)
     {
         bool allowed=FDRL_UpgradeAllowed(i)
         bool focused=focus==Hud_GetChild(upgradeUI.menu,"Item"+i) || focus==Hud_GetChild(upgradeUI.menu,"UpgradeSelect"+i)
+        if(tip<0 && focused) tip=i
         bool highlighted=hovered==i || (IsControllerModeActive() && focused)
         bool pressed=highlighted && upgradeUI.mouseSlot==i && (MOUSE_LEFT in upgradeUI.held && expect bool(upgradeUI.held[MOUSE_LEFT]))
         vector fill= !allowed ? <0.018,0.018,0.018> : pressed ? <0.48,0.24,0.015> : highlighted ? <0.30,0.17,0.035> : <0.05,0.05,0.05>
@@ -67,6 +75,7 @@ void function FDRL_UpgradeFeedback()
         FDRL_PanelTint(upgradeUI.menu,"UpgradePlusBorder"+i,allowed?<1.0,0.48,0.025>:<0.12,0.13,0.14>,highlighted && allowed?1.0:0.55)
         Hud_SetColor(Hud_GetChild(upgradeUI.menu,"UpgradePlus"+i),allowed?255:100,allowed?(highlighted?235:184):100,allowed?(highlighted?185:0):100,255)
     }
+    FDRL_ControlTooltip(upgradeUI.menu,"UpgradeTip","Item"+tip,tip>=0?FDRL_UpgradeDescription(tip,upgradeUI.state):"")
 }
 
 bool function FDRL_UpgradeAllowed(int slot)
@@ -75,12 +84,12 @@ bool function FDRL_UpgradeAllowed(int slot)
     return Hud_IsEnabled(Hud_GetChild(upgradeUI.menu,"Item"+slot))
 }
 
-int function FDRL_UpgradePointerSlot()
+int function FDRL_UpgradePointerSlot(bool wholeTile=false)
 {
     vector ornull cursor=NSGetCursorPosition()
     if(cursor==null) return -1
     for(int i=0;i<6;i++)
-        if(FDRL_CatalogPointInside(Hud_GetChild(upgradeUI.menu,"Item"+i),expect vector(cursor))) return i
+        if(FDRL_CatalogPointInside(Hud_GetChild(upgradeUI.menu,(wholeTile?"UpgradeSelect":"Item")+i),expect vector(cursor))) return i
     return -1
 }
 
@@ -129,7 +138,7 @@ string function FDRL_UpgradeTotal(int slot,var state)
         case 0:
             if(state.type=="scorch") return "+"+((ranks.magazine>=2?1:0)+(ranks.magazine>=4?1:0))+" Titan magazine rounds"
             return "+"+(ranks.magazine*20)+"% Titan magazine"
-        case 1: return "+"+(ranks.sprint*10)+"% sprint speed"
+        case 1: return "+"+(ranks.sprint*15)+"% sprint and wallrun speed"
         case 2: return (ranks.ability*8)+"% shorter ability recharge"
         case 3: return "+"+(ranks.meter*20)+"% Core and Titan meter"
         case 4: return (ranks.pilot*8)+"% shorter Pilot reload and recharge"
@@ -143,11 +152,11 @@ string function FDRL_UpgradeDescription(int slot,var state)
     switch(slot)
     {
         case 0: return "Increase Titan magazine size by 20% per point. Scorch gains one round at points 2 and 4."
-        case 1: return "Increase Pilot and Titan sprint speed by 10% per point."
+        case 1: return "Increase sprint speed and Pilot wallrun speed by 15% per point."
         case 2: return "Shorten Titan ability recharge time by 8% per point."
         case 3: return "Gain 20% more Core charge and Titan meter per point."
         case 4: return "Carry up to three grenades and shorten Pilot reload and ability recharge times by 8% per point."
-        case 5: return "Fire Titan primary weapons 10% faster per point, up to 50% faster."
+        case 5: return "Fire Titan primary weapons 10% faster per point, up to 50%. Legion spins up and Northstar charges faster too."
     }
     return ""
 }
@@ -242,6 +251,7 @@ void function FDRL_DrawUpgradeTiles(var menu,table state,bool active)
     }
     Hud_SetVisible(Hud_GetChild(menu,"Detail"),false)
     Hud_SetVisible(Hud_GetChild(menu,"DetailStyled"),false)
+    if(!active) FDRL_ControlTooltip(menu,"UpgradeTip","","")
     if(active) Hud_SetNavDown(Hud_GetChild(menu,"Tab1"),Hud_GetChild(menu,"UpgradeSelect0"))
     if(active) FDRL_UpgradeFocus(upgradeUI.selected)
     if(active && GetTopNonDialogMenu()==menu) FDRL_UpgradeFeedback()

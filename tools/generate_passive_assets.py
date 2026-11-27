@@ -1,4 +1,4 @@
-"""Refresh only the Pilot anti-Titan capacity modifiers for selected augments."""
+"""Refresh Pilot anti-Titan and Wingman ordnance capacity modifiers."""
 from pathlib import Path
 import re
 
@@ -29,6 +29,24 @@ def main():
         payload = '\n// FD anti-Titan magazines BEGIN\n' + definitions + '\n// FD anti-Titan magazines END\n'
         path.write_text(text[:end-1] + payload + text[end-1:], encoding='utf-8', newline='\n')
     print('Refreshed MGL/Archer/Thunderbolt capacity modifiers; native data retained')
+    # Wingman adds two usable throws on top of Pilot ranks. Arc grenades use
+    # 200 ammo per throw; the other ordnance uses 100. The old eight-bit set
+    # could not encode the extra 300/400/600/800 ammo required by these builds.
+    for name, bit in [('mp_weapon_grenade_emp', 9),
+                      ('mp_weapon_frag_grenade', 8), ('mp_weapon_thermite_grenade', 8),
+                      ('mp_weapon_satchel', 8), ('mp_weapon_grenade_gravity', 8),
+                      ('mp_weapon_grenade_electric_smoke', 8)]:
+        path = WEAPONS / (name + '.txt')
+        text = path.read_text(encoding='utf-8-sig')
+        if re.search(r'\bfdrl_clip_' + str(bit) + r'\s*\{', text):
+            continue
+        match = re.search(r'(?m)^\s*Mods\s*\{', text)
+        if not match:
+            raise RuntimeError('No native Mods block: ' + name)
+        payload = f'\nfdrl_clip_{bit}\n{{\n"ammo_clip_size" "{1 << bit}++"\n}}\n'
+        text = text[:match.end()] + payload + text[match.end():]
+        path.write_text(text, encoding='utf-8', newline='\n')
+    print('Added missing capacity bits for all six Wingman grenade types')
 
 
 if __name__ == '__main__':

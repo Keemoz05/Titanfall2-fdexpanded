@@ -5,6 +5,9 @@ untyped
 global function SiegeMode_CheckCoreAvailable
 global function OnWeaponPrimaryAttack_titancore_siege_mode
 global function MpTitanAbilitySmartCore_Init
+#if SERVER
+global function FDRL_SpendSmartCoreShotgunTime
+#endif
 
 const SMART_CORE_LASER_SIGHT_FX = $"P_wpn_lasercannon_aim_short"
 
@@ -32,8 +35,10 @@ var function OnWeaponPrimaryAttack_titancore_siege_mode( entity weapon, WeaponPr
 
 	float coreDuration = weapon.GetCoreDuration()
 	#if SERVER
-		thread SmartCoreThink( weapon, coreDuration )
 		entity weaponOwner = weapon.GetWeaponOwner()
+		if ( GAMETYPE == "fd" && FDRL_EvolutionHas( weaponOwner, "legion_shotgun" ) )
+			FDRL_EvolutionLegionCoreStart( weaponOwner )
+		thread SmartCoreThink( weapon, coreDuration )
 		int weaponOwnerTeam = weaponOwner.GetTeam()
 		array<entity> players = GetPlayerArray()
 		foreach( player in players )
@@ -77,7 +82,8 @@ void function SmartCoreFX( entity weapon, float coreDuration )
 
 	primaryWeapon.PlayWeaponEffectNoCull( SMART_CORE_LASER_SIGHT_FX, SMART_CORE_LASER_SIGHT_FX, "muzzle_flash" )
 
-	wait ( endTime - Time() )
+	while ( Time() < endTime && primaryWeapon.HasMod( "Smart_Core" ) )
+		WaitFrame()
 
 	#if CLIENT
 	if ( owner.IsPlayer() )
@@ -86,6 +92,25 @@ void function SmartCoreFX( entity weapon, float coreDuration )
 }
 
 #if SERVER
+bool function FDRL_SpendSmartCoreShotgunTime( entity soul )
+{
+	float remaining = soul.GetCoreChargeExpireTime() - Time()
+	if ( remaining < 2.0 )
+		return false
+
+	float afterShot = remaining - 2.0
+	table state = expect table( soul.s )
+	float fullDuration = "fdrlSmartCoreDuration" in state ? expect float( state.fdrlSmartCoreDuration ) : remaining
+	float expiry = Time() + afterShot
+	soul.SetCoreChargeExpireTime( expiry )
+	if ( "fdrlCoreNaturalEnd" in state )
+		state.fdrlCoreNaturalEnd = expiry
+	soul.SetTitanSoulNetFloat( "coreExpireFrac", clamp( afterShot / max( fullDuration, 2.0 ), 0.0, 1.0 ) )
+	if ( afterShot > 0.0 )
+		soul.SetTitanSoulNetFloatOverTime( "coreExpireFrac", 0.0, afterShot )
+	return true
+}
+
 void function SmartCoreThink( entity weapon, float coreDuration )
 {
 	weapon.EndSignal( "OnDestroy" )
@@ -103,6 +128,8 @@ void function SmartCoreThink( entity weapon, float coreDuration )
 	}
 	else EmitSoundOnEntity( owner, "Titan_Legion_Smart_Core_Activated_3P" )
 	entity soul = owner.GetTitanSoul()
+	table state = expect table( soul.s )
+	state.fdrlSmartCoreDuration <- GetTitanCoreDurationFromWeapon( weapon )
 	GiveSmartCoreMod( owner )
 	int statusEffectSmartCore
 	if ( owner.IsPlayer() )
@@ -121,6 +148,8 @@ void function SmartCoreThink( entity weapon, float coreDuration )
 				StopSoundOnEntity( owner, "Titan_Legion_Smart_Core_ActiveLoop_1P" )
 				if ( owner.IsPlayer() ) EmitSoundOnEntityOnlyToPlayer( owner, owner, "Titan_Legion_Smart_Core_Deactivated_1P" )
 				TakeSmartCoreMod( owner )
+				if ( GAMETYPE == "fd" && IsAlive( owner ) && owner.IsTitan() )
+					FDRL_EvolutionApply( owner )
 				if ( owner.IsPlayer() )
 				{
 					AddAmmoStatusEffect( owner )
@@ -143,7 +172,16 @@ void function SmartCoreThink( entity weapon, float coreDuration )
 		}
 	)
 
-	wait coreDuration
+	WaitFrame()
+	// Direct NPC activation may not go through the native charge callback.
+	float endTime = Time() + coreDuration
+	if ( IsValid( soul ) && soul.GetCoreChargeExpireTime() <= Time() )
+	{
+		soul.SetCoreChargeStartTime( Time() )
+		SoulTitanCore_SetExpireTime( soul, endTime )
+	}
+	while ( IsValid( soul ) && Time() < soul.GetCoreChargeExpireTime() )
+		WaitFrame()
 }
 
 void function GiveSmartCoreMod( entity player )

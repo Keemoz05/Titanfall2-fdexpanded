@@ -632,8 +632,7 @@ fdrl_clip_6
 		}
 		fd_balance
 		{
-			"damage_near_value_titanarmor"					"*0.8"
-			"damage_far_value_titanarmor" 					"*0.8"
+			// FD Expanded removes Monarch's native 80% FD damage cut.
 		}
 
 

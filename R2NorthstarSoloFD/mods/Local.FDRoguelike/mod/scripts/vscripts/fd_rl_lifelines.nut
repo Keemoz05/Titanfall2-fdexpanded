@@ -5,7 +5,6 @@ global function FDRL_LifelinesAttach
 global function FDRL_LastStandDoomed
 global function FDRL_ExecutionCompleted
 global function FDRL_ExecutionStarted
-global function FDRL_SalvageDrones
 global function FDRL_SalvageDroneLifetime
 
 void function FDRL_LifelinesInit()
@@ -22,8 +21,6 @@ void function FDRL_LifelinesAttach( entity titan, var run )
     entity soul = titan.GetTitanSoul()
     soul.s.fdrlLifetimeRun <- run
     soul.s.fdrlLifetimeType <- type
-    soul.s.fdrlLastOrigin <- titan.GetOrigin()
-    soul.s.fdrlLastTeam <- titan.GetTeam()
 }
 
 void function FDRL_LastStandDoomed( entity titan, var damageInfo )
@@ -61,20 +58,6 @@ void function FDRL_LifelinesDeath( entity soul, var damageInfo )
     build.lastStandUsed = false
     build.coreCharge = 0.0
     build.encoreReady = false
-    if ( !run.titanless && build.augments.contains( "salvage_drones" ) )
-        thread FDRL_SalvageDrones( expect vector( soul.s.fdrlLastOrigin ), expect int( soul.s.fdrlLastTeam ), { run = run, type = soul.s.fdrlLifetimeType, pilot = false } )
-}
-
-void function FDRL_SalvageDrones( vector origin, int team, var context = null )
-{
-    foreach ( vector offset in [ <100,0,100>, <31,95,100>, < -81,59,100>, < -81, -59,100>, <31, -95,100> ] )
-    {
-        entity drone = CreateRocketDrone( team, origin + offset, <0,0,0> )
-        if ( context != null ) drone.s.fdrlDamageContext <- context
-        drone.s.fdrlSalvageExpires <- Time() + 30.0
-        DispatchSpawn( drone )
-        thread FDRL_SalvageDroneLifetime( drone )
-    }
 }
 
 void function FDRL_SalvageDroneLifetime( entity drone )

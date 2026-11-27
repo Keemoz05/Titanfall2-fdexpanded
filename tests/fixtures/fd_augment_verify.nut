@@ -128,17 +128,9 @@ void function FDExpansionPlayerNative( entity player )
     wait 0.5
     FDSelectionCheck( !( "fdrlHeldShield" in player.s ), "Early key release cancels a shield during native deployment" )
     foreach ( entity gun in backupInventory ) FDSelectionCheck( player.GetMainWeapons().contains( gun ), "Early release returns every original and backup gun" )
-    entity beforeFireWall = player.GetActiveWeapon()
-    FDRL_ExpansionPower( player, "fire_wall", false )
-    wait 0.8
-    FDSelectionCheck( player.GetActiveWeapon().GetWeaponClassName() == "mp_titanweapon_fdrl_flame_wall", "Fire Wall equips its native Scorch viewmodel" )
-    FDSelectionCheck( player.GetViewModelEntity().Anim_HasSequence( "attack_seq" ), "Native Fire Wall attack animation is available" )
-    wait 2.0
-    FDSelectionCheck( player.GetActiveWeapon() == beforeFireWall, "Fire Wall restores the exact active primary after animation" )
-    foreach ( entity gun in backupInventory ) FDSelectionCheck( player.GetMainWeapons().contains( gun ), "Fire Wall restores every original and backup gun" )
-    foreach ( string id in [ "energy_siphon", "laser_shot", "arc_wave", "cluster_missile" ] )
+    foreach ( string id in [ "fire_wall", "energy_siphon", "laser_shot", "arc_wave", "cluster_missile" ] )
     {
-        table nativeSources = { energy_siphon = eDamageSourceId.mp_titanweapon_stun_laser, laser_shot = eDamageSourceId.mp_titanweapon_laser_lite, arc_wave = eDamageSourceId.mp_titanweapon_arc_wave, cluster_missile = eDamageSourceId.mp_titanweapon_dumbfire_rockets }
+        table nativeSources = { fire_wall = eDamageSourceId.mp_titanweapon_flame_wall, energy_siphon = eDamageSourceId.mp_titanweapon_stun_laser, laser_shot = eDamageSourceId.mp_titanweapon_laser_lite, arc_wave = eDamageSourceId.mp_titanweapon_arc_wave, cluster_missile = eDamageSourceId.mp_titanweapon_dumbfire_rockets }
         entity beforeAttack = player.GetActiveWeapon()
         FDRL_ExpansionPower( player, id, false )
         float fireDeadline = Time() + 3.0
@@ -195,24 +187,7 @@ void function FDSelectionVerify_Run()
 {
     print( "[FDSELECT-VERIFY] BEGIN" )
     FDRL_AugmentTest()
-    FDRL_UIVerify()
     FDRL_TestSelectionModel()
-    if ( GetConVarString( "fd_rl_verify_phase" ) == "expansion-salvage" )
-    {
-        array<entity> before = GetEntArrayByClass_Expensive( "npc_drone" )
-        thread FDRL_SalvageDrones( GetEntArrayByClass_Expensive( "info_spawnpoint_titan" )[0].GetOrigin(), TEAM_MILITIA )
-        WaitFrame()
-        array<entity> drones
-        foreach ( entity drone in GetEntArrayByClass_Expensive( "npc_drone" ) ) if ( !before.contains( drone ) ) drones.append( drone )
-        FDSelectionCheck( drones.len() == 5, "Salvage spawns five native combat drones" )
-        foreach ( entity drone in drones ) FDSelectionCheck( IsAlive( drone ) && drone.GetTeam() == TEAM_MILITIA, "Friendly salvage drone" )
-        wait 30.6
-        foreach ( entity drone in drones ) FDSelectionCheck( !IsValid( drone ), "Salvage drones expire after thirty seconds" )
-        print( "[FDEXP-VERIFY] PASS five friendly native rocket drones; thirty-second expiry" )
-        print( "[FDSELECT-VERIFY] FINISHED" )
-        ServerCommand( "quit" )
-        return
-    }
     if ( [ "expansion-player", "barrage-player" ].contains( GetConVarString( "fd_rl_verify_phase" ) ) )
     {
         print( "[FDSELECT-VERIFY] FINISHED" )
@@ -448,23 +423,23 @@ void function FDExpansionNative( entity titan, table build )
     FDSelectionCheck( FDRL_CoreCap( titan ) == 2.0, "Two Core augments allow 200%" )
     FDRL_CoreAttach( titan )
     SoulTitanCore_SetNextAvailableTime( soul, 1.2 )
-    AddCreditToTitanCoreBuilder( titan, 1.0 )
+    AddCreditToTitanCoreBuilder( titan, 1.0, false ) // Cap check: skip the FD playlist gain scale
     FDSelectionCheck( fabs( soul.GetNextCoreChargeAvailable() - 2.0 ) < 0.001, "Real native earning stops at 200% at two augments" )
     build.augments = [ "extended_operation", "second_wind", "core_guard", "encore" ]
     FDSelectionCheck( FDRL_CoreCap( titan ) == 4.0, "Four Core milestone caps at 400%" )
     SoulTitanCore_SetNextAvailableTime( soul, 3.9 )
-    AddCreditToTitanCoreBuilder( titan, 1.0 )
+    AddCreditToTitanCoreBuilder( titan, 1.0, false ) // Cap check: skip the FD playlist gain scale
     FDSelectionCheck( fabs( soul.GetNextCoreChargeAvailable() - 4.0 ) < 0.001 && fabs( build.coreCharge - 4.0 ) < 0.001, "Real native earning stores 400% in the equipped build" )
     entity core = titan.GetOffhandWeapon( OFFHAND_EQUIPMENT )
     float original = core.GetCoreDuration()
     bool duration = FDRL_DurationCore( titan )
     float remainder = FDRL_CoreActivate( titan, 2.0 )
     FDSelectionCheck( fabs( remainder - ( duration ? 0.0 : 1.0 ) ) < 0.001, "Duration spends all stored charge; instant spends 100%" )
-    if ( duration ) FDSelectionCheck( fabs( core.GetCoreDuration() - original * 3.0 ) < 0.01, "Actual native 200% duration with Extended" )
+    if ( duration ) FDSelectionCheck( fabs( core.GetCoreDuration() - original * 2.0 ) < 0.01, "Actual native 200% duration; Extended adds no start time" )
     if ( duration )
     {
         FDRL_ApplyEntityStats( titan, { magazine = 0, sprint = 0, ability = 0, meter = 0, pilot = 0 }, "", build )
-        FDSelectionCheck( fabs( core.GetCoreDuration() - original * 3.0 ) < 0.01, "Periodic stat refresh retains active core duration" )
+        FDSelectionCheck( fabs( core.GetCoreDuration() - original * 2.0 ) < 0.01, "Periodic stat refresh retains active core duration" )
     }
     SoulTitanCore_SetNextAvailableTime( soul, remainder )
     FDRL_CoreStarted( titan )
@@ -472,7 +447,7 @@ void function FDExpansionNative( entity titan, table build )
     FDSelectionCheck( soul.s.fdrlEncoreReady && fabs( core.GetCoreDuration() - original ) < 0.01, "Core end offers one Encore and restores native duration" )
     remainder = FDRL_CoreActivate( titan, soul.GetNextCoreChargeAvailable() )
     FDSelectionCheck( fabs( remainder - ( duration ? 0.0 : 1.0 ) ) < 0.001, "Encore preserves stored charge without keeping artificial refill" )
-    if ( duration ) FDSelectionCheck( fabs( core.GetCoreDuration() - original * 0.75 ) < 0.01, "Encore uses half native duration" )
+    if ( duration ) FDSelectionCheck( fabs( core.GetCoreDuration() - original * 0.5 ) < 0.01, "Encore uses half native duration" )
     SoulTitanCore_SetNextAvailableTime( soul, remainder )
     FDRL_CoreStarted( titan )
     FDRL_CoreEnd( titan )
@@ -482,11 +457,14 @@ void function FDExpansionNative( entity titan, table build )
         build.augments = [ "emergency_activation", "overdrive" ]
         FDSelectionCheck( FDRL_CoreMinimum( titan ) == 1.0, "Removed Emergency Activation leaves minimum at 100%" )
         FDRL_CoreActivate( titan, 1.0 )
-        FDSelectionCheck( fabs( core.GetCoreDuration() - original * 0.75 ) < 0.01, "Retired Activation is inert; Overdrive scales normal duration" )
+        FDSelectionCheck( fabs( core.GetCoreDuration() - original ) < 0.01, "Retired Activation is inert; Overdrive keeps normal duration" )
         FDRL_CoreEnd( titan )
         build.augments = [ "extended_operation" ]
         FDRL_CoreActivate( titan, 1.0 )
-        FDSelectionCheck( fabs( core.GetCoreDuration() - original * 1.5 ) < 0.01, "Extended Operation scales actual duration" )
+        FDSelectionCheck( fabs( core.GetCoreDuration() - original ) < 0.01, "Extended Operation adds no start duration" )
+        FDRL_CoreStarted( titan )
+        FDRL_CoreAddTime( titan, 2.5 )
+        FDSelectionCheck( soul.GetCoreChargeExpireTime() >= Time() + 2.4, "Core time can be added during an active Core" )
         FDRL_CoreEnd( titan )
     }
     entity target = CreateNPCTitan( "titan_atlas_tracker", TEAM_IMC, titan.GetOrigin() + <1000,0,0>, titan.GetAngles() )
@@ -500,10 +478,13 @@ void function FDExpansionNative( entity titan, table build )
     target.TakeDamage( 100, titan, titan, { damageSourceId = eDamageSourceId.mp_titancore_salvo_core } )
     int baseline = 5000 - target.GetHealth()
     FDSelectionCheck( baseline > 0, "Native core damage fixture baseline" )
-    foreach ( string id, float scale in { overdrive = 1.5, extended_operation = 0.75 } )
+    // Overdrive ramps over 10s on timed Cores: +25% at 5s, +50% at 10s or more.
+    foreach ( string id, float ago in { overdrive = 20.0, overdrive_half = 5.0, extended_operation = 20.0 } )
     {
-        build.augments = [ id ]
+        build.augments = [ id == "overdrive_half" ? "overdrive" : id ]
         FDRL_CoreActivate( titan, 1.0 )
+        soul.s.fdrlCoreRampStart <- Time() - ago
+        float scale = id == "extended_operation" || !duration ? 1.0 : id == "overdrive" ? 1.5 : 1.25
         target.SetHealth( 5000 )
         target.TakeDamage( 100, titan, titan, { damageSourceId = eDamageSourceId.mp_titancore_salvo_core } )
         FDSelectionCheck( fabs( ( 5000 - target.GetHealth() ) - baseline * scale ) < 1.1, "Real native core damage scaling: " + id )

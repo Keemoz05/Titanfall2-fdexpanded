@@ -27,8 +27,8 @@ Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
 
 - New Starts create fresh runs. Retries remove failed-attempt earnings, including
   bank transfers, but keep earlier cash, purchases, rewards and Titan builds.
-  Never grant the same wave reward twice. Keep normal game retries: two on
-  Easy-Master and none on Insane, as confirmed on 2026-10-19.
+  Never grant the same wave reward twice. Allow unlimited retries on all
+  difficulties. Keep the original unused-retry Aegis bonus.
 - Saving and manual run continuation are enabled. Never disable saving without
   the user's permission first. Preserve existing saves and permanent progression.
   Use manual Resume Previous Run; do not auto-launch a saved run.

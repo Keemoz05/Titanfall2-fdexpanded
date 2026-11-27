@@ -1,5 +1,23 @@
 # Tests
 
+`Test-FDCommand.ps1 -Balance -Label FRESH_LABEL -Port 37026` uses normal Start
+and checks 500 once-only starting coins, 350-coin augments in both reward modes,
+an actual purchase/payment ledger, and live ten-second/5%-per-second Shield
+Recovery with no Titan health overflow. It retains evidence and removes its
+temporary profile. See the [balance record](../docs/verification/FD-Balance-2026-11-08.md).
+
+`Test-FDCommand.ps1 -Friendly -Label FRESH_LABEL -Map mp_homestead -Port 37026`
+checks the friendly-unit repair and Wingman ordnance regression. Repeat with
+`-Map mp_rise` and a fresh label for the other reported map. It uses temporary
+copies, retains evidence and removes its profile. See
+[scope, results and limits](../docs/verification/FD-Friendly-Repairs.md).
+The battery checks include NPC pickup at 40/60/90/100% health, native Pilot carry,
+full-inventory rejection, installation, recharge and saved ground-drop ownership.
+Command checks require the three current-order labels and default bottom note
+to be gone while selected buttons, Kit effects and focus help remain.
+`-Nuclear` additionally checks player Titan pickup at 40/60/90/100% health and
+actual discharge/impact fire-emitter cleanup after a native Supershot.
+
 `Test-FDCommand.ps1 -UIOnly -Pointer -Label FRESH_LABEL -Port 37024` opens a
 visible disposable game for actual mouse clicks. It waits for native click events
 on Command chassis, Kit and Call In, then Augments, Upgrades and Armory. It also
@@ -13,14 +31,14 @@ and mods. Use normal game access for native runners; a sandboxed startup can sta
 before script loading. Results stay under the runner's existing report folder.
 
 `Test-FDGruntDamage.ps1 -Label FRESH_LABEL -Port 37028` runs a dedicated native
-server in a fresh test copy. It checks grunt damage against an NPC Titan and the
-Harvester's shields/health on waves 1-5, with all five difficulty branches, plus
-Spectre and invalid/friendly-attacker controls. Difficulty branches are selected
-inside the fixture with a controlled 2.5 damage multiplier in the temporary
-production copy; this does not verify live playlist scalar values. Logs/status stay under
-`.fd-preparation/test-results/fd-grunt-damage-2026-11-02`; the temporary copy is
-removed and only the runner's own process is stopped. This checks server damage
-components, not full matches, player controls or practical balance.
+server in a fresh test copy. It checks grunt damage against an NPC Titan, a
+damageable prop and both layers of the Harvester on waves 1–5 across all five
+difficulties. It also checks preparation, Harvester weapon rules, and Spectre,
+invalid-attacker and friendly-Grunt controls. Run again with `-Insane` and a
+fresh label to check full damage in a separate Insane match. The fixture uses a
+controlled 2.5× playlist multiplier in its copy. Logs and status are saved under
+`.fd-preparation/test-results/fd-grunt-damage-2026-11-13`. The runner removes its
+test profile and stops only its own process. Practical balance needs a player test.
 
 `Test-FDTestRun.ps1 -Label FRESH_LABEL -Port 37024` checks the registered
 `fd_test_run` command from MainMenu in a fresh isolated profile with live developer
@@ -38,31 +56,73 @@ replacement cancellation and a normal wave-1 Start afterward. It keeps logs unde
 Visible console input, natural combat/retries and full manual Resume remain player
 checks; checkpoint restoration in this fixture is a component check.
 
-`Test-FDInfantry.ps1 -GameRoot ROOT -Label FRESH_LABEL -Mode delivery` checks
-state/reservations and actual native 5+4 unloading with role HP in a disposable
-profile. `-Mode combat` observes real rifle hits and a native frag projectile.
-`-Mode integration` checks the eighth shop tile, repeated purchases, queued
-orders, refunds, retry/upkeep, disk checkpoints, native domes and battery input
-callbacks. See the [verification record](../docs/verification/FD-Infantry.md)
-for recorded pass labels and limits. Physical inputs, visual markers, all-map
-navigation, practical combat and LAN remain player checks. The runner keeps logs
-and removes its test copy, stopping only its own verified game process.
+`Test-FDInfantry.ps1 -Mode progression -Label FRESH_LABEL -Port 37024`
+checks actual 500+500+750 purchases, ten/twelve/twenty capacity, the Archer and
+specialist unlocks, upgrade tooltip bounds, stale requests, a full wipeout and its
+real upgraded resupply deadline, up to ten soldiers per casualty flight, disk saves,
+remaining waits, Retry and older-squad migration. It also checks a restored
+wipeout and an empty transport retry. The fixture shortens later waits after
+checking their normal values. See the
+[upgrade record](../docs/verification/FD-Infantry-Upgrades-2026-11-10.md).
+
+`-Mode reinforcements` starts with a restored ten-rifleman squad. It checks
+specialist delivery, the live Command Centre countdown, a real 40-second wipeout
+wait, the ground fallback after two empty transports, wave transitions during
+flight, Retry cleanup, restoration of pending slots and the 30-second max-rank
+wait. Repeat with `-Map mp_rise` and a fresh label.
+The same runner accepts the other supported Frontier Defense maps with `-Map`.
+
+`-Mode upgrade-access` checks both paid infantry ranks before the first
+landing, as a Titan and as a dead host. It also checks the native Tab
+description labels for equipped, inactive and Pilot augments.
+
+`-Mode retry-purchases` buys the squad from inside a Titan through Command Centre.
+It checks ten passengers on one dropship and forces two Harvester losses to
+check paid ownership, fees, old flight cleanup, paid upgrades and restored health.
+
+`Test-FDArmy.ps1 -Mode command-kits -Label FRESH_LABEL` checks health, Core
+gain, tether limits and the Arc Field particle and damage after 30 seconds.
+
+`Test-FDArmy.ps1 -Mode infantry-defense -Map mp_homestead -Label FRESH_LABEL`
+checks a defender moving toward a nearby enemy, native target rejection, distant
+Attack goals, a forced unavailable defense post, and a soldier walking back to the Harvester. Repeat with
+`-Map mp_rise` and a fresh label.
+
+`-Mode delivery` uses an explicitly fully upgraded fixture for twenty-soldier
+sequential delivery, 50/75 HP and old-health migration. `-Mode crash` adds ninety
+seconds of Attack/Defend and native danger avoidance, real infantry hits and
+no-cover checks, then Retry restoration. `-Mode combat` checks actual rifle hits
+and a native frag projectile. `-Mode integration` covers the existing squad shop,
+services, refund guards and disk checkpoints. See the
+[crash record](../docs/verification/FD-Infantry-Crash-2026-11-10.md) and
+[infantry upgrade record](../docs/verification/FD-Infantry-Upgrades-2026-11-10.md).
+All modes use fresh copies, keep failure evidence and remove their test profiles,
+stopping only their own verified game processes. Physical controls, full matches,
+all-map navigation and LAN remain player checks. The broader `-Issues` fixture
+accelerates casualty waits after checking their normal initial value; use
+`-Mode progression` to observe a real timer.
 
 `powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDProfilesNative.ps1 -GameRoot ROOT -Label FRESH_LABEL`
 runs the actual game in a fresh temporary profile. It checks the first-choice
-dialog, Normal/Fully Maxed creation, switching profiles and visible FD controls,
-then loads Homestead to compile SERVER/CLIENT and compare maxed XP with native
-APIs. It keeps logs/status under
+dialog, Normal/Fully Maxed creation, profile selection and deletion, recreation
+after the last deletion, and visible FD controls. It then starts Master on
+Homestead, leaves from Titan selection, checks that Resume still appears for the
+saved run and deletes the active test profile. It also compares maxed XP with native APIs.
+It keeps logs/status under
 `.fd-preparation/test-results/fd-profiles-menu-2026-10-29`, removes its temporary
 copy and stops only its own game process. The native process needs normal game
-access outside a restricted sandbox. This is a focused menu/startup check;
-physical inputs, full matches and saved-run gameplay still need player checks.
+access outside a restricted sandbox. Add `-Pointer` to open a visible test window
+and click through creation, cancellation, renaming, loading, deletion and
+recreation. Use `-Width 1920 -Height 1080` for the full-HD layout. The runner only
+sends clicks to its own window. Keyboard and controller input, full matches and
+saved-run gameplay still need player checks.
 
 `node tests/runners/test-fd-profiles.cjs` checks profile storage and dialog flow
 without launching the game. It uses fresh copies and adapts selected production
 Squirrel functions to JavaScript with native API mocks. It covers existing-save
 adoption, fresh Normal/Maxed values, separate runs/finish markers, switch guards,
-corrupt/failed writes, identity protection and dialog capacity. It hashes the
+corrupt/failed writes, creation recovery, delete targets and reopening the
+frontend after name entry. It hashes the
 owner's live saves before/after and removes its temporary files. Evidence and
 `menu-mock.html` are under `.fd-preparation/test-results/fd-profiles-2026-10-28`.
 This is not a native compiler or gameplay check. Connected fresh-profile runners
@@ -100,21 +160,17 @@ inside their disposable copy. Live metadata defaults to 0 and the live gate is
 false. Titan/Core test commands remain enabled at the owner's request.
 
 Catalog checks now include every live blocked-purchase warning. A hidden,
-unwrapped test label uses the actual footer font; the original long Afterburner
-warning is a negative control. `-MenuOnly -ComponentOnly` checks native glyph
-widths. A non-component run requests a blocked Afterburner screenshot, which
+unwrapped test label uses the actual footer font; the original long Borrowed
+Flight warning is a negative control. `-MenuOnly -ComponentOnly` checks native glyph
+widths. A non-component run requests a blocked-warning screenshot, which
 must be produced and visually reviewed before claiming a rendered-frame pass.
 The recent capture stalls are recorded in verification. A wrapped label's text
 width only reports its box and is not a valid fit check.
 
-Use `Test-FDNext.ps1 -Mode afterburner` for native Northstar VTOL and Borrowed
-Flight with/without Afterburner, three consecutive client dashes, fresh native
-event markers and charge/burst checks,
-steering/cruise settings, duration, cancel/cooldown, interruption cleanup,
-45-ID compatibility/prerequisites and a checkpoint disk round trip. Development
-helpers stay disabled in this fresh disposable profile. Use the existing
+The Afterburner augment was removed, along with its `-Mode afterburner` runner.
+Old saves that own it still load; it has no effect. Use the existing
 `-Mode ion-core` regression for Flight/Core ordering and independent dash locks.
-Catalog model and component modes cover all 45 augments. Physical controls,
+Catalog model and component modes cover all 44 augments. Physical controls,
 flight feel, natural retries/Resume, full matches and LAN remain player checks.
 
 Tone/coins/Ready follow-up: use `Test-FDNext.ps1 -Mode combat-fixes
@@ -181,10 +237,16 @@ are separate from the actual cockpit/combat checks and do not prove gameplay.
 
 `Test-FDNext.ps1 -Mode ion-core` keeps live development disabled in a fresh profile.
 It transfers the player into Ion, uses actual client Core/dash/numbered Flight
-input, checks ground/air dash charge use and burst speed without Afterburner,
+input, checks ground/air dash charge use and burst speed,
 Flight-before/after-Core order, blocked borrowed attacks, unchanged Core expiry,
-Flight cancel/gravity/cooldown and post-Core dash. Physical controls, aiming/beam
-damage, natural interruptions, full matches and LAN remain player checks.
+Flight cancel/gravity/cooldown and post-Core dash. It also checks legacy Ion
+reward migration, faster dash recharge, G and Tactical hover, and a single
+toggle when G is also bound to Tactical. Bank
+shots check one and two reflections, hits outside the original width, repeated full Core damage, shared range,
+and cleanup from the Core button. It also checks windup cancellation and
+Attack, Defend and a queued chassis change on a Titan restored from a checkpoint.
+Review the brief hint and bounce screenshots separately. Physical controls,
+aim feel, shields and LAN remain player checks.
 
 `Test-FDNext.ps1 -Mode normal-start` uses the live disabled-development flag and
 deliberately sets the old final-wave console setting to 1 in its disposable copy.
@@ -237,8 +299,8 @@ Legion's real shotgun cadence/ammo and Power Shot return, all four base damage
 values matching close-range Power Shot, native knockback on actual hits, Smart Core firing time,
 native/borrowed Laser Shot grants, Scorch recovery limits, Tone primary input
 during a complete rocket volley, missed-swing Arc Waves, real Phase Dash fire,
-Flight Core collision clusters, nuclear ejection, Salvo settings and persistent
-Tripwire activation/rearm/replacement/retry behavior. Child checks must finish;
+Flight Core collision clusters, nuclear ejection, Salvo settings and legacy
+Ion reward and equipment migration. Child checks must finish;
 script errors fail the runner even if a completion marker exists.
 
 ```powershell
@@ -251,13 +313,13 @@ Legion's damage/knockback, firing, mode-return and Smart Core checks without
 running the other Titan combat cases. Results stay under `.fd-preparation/test-results/fd-next-2026-10-18`.
 The runner stops only its own process and removes its temporary source copy.
 These controlled checks do not replace the evolution player checks in
-[MANUAL_TEST.md](../docs/history/Manual-Checks-2026-10-27.md#titan-evolutions-2026-10-22).
+[MANUAL_TEST.md](../docs/MANUAL_TEST.md#evolutions).
 The Railgun case uses actual native bolts and critical-hit detection. A test-only
 callback makes a real critical projectile lethal; it never inserts a critical flag.
 
 `Test-FDNext.ps1 -Mode final-wave` enables the development flag and temporary
 final-wave setting only in a fresh copied profile. It checks the selected map's
-last wave, exactly 5,000 run coins, fresh ownership, normal retries and saving,
+last wave, exactly 5,000 run coins, fresh ownership, the unused-retry XP bonus and saving,
 the opening shop, a normal-price purchase, valid checkpoints and Resume keeping
 spent coins while the test setting remains on. Other component modes use wave 1;
 the normal-start mode also verifies that a stale enabled setting is ignored.
@@ -267,7 +329,7 @@ the normal-start mode also verifies that a stale enabled setting is ignored.
 ```
 
 `Test-FDNext.ps1 -Mode economy` checks the native between-wave payout in a fresh
-Solo match. It verifies 1–4-human payout calculations and custom-base rounding,
+Solo match. It verifies 1â€“4-human payout calculations and custom-base rounding,
 NPC exclusion, real solo base/achievement payments, unchanged ordinary/combat cash
 and prices, the 5,000 cap, failed-attempt bank rollback and verified checkpoint
 cash without a second payment. It does not simulate real multi-human LAN joins.
@@ -341,27 +403,49 @@ combat retries or full matches.
 ```
 
 `Test-FDNext.ps1` checks fresh copied profiles in `aegis`, `paused-exit`, `drone`,
-`squad`, `legion`, `balance`, `missile-volley`, `monarch-missiles` or `ability-hud` mode. The `ability-hud` mode checks
+`squad`, `legion`, `balance`, `missile-volley`, `monarch-missiles`, `monarch-rearm` or `ability-hud` mode.
+Every mode except `normal-start` answers the fresh profile's first-launch choice. The `ability-hud` mode checks
 native compact icon rows, text/icon bounds, nine acquisition-order keys without gaps,
 Pilot/Titan/empty states, cooldowns, held shields, missile capacity and scoreboard
 hiding. It captures the actual HUD. Run at 1920x1080 and 1280x720; physical combat
-clarity and controls remain player checks. `missile-volley` checks the missile
-subset, including a stored target destroyed after the third shot and ten actual
-projectiles still launched. Full and partial locks/charge remain separate cases.
-`monarch-missiles` uses real native ordnance press/release input on Monarch's
-persistent offhand. It counts actual new projectiles at both six/twelve capacities,
-with surviving targets, repeated casts, mid-volley aim/target changes and partial
-locks/charge plus unguided fire. It checks primary ammo and the offhand identity.
-It also checks that completed volleys leave no pending shots and start recharge.
-`-MonarchMissileBaseline` removes burst-total restoration and stalled-volley
-continuation only in the disposable copy, to measure native failures; a failing
-baseline is not an acceptance pass.
+clarity and controls remain player checks. `missile-volley` checks the borrowed
+Expedition missiles through the real power key on Tone with three guns: a tap
+fires one rocket, twelve locks fire twelve, partial locks, a target destroyed
+after the third shot (all rockets still launch), one lock on a Mortar Spectre or
+rocket drone, two Titans sharing locks, a partly empty pool and primary fire while
+painting. It checks guns, ammo, native ordnance and carrier cleanup.
+`monarch-missiles` uses real client input on Monarch: ordnance press/release,
+`+attack`, Siphon (`+offhand1`) and melee. At 12 and 18 rockets it checks a tap,
+full and partial locks, a half-empty pool, a lost target, XO-16 fire and Siphon
+while painting, and melee cancelling without spending rockets. At 12 it also
+checks two Titans, one lock on infantry and the two-second refill delay. It counts
+actual new projectiles and checks that the XO-16 stays in hand. While painting two
+Titans it prints the pod's animations and muzzle position and saves a
+`missile-paint` screenshot of the pod, rocket count and lock rings. Last, it drains
+Energy Siphon with a cooldown rank and Energy Transfer and checks that it refills,
+then adds Superior Chassis and saves `health-before`/`health-after` screenshots of the
+cockpit health bar segments.
+`monarch-rearm` also checks the six-Core path: no Monarch trial, card or Siphon mark,
+a valid checkpoint, Core 4 Siphon area and Smoke with real Siphon input
+(slow, ally shields, no Smoke charge spent), timed native Energy Thief executions
+before and after Core 5, and all nine upgrades at Core 6. The runner checks the
+client log for each Core 4-6 popup exactly once with its approved text. It adds a test-only
+execution entry to the copied synced-melee script.
+`monarch-rearm` checks the Expedition missile values (12/18 rockets, 30s + 2s,
+0.25s locks, 2000 range, 120 radius) and the removed 80%
+`fd_balance` cut, with Ion's FD boosts kept. It fires five real Upgrade Cores and a
+real Encore, which does not count. It presses real Rearm before Core 5 (native refill
+only) and after it: shields, Siphon and on-cooldown Arc Wave, Fire Wall, Flight and
+Particle Wall are ready. A held shield, a flight in progress, a standing wall, Smoke
+charges and Pilot powers stay unchanged. It also checks the Core counter in old
+saves, Retry, Titan destruction and checkpoints.
 The native model also checks nine-owned-power guards, compatible key compression,
-retry gap closure and preservation of older over-cap ownership. Balance checks native added-key missile
-input, infantry/drone/multiple-target locks, full/partial burst budgets, exact
+retry gap closure and preservation of older over-cap ownership. The model also
+checks the 12/18 missile pools, refill timing, the volley spread order, that an
+Auto-Titan Monarch keeps the native weapon and that the borrowed carrier cannot
+fire through input. Balance runs the `missile-volley` cases above, then exact
 borrowed-gun return and normal/Encore Monarch Core behavior. The disposable fixture
-removes incidental friendly Titan attackers and tracks a moving drone. Its targets
-remain damageable, as native SmartAmmo excludes invulnerable targets.
+removes incidental friendly Titan attackers. Its targets stay damageable.
 The later tier-3 grant starts with a partly recharged Rocket Salvo; its ammo fraction
 must become the locking weapon's charge debt. Salvo's windup charge flag alone is
 not its cooldown resource. `-Interactive` gives the disposable test a visible window for
@@ -464,6 +548,15 @@ Review the actual RUI captions in its screenshots; hidden guide Labels report
 zero rendered glyph width. The checks also require the native 288x40 button
 ratio and vertical centering, which prevent stretched captions. Keyboard/controller
 and purchases remain player checks.
+
+`Test-FDStandalonePackage.ps1 -GameRoot . -Package .fd-preparation\releases\FD-Expanded-0.1.0.zip -Label FRESH_LABEL`
+checks a release ZIP from `tools/package_standalone.py`. It extracts the ZIP into a
+fresh test folder, checks every file hash in `fd-package.json` and the `.bat` launcher,
+then starts the package profile hidden. A test-only probe mod (added after the file
+check) waits for the native main menu and flushes the buffered log. It passes when all
+12 mods load once, key UI callbacks run, no script errors appear and the main menu opens.
+Results stay under `.fd-preparation/test-results/fd-standalone-2026-11-25`; the runner
+removes its copy and stops only its own process. Matches, LAN and joining remain player checks.
 
 `Test-FDSoloShell.ps1` checks the standalone Frontier Defense Expanded menu without connecting to
 a server. It copies the live mods into a fresh profile and captures the real UI
@@ -614,8 +707,8 @@ release `Assert` may be omitted.
 the reported Brute4/Turbo Engine/Reserve crash in a fresh copy, then all nine
 Titan settings with/without the mobility kit. It checks one extra capacity,
 charged-amount preservation, refresh/removal, health/shields and null-damage
-soul cleanup. The client invokes the production input handlers for Pilot 1–3,
-F1–F3, both wheel directions/MGL, Pilot 4/5 and Titan 1–9 routing
+soul cleanup. The client invokes the production input handlers for Pilot 1â€“3,
+F1â€“F3, both wheel directions/MGL, Pilot 4/5 and Titan 1â€“9 routing
 and release order. It records and forwards real ability commands. It does not
 exercise Save/Leave. Physical keyboard events and full combat remain manual.
 
@@ -668,7 +761,7 @@ Current 2026-10-12 evidence is local under
 | `-NextOnly` | Seven additions and native reward/weapon control checks on a real player. |
 | `-Listen -Progression` | Verify permanent profiles in the test copy; first-boot defaults, profile transport and nine-chassis Aegis thresholds. |
 | `-ProfileRoundTrip write/read -ProfileRecords <path>` | Preserve verified profile records beneath `.fd-preparation/testing`, then copy them into a separate fresh test profile for restart restoration. Requires `-Listen -Progression`; write precedes read. |
-| `-CheckpointProbe` | Snapshot validation, spent resources, friendly Titans, sentry shields, salvage drone lifetimes, walls/Field Repair, flight phase, Pilot cooldown keys, Stim, cloak and Phase Shift expiry. Requires `-Listen -NextOnly`. |
+| `-CheckpointProbe` | Snapshot validation, spent resources, friendly Titans, sentry shields, saved drone lifetimes (restore only; the fixture spawns the drones), walls/Field Repair, flight phase, Pilot cooldown keys, Stim, cloak and Phase Shift expiry. Requires `-Listen -NextOnly`. |
 
 The runner checks explicit completion markers and script errors. Progression tests
 take longer because profile transport is paced to the engine's reliable-message
@@ -712,18 +805,18 @@ Shield Gate, retired Thrusters and Last Stand on native doom:
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDAugments.ps1 -GameRoot 'D:\Games\Titanfall2' -Label my-augment-balance-01 -NoUI
 ```
 
+`Test-FDAugments.ps1` no longer compiles the old SERVER-VM UI stub (reward-card claims and Tab/Item shop rows); the native UI and Catalog runners cover the real menus. `-NoUI` is still accepted and changes nothing. `-Phase expansion-attacks` checks Core storage, spending, duration, Encore, the Overdrive ramp and Extended Operation time on all nine Titans.
+
 ## Expansion phases
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDAugments.ps1 -GameRoot 'D:\Games\Titanfall2' -Label my-augment-attacks-01 -Phase expansion-attacks
-powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDAugments.ps1 -GameRoot 'D:\Games\Titanfall2' -Label my-augment-drones-01 -Phase expansion-salvage
 powershell -NoProfile -ExecutionPolicy Bypass -File tests/runners/Test-FDAugments.ps1 -GameRoot 'D:\Games\Titanfall2' -Label my-augment-player-01 -Phase expansion-player -Client -DirectClientMap -NoUI
 ```
 
 | Phase | Coverage |
 | --- | --- |
 | `expansion-attacks` | Native Siphon/Arc Wave/Fire Wall/Laser Shot/Cluster on all nine types; actual charge/caps, duration/spending, Encore and Core-only damage. |
-| `expansion-salvage` | Five native friendly drones and 30s expiry. |
 | `expansion-player` | Private listen ports 37017/37019; Pilot actions, Tether/Tripwire, Heat/Vortex, Phase Dash, backups, execution battery deduplication and disembark inventory restoration. Requires its own player marker. |
 | `barrage-stats` with `-NoUI` | Brute primary/Leadwall/active launcher survive periodic shared-magazine/curse modifiers. Does not activate/fire Core. `-ServerSource` overlays proposed source only in the disposable copy. |
 | `barrage-player` with `-Client -DirectClientMap -NoUI` | Real Brute player: fire/end normal, scaled and Encore Barrage; borrowed-shield cleanup, interrupted Fire Wall, Core cast blocking, launcher mods, exact guns/offhands and three-gun disembark. Native callback counts firing; own completion marker required. |
@@ -904,7 +997,9 @@ folder. It passes at actual 1280x720; older stalled runs remain failed evidence.
 ## Friendly Titan and infantry AI (2026-11-03)
 
 Use `Test-FDArmy.ps1 -Mode infantry` for actual role gunfire, Archer switching
-and Titan anti-infantry hits. `-Mode titan-core` checks 5x native damage credit,
+and Titan anti-infantry hits. `-Mode infantry-weapons` runs the same rifle-role,
+real Archer hit and return-to-rifle checks without the separate Titan shooting
+and melee checks. `-Mode titan-core` checks 5x native damage credit,
 infantry/Reaper earning and actual seven-chassis Core use/cleanup. `-Types`
 selects a chassis subset. Use a fresh label and an unused loopback port.
 
@@ -918,10 +1013,43 @@ copies and logs remain under `.fd-preparation`; failed checks report failure.
 
 ## Command, Pilot and Kit checks (2026-11-05)
 
+`Test-FDCommand.ps1 -Trials -Label <fresh-label>` checks trial targets for all
+five difficulties, trial assignment and native damage/shield/overkill counting,
+wrong-source/friendly/AI exclusions, disembark/death/checkpoint state, verified
+disk storage and the native Resume path. It checks that Monarch gets Core
+progress instead of a trial and that Siphon no longer marks enemies. Source
+routing includes Thermite Launcher only for Scorch. It captures setup and Tab
+screenshots. Threshold balance, natural full matches
+and LAN still need player tests. Other Command fixtures explicitly use Cards On
+so their existing card and price assertions keep their original scope.
+
+`Test-FDCommand.ps1 -Nuclear -Label <fresh-label>` checks the four-second Nuclear
+Supershot using native aim/fire/reload input and real Railgun projectiles. It
+checks cancellation, curved charge/ready HUD visibility, all remaining magazine
+rounds consumed, damaging splash, nuclear doom bypass and ordinary shots retaining
+normal doom rules. It also checks two real Pilot dashes, jump-jet sound events,
+full/partial dash HUD, 349/350 augment and 499/500 infantry price boundaries, old
+infantry saves and actual-paid refunds. The B handler is called through its
+normal client function; physical keyboard input remains a player check. Use
+`-Audio` for native sound. `-UIOnly` also checks displayed prices and affordability.
+`-Nuclear -HUDProbe` stops after the first mid-charge HUD capture for quick visual
+diagnosis; its result does not claim the later combat, doom or dash checks.
+
 `Test-FDCommand.ps1 -Label <fresh-label> -Port <free-port>` starts a fresh normal
 wave-1 run. `-Fast` uses the existing wave-5 test start and its 5,000 coins.
-The fixture checks the native command menu, slot authority, secondary gun pool
-and persistence, Dash input/recharge, Air Control, Wingman and save validation.
+The fixture checks the native command menu, slot authority, Attack/Defend state,
+Backup gun pool and persistence, Dash input/recharge and sound events, Air
+Control, sprint/wallrun rank installation, Wingman and save validation. It also
+uses native Flight Core input and checks real server rocket creation on first
+use, repeat use, during VTOL Flight and with Core augments. Firing waits for the
+server's weapon deployment timer. `-Audio` enables native game audio in the test.
+The Core test first lets an uncharged Auto-Titan's AI run before embark, then
+charges its transferred Core. It also tests Monarch after that handoff. `-CoreKey`
+opens a visible test window and waits for physical V input for the first ground
+Flight Core and Monarch Core; other contexts still use native ability commands.
+Mixed Backup categories go through native focus/preview and unlocked equip
+handlers. Copied-profile instrumentation records actual native assault calls to
+check that live Attack/Defend orders replace the current goal without a respawn.
 `-OwnRodeo` checks the owner's Ronin through its stock scripted climb, armed ride,
 shield regeneration and jump-off, then actual personal Guard/Follow combat.
 Without that switch it checks an ordinary shared-friendly mount.
@@ -932,6 +1060,8 @@ upgrade grid and a purchase at its normal price. A test-only client helper check
 that the health HUD receives zero reserve rows and one called-in row. The runner
 captures Command and shop frames for visual review; physical controls remain a
 player check. All helpers are injected into the fresh test copy only.
+`-UIOnly -Pointer` waits for real mouse clicks on Attack/Defend, chassis, Kit,
+Call In and the three shop tabs. Its result requires their native click events.
 
 `Test-FDArmy.ps1 -Mode command-kits` checks Kit health/Core, actual Arc damage and
 native tether inventory/limits/cleanup. `-Mode ronin-combat` checks actual normal
@@ -939,3 +1069,40 @@ sword/Leadwall hits; `-Mode titan-core -Types ronin` checks Sword Core separatel
 The command fixture bypasses the reward gate only inside its copied profile.
 It does not claim reward-menu coverage. See the
 [evidence and limits](../docs/verification/FD-Command-Pilot.md).
+
+`Test-FDCommand.ps1 -Issues -Label <fresh-label> -Port <free-port>` checks the
+five/four infantry threshold, pending save data, native borrowed client callbacks,
+real first-person shield particle handles and server spheres, exact gun/offhand
+return, missile tracking, combat-state delivery, wave-boundary continuation and
+automatic same-wave replacements. Instrumentation exists only in the copied
+profile. Screenshots/logs stay with Command test results. Physical controls,
+visual alignment, practical combat, full matches and LAN remain player checks.
+
+`Test-FDCommand.ps1 -Slide -Label <fresh-label> -Port <free-port>` sends native
+sprint/crouch input on a traced flat lane. It checks slide entry and coasting
+speed after releasing forward/sprint, first from native sprint and then from
+one 900-unit entry impulse. It never rewrites velocity during the measured slide.
+`-SlideDecay 0` restores the reported bad value only inside the copied profile
+as a negative control; that run must fail at slide entry. Player input feel,
+slopes, collisions and LAN remain separate checks.
+
+`Test-FDCommand.ps1 -Friendly -Map mp_homestead` (or `mp_rise`) checks the
+follow-up friendly repairs. Use a fresh lowercase `-Label` and free `-Port`.
+It includes real directional dome bullets/rockets with unshielded controls,
+patient-independent battery production and saved pickup lifecycle, paid Titan
+slot guards and a real free 30-second replacement, failed-goal/stall probes,
+native recovery and infantry movement, persistent menu descriptions/order state,
+and 399/400-coin purchase availability. The reserve screenshot preview is UI-only.
+See [evidence and player limits](../docs/verification/FD-Friendly-Repairs.md).
+
+`-Trials` checks the twelve Evolution trial targets on every difficulty, plus
+damage sources, saved progress and completion when existing damage
+meets a lowered target. It tests the optional one-damage override in the
+temporary profile.
+
+`Test-FDCommand.ps1 -RetryFire -Label <fresh-label>` forces three native Harvester
+losses on Easy. Add `-RetryPlaylist fd_insane` to check the first loss on Insane.
+The fixture checks same-wave retries, cash and bank rollback, the retry XP bonus,
+and checkpoint read-back. It also reads the native weapon settings at all five
+Fire Rate ranks for Legion and Northstar. Physical timing and LAN still need
+player testing.

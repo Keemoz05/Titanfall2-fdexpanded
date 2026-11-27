@@ -4,16 +4,52 @@ global function FDRL_Wheel
 global function FDRL_DirectWeapon
 global function FDRL_NumberPressed
 global function FDRL_NumberReleased
+#if CLIENT
+global function FDRL_IonHoverKey
+#endif
 
 struct
 {
-    int missileReleased = -1
     int serial = -1
     int total = 0
     table<int, string> chunks
     table<int, int> heldKeys
     float coreMinimum = 1.0
+    bool ionCoreControls = false
+    string ionCoreHint = ""
+    var trialHint
+    var trialHintBack
+    int trialHintSerial = 0
 } file
+
+#if CLIENT
+// The cockpit health bar counts its segments from the Titan's settings health.
+// The native code recounts only when Monarch's upgrade count changes, but the
+// mod adds Superior Chassis after that count, and Core 6, restores and new
+// Titans add it with no count change. The server sends this command once when
+// it adds the health; recount now and again when the new health arrives.
+void function FDRL_HealthSegmentsCommand( array<string> args )
+{
+    thread FDRL_HealthSegmentsRefresh()
+}
+
+void function FDRL_HealthSegmentsRefresh()
+{
+    entity player = GetLocalViewPlayer()
+    if ( !IsValid( player ) || !player.IsTitan() ) return
+    player.EndSignal( "OnDestroy" )
+    float before = player.GetPlayerModHealth()
+    UpdateHealthSegmentCount()
+    float deadline = Time() + 1.0
+    while ( Time() < deadline && player.IsTitan() )
+    {
+        WaitFrame()
+        if ( player.GetPlayerModHealth() == before ) continue
+        UpdateHealthSegmentCount()
+        return
+    }
+}
+#endif
 
 void function FDRL_ClientInit()
 {
@@ -22,19 +58,23 @@ void function FDRL_ClientInit()
     AddServerToClientStringCommandCallback( "fd_rl_core_min", FDRL_CoreMinimumCommand )
     #if CLIENT
     FDRL_ProfileClientInit()
+    AddServerToClientStringCommandCallback( "fd_rl_dash_meter", FDRL_IonCoreControls )
+    RegisterButtonPressedCallback( KEY_G, FDRL_IonHoverKey )
     AddServerToClientStringCommandCallback( "fd_rl_select_gun", FDRL_SelectGunCommand )
     FDRL_TabInit()
     FDRL_BuffClientInit()
     FDRL_AbilityClientInit()
     AddServerToClientStringCommandCallback( "fd_rl_animation", FDRL_AnimationCommand )
     AddServerToClientStringCommandCallback( "fd_rl_animation_stop", FDRL_AnimationStopCommand )
-    AddServerToClientStringCommandCallback("fd_rl_missile_hold",FDRL_MissileHoldCommand)
-    AddServerToClientStringCommandCallback("fd_rl_missile_release",FDRL_MissileReleaseCommand)
-    RegisterSignal("FDRL_StopMissileInput")
+    FDRL_MissileClientInit()
+    AddServerToClientStringCommandCallback( "fd_rl_health_segments", FDRL_HealthSegmentsCommand )
     RegisterSignal( "FDRL_StopBorrowedAnimation" )
     RegisterSignal( "FDRL_StopGateHUD" )
     AddServerToClientStringCommandCallback( "fd_rl_gate", FDRL_GateCommand )
     AddServerToClientStringCommandCallback( "fd_rl_mortar_hint", FDRL_MortarHintCommand )
+    AddServerToClientStringCommandCallback( "fd_rl_flight_core_hint", FDRL_FlightCoreHint )
+    AddServerToClientStringCommandCallback( "fd_rl_trial_hint", FDRL_TrialHintCommand )
+    AddCallback_OnClientScriptInit(FDRL_TrialHintInit)
     thread FDRL_ApplyControls()
     RegisterButtonPressedCallback( MOUSE_WHEEL_UP, void function( entity player ) { FDRL_Wheel( player, -1 ) } )
     RegisterButtonPressedCallback( MOUSE_WHEEL_DOWN, void function( entity player ) { FDRL_Wheel( player, 1 ) } )
@@ -81,6 +121,32 @@ void function FDRL_NumberReleased( entity player, int slot )
 }
 
 #if CLIENT
+void function FDRL_IonCoreControls( array<string> args )
+{
+    if ( args.len() != 1 ) return
+    file.ionCoreControls = args[0] == "1"
+    if ( GetLocalViewPlayer() == GetLocalClientPlayer() )
+        SetUnlimitedDash( file.ionCoreControls )
+
+    if ( file.ionCoreHint != "" ) HidePlayerHint( file.ionCoreHint )
+    file.ionCoreHint = ""
+    if ( file.ionCoreControls )
+    {
+        string binding = GetKeyBinding( KEY_G )
+        bool controller = IsControllerModeActive()
+        bool sameKey = !controller && ( binding == "+offhand2" || binding == "+ability 7" )
+        string hoverKeys = sameKey ? "G" : ( controller ? "%ability 7%/G" : "%+offhand2%/G" )
+        file.ionCoreHint = hoverKeys + " for hover, %ability 1% to cancel"
+        AddPlayerHint( 3.0, 0.0, $"", file.ionCoreHint )
+    }
+}
+
+void function FDRL_IonHoverKey( entity player )
+{
+    if ( !file.ionCoreControls || !IsAlive( player ) || !player.IsTitan() || clGlobal.isMenuOpen || clGlobal.showingScoreboard ) return
+    player.ClientCommand( "fd_ion_core_hover" )
+}
+
 void function FDRL_SelectGunCommand( array<string> args )
 {
     if ( args.len() != 1 ) return
@@ -117,6 +183,11 @@ void function FDRL_ApplyControls()
 }
 
 #if CLIENT
+void function FDRL_FlightCoreHint( array<string> args )
+{
+    AddPlayerHint( 3.0, 0.0, $"", "Hold Ctrl to descend, Space to climb. %ability 1% to cancel." )
+}
+
 void function FDRL_MortarHintCommand(array<string> args)
 {
     string text="Press %use% to repair Mortar Hunter Drones"
@@ -124,6 +195,36 @@ void function FDRL_MortarHintCommand(array<string> args)
     if(args.len()==1 && args[0]=="1" && IsValid(player) && IsAlive(player) && !player.IsTitan() && !clGlobal.isMenuOpen && !clGlobal.isSoloDialogMenuOpen)
         AddPlayerHint(0.4,0.0,$"",text)
     else HidePlayerHint(text)
+}
+
+void function FDRL_TrialHintInit(entity player)
+{
+    file.trialHint=HudElement("FDRLTrialHint")
+    file.trialHintBack=HudElement("FDRLTrialHintBack")
+}
+
+void function FDRL_TrialHintCommand(array<string> args)
+{
+    if(args.len()!=1 || args[0].len()>320 || file.trialHint==null) return
+    string text=FDRL_HexDecode(args[0])
+    if(text=="") return
+    Hud_SetText(file.trialHint,text)
+    thread FDRL_TrialHintShow(++file.trialHintSerial)
+}
+
+void function FDRL_TrialHintShow(int serial)
+{
+    float until=Time()+5.0
+    while(serial==file.trialHintSerial && Time()<until && GetGameState()<eGameState.Postmatch)
+    {
+        bool visible=!clGlobal.showingScoreboard && !clGlobal.isMenuOpen && !clGlobal.isSoloDialogMenuOpen
+        Hud_SetVisible(file.trialHint,visible)
+        Hud_SetVisible(file.trialHintBack,visible)
+        wait 0.1
+    }
+    if(serial!=file.trialHintSerial) return
+    Hud_Hide(file.trialHint)
+    Hud_Hide(file.trialHintBack)
 }
 #endif
 
@@ -154,10 +255,22 @@ void function FDRL_BorrowedAnimation( entity player, string name, string sequenc
     player.EndSignal( "FDRL_StopBorrowedAnimation" )
     // Allow the selected carrier and model to arrive together over the network.
     float deadline = Time() + 1.0
+    bool selected=false
     while ( Time() < deadline )
     {
         bool pilot = name == "mp_weapon_fdrl_grenade_sonar"
         if ( player.IsTitan() == pilot ) return
+        if(!selected)
+        {
+            array<entity> guns=player.GetMainWeapons()
+            for(int i=0;i<guns.len();i++)
+                if(guns[i].GetWeaponClassName()==name)
+                {
+                    player.ClientCommand("weaponSelectPrimary"+i)
+                    selected=true
+                    break
+                }
+        }
         entity weapon = player.GetActiveWeapon()
         entity viewModel = player.GetViewModelEntity()
         if ( IsValid( weapon ) && weapon.GetWeaponClassName() == name && weapon.IsReadyToFire() && IsValid( viewModel ) && viewModel.GetModelName() == weapon.GetWeaponInfoFileKeyFieldAsset( "viewmodel" ) && viewModel.Anim_HasSequence( sequence ) )
@@ -176,41 +289,6 @@ void function FDRL_BorrowedAnimation( entity player, string name, string sequenc
             }
             while ( IsValid( weapon ) && IsValid( viewModel ) && player.IsTitan() != pilot && player.GetActiveWeapon() == weapon && viewModel.GetModelName() == weapon.GetWeaponInfoFileKeyFieldAsset( "viewmodel" ) )
                 WaitFrame()
-            return
-        }
-        WaitFrame()
-    }
-}
-
-void function FDRL_MissileReleaseCommand(array<string> args)
-{
-    if(args.len()==1) file.missileReleased=maxint(file.missileReleased,args[0].tointeger())
-}
-
-void function FDRL_MissileHoldCommand(array<string> args)
-{
-    entity player=GetLocalClientPlayer()
-    if(args.len()!=1 || !IsValid(player) || !IsAlive(player) || !player.IsTitan()) return
-    player.Signal("FDRL_StopMissileInput")
-    thread FDRL_MissileInput(player,args[0].tointeger())
-}
-
-void function FDRL_MissileInput(entity player,int serial)
-{
-    player.EndSignal("OnDestroy")
-    player.EndSignal("OnDeath")
-    player.EndSignal("FDRL_StopMissileInput")
-    OnThreadEnd(void function() : (player) { if(IsValid(player)) player.ClientCommand("-attack -3") })
-    float deadline=Time()+1.5
-    while(Time()<deadline)
-    {
-        entity weapon=player.GetActiveWeapon()
-        if(IsValid(weapon) && weapon.GetWeaponClassName()=="mp_titanweapon_fdrl_multi_missiles")
-        {
-            player.ClientCommand("+attack -3")
-            // Even a tap that arrived before deployment gets one native input edge.
-            WaitFrame()
-            while(file.missileReleased<serial && player.GetActiveWeapon()==weapon && player.IsTitan()) WaitFrame()
             return
         }
         WaitFrame()

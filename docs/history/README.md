@@ -1,13 +1,9 @@
-# Historical records
+# Project history
 
-Use the [current docs](../README.md), [verification](../VERIFICATION.md) and
-[TODO](../design/FD-Roguelike-TODO.md) for current status.
+Use the [current plan](../design/FD-Roguelike-Plan.md) for game rules and the [TODO](../design/FD-Roguelike-TODO.md) for open work.
 
-- [Detailed verification evidence](Verification-Evidence-2026-10-27.md).
-- [Earlier manual checklist](Manual-Checks-2026-10-27.md).
-- [Prior dated TODO](TODO-Before-Player-Report-2026-10-27.md).
-- [Previous development README](README-Development-Decisions-2026-10-27.md).
+- [Earlier plan](FD-Roguelike-Plan-Before-Infantry-Upgrades-2026-11-10.md) records the shared-build decision and other changes worth keeping.
+- [Earlier Monarch proposal](FD-Monarch-Earlier-Proposal-2026-11-16.md) records the custom missile volley and the first set of role upgrades.
+- [October verification](Verification-Evidence-2026-10-27.md) records the Save and Leave crash and early release tests.
 
-These records predate the owner's successful player-testing report on 2026-10-27.
-Old pending-test notes and superseded installer instructions are historical.
-Local test evidence remains under `.fd-preparation/test-results`.
+Local logs and screenshots stay in `.fd-preparation/test-results`. The local cleanup backup contains the full pre-cleanup documents, including work that Git did not track.

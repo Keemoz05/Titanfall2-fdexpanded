@@ -427,6 +427,36 @@
         drawColor "14 23 29 225"
     }
 
+    FDRLTabJoinBackground
+    {
+        ControlName ImagePanel
+        xpos 24
+        ypos 380
+        wide 1080
+        tall 44
+        zpos 2100
+        visible 0
+        enabled 1
+        image "vgui/HUD/white"
+        scaleImage 1
+        drawColor "14 23 29 225"
+    }
+
+    FDRLTabJoin
+    {
+        ControlName Label
+        xpos 42
+        ypos 384
+        wide 1035
+        tall 36
+        zpos 2100
+        visible 0
+        enabled 1
+        font Default_28
+        labelText ""
+        fgcolor_override "120 210 255 255"
+    }
+
     FDRLTabTitle
     {
         ControlName Label
@@ -468,7 +498,6 @@
         enabled 1
         font Default_28
         labelText ""
-        fgcolor_override "255 255 255 255"
     }
 
     FDRLTabDescription0
@@ -481,7 +510,7 @@
         zpos 2100
         visible 0
         enabled 1
-        font Default_26
+        font Default_20
         labelText ""
         wrap 1
         fgcolor_override "255 255 255 255"
@@ -513,7 +542,6 @@
         enabled 1
         font Default_28
         labelText ""
-        fgcolor_override "255 255 255 255"
     }
 
     FDRLTabDescription1
@@ -526,7 +554,7 @@
         zpos 2100
         visible 0
         enabled 1
-        font Default_26
+        font Default_20
         labelText ""
         wrap 1
         fgcolor_override "255 255 255 255"
@@ -558,7 +586,6 @@
         enabled 1
         font Default_28
         labelText ""
-        fgcolor_override "255 255 255 255"
     }
 
     FDRLTabDescription2
@@ -571,7 +598,7 @@
         zpos 2100
         visible 0
         enabled 1
-        font Default_26
+        font Default_20
         labelText ""
         wrap 1
         fgcolor_override "255 255 255 255"
@@ -603,7 +630,6 @@
         enabled 1
         font Default_28
         labelText ""
-        fgcolor_override "255 255 255 255"
     }
 
     FDRLTabDescription3
@@ -616,7 +642,7 @@
         zpos 2100
         visible 0
         enabled 1
-        font Default_26
+        font Default_20
         labelText ""
         wrap 1
         fgcolor_override "255 255 255 255"
@@ -648,7 +674,6 @@
         enabled 1
         font Default_28
         labelText ""
-        fgcolor_override "255 255 255 255"
     }
 
     FDRLTabDescription4
@@ -661,7 +686,7 @@
         zpos 2100
         visible 0
         enabled 1
-        font Default_26
+        font Default_20
         labelText ""
         wrap 1
         fgcolor_override "255 255 255 255"
@@ -693,7 +718,6 @@
         enabled 1
         font Default_28
         labelText ""
-        fgcolor_override "255 255 255 255"
     }
 
     FDRLTabDescription5
@@ -706,7 +730,7 @@
         zpos 2100
         visible 0
         enabled 1
-        font Default_26
+        font Default_20
         labelText ""
         wrap 1
         fgcolor_override "255 255 255 255"
@@ -738,7 +762,6 @@
         enabled 1
         font Default_28
         labelText ""
-        fgcolor_override "255 255 255 255"
     }
 
     FDRLTabDescription6
@@ -751,7 +774,7 @@
         zpos 2100
         visible 0
         enabled 1
-        font Default_26
+        font Default_20
         labelText ""
         wrap 1
         fgcolor_override "255 255 255 255"
@@ -783,7 +806,6 @@
         enabled 1
         font Default_28
         labelText ""
-        fgcolor_override "255 255 255 255"
     }
 
     FDRLTabDescription7
@@ -796,7 +818,7 @@
         zpos 2100
         visible 0
         enabled 1
-        font Default_26
+        font Default_20
         labelText ""
         wrap 1
         fgcolor_override "255 255 255 255"
@@ -828,7 +850,6 @@
         enabled 1
         font Default_28
         labelText ""
-        fgcolor_override "255 255 255 255"
     }
 
     FDRLTabDescription8
@@ -841,7 +862,7 @@
         zpos 2100
         visible 0
         enabled 1
-        font Default_26
+        font Default_20
         labelText ""
         wrap 1
         fgcolor_override "255 255 255 255"

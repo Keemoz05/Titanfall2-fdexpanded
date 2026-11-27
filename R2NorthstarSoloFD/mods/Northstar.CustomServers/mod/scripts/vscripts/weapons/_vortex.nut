@@ -1547,17 +1547,21 @@ vector function GetBulletCollectionOffset( entity weapon )
 
 
 #if SERVER
-function VortexSphereDrainHealthForDamage( entity vortexSphere, damage )
+function VortexSphereDrainHealthForDamage( entity vortexSphere, damage, entity attacker = null, entity source = null, vector ornull impact = null )
 {
 	// don't drain the health of vortex_spheres that are set to be invulnerable. This is the case for the Particle Wall
 	if ( vortexSphere.IsInvulnerable() )
 		return
 
+	int currentHealth = vortexSphere.GetHealth()
+	bool shieldBreaker = damage > 0 && currentHealth > 0 && FDRL_ShieldBreakerApplies( vortexSphere, attacker, source )
+	if ( shieldBreaker )
+		damage *= 3.0
+
 	local result = {}
 	result.damage <- damage
 	vortexSphere.Signal( "Script_OnDamaged", result )
 
-	int currentHealth = vortexSphere.GetHealth()
 	Assert( damage >= 0 )
 	// JFS to fix phone home bug; we never hit the assert above locally...
 	damage = max( damage, 0 )
@@ -1579,12 +1583,15 @@ function VortexSphereDrainHealthForDamage( entity vortexSphere, damage )
 	}
 
 	UpdateShieldWallColorForFrac( vortexSphere.e.shieldWallFX, GetHealthFrac( vortexSphere ) )
+	if ( shieldBreaker && damage >= currentHealth )
+		thread FDRL_ShieldBreakerBurst( attacker, impact == null ? vortexSphere.GetOrigin() : expect vector( impact ) )
 }
 #endif
 
 
 bool function CodeCallback_OnVortexHitBullet( entity weapon, entity vortexSphere, var damageInfo )
 {
+	if ( vortexSphere.GetTargetName() == "fd_militia_dome" ) return FDRL_InfantryDomeBullet( vortexSphere, damageInfo )
 	bool isAmpedWall = vortexSphere.GetTargetName() == PROTO_AMPED_WALL
 	bool takesDamage = !isAmpedWall
 	bool adjustImpactAngles = !(vortexSphere.GetTargetName() == GUN_SHIELD_WALL)
@@ -1647,7 +1654,7 @@ bool function CodeCallback_OnVortexHitBullet( entity weapon, entity vortexSphere
 			//JFS - Arc Round bug fix for Monarch. Projectiles vortex callback doesn't even have damageInfo, so the shield modifier here doesn't exist in VortexSphereDrainHealthForDamage like it should.
 			ShieldDamageModifier damageModifier = GetShieldDamageModifier( damageInfo )
 			damage *= damageModifier.damageScale
-			VortexSphereDrainHealthForDamage( vortexSphere, damage )
+			VortexSphereDrainHealthForDamage( vortexSphere, damage, DamageInfo_GetAttacker( damageInfo ), weapon, DamageInfo_GetDamagePosition( damageInfo ) )
 		}
 
 		if ( DamageInfo_GetAttacker( damageInfo ) && DamageInfo_GetAttacker( damageInfo ).IsTitan() )
@@ -1707,6 +1714,7 @@ bool function OnVortexHitBullet_BubbleShieldNPC( entity vortexSphere, var damage
 
 bool function CodeCallback_OnVortexHitProjectile( entity weapon, entity vortexSphere, entity attacker, entity projectile, vector contactPos )
 {
+	if ( IsValid( vortexSphere ) && vortexSphere.GetTargetName() == "fd_militia_dome" ) return FDRL_InfantryDomeProjectile( vortexSphere, projectile, contactPos )
 	// code shouldn't call this on an invalid vortexsphere!
 	if ( !IsValid( vortexSphere ) )
 		return false
@@ -1802,7 +1810,7 @@ bool function CodeCallback_OnVortexHitProjectile( entity weapon, entity vortexSp
 
 		if ( takesDamage )
 		{
-			VortexSphereDrainHealthForDamage( vortexSphere, damage )
+			VortexSphereDrainHealthForDamage( vortexSphere, damage, attacker, projectile, contactPos )
 			if ( IsValid( attacker ) && attacker.IsPlayer() )
 				attacker.NotifyDidDamage( vortexSphere, 0, contactPos, 0, damage, DF_NO_HITBEEP, 0, null, 0 )
 		}

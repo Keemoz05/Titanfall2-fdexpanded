@@ -1,7 +1,8 @@
 param(
     [string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
-    [ValidateRange(37017,37029)][int]$Port=37028
+    [ValidateRange(37017,37029)][int]$Port=37028,
+    [switch]$Insane
 )
 $ErrorActionPreference='Stop'
 if(-not $GameRoot){$GameRoot=Join-Path $PSScriptRoot '../..'}
@@ -9,7 +10,7 @@ $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
 $fdTesting=[IO.Path]::GetFullPath((Join-Path $fdRoot '.fd-preparation/testing'))
 $fdProfileName='.fd-preparation\testing\fd-grunt-damage\'+$Label
 $fdProfile=[IO.Path]::GetFullPath((Join-Path $fdRoot $fdProfileName))
-$fdReport=Join-Path $fdRoot '.fd-preparation/test-results/fd-grunt-damage-2026-11-02'
+$fdReport=Join-Path $fdRoot '.fd-preparation/test-results/fd-grunt-damage-2026-11-13'
 if(-not $fdProfile.StartsWith($fdTesting+'\',[StringComparison]::OrdinalIgnoreCase)){throw 'Test path escaped testing directory'}
 if(Test-Path -LiteralPath $fdProfile){throw 'Choose a fresh test label'}
 if(Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue){throw "Test port $Port is occupied"}
@@ -27,20 +28,27 @@ try {
     $fdSource=[IO.File]::ReadAllText($fdScript)
     $fdSource=$fdSource.Replace('untyped',"untyped`nglobal function FDGruntVerify_Loaded")
     # Empty dedicated startup can expose fallback playlist values. Use a known
-    # multiplier only in this copy to prove the early-wave bypass has an effect.
+    # multiplier only in this copy to control the damage baseline.
     $fdSource=$fdSource.Replace('GetCurrentPlaylistVarFloat( "fd_player_damage_scalar", 1.0 )','2.5')
-    $fdSource+="`n"+[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../fixtures/fd_grunt_damage_verify.nut'))
+    $fdFixture=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../fixtures/fd_grunt_damage_verify.nut'))
+    $fdMode='fd_master'
+    if($Insane){
+        $fdMode='fd_insane'
+        $fdFixture=$fdFixture.Replace('const bool FD_GRUNT_VERIFY_INSANE = false','const bool FD_GRUNT_VERIFY_INSANE = true')
+    }
+    $fdSource+="`n"+$fdFixture
     [IO.File]::WriteAllText($fdScript,$fdSource,[Text.UTF8Encoding]::new($false))
     # Register before entity-load dispatch, through the normal mod callback.
     $fdTitanMod=Join-Path $fdProfile 'mods/Local.FDNativeTitans'
     $fdTitanScript=Join-Path $fdTitanMod 'mod/scripts/vscripts/fd_native_titans.nut'
-    $fdTitanSource="global function FDGruntVerify_Init`n"+[IO.File]::ReadAllText($fdTitanScript)+"`nvoid function FDGruntVerify_Init() { FDTitanGuard_Init(); AddCallback_EntitiesDidLoad( FDGruntVerify_Loaded ) }`n"
+    $fdTitanSource=[IO.File]::ReadAllText($fdTitanScript).Replace('global function FDTitanGuard_Init',"global function FDTitanGuard_Init`nglobal function FDGruntVerify_Init")
+    $fdTitanSource+="`nvoid function FDGruntVerify_Init() { FDTitanGuard_Init(); AddCallback_EntitiesDidLoad( FDGruntVerify_Loaded ) }`n"
     [IO.File]::WriteAllText($fdTitanScript,$fdTitanSource,[Text.UTF8Encoding]::new($false))
     $fdTitanMetaPath=Join-Path $fdTitanMod 'mod.json'
     $fdTitanMeta=Get-Content -LiteralPath $fdTitanMetaPath -Raw|ConvertFrom-Json
     $fdTitanMeta.Scripts[0].ServerCallback.After='FDGruntVerify_Init'
     [IO.File]::WriteAllText($fdTitanMetaPath,($fdTitanMeta|ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
-    $fdArgs=@('-dedicated','-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+sv_hibernate_when_empty','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0','+setplaylist','fd_master','+mp_gamemode','fd','+map','mp_homestead')
+    $fdArgs=@('-dedicated','-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+sv_hibernate_when_empty','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0','+setplaylist',$fdMode,'+mp_gamemode',$fdMode,'+map','mp_homestead')
     $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle Hidden -PassThru
     Write-Output "Started test-owned grunt damage check PID $($fdProcess.Id)"
     $fdDeadline=(Get-Date).AddSeconds(55)
@@ -55,12 +63,14 @@ try {
     }while(-not $fdProcess.HasExited -and (Get-Date) -lt $fdDeadline)
 } finally {
     if($fdProcess){
-        $fdProcess.Refresh()
-        if(-not $fdProcess.HasExited){
+        if(-not $fdProcess.WaitForExit(5000)){
             $fdIdentity=Get-CimInstance Win32_Process -Filter "ProcessId = $($fdProcess.Id)"
-            if($null -eq $fdIdentity -or $fdIdentity.ExecutablePath -ne (Join-Path $fdRoot 'NorthstarLauncher.exe') -or -not $fdIdentity.CommandLine.Contains('-profile='+$fdProfileName)){throw 'Refusing to stop a process with changed identity'}
-            Stop-Process -Id $fdProcess.Id
-            $fdProcess.WaitForExit(5000)|Out-Null
+            $fdProcess.Refresh()
+            if(-not $fdProcess.HasExited){
+                if($null -eq $fdIdentity -or $fdIdentity.ExecutablePath -ne (Join-Path $fdRoot 'NorthstarLauncher.exe') -or -not $fdIdentity.CommandLine.Contains('-profile='+$fdProfileName)){throw 'Refusing to stop a process with changed identity'}
+                $fdProcess.Kill()
+                $fdProcess.WaitForExit(5000)|Out-Null
+            }
         }
     }
     if($fdLog){

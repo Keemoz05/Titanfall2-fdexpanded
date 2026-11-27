@@ -9,13 +9,34 @@ bool function FDRL_TitanAI_Eligible(entity titan)
     return IsValidPlayer(owner) && owner.GetTeam()==TEAM_MILITIA && owner.GetPetTitan()==titan
 }
 
+bool function FDRL_TitanAI_Enemy(entity enemy)
+{
+    return FDRL_ArmyEnemy(enemy) && enemy.GetClassName()!="npc_frag_drone"
+}
+
+void function FDRL_TitanAI_EnemyChanged(entity titan)
+{
+    if(!IsValid(titan) || !IsAlive(titan)) return
+    entity enemy=titan.GetEnemy()
+    if(IsValid(enemy) && enemy.GetClassName()=="npc_frag_drone")
+    {
+        // Clear both the script override and the native sensed-enemy memory.
+        // ClearEnemy alone leaves the current sensed target in place.
+        titan.ClearEnemy()
+        titan.ClearEnemyMemory()
+        return
+    }
+    if(!FDRL_ArmyTeamTitan(titan)) AutoTitanChangedEnemy(titan)
+}
+
 float function FDRL_TitanAI_CoreGain(entity titan)
 {
-    return FDRL_TitanAI_Eligible(titan)?("fdrlCommandKit" in titan.s && titan.s.fdrlCommandKit=="core"?6.25:5.0):1.0
+    return FDRL_TitanAI_Eligible(titan)?("fdrlCommandKit" in titan.s && titan.s.fdrlCommandKit=="core"?7.5:5.0):1.0
 }
 
 void function FDRL_TitanAI_Init()
 {
+    AddCallback_OnPilotBecomesTitan(FDRL_TitanAI_Embark)
     AddOnRodeoStartedCallback(FDRL_ArmyTitanRodeoStarted)
     // Titan damage uses the existing native earning path. Small enemies need
     // this extra path because native Titan-damage credit excludes them.
@@ -23,6 +44,26 @@ void function FDRL_TitanAI_Init()
         AddPostDamageCallback(name,FDRL_TitanAI_SmallEnemyDamage)
     foreach(string name in ["npc_titan","npc_soldier","npc_spectre","npc_stalker","npc_pilot_elite","npc_super_spectre"])
         AddPostDamageCallback(name,FDRL_ArmyTitanCombatVoice)
+}
+
+void function FDRL_TitanAI_AllowUse(entity weapon,bool allowed)
+{
+    weapon.s.fdrlAIDisabled <- !allowed
+    weapon.AllowUse(allowed)
+}
+
+void function FDRL_TitanAI_Embark(entity player,entity oldTitan)
+{
+    if(GAMETYPE!="fd") return
+    // Native embark transfers the same offhand entities from the Auto-Titan.
+    // Release only restrictions owned by our AI; native action locks stay intact.
+    foreach(int slot in [OFFHAND_ORDNANCE,OFFHAND_SPECIAL,OFFHAND_ANTIRODEO,OFFHAND_TITAN_CENTER,OFFHAND_EQUIPMENT])
+    {
+        entity weapon=player.GetOffhandWeapon(slot)
+        if(!IsValid(weapon) || !("fdrlAIDisabled" in weapon.s)) continue
+        if(weapon.s.fdrlAIDisabled) weapon.AllowUse(true)
+        delete weapon.s.fdrlAIDisabled
+    }
 }
 
 void function FDRL_TitanAI_SmallEnemyDamage(entity victim,var info)
@@ -37,7 +78,7 @@ void function FDRL_TitanAI_SmallEnemyDamage(entity victim,var info)
 
 bool function FDRL_TitanAI_ClearTarget(entity titan,entity enemy)
 {
-    if(!FDRL_ArmyEnemy(enemy) || !titan.CanSee(enemy)) return false
+    if(!FDRL_TitanAI_Enemy(enemy) || !titan.CanSee(enemy)) return false
     TraceResults ray=TraceLine(titan.EyePosition(),enemy.GetWorldSpaceCenter(),[titan,enemy],TRACE_MASK_SHOT,TRACE_COLLISION_GROUP_NONE)
     return !ray.startSolid && ray.fraction>=0.999
 }
@@ -110,6 +151,7 @@ void function FDRL_TitanAI_Attach(entity titan)
 {
     if(!FDRL_TitanAI_Eligible(titan) || "fdrlTitanAI" in titan.s) return
     titan.s.fdrlTitanAI <- true
+    titan.SetEnemyChangeCallback(FDRL_TitanAI_EnemyChanged)
     titan.SetEfficientMode(false)
     thread FDRL_ArmyTitanCombat(titan)
     thread FDRL_TitanAI_Think(titan)
@@ -121,11 +163,19 @@ void function FDRL_TitanAI_Think(entity titan)
     titan.EndSignal("OnDestroy")
     svGlobal.levelEnt.EndSignal("CleanUpEntitiesForRoundEnd")
     WaitTillHotDropComplete(titan)
+    // Native spawn/landing setup may install its callback after DispatchSpawn.
+    // Wrap it once the body is ready, keeping personal Auto-Titan dialogue.
+    titan.SetEnemyChangeCallback(FDRL_TitanAI_EnemyChanged)
     string lastSelector=""
-    bool wasReady=false
+    // Disembark creates a new Auto-Titan with the pilot's Core already charged.
+    // Start from that state so only a fresh charge plays the Core-online line.
+    entity startCore=titan.GetOffhandWeapon(OFFHAND_EQUIPMENT)
+    bool wasReady=IsValid(startCore) && CheckCoreAvailable(startCore)
     bool wasUsing=false
     while(FDRL_TitanAI_Eligible(titan) && IsAlive(titan))
     {
+        entity enemy=titan.GetEnemy()
+        if(IsValid(enemy) && enemy.GetClassName()=="npc_frag_drone") { titan.ClearEnemy(); titan.ClearEnemyMemory() }
         bool usingCore=TitanCoreInUse(titan)
         if(wasUsing && !usingCore)
         {
@@ -161,14 +211,14 @@ void function FDRL_TitanAI_Think(entity titan)
             {
                 entity ability=titan.GetOffhandWeapon(slot)
                 if(!IsValid(ability)) continue
-                ability.AllowUse(!priority)
+                FDRL_TitanAI_AllowUse(ability,!priority)
                 if(ability.GetWeaponClassName()=="mp_titanability_hover") titan.SetAllowSpecialJump(true)
                 if(priority && titan.GetActiveWeapon()==ability && titan.GetMainWeapons().len())
                     titan.SetActiveWeaponByName(titan.GetMainWeapons()[0].GetWeaponClassName())
             }
             if(IsValid(core))
             {
-                core.AllowUse(target && ready)
+                FDRL_TitanAI_AllowUse(core,target && ready)
                 if(ready && !wasReady && !target) FDRL_TitanAI_CoreVoice(titan,core,"dialog_core_online")
                 wasReady=ready
                 // Upgrade Core has no target. Use its native NPC callback.

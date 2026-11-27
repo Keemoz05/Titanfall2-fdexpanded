@@ -208,18 +208,23 @@
 		{
 fdrl_sprint_1
 {
+wallrunMaxSpeedHorizontal "*1.15"
 }
 fdrl_sprint_2
 {
+wallrunMaxSpeedHorizontal "*1.30"
 }
 fdrl_sprint_3
 {
+wallrunMaxSpeedHorizontal "*1.45"
 }
 fdrl_sprint_4
 {
+wallrunMaxSpeedHorizontal "*1.60"
 }
 fdrl_sprint_5
 {
+wallrunMaxSpeedHorizontal "*1.75"
 }
 
 			pas_stealth_movement
@@ -255,8 +260,8 @@ dodgePowerDelay 0
 powerregenrate 7.142857
 dodgeHeight 20
 dodgeHeightMax 20
-sound_dodge_1p "tone_dash_1p"
-sound_dodge_3p "Jumpjet_Jet_Start_3P"
+sound_dodge_1p ""
+sound_dodge_3p ""
 }
 }
 	}

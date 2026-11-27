@@ -217,6 +217,11 @@ WeaponData
 
 	Mods
 	{
+fdrl_clip_9
+{
+"ammo_clip_size" "512++"
+}
+
 fdrl_reload_1
 {
 "reload_time" "*0.920000000"

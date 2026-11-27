@@ -30,7 +30,9 @@ void function FDNext_ClientInit()
 bool fdNextStarted=false
 void function FDNext_UIInit()
 {
-    AddMenuEventHandler(GetMenu("MainMenu"),eUIEvent.MENU_OPEN,void function() {thread FDNext_Start()})
+    var main=GetMenu("MainMenu")
+    void functionref() original=uiGlobal.menuData[main].openFunc
+    AddMenuEventHandler(main,eUIEvent.MENU_OPEN,void function() : (original) { thread original(); thread FDNext_Start() })
 }
 void function FDNext_Start()
 {
@@ -58,6 +60,17 @@ void function FDNext_Start()
     }
     fdNextStarted=true
     wait 2.0
+    // Fresh test profiles open the first-profile choice. Every mode needs it closed.
+    if(GetConVarString("fd_next_mode")!="normal-start")
+    {
+        if(FDRL_ProfileNeedsChoice())
+        {
+            FDRL_CreateProfileChoice(false)
+            waitthread FDRL_ProfileSubmitName()
+        }
+        while(FDRL_ProfileChanging()) WaitFrame()
+        CloseAllDialogs()
+    }
     FDSolo_Open(null)
     SetConVarInt("fd_solo_port",GetConVarInt("fd_next_port"))
     SetConVarString("fd_solo_map","mp_homestead")
@@ -100,7 +113,6 @@ void function FDNext_Run()
         if(GetConVarString("fd_next_mode")=="shop-rework") {waitthread FDRework_Server(player); return}
         if(GetConVarString("fd_next_mode")=="upgrade-clicks") {waitthread FDClick_Server(player); return}
         if(GetConVarString("fd_next_mode")=="ion-core") waitthread FDIonCore_Verify(player)
-        else if(GetConVarString("fd_next_mode")=="afterburner") waitthread FDAfterburner_Verify(player)
         else if(GetConVarString("fd_next_mode")=="augment-revision") waitthread FDRevision_Server(player)
         else if(GetConVarString("fd_next_mode")=="laser-jump") waitthread FDLaserJump_Server(player)
         else if(GetConVarString("fd_next_mode")=="friendly-ride") waitthread FDFriendlyRide_Server(player)
@@ -111,6 +123,7 @@ void function FDNext_Run()
         else if(["balance","missile-volley"].contains(GetConVarString("fd_next_mode"))) waitthread FDNext_Balance(player)
         else if(GetConVarString("fd_next_mode")=="ability-hud") waitthread FDNext_AbilityHUD(player)
         else if(GetConVarString("fd_next_mode")=="monarch-missiles") waitthread FDNext_MonarchMissiles(player)
+        else if(GetConVarString("fd_next_mode")=="monarch-rearm") waitthread FDNext_MonarchRearm(player)
         else if(GetConVarString("fd_next_mode")=="economy") waitthread FDNext_Economy(player)
         else if(GetConVarString("fd_next_mode")=="ready-waves") waitthread FDNext_Ready(player)
         else if(GetConVarString("fd_next_mode")=="final-wave") waitthread FDNext_FinalWave(player)
@@ -132,7 +145,7 @@ void function FDNext_FinalWave(entity player)
     FDNext_Check(GetGlobalNetInt("FD_currentWave")==wave && run.prepared==wave && run.nextWave==wave && run.completed==wave,"Wrong final-wave metadata")
     FDNext_Check(GetPlayerMoney(player)==5000 && run.cash==5000 && run.waveEarnings==0 && GetTeamReserve()==0,"Starting balance must be exactly 5000 without earnings or bank")
     FDNext_Check(run.shared.augments.len()==0 && run.pilotAugments.len()==0 && run.claimed==-1,"New start inherited an old build or skipped-wave reward")
-    FDNext_Check(FD_GetNumRestartsLeft()==2 && FDRL_RunStorageAvailable(),"Normal Easy retries and saving must stay enabled")
+    FDNext_Check(FD_GetNumRestartsLeft()==2 && FDRL_RunStorageAvailable(),"Easy's unused-retry XP bonus and saving must stay enabled")
     table before=FDRL_CaptureCheckpoint()
     FDNext_Check(FDRL_CheckpointValid(before) && before.wave==wave,"Final-wave intermission checkpoint is invalid")
     FDRL_Command(player,["reward_open"])
@@ -152,7 +165,7 @@ void function FDNext_FinalWave(entity player)
     SetConVarBool("fd_rl_resume",true)
     FDRL_BeforeMatch()
     FDNext_Check(FDRL_IsResumedMatch() && GetPlayerMoney(player)==4800 && FDRL_Run(player).shared.ranks.magazine==1,"Resume was reset to a fresh 5000-coin test run")
-    print("[FD-NEXT] PASS final wave="+(wave+1)+" exact 5000 coins, fresh build, normal retries, opening shop, purchases and verified Resume without reseeding")
+    print("[FD-NEXT] PASS final wave="+(wave+1)+" exact 5000 coins, fresh build, opening shop, purchases and verified Resume without reseeding")
     SetConVarInt("fd_next_done",1)
 }
 

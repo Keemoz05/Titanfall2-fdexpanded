@@ -1349,6 +1349,14 @@ void function TitanVsTitan_3p( SyncedMelee action, entity attacker, entity targe
 		attackerSequence.useAnimatedRefAttachment = true
 	}
 
+	// FD Expanded: Monarch's fifth Upgrade Core plays the whole execution faster,
+	// including Energy Thief. Native anim events keep the battery steal in sync.
+	float fdExecutionRate = FDRL_MonarchExecutionRate( attacker )
+	attackerSequence.playbackRate = fdExecutionRate
+	targetSequence.playbackRate = fdExecutionRate
+	attackerBodySequence.playbackRate = fdExecutionRate
+	targetBodySequence.playbackRate = fdExecutionRate
+
 	array<entity> ignoreEnts = [ attacker, target ]
 
 	vector refAngles = GetRefAnglesBetweenEnts( attacker, target )

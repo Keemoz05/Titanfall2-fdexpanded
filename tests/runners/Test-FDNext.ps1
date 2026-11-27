@@ -2,8 +2,7 @@ param(
     [Parameter(Mandatory=$true)][string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37022,
-    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","economy","ready-waves","final-wave","evolutions","combat-fixes","shop-rework","upgrade-clicks","normal-start","ion-core","afterburner","augment-revision","laser-jump","friendly-ride")][string]$Mode="aegis",
-    [switch]$MonarchMissileBaseline,
+    [ValidateSet("aegis","drone","squad","paused-exit","legion","balance","ability-hud","missile-volley","monarch-missiles","monarch-rearm","economy","ready-waves","final-wave","evolutions","combat-fixes","shop-rework","upgrade-clicks","normal-start","ion-core","augment-revision","laser-jump","friendly-ride")][string]$Mode="aegis",
     [ValidateRange(1024,2560)][int]$Width=1920,
     [ValidateRange(720,1440)][int]$Height=1080,
     [switch]$DoubleXP,
@@ -21,7 +20,6 @@ if($LegionTransitions -and $Mode -ne 'legion'){throw 'LegionTransitions requires
 if($EvolutionWorldOnly -and $Mode -ne 'evolutions'){throw 'EvolutionWorldOnly requires evolutions mode'}
 if($EvolutionToneOnly -and ($Mode -ne 'combat-fixes' -or $EvolutionLegionOnly -or $EvolutionWorldOnly)){throw 'EvolutionToneOnly requires combat-fixes without another focus'}
 if($EvolutionLegionOnly -and ($Mode -notin @('evolutions','combat-fixes') -or $EvolutionWorldOnly)){throw 'EvolutionLegionOnly requires evolutions/combat-fixes mode without EvolutionWorldOnly'}
-if($MonarchMissileBaseline -and $Mode -ne 'monarch-missiles'){throw 'MonarchMissileBaseline requires monarch-missiles mode'}
 if($UpgradeClickBaseline -and $Mode -ne 'upgrade-clicks'){throw 'UpgradeClickBaseline requires upgrade-clicks mode'}
 $fdRoot=(Resolve-Path -LiteralPath $GameRoot).Path
 $fdTesting=[IO.Path]::GetFullPath((Join-Path $fdRoot '.fd-preparation/testing'))
@@ -46,7 +44,7 @@ try {
     }
     $fdMod=Join-Path $fdProfile 'mods/Local.FDRoguelike'
     $fdShared=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
-    if($Mode -notin @('normal-start','ion-core','afterburner','final-wave','friendly-ride')){
+    if($Mode -notin @('normal-start','ion-core','final-wave','friendly-ride')){
         # Development helpers stay disabled in live files. Enable only this copy.
         $fdShared=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_shared.nut'
         [IO.File]::WriteAllText($fdShared,[IO.File]::ReadAllText($fdShared).Replace('const bool FDRL_DEVELOPMENT_ENABLED = false','const bool FDRL_DEVELOPMENT_ENABLED = true'),[Text.UTF8Encoding]::new($false))
@@ -65,30 +63,14 @@ try {
         [IO.File]::WriteAllText($fdShared,(Get-Content -LiteralPath $fdShared -Raw).Replace('const bool FDRL_RUN_SAVING_ENABLED = true','const bool FDRL_RUN_SAVING_ENABLED = false'),[Text.UTF8Encoding]::new($false))
     }
     $fdServerPath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_server.nut'
-    [IO.File]::WriteAllText($fdServerPath,(Get-Content -LiteralPath $fdServerPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_Command`nglobal function FDRL_PushUI`nglobal function FDRL_Grant`nglobal function FDRL_GrantPilotAugment`nglobal function FDRL_BuyBlocked`nglobal function FDRL_OfferEligible"),[Text.UTF8Encoding]::new($false))
-    [IO.File]::WriteAllText($fdServerPath,(Get-Content -LiteralPath $fdServerPath -Raw).Replace('untyped',"untyped`nglobal function FDRL_Prepare`nglobal function FDRL_ShopPrice`nglobal function FDRL_UpgradePrice"),[Text.UTF8Encoding]::new($false))
+    $fdServerText=[IO.File]::ReadAllText($fdServerPath)
+    $fdExports=foreach($fdFunction in @('FDRL_Command','FDRL_PushUI','FDRL_Grant','FDRL_GrantPilotAugment','FDRL_BuyBlocked','FDRL_OfferEligible','FDRL_Prepare','FDRL_ShopPrice','FDRL_UpgradePrice')){
+        if($fdServerText -notmatch "(?m)^global function $fdFunction\s*$"){ "global function $fdFunction" }
+    }
+    [IO.File]::WriteAllText($fdServerPath,$fdServerText.Replace('untyped',("untyped`n"+($fdExports -join "`n"))),[Text.UTF8Encoding]::new($false))
     $fdPlaylistPath=Join-Path $fdProfile 'mods/Northstar.CustomServers/keyvalues/playlists_v2.txt'
     [IO.File]::WriteAllText($fdPlaylistPath,(Get-Content -LiteralPath $fdPlaylistPath -Raw).Replace('player_force_respawn 15',('player_force_respawn 15'+"`n"+'                double_xp_enabled '+[int][bool]$DoubleXP)),[Text.UTF8Encoding]::new($false))
     $fdDronePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_mortar.nut'
-    if($Mode -eq 'monarch-missiles'){
-        $fdMissilePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_missiles.nut'
-        $fdMissileSource=[IO.File]::ReadAllText($fdMissilePath)
-        $fdMissileSource=$fdMissileSource.Replace('        if(blocked) return','        if(blocked) { print("[FD-NEXT] Monarch continuation blocked context="+owner.ContextAction_IsActive()+" phase="+owner.IsPhaseShifted()+" core="+FDRL_CoreControlsWeapons(owner)+" cleanup="+FDRL_IsCleanup()+" right="+owner.GetOffhandWeapon(OFFHAND_RIGHT)+" weapon="+weapon); return }')
-        $fdMissileSource=$fdMissileSource.Replace('        attack.burstIndex=expect int(weapon.s.fdrlNativeMissileShots)','        print("[FD-NEXT] Monarch continue missing shot="+weapon.s.fdrlNativeMissileShots); attack.burstIndex=expect int(weapon.s.fdrlNativeMissileShots)')
-        $fdMissileSource=$fdMissileSource.Replace('    if(attack.burstIndex==0)',"    print(""[FD-NEXT] Monarch callback index=""+attack.burstIndex+"" burst=""+weapon.GetWeaponBurstFireCount()+"" pending=""+weapon.GetBurstFireShotsPending()+"" debt=""+weapon.GetWeaponChargeFraction())`n    if(attack.burstIndex==0)")
-        $fdMissileSource=$fdMissileSource.Replace('    weapon.s.fdrlNativeMissileShots=attack.burstIndex+1',"    weapon.s.fdrlNativeMissileShots=attack.burstIndex+1`n    print(""[FD-NEXT] Monarch callback finished index=""+attack.burstIndex+"" burst=""+weapon.GetWeaponBurstFireCount()+"" pending=""+weapon.GetBurstFireShotsPending()+"" debt=""+weapon.GetWeaponChargeFraction())")
-        [IO.File]::WriteAllText($fdMissilePath,$fdMissileSource,[Text.UTF8Encoding]::new($false))
-    }
-    if($MonarchMissileBaseline){
-        $fdMissilePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_missiles.nut'
-        $fdBaselineSource=[IO.File]::ReadAllText($fdMissilePath).Replace('weapon.SetWeaponBurstFireCount(expect int(weapon.s.fdrlNativeMissileBudget))','// Baseline only: allow the original native burst reset.').Replace('thread FDRL_FinishMonarchVolley(weapon,owner,expect int(weapon.s.fdrlNativeMissileSerial))','// Baseline only: no stalled-volley continuation.')
-        [IO.File]::WriteAllText($fdMissilePath,$fdBaselineSource,[Text.UTF8Encoding]::new($false))
-    }
-    if($Mode -eq 'balance'){
-        $fdMissilePath=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_missiles.nut'
-        $fdMissileText=(Get-Content -LiteralPath $fdMissilePath -Raw).Replace('    return OnWeaponChargeBegin_titanweapon_shoulder_rockets(weapon)','    print("[FD-NEXT] missile charge begin "+Time()); return OnWeaponChargeBegin_titanweapon_shoulder_rockets(weapon)').Replace('    var fired=OnWeaponPrimaryAttack_titanweapon_shoulder_rockets(weapon,attack)','    if(attack.burstIndex==0) print("[FD-NEXT] missile first shot "+Time()+" enabled="+weapon.SmartAmmo_IsEnabled()); var fired=OnWeaponPrimaryAttack_titanweapon_shoulder_rockets(weapon,attack)')
-        [IO.File]::WriteAllText($fdMissilePath,$fdMissileText,[Text.UTF8Encoding]::new($false))
-    }
     [IO.File]::WriteAllText($fdDronePath,(Get-Content -LiteralPath $fdDronePath -Raw).Replace('entity missile=weapon.FireWeaponMissile(', 'drone.s.fdNextShots <- ("fdNextShots" in drone.s ? drone.s.fdNextShots : 0)+1; entity missile=weapon.FireWeaponMissile('),[Text.UTF8Encoding]::new($false))
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_next_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_next_verify.nut')
     if($Mode -notin @('evolutions','combat-fixes','laser-jump')){
@@ -130,7 +112,7 @@ try {
     }
     $fdMenuSource=(Get-Content -LiteralPath $fdMenuPath -Raw).Replace('untyped',"untyped`nglobal function FDNext_ShopUI`nglobal function FDNext_MoneyUI`nglobal function FDNext_ReadyCapture")
     if($UpgradeClickBaseline){$fdMenuSource=$fdMenuSource.Replace('cmd fd_rl upgrade shared','fd_rl upgrade shared').Replace('cmd fd_rl mortar_hunter','fd_rl mortar_hunter')}
-    if($Mode -in @('ability-hud','monarch-missiles','evolutions','combat-fixes','afterburner','augment-revision','laser-jump','friendly-ride')){
+    if($Mode -in @('ability-hud','monarch-missiles','monarch-rearm','evolutions','combat-fixes','augment-revision','laser-jump','friendly-ride')){
         $fdMenuSource=$fdMenuSource.Replace('global function FDNext_ShopUI',"global function FDNext_ShopUI`nglobal function FDAbility_CloseMenus")
         $fdMenuSource+="`nvoid function FDAbility_CloseMenus() { if(GetTopNonDialogMenu()==GetMenu(""FDRLRewardMenu"")) FDRL_RewardBack(); CloseAllInGameMenus() }`n"
     }
@@ -156,8 +138,6 @@ try {
     }
     $fdMeta.Scripts+=@{Path='fd_normal_start_verify.nut';RunOn='UI || MP'}
     $fdMeta.Scripts+=@{Path='fd_ion_core_verify.nut';RunOn='MP';ClientCallback=@{After='FDIonCore_ClientInit'}}
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_afterburner_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_afterburner_verify.nut')
-    $fdMeta.Scripts+=@{Path='fd_afterburner_verify.nut';RunOn='MP';ClientCallback=@{After='FDAfterburner_ClientInit'}}
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_augment_revision_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_augment_revision_verify.nut')
     $fdMeta.Scripts+=@{Path='fd_augment_revision_verify.nut';RunOn='MP';ClientCallback=@{After='FDRevision_ClientInit'}}
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_friendly_ride_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_friendly_ride_verify.nut')
@@ -186,11 +166,8 @@ try {
         $fdToneCount=$fdToneCount.Replace('    pod.RenderWithViewModels(true)','    player.s.fdEvoTestPod <- pod; pod.RenderWithViewModels(true)')
         [IO.File]::WriteAllText($fdEvolutionRuntime,$fdToneCount,[Text.UTF8Encoding]::new($false))
         [IO.File]::AppendAllText($fdEvolutionRuntime,"`n#if SERVER`nint function FDEvolution_TestTrailCount() { return fdEvo.trails.len() }`n#endif`n",[Text.UTF8Encoding]::new($false))
-        $fdEvolutionProjectiles=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_evolution_projectiles.nut'
-        $fdEvolutionCollision=[IO.File]::ReadAllText($fdEvolutionProjectiles).Replace('if(!projectile.ProjectileGetMods().contains("fd_evo_salvo")) return','if(!projectile.ProjectileGetMods().contains("fd_evo_salvo")) return; entity testOwner=projectile.GetOwner(); if(IsValidPlayer(testOwner)) { testOwner.s.fdEvoTestSalvoImpact <- ("fdEvoTestSalvoImpact" in testOwner.s ? testOwner.s.fdEvoTestSalvoImpact : 0)+1; testOwner.s.fdEvoTestSalvoScale <- float(projectile.kv.modelscale); bool bounds=("fdEvoTestMins" in projectile.s && DistanceSqr(projectile.GetBoundingMins(),projectile.s.fdEvoTestMins)<0.001 && DistanceSqr(projectile.GetBoundingMaxs(),projectile.s.fdEvoTestMaxs)<0.001); testOwner.s.fdEvoTestSalvoBounds <- bounds && (!("fdEvoTestSalvoBounds" in testOwner.s) || testOwner.s.fdEvoTestSalvoBounds) }')
-        [IO.File]::WriteAllText($fdEvolutionProjectiles,$fdEvolutionCollision,[Text.UTF8Encoding]::new($false))
         $fdEvolutionSalvo=Join-Path $fdMod 'mod/scripts/vscripts/weapons/mp_titancore_salvo_core.nut'
-        $fdEvolutionSalvoSource=[IO.File]::ReadAllText($fdEvolutionSalvo).Replace('if(weapon.HasMod("fd_evo_salvo")) missile.kv.modelscale=1.5','if(weapon.HasMod("fd_evo_salvo")) { missile.s.fdEvoTestMins <- missile.GetBoundingMins(); missile.s.fdEvoTestMaxs <- missile.GetBoundingMaxs(); missile.kv.modelscale=1.5 }')
+        $fdEvolutionSalvoSource=[IO.File]::ReadAllText($fdEvolutionSalvo).Replace('if(weapon.HasMod("fd_evo_salvo")) missile.kv.modelscale=1.5','if(weapon.HasMod("fd_evo_salvo")) { vector mins=missile.GetBoundingMins(); vector maxs=missile.GetBoundingMaxs(); missile.kv.modelscale=1.5; if(IsValidPlayer(owner)) { owner.s.fdEvoTestSalvoScale <- float(missile.kv.modelscale); bool bounds=DistanceSqr(missile.GetBoundingMins(),mins)<0.001 && DistanceSqr(missile.GetBoundingMaxs(),maxs)<0.001; owner.s.fdEvoTestSalvoBounds <- bounds && (!("fdEvoTestSalvoBounds" in owner.s) || owner.s.fdEvoTestSalvoBounds) } }')
         [IO.File]::WriteAllText($fdEvolutionSalvo,$fdEvolutionSalvoSource,[Text.UTF8Encoding]::new($false))
         $fdPredatorPath=Join-Path $fdMod 'mod/scripts/vscripts/weapons/mp_titanweapon_predator_cannon.nut'
         $fdPredatorSource=[IO.File]::ReadAllText($fdPredatorPath).Replace('if(fired>0) FDRL_EvolutionLegionFired(weapon)','if(fired>0) { if(!("fdEvoTestShots" in weapon.s)) weapon.s.fdEvoTestShots <- []; weapon.s.fdEvoTestShots.append(Time()); print("[FD-NEXT] Legion actual shot time="+Time()+" ammo="+weapon.GetWeaponPrimaryClipCount()); FDRL_EvolutionLegionFired(weapon) }')
@@ -208,6 +185,11 @@ try {
     $fdMeta.Scripts+=@{Path='fd_balance_player_verify.nut';RunOn='MP';ClientCallback=@{After='FDBalance_ClientInit'}}
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_monarch_missiles_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_monarch_missiles_verify.nut')
     $fdMeta.Scripts+=@{Path='fd_monarch_missiles_verify.nut';RunOn='MP';ClientCallback=@{After='FDMonarchMissiles_ClientInit'}}
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot '../fixtures/fd_monarch_rearm_verify.nut') -Destination (Join-Path $fdMod 'mod/scripts/vscripts/fd_monarch_rearm_verify.nut')
+    # The Monarch Core fixture starts native executions through the synced-melee entry.
+    $fdMeleePath=Join-Path $fdProfile 'mods/Northstar.Custom/mod/scripts/vscripts/melee/_melee_synced_titan.gnut'
+    [IO.File]::WriteAllText($fdMeleePath,[IO.File]::ReadAllText($fdMeleePath).Replace('untyped',"untyped`nglobal function FDMonarchRearm_Execute")+"`nbool function FDMonarchRearm_Execute(entity player,entity target)`n{`n    SyncedMelee action`n    return MeleeThread_TitanVsTitan(action,player,target)`n}`n",[Text.UTF8Encoding]::new($false))
+    $fdMeta.Scripts+=@{Path='fd_monarch_rearm_verify.nut';RunOn='MP';ClientCallback=@{After='FDMonarchRearm_ClientInit'}}
     $fdMeta.ConVars+=@{Name='fd_next_port';DefaultValue=[string]$Port},@{Name='fd_next_label';DefaultValue=$Label},@{Name='fd_next_mode';DefaultValue=$Mode}
     $fdMeta.ConVars+=@{Name='fd_next_done';DefaultValue='0'}
     $fdMeta.ConVars+=@{Name='fd_next_capture';DefaultValue='0'}
@@ -281,6 +263,14 @@ try {
     foreach($fdDump in Get-ChildItem -LiteralPath (Join-Path $fdProfile 'logs') -Filter '*.dmp' -File -ErrorAction SilentlyContinue){Copy-Item -LiteralPath $fdDump.FullName -Destination (Join-Path $fdReport ($Label+'-'+$fdDump.Name))}
     if($fdText -match '\[FD-NEXT\] FAIL|\[FD-AEGIS-RATE\] FAIL|\[FD-NEXT\] DIAGNOSTIC|COMPILE ERROR|SCRIPT ERROR|Host_Error|FatalError|Northstar has crashed'){$fdPass=$false}
     if($Mode -eq 'aegis' -and $fdText -notmatch '\[FD-AEGIS-RATE\] PASS'){$fdPass=$false}
+    if($Mode -eq 'monarch-rearm'){
+        # The client must show each Core 4-6 popup once, with the approved text.
+        foreach($fdPopup in @('Siphon Smoke | Energy Siphon leaves Electric Smoke and slows enemies.','Full Rearm | Rearm refills shields and additional abilities. Faster executions.','Monarch Evolution | Monarch gains all upgrades.')){
+            $fdPopupCount=([regex]::Matches($fdText,[regex]::Escape('[SCRIPT CL] [info] [FDRL] Monarch Core popup shown: '+$fdPopup))).Count
+            if($fdPopupCount -ne 1){$fdPass=$false; Write-Output ('FAIL: Monarch Core popup "'+$fdPopup+'" shown '+$fdPopupCount+' times')}
+            else{Write-Output ('PASS: Monarch Core popup shown once: '+$fdPopup)}
+        }
+    }
     if($Mode -eq 'paused-exit'){
         $fdRunFiles=@(Get-ChildItem -LiteralPath $fdSaveFolder -Filter 'fd_run_v1*.json' -File)
         if($fdRunFiles.Count -ne 1 -or [IO.File]::ReadAllText((Join-Path $fdSaveFolder 'fd_run_v1.head.json')) -ne '{"fdAuditSentinel":"preserve existing saves"}'){$fdPass=$false; Write-Output 'FAIL: paused exit modified the run-record sentinel'}
@@ -297,7 +287,7 @@ try {
         }
     }
     $fdScope=if($Mode -eq 'upgrade-clicks'){'Native shop with actual Windows pointer input; keyboard/controller, full matches and LAN remain player checks'}else{'Native connected component checks; physical controls, full matches and LAN remain player checks'}
-    @{label=$Label;pass=$fdPass;failureReason=$fdFailureReason;mode=$Mode;evolutionLegionOnly=[bool]$EvolutionLegionOnly;evolutionToneOnly=[bool]$EvolutionToneOnly;monarchMissileBaseline=[bool]$MonarchMissileBaseline;scope=$fdScope;width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
+    @{label=$Label;pass=$fdPass;failureReason=$fdFailureReason;mode=$Mode;evolutionLegionOnly=[bool]$EvolutionLegionOnly;evolutionToneOnly=[bool]$EvolutionToneOnly;scope=$fdScope;width=$Width;height=$Height;profileRemoved=(-not(Test-Path -LiteralPath $fdProfile));pid=if($fdProcess){$fdProcess.Id}else{$null}}|ConvertTo-Json|Set-Content -LiteralPath (Join-Path $fdReport ($Label+'-status.json'))
 }
 $fdText -split "`n"|Where-Object {$_ -match '\[FD-NEXT\]|COMPILE ERROR|SCRIPT ERROR' -and $_ -notmatch '\] flush'}|Select-Object -Last 25
 if(-not $fdPass){throw 'Native next-work checks failed; see retained diagnostics'}

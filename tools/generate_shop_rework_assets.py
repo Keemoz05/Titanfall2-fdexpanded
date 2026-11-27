@@ -76,7 +76,14 @@ def main():
         for bit in remove_bits:
             text = re.sub(r'\nfdrl_clip_' + str(bit) + r'\s*\{[^{}]*\}', '', text)
         text = re.sub(r'\n// FD primary fire rate BEGIN.*?// FD primary fire rate END\n', '', text, flags=re.S)
-        ranks = ''.join(f'fdrl_fire_rate_{rank}\n{{\n"fire_rate" "*{1+rank*.1:.1f}"\n}}\n' for rank in range(1, 6))
+        timing = {'predator_cannon': 'zoom_time_in', 'sniper': 'charge_time'}.get(gun)
+        ranks = ''
+        for rank in range(1, 6):
+            speed = 1 + rank * .1
+            ranks += f'fdrl_fire_rate_{rank}\n{{\n"fire_rate" "*{speed:.1f}"\n'
+            if timing:
+                ranks += f'"{timing}" "*{1 / speed:.6f}"\n'
+            ranks += '}\n'
         text = insert(text, list(blocks(text, 'Mods'))[:1], '\n// FD primary fire rate BEGIN\n' + ranks + '// FD primary fire rate END\n')
         names = mod_names(text)
         if len(names) > 31 or len(names) != len(set(names)):

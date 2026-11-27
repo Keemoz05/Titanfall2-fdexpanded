@@ -34,7 +34,7 @@ void function FDRevision_Server(entity player)
     FDRL_SyncBuilds(legacy)
     FDRevision_Check(legacy.shared.augments.len()==5 && legacy.shared.abilityKeys.len()==2 &&
         legacy.shared.abilityKeys.phase_dash==1 && legacy.shared.abilityKeys.energy_siphon==2,"legacy ownership lost or active keys not compact")
-    foreach(string id in ["tripwire","vortex_shield"])
+    foreach(string id in ["tripwire","vortex_shield","afterburner"])
         FDRevision_Check(!FDRL_POOL.contains(id) && !legacy.builds.ion.augments.contains(id) && FDRL_BuyBlocked(legacy,id)!="" && !FDRL_OfferEligible(legacy,"ion",id),"removed ID still usable/offered: "+id)
     legacy.retry <- FDRL_NewRetryRecord(0)
     legacy.retry.paid=[{kind="augment",ref="tripwire",cost=750},{kind="augment",ref="afterburner",cost=500}]
@@ -43,10 +43,19 @@ void function FDRevision_Server(entity player)
     FDRevision_Check(FDRL_Category("execution_cover")=="Firepower","smoke category not moved")
     table pilot=FDRL_NewRun()
     FDRevision_Check(FDRL_GrantPilotAugment(pilot,"movement_demon"),"first combo rejected")
-    foreach(string id in ["ordnance_scavenger","hit_and_run","triple_jump","soft_landing","at_magazines"])
+    foreach(string id in ["triple_jump","soft_landing","at_magazines"])
         FDRevision_Check(FDRL_GrantPilotAugment(pilot,id),"passive consumed combo slot: "+id)
     FDRevision_Check(!FDRL_GrantPilotAugment(pilot,"cloak_phase") && FDRL_NewRun().pilotAugments.len()==0,"combo/fresh-run rule failed")
-    print("[FD-NEXT] PASS 45 IDs, category totals/cap, retired keys/saves/refunds, passive/combo ownership and fresh runs")
+    foreach(string id in ["ordnance_scavenger","hit_and_run"])
+        FDRevision_Check(FDRL_IsRetiredAugment(id) && !FDRL_GrantPilotAugment(pilot,id) && !FDRL_OfferEligible(pilot,"ion",id),
+            "retired Pilot augment remains obtainable: "+id)
+    legacy.pilotAugments=["ordnance_scavenger","hit_and_run"]
+    FDRevision_Check(FDRL_ValidateRunSnapshot(legacy),"retired Pilot ownership rejected on load")
+    legacy.retry=FDRL_NewRetryRecord(0)
+    legacy.retry.paid=[{kind="augment",ref="ordnance_scavenger",cost=350}]
+    FDRevision_Check(FDRL_RetryRefundRun(legacy)==350 && legacy.pilotAugments.len()==1 && legacy.pilotAugments[0]=="hit_and_run",
+        "Retry did not refund a retired Pilot purchase while preserving earlier ownership")
+    print("[FD-NEXT] PASS 44 IDs, category totals/cap, retired keys/saves/refunds, passive/combo ownership and fresh runs")
 
     var run=FDRL_Run(player)
     run.pilotAugments=["ordnance_scavenger","hit_and_run","triple_jump","soft_landing","at_magazines"]
@@ -88,7 +97,6 @@ void function FDRevision_Server(entity player)
 
     entity grenade=player.GetOffhandWeapon(OFFHAND_ORDNANCE)
     grenade.SetWeaponPrimaryClipCount(0)
-    int cost=maxint(1,grenade.GetWeaponSettingInt(eWeaponVar.ammo_per_shot))
     for(int i=0;i<5;i++)
     {
         entity enemy=CreateSoldier(TEAM_IMC,player.GetOrigin()+<500,0,0>,<0,180,0>)
@@ -96,13 +104,10 @@ void function FDRevision_Server(entity player)
         enemy.EnableNPCFlag(NPC_IGNORE_ALL)
         enemy.TakeDamage(100000,player,primary,{weapon=primary,scriptType=DF_BULLET,damageSourceId=eDamageSourceId.mp_weapon_rspn101})
     }
-    FDRevision_Check(grenade.GetWeaponPrimaryClipCount()==cost,"five immediate Pilot kills did not restore one grenade; no cooldown allowed")
-    FDRevision_Check("fdrlHitRunUntil" in player.s && player.s.fdrlHitRunUntil>Time()+2.5 &&
-        StatusEffect_Get(player,eStatusEffect.speed_boost)>=0.24,"kill speed boost missing")
-    wait 3.2
-    FDRevision_Check(StatusEffect_Get(player,eStatusEffect.speed_boost)<0.01,"Hit and Run did not expire")
+    FDRevision_Check(grenade.GetWeaponPrimaryClipCount()==0 && StatusEffect_Get(player,eStatusEffect.speed_boost)<0.01,
+        "retired Pilot augments still activate on kills")
     FDRL_PilotPassivesReset(player)
-    print("[FD-NEXT] PASS real Pilot kills restore ordnance without a cooldown; Hit and Run refreshes and expires")
+    print("[FD-NEXT] PASS legacy Pilot ownership no longer restores ordnance or increases speed on kills")
 
     // Direct callbacks test impulse budgeting. The later native input sequence
     // checks that the same callbacks are reached from actual jump commands.
@@ -161,8 +166,8 @@ void function FDRevision_Server(entity player)
     soul.SetShieldHealth(0)
     soul.s.fdrlLastDamageAt <- Time()
     wait 1.0
-    FDRevision_Check(soul.GetShieldHealth()==0,"shield recovery ignored five-second damage delay")
-    wait 5.2
+    FDRevision_Check(soul.GetShieldHealth()==0,"shield recovery ignored ten-second damage delay")
+    wait 10.2
     FDRevision_Check(soul.GetShieldHealth()>0 && soul.GetShieldHealth()<=soul.GetShieldHealthMax(),"shield recovery did not start/cap")
     run.shared.augments=["reaper_salvage"]
     FDRL_Apply(player)

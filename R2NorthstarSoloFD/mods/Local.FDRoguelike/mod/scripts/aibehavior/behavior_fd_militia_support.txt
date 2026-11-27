@@ -20,7 +20,7 @@ Selector_End
 
 Selector Alert
 
-	CAI_Combatant::SelectSchedule_ShootingCover
+	// Custom squad assault orders do not use shooting-cover hints.
 	SelectSchedule_Alert
 Selector_End
 
@@ -30,7 +30,6 @@ Selector Combat
 	SelectSchedule_AntiMassiveEnemy
 
 	SelectSchedule_MeleeAttack
-	CAI_Combatant::SelectSchedule_ShootingCover
 	SelectSchedule_ChaseEnemy
 
 	CAI_Combatant::SelectSchedule_CombatNewEnemy

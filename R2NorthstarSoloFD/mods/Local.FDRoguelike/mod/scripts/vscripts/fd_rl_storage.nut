@@ -180,6 +180,31 @@ string function FDRL_FinishPath( string identity, string slot = "" )
     return (slot == "legacy" ? "fd_run_finished_" : "fd_slot_" + slot + "_run_finished_") + FDRL_HexEncode(identity) + ".json"
 }
 
+#if UI
+bool function FDRL_RemoveProfileFiles(string slot)
+{
+    if(!FDRL_ProfileSlotValid(slot)) return false
+    array<string> files
+    foreach(string kind in ["profile","run"])
+    {
+        string base=FDRL_StoreBase(kind,slot)
+        foreach(string suffix in [".a.json",".b.json",".head.json",".head.previous.json",".finished.json"])
+            if(NSDoesFileExist(base+suffix)) files.append(base+suffix)
+    }
+    string prefix=slot=="legacy"?"fd_run_finished_":"fd_slot_"+slot+"_run_finished_"
+    foreach(string path in NSGetAllFiles())
+        if(path.find(prefix)==0 && path.len()>prefix.len()+5 && path.slice(path.len()-5)==".json" && !NSIsFolder(path)) files.append(path)
+    foreach(string path in files) NSDeleteFile(path)
+    float deadline=Time()+12.0
+    foreach(string path in files)
+    {
+        while(NSDoesFileExist(path) && Time()<deadline) WaitFrame()
+        if(NSDoesFileExist(path)) return false
+    }
+    return true
+}
+#endif
+
 bool function FDRL_StoreFinish( string identity )
 {
     if ( identity.len()<1 || identity.len()>80 ) return false

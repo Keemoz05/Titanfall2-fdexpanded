@@ -23,7 +23,7 @@
     },
     {
       "Name": "fd_rl_augment_price",
-      "DefaultValue": "500"
+      "DefaultValue": "350"
     },
     {
       "DefaultValue": "0",
@@ -32,6 +32,18 @@
     {
       "Name": "fd_rl_saving",
       "DefaultValue": "1"
+    },
+    {
+      "Name": "fd_rl_reward_cards",
+      "DefaultValue": "0"
+    },
+    {
+      "Name": "fd_rl_cardless_augment_price",
+      "DefaultValue": "350"
+    },
+    {
+      "Name": "fd_rl_trial_damage_override",
+      "DefaultValue": "0"
     }
   ],
   "Scripts": [
@@ -53,6 +65,16 @@
       }
     },
     {
+      "Path": "fd_rl_nuclear_railgun.nut",
+      "RunOn": "MP",
+      "ServerCallback": {
+        "After": "FDRL_NuclearServerInit"
+      },
+      "ClientCallback": {
+        "After": "FDRL_NuclearClientInit"
+      }
+    },
+    {
       "Path": "fd_rl_evolution_projectiles.nut",
       "RunOn": "MP"
     },
@@ -64,10 +86,6 @@
       }
     },
     {
-      "Path": "fd_rl_evolution_traps.nut",
-      "RunOn": "SERVER && MP"
-    },
-    {
       "Path": "fd_rl_missiles.nut",
       "RunOn": "MP"
     },
@@ -76,6 +94,13 @@
       "RunOn": "SERVER && MP",
       "ServerCallback": {
         "After": "FDRL_MortarInit"
+      }
+    },
+    {
+      "Path": "fd_rl_multiplayer.nut",
+      "RunOn": "SERVER && MP",
+      "ServerCallback": {
+        "After": "FDRL_MultiplayerInit"
       }
     },
     {
@@ -193,6 +218,10 @@
       "Path": "fd_rl_mobility.nut"
     },
     {
+      "RunOn": "SERVER && MP",
+      "Path": "fd_rl_laser_core.nut"
+    },
+    {
       "Path": "fd_rl_aegis.nut",
       "RunOn": "UI || MP"
     },
@@ -226,6 +255,10 @@
     {
       "Path": "fd_rl_infantry_support.nut",
       "RunOn": "SERVER && MP"
+    },
+    {
+      "Path": "fd_rl_infantry_dome.nut",
+      "RunOn": "MP"
     },
     {
       "ClientCallback": {
@@ -269,6 +302,10 @@
       "ServerCallback": {
         "After": "FDRL_PilotDashServerInit"
       }
+    },
+    {
+      "Path": "fd_rl_trials.nut",
+      "RunOn": "UI || MP"
     }
   ]
 }

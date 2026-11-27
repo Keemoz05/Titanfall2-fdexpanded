@@ -47,24 +47,37 @@ void function FDRL_RetryFreeze()
 {
     array equipment = FDRL_CaptureEquipment()
     foreach ( entity player in GetPlayerArrayOfTeam(TEAM_MILITIA) )
-    {
-        var run = FDRL_Run(player)
-        if ( run == null ) continue
-        FDRL_RetryBegin(player,expect int(run.prepared))
-        var retry = run.retry
-        retry.inventory = []
-        retry.equipment = []
-        foreach ( record in FDRL_CaptureInventoryState(player) )
-            if ( retry.earlier.contains(record.id) ) retry.inventory.append(record)
-        foreach ( record in equipment )
-            if ( record.owner == FDRL_PlayerIdentity(player) && (record.kind=="evo_trip" || retry.earlier.contains(record.id)) ) retry.equipment.append(record)
-        retry.shields = minint(expect int(retry.shields),player.GetPlayerNetInt("numHarvesterShieldBoost"))
-        retry.rodeo = minint(expect int(retry.rodeo),player.GetPlayerNetInt("numSuperRodeoGrenades"))
-        retry.mortar <- "mortarOwned" in retry && retry.mortarOwned ? FDRL_MortarSnapshot(run) : []
-        retry.frozen = true
-        retry.refunded = false
-        retry.restored = false
-    }
+        FDRL_RetryFreezePlayer(player,equipment)
+}
+
+// A player who joins during combat gets the same frozen baseline right away.
+void function FDRL_RetryJoinBaseline( entity player )
+{
+    var run = FDRL_Run(player)
+    if ( run == null || ("retry" in run && run.retry.wave == run.prepared && run.retry.frozen) ) return
+    FDRL_RetryFreezePlayer(player,FDRL_CaptureEquipment())
+}
+
+void function FDRL_RetryFreezePlayer( entity player, array equipment )
+{
+    var run = FDRL_Run(player)
+    if ( run == null ) return
+    FDRL_RetryBegin(player,expect int(run.prepared))
+    var retry = run.retry
+    retry.inventory = []
+    retry.equipment = []
+    foreach ( record in FDRL_CaptureInventoryState(player) )
+        if ( retry.earlier.contains(record.id) ) retry.inventory.append(record)
+    foreach ( record in equipment )
+        if ( record.owner == FDRL_PlayerIdentity(player) && retry.earlier.contains(record.id) ) retry.equipment.append(record)
+    retry.shields = minint(expect int(retry.shields),player.GetPlayerNetInt("numHarvesterShieldBoost"))
+    retry.rodeo = minint(expect int(retry.rodeo),player.GetPlayerNetInt("numSuperRodeoGrenades"))
+    retry.mortar <- "mortarOwned" in retry && retry.mortarOwned ? FDRL_MortarSnapshot(run) : []
+    retry.trial <- "trial" in run?clone expect table(run.trial):{}
+    retry.trialSeed <- run.seed
+    retry.frozen = true
+    retry.refunded = false
+    retry.restored = false
 }
 
 int function FDRL_RetryRefundRun( var run )
@@ -73,11 +86,13 @@ int function FDRL_RetryRefundRun( var run )
     FDRL_SyncBuilds(run)
     var retry = run.retry
     retry.refunded = true
+    if("trial" in retry) run.trial <- clone expect table(retry.trial)
+    if("trialSeed" in retry) run.seed=retry.trialSeed
     int refund = 0
     foreach ( record in retry.paid )
     {
         // Shared infantry remains owned across failure; never refund its fee here.
-        if(record.kind=="infantry") continue
+        if(record.kind=="infantry" || record.kind=="command_titan") continue
         refund += expect int(record.cost)
         if ( record.kind == "augment" )
         {
@@ -88,7 +103,8 @@ int function FDRL_RetryRefundRun( var run )
                 if ( "pilotActive" in run ) run.pilotActive = {}
             }
             var owned = FDRL_IsPilotAugment(record.ref) ? run.pilotAugments : run.shared.augments
-            int index = expect int(owned.find(record.ref))
+            string augment = record.ref == "salvage_drones" ? "shield_breaker" : expect string( record.ref )
+            int index = expect int(owned.find(augment))
             if ( index >= 0 ) owned.remove(index)
             if ( record.ref in run.shared.abilityKeys ) delete run.shared.abilityKeys[record.ref]
             if ( record.ref in run.shared.powerReady ) delete run.shared.powerReady[record.ref]
@@ -122,6 +138,8 @@ void function FDRL_RetryRestoreEquipment()
         FDRL_Apply(player)
         FDRL_MortarRetryRestore(player,expect table(run.retry))
     }
+    // Team units stay with the match: rebuild a squad whose buyer is away.
+    foreach ( run in FDRL_AwayRuns() ) FDRL_MortarRetryRestoreAway(run)
     if ( !pending ) return
     // Replace survivors too, to restore their combat-start resources exactly once.
     FDRL_ClearOwnedEquipment()
@@ -141,14 +159,18 @@ bool function FDRL_RetryDataValid( var retry, var players = null )
         foreach ( id in retry.earlier ) if ( typeof id != "string" || id.len()<1 || id.len()>100 ) return false
         foreach ( record in retry.paid )
         {
-            if ( typeof record != "table" || !["augment","upgrade","armory","squad","infantry"].contains(expect string(record.kind)) ||
+            if ( typeof record != "table" || !["augment","upgrade","armory","squad","infantry","command_titan"].contains(expect string(record.kind)) ||
                 typeof record.ref != "string" || typeof record.cost != "int" || record.cost < 1 || record.cost > 5000 ) return false
             if ( record.kind == "augment" && !FDRL_POOL.contains(expect string(record.ref)) && !FDRL_IsRetiredAugment(record.ref) ) return false
             if ( record.kind == "upgrade" && !FDRL_STATS.contains(expect string(record.ref)) ) return false
             if ( record.kind == "squad" && (record.ref!="mortar_hunter" || record.cost!=FDRL_MORTAR_PRICE) ) return false
-            if(record.kind=="infantry" && (record.ref!="militia_squad" || record.cost!=FDRL_INFANTRY_PRICE)) return false
+            if(record.kind=="infantry" && !((record.ref=="militia_squad" && [FDRL_INFANTRY_PRICE,1500].contains(expect int(record.cost))) ||
+                (record.ref=="militia_upgrade_1" && record.cost==FDRL_InfantryUpgradePrice(1)) || (record.ref=="militia_upgrade_2" && record.cost==FDRL_InfantryUpgradePrice(2)))) return false
+            if(record.kind=="command_titan" && (!["0","1","2"].contains(expect string(record.ref)) || ![FDRL_CommandTitanPrice(0),FDRL_CommandTitanPrice(1),FDRL_CommandTitanPrice(2)].contains(expect int(record.cost)))) return false
             if ( record.kind == "armory" && BurnReward_GetByRef(expect string(record.ref)).ref != record.ref ) return false
         }
+        if("trial" in retry && !FDRL_TrialValid(retry.trial)) return false
+        if("trialSeed" in retry && (typeof retry.trialSeed!="int" || retry.trialSeed<=0)) return false
         if("mortarOwned" in retry && typeof retry.mortarOwned!="bool") return false
         if("mortar" in retry)
         {

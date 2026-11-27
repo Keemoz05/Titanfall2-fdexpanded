@@ -48,6 +48,15 @@ resource/ui/menus/fd_solo.menu
             navUp Start
             navDown ButtonRow0x0
         }
+        Multiplayer
+        {
+            ControlName RuiButton
+            InheritProperties RuiStartMatchButton
+            visible 1
+            enabled 1
+            navUp Start
+            navDown ButtonRow0x0
+        }
         ButtonRowAnchor
         {
             ControlName Label
@@ -62,7 +71,7 @@ resource/ui/menus/fd_solo.menu
             InheritProperties RuiSmallButton
             visible 0
             enabled 0
-            navUp ButtonRow1x0
+            navUp ButtonRow0x2
             navDown Start
         }
         MapImage

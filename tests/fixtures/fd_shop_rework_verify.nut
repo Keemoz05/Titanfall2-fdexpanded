@@ -124,9 +124,6 @@ void function FDRework_Server(entity player)
     deadline=Time()+60.0
     while(GetConVarInt("fd_rework_stage")!=4 && Time()<deadline) wait 0.1
     FDNext_Check(GetConVarInt("fd_rework_stage")==4,"Shop layout verification timed out")
-    // Exercise the real save/exit path with evolved world equipment present.
-    vector origin=player.GetOrigin()
-    FDRL_EvolutionTripRestore(player,{kind="evo_trip",id="rework_save_trip",owner=FDRL_PlayerIdentity(player),type="ion",points=[FDRL_VectorData(origin+<100,0,0>),FDRL_VectorData(origin+<200,100,0>),FDRL_VectorData(origin+<200,-100,0>)],health=[300,200,100],remaining=4.0})
     if(GetConVarBool("fd_rework_combat_exit")) FDRL_FreezeCheckpoint()
     else FDRL_CheckpointIntermission()
     SetConVarInt("fd_rework_stage",9)
@@ -213,7 +210,7 @@ void function FDRework_Returned()
         FDNext_Check(loaded.ok && !loaded.absent && loaded.payload.unfinished,"Save and Leave lost resumable run")
         foreach(var record in loaded.payload.players)
         {
-            FDNext_Check(record.run.shared.evolutions.len()==12 && record.run.shared.ranks.fire_rate==5,"Save and Leave lost bundles or fire-rate rank")
+            FDNext_Check(record.run.shared.evolutions.len()==FDRL_EVOLUTIONS.len() && record.run.shared.ranks.fire_rate==5,"Save and Leave lost bundles or fire-rate rank")
             FDNext_Check(record.run.cash==4000 && record.run.claimed==record.run.prepared,"Save and Leave changed cash or claimed reward")
         }
         FDSolo_Open(null)

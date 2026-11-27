@@ -8,7 +8,7 @@ import sys
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_EXTENSIONS = {'.nut', '.gnut', '.txt', '.json', '.cfg', '.rson', '.csv', '.set', '.menu', '.res', '.md', '.png', '.jpg', '.jpeg', '.svg'}
+SOURCE_EXTENSIONS = {'.nut', '.gnut', '.txt', '.json', '.cfg', '.rson', '.csv', '.set', '.menu', '.res', '.md', '.png', '.jpg', '.jpeg', '.svg', '.vmt', '.vtf'}
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
@@ -33,7 +33,7 @@ def dependency_overrides():
     groups = read_json(ROOT / 'manifests/dependency-overrides.json')
     seen = set()
     for group in groups:
-        if group['mod'] not in {'Northstar.Client', 'Northstar.Custom', 'Northstar.CustomServers', 'peepee.Titanframework', 'Dinorush.Brute4', 'Raintrap341.EntityStatus'}:
+        if group['mod'] not in {'Northstar.Client', 'Northstar.Custom', 'Northstar.CustomServers', 'peepee.Titanframework', 'Moblin.Archon', 'Dinorush.Brute4', 'Raintrap341.EntityStatus'}:
             raise RuntimeError('Unknown dependency override mod: ' + group['mod'])
         for item in group['files']:
             relative = PurePosixPath(item['path'])
@@ -70,7 +70,7 @@ def ignore_text():
         '# Generated from source-layout.json and dependency-overrides.json.',
         '# After adding an override, run tools/verify_source.py --refresh-manifest.',
         '/*', '!/.gitignore', '!/.gitattributes', '!/AGENTS.md', '!/README.md',
-        '!/CONTRIBUTING.md', '!/THIRD_PARTY_NOTICES.md', '!/LICENSE',
+        '!/THIRD_PARTY_NOTICES.md', '!/LICENSE',
         '!/manifest.json', '!/icon.png', '!/CHANGELOG.md',
         '!/dependencies.lock.json', '!/ns_startup_args.txt',
         '!/docs/', '!/tools/', '!/tests/', '!/manifests/', '!/licenses/', '!/launchers/',
@@ -140,10 +140,13 @@ def verify(refresh=False):
                 errors.append('Dependency source changed: ' + str(path.relative_to(ROOT)))
     if not (ROOT / '.gitignore').is_file() or (ROOT / '.gitignore').read_text() != ignore_text():
         errors.append('Git allowlist differs from tracked source layout.')
-    documents = [ROOT / n for n in ['README.md', 'CONTRIBUTING.md', 'THIRD_PARTY_NOTICES.md', 'AGENTS.md']]
+    documents = [ROOT / n for n in ['README.md', 'THIRD_PARTY_NOTICES.md', 'AGENTS.md']]
     for folder in ['docs', 'tests', 'launchers']:
         documents.extend((ROOT / folder).rglob('*.md'))
     for path in documents:
+        if not path.is_file():
+            errors.append('Missing documentation: ' + str(path.relative_to(ROOT)))
+            continue
         text = path.read_text(encoding='utf-8-sig')
         for destination in re.findall(r'(?<!!)\[[^\]]+\]\(([^)]+)\)', text):
             destination = destination.split('#', 1)[0].strip('<>')

@@ -1,5 +1,6 @@
 #base "fd_active_buffs.res"
 #base "fd_ability_list.res"
+#base "fd_missile_hud.res"
 "Resource/UI/HudWeapons.res"
 {
 	SmartPistol_MaxDistanceText

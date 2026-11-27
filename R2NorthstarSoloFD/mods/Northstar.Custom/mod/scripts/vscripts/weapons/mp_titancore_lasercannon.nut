@@ -4,6 +4,7 @@ global function OnAbilityStart_LaserCannon
 global function OnAbilityEnd_LaserCannon
 global function OnAbilityCharge_LaserCannon
 global function OnAbilityChargeEnd_LaserCannon
+global function OnLaserCannonAttemptOffhandSwitch
 
 #if SERVER
 global function LaserCore_OnPlayedOrNPCKilled
@@ -66,6 +67,14 @@ void function LaserCore_OnPlayedOrNPCKilled( entity victim, entity attacker, var
 	else
 		laserCoreBonus = 0.5
 
+	// Frontier Defense Expanded: share one Core timer with Extended Operation and
+	// size the bar from the real (stored-charge scaled) beam length.
+	if ( GAMETYPE == "fd" )
+	{
+		FDRL_CoreAddTime( attacker, laserCoreBonus )
+		return
+	}
+
 	float remainingTime = laserCoreBonus + soul.GetCoreChargeExpireTime() - curTime
 	float duration
 	if ( weapon.HasMod( "pas_ion_lasercannon") )
@@ -103,9 +112,20 @@ void function LaserCannonPassiveDuration( entity soul, entity weapon )
 }
 #endif
 
+bool function OnLaserCannonAttemptOffhandSwitch( entity weapon )
+{
+#if SERVER
+	table state = expect table( weapon.s )
+	if ( "fdrlLaserStopCommandUntil" in state && Time() < expect float( state.fdrlLaserStopCommandUntil ) )
+		return false
+#endif
+	return CheckCoreAvailable( weapon )
+}
+
 bool function OnAbilityCharge_LaserCannon( entity weapon )
 {
-	OnAbilityCharge_TitanCore( weapon )
+	if ( !OnAbilityCharge_TitanCore( weapon ) )
+		return false
 
 #if CLIENT
 	if ( !InPrediction() || IsFirstTimePredicted() )
@@ -126,7 +146,10 @@ bool function OnAbilityCharge_LaserCannon( entity weapon )
 	if ( soul == null )
 		soul = player
 
-	StatusEffect_AddTimed( soul, eStatusEffect.move_slow, SEVERITY_SLOWMOVE_LASERCORE, chargeTime, 0 )
+	table state = expect table( weapon.s )
+	state.fdrlLaserCanStop <- false
+	state.fdrlLaserStopRequested <- false
+	state.fdrlLaserChargeSlow <- StatusEffect_AddTimed( soul, eStatusEffect.move_slow, SEVERITY_SLOWMOVE_LASERCORE, chargeTime, 0 )
 
 	weapon.w.laserWorldModel = CreatePropDynamic( LASER_MODEL )
 
@@ -186,6 +209,9 @@ void function OnAbilityChargeEnd_LaserCannon( entity weapon )
 	if ( player.IsPlayer() )
 		player.Server_TurnOffhandWeaponsDisabledOff()
 
+	if ( LaserCannon_CleanupManualStop( weapon, player ) )
+		FDRL_CoreEnd( player )
+
 	if ( player.IsNPC() && IsAlive( player ) )
 	{
 		player.Anim_Stop()
@@ -209,8 +235,9 @@ bool function OnAbilityStart_LaserCannon( entity weapon )
 
 	if ( !player.ContextAction_IsMeleeExecution() ) //don't do this during executions
 	{
-		StatusEffect_AddTimed( soul, eStatusEffect.turn_slow, SEVERITY_SLOWTURN_LASERCORE, stunDuration + fadetime, fadetime )
-		StatusEffect_AddTimed( soul, eStatusEffect.move_slow, SEVERITY_SLOWMOVE_LASERCORE, stunDuration + fadetime, fadetime )
+		table state = expect table( weapon.s )
+		state.fdrlLaserTurnSlow <- StatusEffect_AddTimed( soul, eStatusEffect.turn_slow, SEVERITY_SLOWTURN_LASERCORE, stunDuration + fadetime, fadetime )
+		state.fdrlLaserMoveSlow <- StatusEffect_AddTimed( soul, eStatusEffect.move_slow, SEVERITY_SLOWMOVE_LASERCORE, stunDuration + fadetime, fadetime )
 	}
 
 	if ( player.IsPlayer() )
@@ -219,6 +246,11 @@ bool function OnAbilityStart_LaserCannon( entity weapon )
 		table coreState = expect table( weapon.s )
 		coreState.fdrlLaserOwnsDodgeLock <- ( GAMETYPE != "fd" || FDRL_TitanType( player ) != "ion" )
 		if ( expect bool( coreState.fdrlLaserOwnsDodgeLock ) ) player.Server_TurnDodgeDisabledOn()
+		else if ( FDRL_EvolutionHas( player, "laser_core_mobility" ) )
+		{
+			thread FDRL_IonCoreDash( player, weapon )
+			thread FDRL_LaserReflect( player, weapon )
+		}
 		player.Server_TurnOffhandWeaponsDisabledOn()
 		EmitSoundOnEntityOnlyToPlayer( player, player, "Titan_Core_Laser_FireStart_1P" )
 		EmitSoundOnEntityOnlyToPlayer( player, player, LASER_FIRE_SOUND_1P )
@@ -263,6 +295,8 @@ void function OnAbilityEnd_LaserCannon( entity weapon )
 	if ( player == null )
 		return
 
+	LaserCannon_CleanupManualStop( weapon, player )
+
 	if ( player.IsPlayer() )
 	{
 		// Release only a dash lock this Core acquired; other movement locks stay.
@@ -290,6 +324,25 @@ void function OnAbilityEnd_LaserCannon( entity weapon )
 }
 
 #if SERVER
+bool function LaserCannon_CleanupManualStop( entity weapon, entity player )
+{
+	table state = expect table( weapon.s )
+	if ( !( "fdrlLaserStopRequested" in state ) || !expect bool( state.fdrlLaserStopRequested ) )
+		return false
+	state.fdrlLaserStopRequested = false
+	entity soul = player.GetTitanSoul()
+	if ( IsValid( soul ) )
+	{
+		SoulTitanCore_SetExpireTime( soul, Time() )
+		foreach ( string key in [ "fdrlLaserChargeSlow", "fdrlLaserTurnSlow", "fdrlLaserMoveSlow" ] )
+			if ( key in state )
+				StatusEffect_Stop( soul, expect int( state[key] ) )
+	}
+	weapon.StopWeaponSound( "Titan_Core_Laser_ChargeUp_1P" )
+	weapon.StopWeaponSound( "Titan_Core_Laser_ChargeUp_3P" )
+	return true
+}
+
 void function LaserEndingWarningSound( entity weapon, entity player )
 {
 	player.EndSignal( "OnDeath" )

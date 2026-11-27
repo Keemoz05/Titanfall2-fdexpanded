@@ -2,7 +2,8 @@ param(
     [string]$GameRoot,
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-z0-9-]+$')][string]$Label,
     [ValidateRange(37017,37029)][int]$Port=37028,
-    [ValidateSet('infantry','titan-core','ronin-combat','command-kits')][string]$Mode='infantry',
+    [ValidateSet('infantry','infantry-weapons','infantry-defense','titan-core','ronin-combat','command-kits','friendly-nuke','titan-ledge','shield-breaker')][string]$Mode='infantry',
+    [ValidateSet('mp_homestead','mp_rise')][string]$Map='mp_homestead',
     [ValidateSet('ion','scorch','northstar','ronin','tone','legion','vanguard')][string[]]$Types=@('ion','scorch','northstar','ronin','tone','legion','vanguard')
 )
 $ErrorActionPreference='Stop'
@@ -26,22 +27,83 @@ try {
         Copy-Item -LiteralPath $fdSource.FullName -Destination (Join-Path $fdProfile 'mods') -Recurse
     }
     $fdMod=Join-Path $fdProfile 'mods/Local.FDRoguelike'
-    if($Mode -eq 'infantry'){
+    if($Mode -in @('infantry','infantry-weapons','infantry-defense','titan-ledge')){
         $fdGameMode=Join-Path $fdProfile 'mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/_gamemode_fd.nut'
         $fdModeSource=[IO.File]::ReadAllText($fdGameMode)
         [IO.File]::WriteAllText($fdGameMode,$fdModeSource.Replace('untyped',"untyped`nglobal function FD_createHarvester"),[Text.UTF8Encoding]::new($false))
     }
-    $fdFixture=if($Mode -eq 'titan-core'){'fd_titan_ai_verify.nut'}elseif($Mode -eq 'ronin-combat'){'fd_ronin_combat_verify.nut'}elseif($Mode -eq 'command-kits'){'fd_command_kits_verify.nut'}else{'fd_army_verify.nut'}
+    if($Mode -eq 'titan-ledge'){
+        $fdTitans=Join-Path $fdProfile 'mods/Local.FDNativeTitans/mod/scripts/vscripts/fd_native_titans.nut'
+        $fdSource=[IO.File]::ReadAllText($fdTitans)
+        $fdProbe=@'
+
+vector function FDTitanTeam_VerifyHop(entity titan)
+{
+    vector mins = titan.GetBoundingMins()
+    vector maxs = titan.GetBoundingMaxs()
+    foreach (entity spawn in GetEntArrayByClass_Expensive("info_spawnpoint_titan"))
+    {
+        for (int x = -512; x <= 512; x += 256)
+        for (int y = -512; y <= 512; y += 256)
+        {
+            vector search = spawn.GetOrigin() + <float(x),float(y),0>
+            vector ornull nav = NavMesh_ClampPointForHullWithExtents(search, HULL_TITAN, <48,48,128>)
+            if (nav == null) continue
+            expect vector(nav)
+            TraceResults ground = TraceHull(nav + <0,0,48>, nav - <0,0,48>, mins, maxs,
+                [titan], TRACE_MASK_TITANSOLID, TRACE_COLLISION_GROUP_NONE)
+            if (ground.startSolid || ground.fraction >= 1.0 || ground.surfaceNormal.z < 0.7) continue
+            vector start = ground.endPos
+            for (int yaw = 0; yaw < 360; yaw += 45)
+            {
+                vector direction = AnglesToForward(<0,float(yaw),0>)
+                foreach (float distance in [160.0, 280.0, 400.0])
+                {
+                    vector edge = start + direction * distance + <0,0,8>
+                    vector ornull landing = FDTitanTeam_LedgeLanding(titan, start, edge, true)
+                    if (landing == null) continue
+                    titan.SetOrigin(start)
+                    print("[FD-ARMY] PASS found Titan-sized world ledge at " + start + " toward " + edge)
+                    return edge
+                }
+            }
+        }
+    }
+    throw "No safe ledge fixture found on " + GetMapName()
+    unreachable
+}
+
+bool function FDTitanTeam_VerifyDescend(entity titan, vector toward)
+{
+    FDTitanMotion motion
+    return FDTitanTeam_TryLedgeHop(titan, motion, toward, false)
+}
+'@
+        [IO.File]::WriteAllText($fdTitans,$fdSource.Replace('untyped',"untyped`nglobal function FDTitanTeam_VerifyHop`nglobal function FDTitanTeam_VerifyDescend")+ $fdProbe,[Text.UTF8Encoding]::new($false))
+    }
+    if($Mode -eq 'infantry-defense'){
+        $fdInfantry=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_infantry.nut'
+        $fdSource=[IO.File]::ReadAllText($fdInfantry)
+        $fdProbe='    return Distance2D(point,home)<=750.0 && FDRL_InfantryClearOfHarvester(point,90.0) &&'
+        if(!$fdSource.Contains($fdProbe)){throw 'Defense post probe could not be installed'}
+        $fdSource=$fdSource.Replace($fdProbe,('    if("fdTestBlockPosts" in npc.s) return false'+"`n"+$fdProbe))
+        [IO.File]::WriteAllText($fdInfantry,$fdSource,[Text.UTF8Encoding]::new($false))
+    }
+    $fdFixture=if($Mode -eq 'infantry-defense'){'fd_infantry_defense_verify.nut'}elseif($Mode -eq 'titan-core'){'fd_titan_ai_verify.nut'}elseif($Mode -eq 'ronin-combat'){'fd_ronin_combat_verify.nut'}elseif($Mode -in @('command-kits','friendly-nuke')){'fd_command_kits_verify.nut'}elseif($Mode -eq 'titan-ledge'){'fd_titan_ledge_verify.nut'}elseif($Mode -eq 'shield-breaker'){'fd_shield_breaker_verify.nut'}else{'fd_army_verify.nut'}
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot ('../fixtures/'+$fdFixture)) -Destination (Join-Path $fdMod 'mod/scripts/vscripts')
     $fdMetaPath=Join-Path $fdMod 'mod.json'
     $fdMeta=Get-Content -LiteralPath $fdMetaPath -Raw|ConvertFrom-Json
     $fdMeta.Scripts+=@{Path=$fdFixture;RunOn='SERVER && MP';ServerCallback=@{After='FDArmyVerify_Init'}}
     $fdMeta.ConVars+=@{Name='fd_army_types';DefaultValue=($Types -join ',')}
+    $fdMeta.ConVars+=@{Name='fd_army_weapons_only';DefaultValue=if($Mode -eq 'infantry-weapons'){'1'}else{'0'}}
+    if($Mode -in @('command-kits','friendly-nuke')) {
+        $fdMeta.ConVars+=@{Name='fd_army_nuke_only';DefaultValue=if($Mode -eq 'friendly-nuke'){'1'}else{'0'}}
+    }
     [IO.File]::WriteAllText($fdMetaPath,($fdMeta|ConvertTo-Json -Depth 8),[Text.UTF8Encoding]::new($false))
-    $fdArgs=@('-dedicated','-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+sv_hibernate_when_empty','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0','+setplaylist','fd_master','+mp_gamemode','fd','+map','mp_homestead')
+    $fdArgs=@('-dedicated','-multiple','-nostartupargs',('-profile='+$fdProfileName),'-noplugins','-ip','127.0.0.1','-port',"$Port",'+hostport',"$Port",'+sv_hibernate_when_empty','0','+ns_report_server_to_masterserver','0','+ns_report_sp_server_to_masterserver','0','+setplaylist','fd_master','+mp_gamemode','fd','+map',$Map)
     $fdProcess=Start-Process -FilePath (Join-Path $fdRoot 'NorthstarLauncher.exe') -ArgumentList $fdArgs -WorkingDirectory $fdRoot -WindowStyle Hidden -PassThru
     Write-Output "Started test-owned army combat check PID $($fdProcess.Id)"
-    $fdDeadline=(Get-Date).AddSeconds(240)
+    $fdDeadline=(Get-Date).AddSeconds($(if($Mode -in @('titan-ledge','shield-breaker','friendly-nuke')){65}else{240}))
     do {
         Start-Sleep -Milliseconds 500
         $fdProcess.Refresh()

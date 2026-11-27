@@ -33,8 +33,8 @@ WeaponData
 	"regen_ammo_refill_start_delay"					"1.0"
 
 	"OnWeaponAttemptOffhandSwitch" 					"OnWeaponAttemptOffhandSwitch_titanweapon_stun_laser"
-	"OnWeaponPrimaryAttack"							"OnWeaponPrimaryAttack_titanweapon_stun_laser"
-	"OnWeaponNPCPrimaryAttack"						"OnWeaponNPCPrimaryAttack_titanweapon_stun_laser"
+	"OnWeaponPrimaryAttack"							"OnWeaponPrimaryAttack_fdrl_siphon"
+	"OnWeaponNPCPrimaryAttack"						"OnWeaponNPCPrimaryAttack_fdrl_siphon"
 	"sound_weapon_ready"							"HUD_TitanDefenseAbility_replenished_1P"
 
 	//TODO: Investigate if we can improve how we're using charge.
@@ -391,6 +391,25 @@ fdrl_addon
 {
 "shared_energy_cost" "0"
 "fire_mode" "auto"
+}
+// Monarch Core 4: Siphon hits an area. Multipliers stack with native upgrades,
+// which set these values directly. Base 50 x7 = 350; Energy Field 350 x1.43 = 500.
+fdrl_core4_field
+{
+"impact_effect_table" "exp_monarch_beam_LG_v1"
+"explosionradius" "*7"
+"explosion_inner_radius" "*7"
+}
+// Energy Transfer already sets its own impact effect.
+fdrl_core4_field_transfer
+{
+"explosionradius" "*7"
+"explosion_inner_radius" "*7"
+}
+fdrl_core4_field_large
+{
+"explosionradius" "*1.4285714"
+"explosion_inner_radius" "*1.4285714"
 }
 
 		dev_mod_low_recharge
