@@ -6,8 +6,6 @@
 
 A modded solo-friendly run for Titanfall 2's Frontier Defense gamemode , with new gameplay mechanics and features. 
 
-Your own Titans use **Better Titan Kits**: 11 weak kits are reworked, based on R3eech's video "Fixing the Worst Titan Kits". The kit menu shows the new text.
-
 ## Install
 
 You need **Windows**, **Titanfall 2** and **[Northstar](https://github.com/R2Northstar/Northstar/releases)** installed.
