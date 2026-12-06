@@ -21,7 +21,7 @@ started by `Play FD Expanded.bat` (`NorthstarLauncher.exe -profile=R2FDExpanded`
 3. Run `tests/runners/Test-FDStandalonePackage.ps1` on the ZIP (see [tests](../../tests/README.md)).
 
 The ZIP holds `Play FD Expanded.bat` and `R2FDExpanded/` (Northstar 1.31.13 `Northstar.dll`,
-`LEGAL.txt`, 12 mods, `enabledmods.json`, `fd-package.json` and `docs/` with licenses).
+`LEGAL.txt`, 13 mods, `enabledmods.json`, `fd-package.json` and `docs/` with licenses).
 Test helpers (`Local.FDQuickTest`, `fd_test_run`, free Titan and Core commands) are
 included on purpose. They stay in the public 0.1.1 build (owner decision, 2026-12-06).
 
@@ -38,13 +38,21 @@ build has any other mod. Never add a recording mod to those manifests.
 - Package test passed: all files matched, all 12 mods loaded once, no script errors,
   main menu reached. An earlier failed run was a log-buffering gap in the test, not a stall.
 
+## 0.1.1 public alpha build (2026-12-07)
+
+- `FD-Expanded-0.1.1.zip`: 1,376 files, 121,847,158 bytes, 13 mods (adds Better Titan Kits),
+  build fingerprint `9d2648617f2e`.
+- SHA-256 `f541d1580da2df901d1d55bba7d639d674acd228e607435c624296c1dc1d57a3`.
+- Built from a fresh clean profile (`.local/build/R2NorthstarSoloFD-0.1.1`).
+- Package test passed: all files matched, all 13 mods loaded once, no script errors,
+  main menu reached. Matches, Retry, Save/Resume and LAN are still player checks.
+
 ## Before a public release
 
 - Play the friends test: install from the ZIP, full match, Retry, Save/Resume, LAN and internet join.
   The 0.1.0 ZIP stays as the friends test build while that test runs.
-- Build, package and test `FD-Expanded-0.1.1.zip` from the tested source. Record its numbers here.
+- Play-test the 0.1.1 ZIP (install, full match, LAN) before upload.
 - Record TitanFramework and EntityStatus permission evidence and notices. Review adapted game material.
-- Fill in the 0.1.1 [changelog](../../CHANGELOG.md) entry.
 - Add the release link and showcase video to the README. Upload only on request.
 
 See the [distribution status](../../manifests/distribution-status.json) for release records.

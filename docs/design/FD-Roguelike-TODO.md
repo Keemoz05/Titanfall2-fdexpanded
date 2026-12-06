@@ -29,7 +29,7 @@
 ## Release
 
 - [ ] Complete the [release checks](../release/Release-Readiness.md). Run the friends test from the 0.1.0 ZIP. Record install, LAN and internet-join results.
-- [ ] After the friends test, build and test `FD-Expanded-0.1.1.zip` for the public alpha. Test helpers stay in it. Fill in the 0.1.1 changelog.
+- [ ] Play-test `FD-Expanded-0.1.1.zip` (built and package-tested 2026-12-07; see [release checks](../release/Release-Readiness.md)), then upload it to GitHub Releases.
 
 ## Deferred
 

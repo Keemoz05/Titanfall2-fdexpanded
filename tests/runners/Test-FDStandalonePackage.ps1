@@ -85,7 +85,8 @@ try {
     $fdChecks.modsLoaded=$fdLoaded.Count
     $fdChecks.loadedFromPackage=$fdText.Contains('Loading mod file at path')
     if($fdText -match $fdErrors){$fdPass=$false;if(-not $fdFailure){$fdFailure='Startup log has an error; inspect the retained log.'}}
-    if($fdPass -and $fdLoaded.Count -ne 12){$fdPass=$false;$fdFailure="Expected 12 mods, loaded $($fdLoaded.Count)."}
+    $fdExpected=if($fdMeta){@($fdMeta.mods).Count}else{0}
+    if($fdPass -and $fdLoaded.Count -ne $fdExpected){$fdPass=$false;$fdFailure="Expected $fdExpected mods, loaded $($fdLoaded.Count)."}
     foreach($fdNeeded in @('FDRL_ProfileUIInit','FrameworkInit','Brute4_UIInit','ArchonUIInit','EntityStatus_ModSettings_Init')){
         if($fdPass -and -not $fdText.Contains('"'+$fdNeeded+'"')){$fdPass=$false;$fdFailure='UI callback did not run: '+$fdNeeded}
     }

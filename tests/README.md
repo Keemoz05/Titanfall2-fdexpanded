@@ -590,8 +590,8 @@ and purchases remain player checks.
 checks a release ZIP from `tools/package_standalone.py`. It extracts the ZIP into a
 fresh test folder, checks every file hash in `fd-package.json` and the `.bat` launcher,
 then starts the package profile hidden. A test-only probe mod (added after the file
-check) waits for the native main menu and flushes the buffered log. It passes when all
-12 mods load once, key UI callbacks run, no script errors appear and the main menu opens.
+check) waits for the native main menu and flushes the buffered log. It passes when every
+mod in `fd-package.json` loads once, key UI callbacks run, no script errors appear and the main menu opens.
 Results stay under `.fd-preparation/test-results/fd-standalone-2026-11-25`; the runner
 removes its copy and stops only its own process. Matches, LAN and joining remain player checks.
 

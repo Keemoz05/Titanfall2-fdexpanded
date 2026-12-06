@@ -6,7 +6,16 @@ First public alpha release of Frontier Defense Expanded.
 
 - Test helpers stay in the public build: `fd_test_run`, the free Titan and Core
   commands and `fd_test_titan`.
-- (List the gameplay changes since the 0.1.0 friends test here before release.)
+- Better Titan Kits: 11 weak kits are reworked for your own Titans in FD. The kit
+  menu shows the new text.
+- Two new Mobility augments: Titan Slide and Clear Sight.
+- Scorch Evolution: thermite lasts 5 seconds longer, and the Napalm Launcher is added.
+- Northstar Evolution Flight Core: hold Shift to climb and Ctrl to descend.
+- Fixed a crash from Execution Cover smoke after Titan kills.
+- Fixed a short freeze about every 30 seconds (profile sync) and during Titan voice lines.
+- Command Centre infantry Attack and Defend buttons now respond every time, and wait
+  while a retry squad is still landing.
+- Fixed a leftover Titan body after Resume.
 
 ## 0.1.0
 
