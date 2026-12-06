@@ -9,10 +9,10 @@ Keep Pilot augments separate. Allow one Pilot combo.
 Apply stat points as follows.
 
 - **Titan magazine** — Add 20%, up to 2x. Round to nearest whole. Preserve ammo on refresh.
-- **Scorch magazine** — Add one round at ranks 2 and 4.
+- **Scorch magazine** — Add one round at ranks 2 and 4. Extra rounds reload one shell at a time, with or without the FD weapon upgrade.
 - **Sprint and wallrun** — Add 15%.
 - **Timed abilities, Pilot tactical and reload** — Reduce time by 8%, up to 40%.
 - **Meter** — Add 20%, up to 2x.
-- **Titan primary fire rate** — Add 10% per rank, up to 50%. Legion's Predator Cannon spins up and Northstar's Plasma Railgun charges at the same increased speed. The extra Nuclear Supershot charge takes four seconds.
+- **Titan primary fire rate** — Add 10% per rank, up to 50%. Legion's Predator Cannon spins up and Northstar's Plasma Railgun charges at the same increased speed. Tone's Burst Loader pause between shots shortens by the same amount. The extra Nuclear Supershot charge takes four seconds.
 
 Round Pilot ordnance toward three usable charges. Use native ammo costs.

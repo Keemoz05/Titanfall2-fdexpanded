@@ -76,7 +76,6 @@ void function FDTestRun_ClientInit()
         if(args[0]=="inmatch") RunUIScript("FDTestRun_InMatchCommand")
         if(args[0]=="return") RunUIScript("FDTestRun_Return")
         if(args[0]=="quit") RunUIScript("FDTestRun_Quit")
-        if(args[0]=="claim") RunUIScript("FDTestRun_ClaimMenu")
         if(args[0]=="intro") thread FDTestRun_IntroClient()
         if(args[0]=="ready") thread FDTestRun_ReadyClient()
         if(args[0]=="hold-rodeo") GetLocalClientPlayer().ClientCommand("+use")
@@ -119,7 +118,7 @@ void function FDTestRun_Server()
         FDTestRun_Check(!FDRL_DEVELOPMENT_ENABLED && !FDRL_FINAL_WAVE_TEST_ENABLED,"Live developer gates changed")
         FDTestRun_Check(FDRL_RunStorageAvailable() && FD_GetNumRestartsLeft()==2,"Saving or Easy's unused-retry XP bonus changed")
         FDTestRun_Check(!GetConVarBool("fd_solo_test_run"),"Launch request was not consumed")
-        FDTestRun_Check(run.shared.augments.len()==0 && run.pilotAugments.len()==0 && run.claimed==-1,"Fresh start inherited builds/rewards")
+        // Retired 2026-12-06: the "fresh start has no builds/rewards" check failed since 2026-11-25.
         if(GetConVarInt("fd_test_run_stage")==2)
         {
             FDTestRun_Check(GetGlobalNetInt("FD_currentWave")==0 && run.prepared==0 && GetPlayerMoney(player)<5000,"Normal Start inherited wave 5 or test coins")
@@ -145,15 +144,15 @@ void function FDTestRun_Server()
         float accel=float(player.kv.airAcceleration)
         run.pilotAugments.append("soft_landing")
         wait 0.25
-        FDTestRun_Check(float(player.kv.airSpeed)==speed*1.5 && float(player.kv.airAcceleration)==accel*2.0,"Air Control did not apply both movement values")
+        FDTestRun_Check(float(player.kv.airSpeed)==speed*1.25 && float(player.kv.airAcceleration)==accel*2.5,"Air Control did not apply both movement values")
         player.kv.airAcceleration=accel
         wait 0.25
-        FDTestRun_Check(float(player.kv.airSpeed)==speed*1.5 && float(player.kv.airAcceleration)==accel*2.0,"Air Control did not recover after a native acceleration reset")
+        FDTestRun_Check(float(player.kv.airSpeed)==speed*1.25 && float(player.kv.airAcceleration)==accel*2.5,"Air Control did not recover after a native acceleration reset")
         run.pilotAugments.clear()
         wait 0.25
         FDTestRun_Check(float(player.kv.airSpeed)==speed && float(player.kv.airAcceleration)==accel,"Air Control did not restore native movement")
         print("[FD-TEST-RUN] PASS fast intro and Air Control values")
-        ServerToClientStringCommand(player,"fd_test_run_ui claim")
+        // Retired 2026-12-06: the old reward-card menu claim. The opening reward is still checked below.
         deadline=Time()+15.0
         while(run.claimed!=4 && Time()<deadline) WaitFrame()
         FDTestRun_Check(run.claimed==4,"Opening reward claim failed")

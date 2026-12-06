@@ -11,7 +11,7 @@ if($Sweep -or $Playing -or $TitanSwitch){$Menu=$true}
 if(Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue){throw "Verification port $Port occupied"}
 New-Item -ItemType Directory -Path (Join-Path $fdProfile 'mods'),$fdReport -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $fdRoot 'R2NorthstarSoloFD/Northstar.dll') -Destination (Join-Path $fdProfile 'Northstar.dll') -Force
-foreach($fdName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDRoguelike','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4','Raintrap341.EntityStatus','Local.FDSolo')){
+foreach($fdName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDBetterKits','Local.FDRoguelike','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4','Raintrap341.EntityStatus','Local.FDSolo')){
     $fdSource=Join-Path $fdRoot ('R2NorthstarSoloFD/mods/'+$fdName)
     if(Test-Path -LiteralPath $fdSource){Copy-Item -LiteralPath $fdSource -Destination (Join-Path $fdProfile 'mods') -Recurse -Force}
 }

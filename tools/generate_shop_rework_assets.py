@@ -61,7 +61,8 @@ def button(name):
 def main():
     sword = 'scripts/weapons/melee_titan_sword.txt'
     text = native_sources([sword])[sword]
-    payload = '\nfd_evo_sword_speed\n{\n"melee_attack_animtime" "*0.8"\n"melee_lunge_time" "*0.8"\n"melee_raise_recovery_animtime_normal" "*0.8"\n"melee_raise_recovery_animtime_quick" "*0.8"\n}\n'
+    # Sword Evolution: swings, lunges and recovery are 50% faster (FD-Evolution-Effects.md).
+    payload = '\nfd_evo_sword_speed\n{\n"melee_attack_animtime" "*0.6667"\n"melee_lunge_time" "*0.6667"\n"melee_raise_recovery_animtime_normal" "*0.6667"\n"melee_raise_recovery_animtime_quick" "*0.6667"\n}\n'
     write_source(MOD / sword, insert(text, list(blocks(text, 'Mods'))[:1], payload))
     guns = ['xo16', 'xo16_vanguard', 'particle_accelerator', 'leadwall', 'predator_cannon', 'sniper', 'meteor', 'sticky_40mm', 'brute4_quad_rocket', 'archon_arc_cannon', 'rocketeer_rocketstream']
     for gun in guns:
@@ -72,11 +73,14 @@ def main():
         # the one-, two- and 256-round bits are unnecessary. The 150-round
         # SP_BASE is not used in multiplayer FD. Monarch needs
         # at most 127 added rounds. Preserve all reachable kit/Aegis capacities.
-        remove_bits = [0, 1, 8] if gun == 'predator_cannon' else [7, 8] if gun == 'xo16_vanguard' else []
+        # Tone's largest base magazine is 30 (Aegis 24 + Burst Loader 6), so the
+        # 64/128/256-round bits are unreachable; Better Kits uses those slots.
+        remove_bits = [0, 1, 8] if gun == 'predator_cannon' else [7, 8] if gun == 'xo16_vanguard' else [6, 7, 8] if gun == 'sticky_40mm' else []
         for bit in remove_bits:
             text = re.sub(r'\nfdrl_clip_' + str(bit) + r'\s*\{[^{}]*\}', '', text)
         text = re.sub(r'\n// FD primary fire rate BEGIN.*?// FD primary fire rate END\n', '', text, flags=re.S)
-        timing = {'predator_cannon': 'zoom_time_in', 'sniper': 'charge_time'}.get(gun)
+        # Tone's Burst Loader waits burst_fire_delay after each shot, so that pause shortens too.
+        timing = {'predator_cannon': 'zoom_time_in', 'sniper': 'charge_time', 'sticky_40mm': 'burst_fire_delay'}.get(gun)
         ranks = ''
         for rank in range(1, 6):
             speed = 1 + rank * .1
@@ -113,12 +117,14 @@ def main():
     tiles = image('UpgradeInfoFill') + image('UpgradeOwnedFill')
     tiles += label('UpgradeInfoTitle', 'DefaultBold_28') + label('UpgradeDescription', 'Default_28')
     tiles += label('UpgradeOwnedTitle', 'DefaultBold_28') + label('UpgradeOwned', 'Default_24')
-    for i in range(7):
+    # fd_rl_upgrades.nut looks up eight tiles (0-7) and shows the first six.
+    for i in range(8):
         tiles += image(f'UpgradeBorder{i}') + image(f'UpgradeFill{i}', 1) + icon(f'UpgradeIcon{i}')
         tiles += label(f'UpgradeTitle{i}', 'DefaultBold_24') + label(f'UpgradePrice{i}', 'Default_24')
         tiles += image(f'UpgradePlusBorder{i}', 8) + image(f'UpgradePlusFill{i}', 9)
         tiles += label(f'UpgradePlus{i}', 'DefaultBold_53', wrap=0).replace('zpos 5', 'zpos 11').replace('textAlignment north-west', 'textAlignment center') + button(f'UpgradeSelect{i}')
-        text = re.sub(r'(\bItem' + str(i) + r'\s*\{[^{}]*zpos )4', r'\g<1>10', text)
+        if i < 7:  # Item7 is always hidden and keeps its native zpos.
+            text = re.sub(r'(\bItem' + str(i) + r'\s*\{[^{}]*zpos )4', r'\g<1>10', text)
         # Use a native circle image; font glyph coverage differs by game language.
         for j in range(5):
             tiles += icon(f'UpgradeDot{i}_{j}')

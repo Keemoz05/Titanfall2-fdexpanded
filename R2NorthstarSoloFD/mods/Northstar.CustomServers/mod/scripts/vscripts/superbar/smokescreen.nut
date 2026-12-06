@@ -3,6 +3,9 @@ global function Smokescreen_Init
 global function Smokescreen
 global function IsOriginTouchingSmokescreen
 global function IsRayTouchingSmokescreen
+#if SERVER
+global function Smokescreen_ClearSky
+#endif
 
 #if DEV
 const bool SMOKESCREEN_DEBUG = false
@@ -40,6 +43,7 @@ global struct SmokescreenStruct
 	int dpsPilot = 30
 	int dpsTitan = 2200
 	bool fdRechargingSmoke = false
+	bool fdSkySmoke = false // FD smoke walls dropped from the sky; Clear Sight can remove them
 
 	array<vector> fxOffsets
 }
@@ -52,6 +56,13 @@ struct SmokescreenFXStruct
 	float radius	// approx radius of all fx relative to center
 	array<vector> fxWorldPositions
 	int ownerTeam = TEAM_ANY
+	bool skySmoke = false
+	bool cleared = false
+	entity traceBlocker
+	array<entity> fxEntities
+	string deploySound1p
+	string deploySound3p
+	string stopSound3p
 }
 
 struct
@@ -84,7 +95,7 @@ void function Smokescreen( SmokescreenStruct smokescreen )
     if ( GAMETYPE == "fd" && smokescreen.isElectric &&
         smokescreen.damageSource == eDamageSourceId.mp_titanability_smoke &&
         IsAlive( smokescreen.attacker ) && smokescreen.attacker.IsTitan() &&
-        IsValid( smokescreen.weaponOrProjectile ) &&
+        IsValid( smokescreen.weaponOrProjectile ) && smokescreen.weaponOrProjectile.GetClassName() == "weaponx" &&
         [ "mp_titanability_smoke", "mp_titanability_electric_smoke" ].contains( smokescreen.weaponOrProjectile.GetWeaponClassName() ) )
     {
         var context = FDRL_DamageContext( smokescreen.attacker )
@@ -150,6 +161,8 @@ void function Smokescreen( SmokescreenStruct smokescreen )
 	}
 
 	array<entity> fxEntities = SmokescreenFX( smokescreen, fxInfo )
+	fxInfo.traceBlocker = traceBlocker
+	fxInfo.fxEntities = fxEntities
 	if ( smokescreen.isElectric )
 		thread SmokescreenAffectsEntitiesInArea( smokescreen, fxInfo )
 	//thread CreateSmokeSightTrigger( fxInfo.center, smokescreen.ownerTeam, smokescreen.lifetime ) // disabling for now, this should use the calculated radius if reenabled
@@ -244,6 +257,10 @@ SmokescreenFXStruct function Smokescreen_CalculateFXStruct( SmokescreenStruct sm
 	fxInfo.center = smokescreen.origin + ( offsetCenter.x * forward ) + ( offsetCenter.y * right ) + ( offsetCenter.z * up )
 	fxInfo.radius = sqrt( radiusSqr ) + singleFXRadius
 	fxInfo.ownerTeam = smokescreen.ownerTeam
+	fxInfo.skySmoke = smokescreen.fdSkySmoke
+	fxInfo.deploySound1p = smokescreen.deploySound1p
+	fxInfo.deploySound3p = smokescreen.deploySound3p
+	fxInfo.stopSound3p = smokescreen.stopSound3p
 
 	return fxInfo
 }
@@ -355,6 +372,8 @@ void function DestroySmokescreen( SmokescreenStruct smokescreen, float lifetime,
 	timeToWait = max( lifetime - 0.5, 0.0 )
 
 	wait( timeToWait )
+	// Clear Sight already removed this cloud.
+	if ( fxInfo.cleared ) return
 	if ( IsValid( traceBlocker ) )
 		traceBlocker.Destroy()
 	file.allSmokescreenFX.fastremovebyvalue( fxInfo )
@@ -490,5 +509,33 @@ void function FDRL_DestroySmokeSource( entity source, float lifetime )
     source.EndSignal( "OnDestroy" )
     wait lifetime + 0.5
     if ( IsValid( source ) ) source.Destroy()
+}
+#endif
+
+#if SERVER
+// Clear Sight: remove sky smoke walls whose cloud reaches within radius of origin.
+// DestroyImmediately is the only stop that hides the particles at once (2026-12-02 probe).
+int function Smokescreen_ClearSky( vector origin, float radius )
+{
+	int cleared = 0
+	foreach ( SmokescreenFXStruct fxInfo in clone file.allSmokescreenFX )
+	{
+		if ( !fxInfo.skySmoke || fxInfo.cleared ) continue
+		if ( Distance( origin, fxInfo.center ) > fxInfo.radius + radius ) continue
+		fxInfo.cleared = true
+		file.allSmokescreenFX.fastremovebyvalue( fxInfo )
+		if ( IsValid( fxInfo.traceBlocker ) ) fxInfo.traceBlocker.Destroy()
+		StopSoundAtPosition( fxInfo.center, fxInfo.deploySound1p )
+		StopSoundAtPosition( fxInfo.center, fxInfo.deploySound3p )
+		if ( fxInfo.stopSound3p != "" ) EmitSoundAtPosition( TEAM_ANY, fxInfo.center, fxInfo.stopSound3p )
+		foreach ( entity fx in fxInfo.fxEntities )
+		{
+			if ( !IsValid( fx ) ) continue
+			fx.Fire( "DestroyImmediately" )
+			fx.Fire( "Kill", "", 0.5 )
+		}
+		cleared++
+	}
+	return cleared
 }
 #endif

@@ -2235,6 +2235,7 @@ void function SpawnSmoke( WaveSpawnEvent ornull spawnEvent )
 	smokescreen.fxXYRadius = 160
 	smokescreen.fxZRadius = 128
 	smokescreen.lifetime = spawnEvent.smokeDuration
+	smokescreen.fdSkySmoke = true
 	smokescreen.deploySound1p = "SmokeWall_Activate"
 	smokescreen.deploySound3p = "SmokeWall_Activate"
 	smokescreen.stopSound1p = "SmokeWall_Stop"

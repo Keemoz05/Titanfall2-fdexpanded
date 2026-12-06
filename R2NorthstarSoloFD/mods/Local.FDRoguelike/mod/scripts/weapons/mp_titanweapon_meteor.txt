@@ -399,6 +399,16 @@ WeaponData
 
 	Mods
 	{
+// FD evolutions BEGIN
+fd_evo_napalm
+{
+"explosion_damage" "150"
+"explosion_damage_heavy_armor" "600"
+"explosion_inner_radius" "150"
+"explosionradius" "450"
+}
+// FD evolutions END
+
 
 
 
@@ -407,11 +417,31 @@ WeaponData
 fdrl_clip_0
 {
 "ammo_clip_size" "1++"
+// Extra shells load one at a time, like the FD weapon upgrade.
+"reload_is_segmented" "1"
+"reload_alt_anim" "0"
+"anim_alt_idleAttack" "1"
+"reload_time" "1.6"
+"reloadempty_time" "1.6"
+"reloadsegment_time_loop" "1.2"
+"reloadsegment_time_end" "0.8"
+"ammo_size_segmented_reload" "1"
+"ammo_display_as_clips" "0"
 }
 
 fdrl_clip_1
 {
 "ammo_clip_size" "2++"
+// Extra shells load one at a time, like the FD weapon upgrade.
+"reload_is_segmented" "1"
+"reload_alt_anim" "0"
+"anim_alt_idleAttack" "1"
+"reload_time" "1.6"
+"reloadempty_time" "1.6"
+"reloadsegment_time_loop" "1.2"
+"reloadsegment_time_end" "0.8"
+"ammo_size_segmented_reload" "1"
+"ammo_display_as_clips" "0"
 }
 
 fdrl_clip_2

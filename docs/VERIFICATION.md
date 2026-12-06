@@ -8,6 +8,10 @@ Native fixtures check specific functions. Player tests cover physical controls, 
 - [Economy, shields and infantry health](verification/FD-Balance-2026-11-08.md).
 - [Earlier crash and release evidence](history/Verification-Evidence-2026-10-27.md).
 
+## Retired test checks
+
+On 2026-12-06, `retire-testrun-03` (`Test-FDTestRun.ps1`) passed in a fresh test copy, through wave 5 with 5,000 coins, Ready, enemy spawns, saved Resume, cancellation and a normal wave-1 Start. Two stale checks were retired first (fresh-start builds and the old reward-card menu), and Air Control now expects 1.25x speed and 2.5x acceleration. `retire-balance-01` (`balance`) passed after its old Monarch Core section was retired.
+
 ## Evolution trials by difficulty
 
 On 2026-11-22, `trials-difficulty-02` (Command `-Trials`) passed 156 checks in a fresh test copy. It checked all twelve trial targets on all five difficulties, Scorch counting only the Thermite Launcher, Monarch getting Core progress instead of a trial, and Energy Siphon no longer marking enemies. The first run, `trials-difficulty-01`, passed the same checks but missed the Railgun weak spot in its aim probe; the rerun hit it. `monarch-no-mark-01` (`monarch-rearm`) passed Cores 4–6 with the old Monarch path removed. Whether each goal can be finished in one hard-fought wave is a player check. Results are in `.fd-preparation/test-results`.
@@ -28,7 +32,7 @@ On 2026-11-20, `expedition-monarch-1` (`monarch-missiles`), `expedition-borrowed
 
 On 2026-11-19, `monarch-rearm-final`, `monarch-missiles-final`, `missile-volley-final` and `ability-hud-reset-02` passed in fresh test copies. They used real Upgrade Core, Rearm, ordnance and borrowed-power input. `catalog-reset-model-03` passed all missile and Monarch model checks. It then stopped at an unrelated Titanless Shield Gate purchase check. Results are in `.fd-preparation/test-results/fd-next-2026-10-18` and `fd-catalog-2026-10-14`.
 
-The `balance` mode passes its borrowed missile section but stops at an older Monarch check. That check expects 11 normal Cores to grant all nine upgrades. The current rule keeps three selected upgrades. Update or retire that section separately.
+The `balance` mode passes its borrowed missile section. Its older Monarch check expected 11 normal Cores to grant all nine upgrades, but the current rule keeps three selected upgrades, so that check was retired on 2026-12-06.
 
 The player still checks Full Rearm feel, a doomed Titan, Rapid Rearm, LAN and the damage balance without the 80% cut.
 

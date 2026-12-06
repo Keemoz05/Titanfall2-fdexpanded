@@ -30,7 +30,7 @@ Monarch's Multi-Target Missiles use the Expedition rules in the [Monarch proposa
 
 ## Northstar
 
-**Flight Core.** Horizontal flight speed rises by 350: 550, or 700 with Viper Thrusters. Air acceleration is 1,620. After liftoff, hold Ctrl to descend at 450 and hold Space to climb at 450. Otherwise the native slow rise applies. Native dash works during the flight, with no hover dash slow. A short hint shows these keys when the Core starts. Press Core again after the first half second to cancel; like Ion, cancelling spends the charge and gives no Aftershock.
+**Flight Core.** Horizontal flight speed rises by 350: 550, or 700 with Viper Thrusters. Air acceleration is 1,620. After liftoff, hold Shift (sprint) to climb at 450 and hold Ctrl to descend at 450. Both the hold and toggle crouch binds count. Space stays the dash key. Otherwise the native slow rise applies. Native dash works during the flight, with no hover dash slow. A short hint shows these keys when the Core starts. Press Core again after the first half second to cancel; like Ion, cancelling spends the charge and gives no Aftershock.
 
 Each Flight Core missile impact releases ten small blasts over two seconds: 8.25 damage, 18.75 to heavy armor, 150 inner and 220 outer radius.
 
@@ -46,7 +46,19 @@ Sword swings, lunges and swing recovery are 50% faster.
 
 ## Scorch
 
+All thermite from an evolved Scorch lasts 5 seconds longer: Thermite Launcher pools, Firewall, Incendiary Trap fire and Scorched Earth (Flame Core kit). Damage per tick is unchanged; each pool keeps the native once-per-tick rule. Borrowed powers on other Titans and the Ronin Phase Fire trail are not extended.
+
 Heat Shield damage restores health equal to 40% of the damage dealt. Healing is capped at 10% of max health per second.
+
+**Napalm Launcher.** With the Scorch Evolution, a player Scorch's Thermite Launcher always fires napalm. Friendly NPC Scorch Titans keep the normal gun.
+
+- Flight, ammo, fire rate and reload stay native, including magazine ranks. The shell bursts on first touch as now.
+- The impact blast grows to 150 damage to pilots and grunts, 600 to Titans, radius 150 inner / 450 outer. Direct-hit damage stays 800. Self-damage follows the native rule.
+- The burst throws 12 thermite blobs in an even ring, landing about 2–4 m from impact (24 with Wildfire Launcher, which keeps its native doubling). Ticks use native thermite damage; the +5 second linger applies.
+- Reuse native effects: the charged blast (`P_wpn_meteor_exp_amp`) and the Incendiary Trap explosion (`P_meteor_trap_EXP`). No new assets.
+- Code: the `fd_evo_napalm` mod on `mp_titanweapon_meteor` (from `tools/generate_evolution_assets.py`) holds the blast values. `FDRL_EvolutionWeapon` sets it for player Scorches only, so it drops when the Titan becomes an auto-Titan. `Proto_MeteorCreatesThermite` sees the mod and throws the ring with `CreatePhysicsThermiteTrail`.
+
+**Thermite Shields.** Standing in your own thermite restores 10% of max shields per second, or 20% with Tempered Plating.
 
 ## Tone
 

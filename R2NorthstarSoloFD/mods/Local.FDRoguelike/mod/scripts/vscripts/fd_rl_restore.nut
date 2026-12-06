@@ -349,6 +349,7 @@ void function FDRL_RestorePlayerBody( entity player, table snapshot )
         DispatchSpawn(npc)
         FDRL_RestoreStatBaseline(npc,expect table(data.statBaseline))
         PilotBecomesTitan(player,npc)
+        npc.Destroy() // as stock does: the soulless NPC body must not stay behind
         wait 3.0
         while ( player.ContextAction_IsActive() || player.GetParent() != null ) WaitFrame()
     }

@@ -56,7 +56,7 @@ string function FDRL_GoldDescription(string id)
         case "gold_ion": return "Laser Shot hits give 50% Core. Laser Core bounces and can hover."
         case "gold_northstar": return "Faster Flight Core with clusters. B at full charge for a Nuclear Supershot."
         case "gold_tone": return "Gun and Tracker Rockets fire 50% faster. Salvo Core hits harder."
-        case "gold_scorch": return "Thermite restores shields. Heat Shield damage restores health."
+        case "gold_scorch": return "Napalm gun; thermite lasts 5 seconds longer and restores shields. Heat Shield damage restores health."
     }
     return ""
 }

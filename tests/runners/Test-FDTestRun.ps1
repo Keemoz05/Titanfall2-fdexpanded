@@ -34,7 +34,6 @@ try {
     $fdServer=Join-Path $fdMod 'mod/scripts/vscripts/fd_rl_server.nut'
     [IO.File]::WriteAllText($fdServer,[IO.File]::ReadAllText($fdServer).Replace('untyped',"untyped`nglobal function FDRL_Command"),[Text.UTF8Encoding]::new($false))
     $fdAppendTargets=@(
-        @('mods/Local.FDRoguelike/mod/scripts/vscripts/ui/fd_rl_menu.nut','fd_test_run_ui_verify.nut'),
         @('mods/Northstar.Custom/mod/scripts/vscripts/gamemodes/cl_gamemode_fd.nut','fd_test_run_ready_verify.nut'),
         @('mods/peepee.Titanframework/mod/scripts/vscripts/mp/cl_classic_mp.gnut','fd_test_run_intro_verify.nut')
     )

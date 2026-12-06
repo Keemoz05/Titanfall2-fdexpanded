@@ -350,5 +350,12 @@ fdrl_cd_titan_5
 
 
 
+		// Better Kits (Local.FDBetterKits): added only to a player's own Titan. Pulse Echo: two charges.
+		bk_tone_echo
+		{
+			"ammo_clip_size"		"400"
+			"ammo_default_total"		"400"
+			"ammo_stockpile_max"		"400"
+		}
 }
 }

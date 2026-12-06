@@ -169,9 +169,10 @@ void function FlyerHovers( entity player, HoverSounds soundInfo, float flightTim
 		 	height = GraphCapped( timePassed, LERP_IN_FLOAT, LERP_IN_FLOAT + 0.75, RISE_VEL, 70 )
 		if ( evoFlight && timePassed >= LERP_IN_FLOAT )
 		{
-			if ( player.IsInputCommandHeld( IN_DUCK ) )
+			// Ctrl (hold or toggle crouch) descends; Shift (sprint) climbs. Space stays dash.
+			if ( player.IsInputCommandHeld( IN_DUCK ) || player.IsInputCommandHeld( IN_DUCKTOGGLE ) )
 				height = -FDRL_EVO_FLIGHT_VERTICAL
-			else if ( player.IsInputCommandHeld( IN_JUMP ) )
+			else if ( player.IsInputCommandHeld( IN_SPEED ) )
 				height = FDRL_EVO_FLIGHT_VERTICAL
 		}
 

@@ -194,6 +194,8 @@ void function FDRL_ArmyTitanCombat(entity titan)
     float meleeReady=0.0
     while(IsAlive(titan))
     {
+        // The soul leaves the NPC for a moment when a pilot embarks.
+        if(!IsValid(titan.GetTitanSoul())) { WaitFrame(); continue }
         if(!teamTitan && FDRL_TitanType(titan)=="ronin")
         {
             entity owner=GetPetTitanOwner(titan)

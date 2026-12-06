@@ -185,7 +185,7 @@ void function FDRL_ApplyControls()
 #if CLIENT
 void function FDRL_FlightCoreHint( array<string> args )
 {
-    AddPlayerHint( 3.0, 0.0, $"", "Hold Ctrl to descend, Space to climb. %ability 1% to cancel." )
+    AddPlayerHint( 3.0, 0.0, $"", "Hold Shift to climb, Ctrl to descend. %ability 1% to cancel." )
 }
 
 void function FDRL_MortarHintCommand(array<string> args)

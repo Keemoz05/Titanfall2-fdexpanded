@@ -23,7 +23,7 @@
     },
     {
       "Name": "fd_rl_augment_price",
-      "DefaultValue": "350"
+      "DefaultValue": "500"
     },
     {
       "DefaultValue": "0",
@@ -39,7 +39,7 @@
     },
     {
       "Name": "fd_rl_cardless_augment_price",
-      "DefaultValue": "350"
+      "DefaultValue": "500"
     },
     {
       "Name": "fd_rl_trial_damage_override",

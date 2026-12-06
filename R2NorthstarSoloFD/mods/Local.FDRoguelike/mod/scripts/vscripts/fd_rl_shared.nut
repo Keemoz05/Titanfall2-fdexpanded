@@ -31,7 +31,7 @@ global function FDRL_AugmentDetails
 global function FDRL_SoloItemUnlocked
 global function FDRL_ClearRetiredRunState
 global function FDRL_MortarCheckpointValid
-global const array<string> FDRL_POOL = [ "multi_missiles", "melee_repair", "blast_plating", "reaper_salvage", "shield_recovery", "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "legion_wall", "second_wind", "shield_gate", "titanless", "battery_raider", "last_stand", "execution_cover", "weakpoint_specialist", "energy_siphon", "heat_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "shield_breaker", "battery_thief", "overdrive", "extended_operation", "encore", "pilot_dash", "triple_jump", "soft_landing", "at_magazines", "movement_demon", "cloak_phase", "pulse_holo", "recharging_smoke" ]
+global const array<string> FDRL_POOL = [ "multi_missiles", "melee_repair", "blast_plating", "reaper_salvage", "shield_recovery", "dash_reserve", "combat_strafe", "slipstream", "vector_thrusters", "titan_slide", "clear_sight", "core_guard", "core_conduit", "core_aftershock", "ion_flight", "legion_wall", "second_wind", "shield_gate", "titanless", "battery_raider", "last_stand", "execution_cover", "weakpoint_specialist", "energy_siphon", "heat_shield", "tether_trap", "phase_dash", "backup_xo16", "backup_leadwall", "arc_wave", "fire_wall", "laser_shot", "cluster_missile", "shield_breaker", "battery_thief", "overdrive", "extended_operation", "encore", "pilot_dash", "triple_jump", "soft_landing", "at_magazines", "movement_demon", "cloak_phase", "pulse_holo", "recharging_smoke" ]
 
 // Explicit solo checkpoints and manual Resume. Permanent progression stays separate.
 const bool FDRL_RUN_SAVING_ENABLED = true
@@ -185,26 +185,74 @@ bool function FDRL_KeepCosmeticUnlocked( string ref )
         eItemTypes.TITAN_LEGION_EXECUTION, eItemTypes.TITAN_NORTHSTAR_EXECUTION, eItemTypes.TITAN_RONIN_EXECUTION, eItemTypes.TITAN_VANGUARD_EXECUTION ].contains(type)
 }
 
+// Squirrel strings cannot grow in place: "text += piece" copies the whole string.
+// Building a 40 KB profile one byte at a time copied about a gigabyte and froze
+// the game on every 30 s profile sync. Short pieces are joined in pairs instead.
+struct
+{
+    array<string> byteHex
+    array<string> byteChar
+} fdrlHex
+
+void function FDRL_HexTables()
+{
+    if ( fdrlHex.byteHex.len() ) return
+    for ( int i = 0; i < 256; i++ )
+    {
+        fdrlHex.byteHex.append( format( "%02x", i ) )
+        fdrlHex.byteChar.append( format( "%c", i ) )
+    }
+}
+
+string function FDRL_JoinPieces( array<string> parts )
+{
+    while ( parts.len() > 1 )
+    {
+        array<string> joined
+        for ( int i = 0; i < parts.len(); i += 2 )
+            joined.append( i + 1 < parts.len() ? parts[i] + parts[i + 1] : parts[i] )
+        parts = joined
+    }
+    return parts.len() ? parts[0] : ""
+}
+
+int function FDRL_HexDigit( int code )
+{
+    if ( code >= 48 && code <= 57 ) return code - 48   // 0-9
+    if ( code >= 97 && code <= 102 ) return code - 87  // a-f
+    return -1
+}
+
 string function FDRL_HexEncode( string text )
 {
-    string encoded = ""
-    for ( int i = 0; i < text.len(); i++ ) encoded += format( "%02x", text[i] )
-    return encoded
+    FDRL_HexTables()
+    array<string> parts
+    string piece = ""
+    for ( int i = 0; i < text.len(); i++ )
+    {
+        piece += fdrlHex.byteHex[expect int( text[i] ) & 255]
+        if ( piece.len() >= 64 ) { parts.append( piece ); piece = "" }
+    }
+    parts.append( piece )
+    return FDRL_JoinPieces( parts )
 }
 
 string function FDRL_HexDecode( string encoded )
 {
     if ( encoded.len() % 2 ) throw "Odd hex payload length"
-    string digits = "0123456789abcdef"
-    string decoded = ""
+    FDRL_HexTables()
+    array<string> parts
+    string piece = ""
     for ( int i = 0; i < encoded.len(); i += 2 )
     {
-        var high = digits.find( encoded.slice( i, i + 1 ) )
-        var low = digits.find( encoded.slice( i + 1, i + 2 ) )
-        if ( high == null || low == null ) throw "Invalid hex payload"
-        decoded += format( "%c", expect int( high ) * 16 + expect int( low ) )
+        int high = FDRL_HexDigit( expect int( encoded[i] ) & 255 )
+        int low = FDRL_HexDigit( expect int( encoded[i + 1] ) & 255 )
+        if ( high < 0 || low < 0 ) throw "Invalid hex payload"
+        piece += fdrlHex.byteChar[high * 16 + low]
+        if ( piece.len() >= 32 ) { parts.append( piece ); piece = "" }
     }
-    return decoded
+    parts.append( piece )
+    return FDRL_JoinPieces( parts )
 }
 
 string function FDRL_Name( var id )
@@ -218,6 +266,8 @@ string function FDRL_Name( var id )
         case "combat_strafe": return "Combat Strafe"
         case "slipstream": return "Slipstream"
         case "vector_thrusters": return "Vector Thrusters"
+        case "titan_slide": return "Titan Slide"
+        case "clear_sight": return "Clear Sight"
         case "core_guard": return "Core Guard"
         case "core_conduit": return "Core Conduit"
         case "core_aftershock": return "Core Aftershock"
@@ -283,6 +333,8 @@ string function FDRL_Description( var id )
         case "combat_strafe": return "Reduce movement penalties while aiming or firing by 70%."
         case "slipstream": return "After a dash, sprint 50% faster for 3 seconds."
         case "vector_thrusters": return "Dash 40% farther."
+        case "titan_slide": return "Press Ctrl while sprinting or dashing to slide forward."
+        case "clear_sight": return "Dashing clears smoke walls. See cloaked enemies within 40m."
         case "core_guard": return "Take 30% less damage during and just after your Core."
         case "core_conduit": return "Gain 50% more Core charge."
         case "core_aftershock": return "After your Core, blast nearby enemies and slow them for 2s."
@@ -342,6 +394,8 @@ string function FDRL_Category( var id )
         case "dash_reserve":
         case "combat_strafe":
         case "slipstream":
+        case "titan_slide":
+        case "clear_sight":
         case "vector_thrusters": return "Mobility"
         case "core_guard":
         case "core_conduit":
@@ -466,6 +520,7 @@ string function FDRL_AugmentIcon(string id)
         case "gold_scorch": return "rui/titan_loadout/core/titan_core_flame_wave"
 
         case "pilot_dash": return "rui/titan_loadout/tactical/titan_tactical_phase_dash"
+        case "clear_sight": return "rui/pilot_loadout/tactical/pilot_tactical_pulse_blade"
         case "multi_missiles": return "rui/titan_loadout/ordnance/multilock_rockets"
         case "recharging_smoke": return "rui/titan_loadout/passive/monarch_core_maelstrom"
         case "shield_breaker": return "rui/menu/boosts/boost_icon_arc_trap"

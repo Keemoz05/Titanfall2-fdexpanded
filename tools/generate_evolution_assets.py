@@ -180,6 +180,15 @@ fd_evo_shotgun_cost
 }
 ''',
         'mp_titanweapon_sticky_40mm.txt': 'fd_evo_tone\n{\n"fire_rate" "*1.5"\n}\n',
+        # Scorch Evolution Napalm Launcher: bigger impact blast (players only, set by script).
+        'mp_titanweapon_meteor.txt': '''fd_evo_napalm
+{
+"explosion_damage" "150"
+"explosion_damage_heavy_armor" "600"
+"explosion_inner_radius" "150"
+"explosionradius" "450"
+}
+''',
         'mp_titanweapon_tracker_rockets.txt': '''fd_evo_tone
 {
 "fire_mode" "offhand_instant"

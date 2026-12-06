@@ -683,6 +683,16 @@ fdrl_strafe_75
 ads_move_speed_scale "0.925000000"
 }
 // FD strafe END
+		// Better Kits (Local.FDBetterKits): added only to a player's own Titan. Refraction Lens split shots cost no energy.
+		bk_ion_capacitors
+		{
+			"shared_energy_cost"		"*0"
+		}
+		// Refraction Lens: 10 fewer rounds unless the split-shot Aegis rank is owned.
+		bk_ion_magazine
+		{
+			"ammo_clip_size"		"--10"
+		}
 
 // FD primary fire rate BEGIN
 fdrl_fire_rate_1

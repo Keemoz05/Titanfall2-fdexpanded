@@ -1,7 +1,42 @@
 # Tests
 
+`Test-FDBetterKits.ps1 -Label FRESH_LABEL -Port 37024` checks every Better Titan
+Kit on Homestead in one hidden disposable game (about 4 minutes). It builds real
+Titans from native loadouts with each kit, checks weapon values, fires real
+shells and pellets at pinned grunts and Titans, and runs the Assault Chip AI.
+`-Only tone,bulwark` runs some sections (tone, alloys, bulwark, legion_ai, ronin,
+phase, fuel, scorched, ion, monarch_ai, chip, enemy); `diag` adds a mod-loading
+report. It does not prove feel, the HUD, melee with Bulwark up, LAN or full waves.
+
+`Test-FDScorch.ps1 -Label FRESH_LABEL -Port 37025` checks Scorch on Homestead in
+one hidden disposable game. It applies magazine ranks 0, 2 and 4 to the Thermite
+Launcher, with and without the FD weapon upgrades, and checks shell counts and
+shell-by-shell reload times. With the Scorch Evolution it checks the +5 second
+bonus, that Firewall-path thermite burns to about 10.2 seconds and keeps hurting
+a still grunt after the native end, and that a real gun bolt's thermite lasts
+past 7 seconds. It does not prove the reload animation, Incendiary Trap fire,
+Flame Core, LAN or feel.
+
+`Test-FDHitch.ps1 -Label FRESH_LABEL -Port 37027` checks the crash and stutter
+fixes on Homestead in one hidden disposable game. As a live Titan it drops
+Execution Cover smoke (this used to throw in `smokescreen.nut`), checks that real
+Titan weapons still have class `weaponx` for Recharging Smoke, runs a full profile
+sync to the client, and times the old and new hex helpers on a 42 KB profile-sized
+payload (old about 0.45 s, new about 0.03 s). It does not prove how smooth a real
+match feels.
+
+`Test-FDClearSight.ps1 -Label FRESH_LABEL -Port 37027` checks the Clear Sight
+Mobility augment on Homestead in one hidden disposable game. It drops a real wave
+sky smoke wall and a Cloak-Drone-style cloaked grunt. Without the augment a dash
+leaves the wall and the grunt has no outline. With it, the grunt gets the sonar
+outline inside 40 m, a dash inside the wall clears it, the outline ends after
+leaving range or losing the augment and returns in range. The runner adds two
+test-only helpers to its copy (`SpawnSmoke` as a global and a sky-wall list). It
+keeps screenshots of the outline and the cleared wall. It does not prove real dash
+input, AI sight through the cleared spot, sound, LAN or a real Cloak Drone.
+
 `Test-FDCommand.ps1 -Balance -Label FRESH_LABEL -Port 37026` uses normal Start
-and checks 500 once-only starting coins, 350-coin augments in both reward modes,
+and checks 500 once-only starting coins, 500-coin augments in both reward modes,
 an actual purchase/payment ledger, and live ten-second/5%-per-second Shield
 Recovery with no Titan health overflow. It retains evidence and removes its
 temporary profile. See the [balance record](../docs/verification/FD-Balance-2026-11-08.md).
@@ -44,7 +79,7 @@ test profile and stops only its own process. Practical balance needs a player te
 `fd_test_run` command from MainMenu in a fresh isolated profile with live developer
 gates disabled. Use `-Entry fd-menu` for the Frontier Defense Expanded menu.
 It checks wave 5, exactly 5,000 coins, cleared client intro effects and controls,
-the natural reward menu/claim handler, and the native Ready handler starting
+the opening reward claim, and the native Ready handler starting
 combat with actual enemy spawns. It also checks all seven stock chassis welcome
 aliases and mounts a friendly Ion through native rodeo to verify the sound is
 sent to its rider. Audio stays enabled and played events are logged. The fresh
@@ -54,7 +89,9 @@ normal-price purchases, in-match rejection, checkpoint write/restore, saved-run
 replacement cancellation and a normal wave-1 Start afterward. It keeps logs under
 `.fd-preparation/test-results/fd-test-run-2026-10-30` and removes its temporary copy.
 Visible console input, natural combat/retries and full manual Resume remain player
-checks; checkpoint restoration in this fixture is a component check.
+checks; checkpoint restoration in this fixture is a component check. On 2026-12-06 the
+"fresh start has no builds or rewards" check and the old reward-card menu claim were
+retired, and the Air Control check was updated to 1.25x speed and 2.5x acceleration.
 
 `Test-FDInfantry.ps1 -Mode progression -Label FRESH_LABEL -Port 37024`
 checks actual 500+500+750 purchases, ten/twelve/twenty capacity, the Archer and
@@ -443,8 +480,8 @@ The native model also checks nine-owned-power guards, compatible key compression
 retry gap closure and preservation of older over-cap ownership. The model also
 checks the 12/18 missile pools, refill timing, the volley spread order, that an
 Auto-Titan Monarch keeps the native weapon and that the borrowed carrier cannot
-fire through input. Balance runs the `missile-volley` cases above, then exact
-borrowed-gun return and normal/Encore Monarch Core behavior. The disposable fixture
+fire through input. Balance runs the `missile-volley` cases above. Its old Monarch
+Core section was retired on 2026-12-06; use `monarch-rearm` for Monarch Cores. The disposable fixture
 removes incidental friendly Titan attackers. Its targets stay damageable.
 The later tier-3 grant starts with a partly recharged Rocket Salvo; its ammo fraction
 must become the locking weapon's charge debt. Salvo's windup charge flag alone is
@@ -549,7 +586,7 @@ zero rendered glyph width. The checks also require the native 288x40 button
 ratio and vertical centering, which prevent stretched captions. Keyboard/controller
 and purchases remain player checks.
 
-`Test-FDStandalonePackage.ps1 -GameRoot . -Package .fd-preparation\releases\FD-Expanded-0.1.0.zip -Label FRESH_LABEL`
+`Test-FDStandalonePackage.ps1 -GameRoot . -Package .fd-preparation\releases\FD-Expanded-0.1.1.zip -Label FRESH_LABEL`
 checks a release ZIP from `tools/package_standalone.py`. It extracts the ZIP into a
 fresh test folder, checks every file hash in `fd-package.json` and the `.bat` launcher,
 then starts the package profile hidden. A test-only probe mod (added after the file

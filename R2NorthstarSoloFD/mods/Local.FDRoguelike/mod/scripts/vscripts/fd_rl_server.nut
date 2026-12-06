@@ -599,6 +599,8 @@ bool function FDRL_Usable( var id, var type, var b )
         case "combat_strafe":
         case "slipstream":
         case "vector_thrusters":
+        case "titan_slide":
+        case "clear_sight":
         case "core_guard":
         case "core_conduit":
         case "core_aftershock":
@@ -1501,7 +1503,11 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
     bool standChanged = player && EncodeJSON( { items = standMods } ) != EncodeJSON( { items = cleanStand } )
     bool superior = cleanSettings.contains( "core_health_upgrade" ) || ( IsValid( entitySoul ) && "fdrlSuperiorNPC" in entitySoul.s )
     if ( titan && IsValid( entitySoul ) && !( entitySoul in file.soulBaselines ) )
-        file.soulBaselines[entitySoul] <- { health = ent.GetMaxHealth(), shield = entitySoul.GetShieldHealthMax(), superior = superior }
+    {
+        // Assault Chip's extra half health bar is part of the soul's baseline, so it stays after embarking.
+        float chip = BetterKits_HealthScale( ent )
+        file.soulBaselines[entitySoul] <- { health = int( ent.GetMaxHealth() * chip ), shield = entitySoul.GetShieldHealthMax(), superior = superior, fill = chip > 1.0 }
+    }
     if ( titan && entitySoul in file.soulBaselines && superior && !file.soulBaselines[entitySoul].superior )
     {
         file.soulBaselines[entitySoul].health += VANGUARD_CORE8_HEALTH_AMOUNT
@@ -1578,6 +1584,12 @@ void function FDRL_ApplyEntityStats( entity ent, var ranks, var legacy = "", var
         int maxHealth = doomed ? previousMaxHealth : int( baseline.health * ( titanless ? 2.0 : 1.0 ) )
         ent.SetMaxHealth( maxHealth )
         ent.SetHealth( minint( health, maxHealth ) )
+        // A full Titan that just gained Assault Chip's extra bar starts with it full.
+        if ( titan && !doomed && IsValid( entitySoul ) && entitySoul in file.soulBaselines && "fill" in file.soulBaselines[entitySoul] && file.soulBaselines[entitySoul].fill )
+        {
+            file.soulBaselines[entitySoul].fill = false
+            if ( health >= previousMaxHealth ) ent.SetHealth( maxHealth )
+        }
         if ( titan && IsValid( ent.GetTitanSoul() ) )
         {
             entity soul = ent.GetTitanSoul()
@@ -1909,10 +1921,10 @@ void function FDRL_TestModel()
     FDRL_Check( !r.builds.vanguard.augments.contains( "backup_xo16" ) && !r.builds.ronin.augments.contains( "backup_leadwall" ), "Native backup duplicates inactive" )
     FDRL_Check( FDRL_Usable( "ion_flight", "ion", r.shared ) && !FDRL_OfferEligible( r, "ion", "ion_flight" ), "Ownership and active compatibility are separate" )
     FDRL_Check( FDRL_OfferEligible( r, "legion", "last_stand" ), "Shared ownership leaves other Defense offers open" )
-    FDRL_Check( FDRL_POOL.len() == 44 && !FDRL_POOL.contains( "core_reserve" ) && !FDRL_POOL.contains( "afterburner" ), "44 current augment IDs" )
+    FDRL_Check( FDRL_POOL.len() == 46 && !FDRL_POOL.contains( "core_reserve" ) && !FDRL_POOL.contains( "afterburner" ), "46 current augment IDs" )
     table totals = { Defense=0, Mobility=0, Firepower=0, Core=0, Pilot=0 }
     foreach ( string id in FDRL_POOL ) totals[FDRL_IsPilotAugment(id) ? "Pilot" : FDRL_Category(id)]++
-    FDRL_Check(totals.Defense==10 && totals.Mobility==6 && totals.Firepower==12 && totals.Core==7 && totals.Pilot==9,"44 IDs: category totals 10/6/12/7 plus nine Pilot")
+    FDRL_Check(totals.Defense==10 && totals.Mobility==8 && totals.Firepower==12 && totals.Core==7 && totals.Pilot==9,"46 IDs: category totals 10/8/12/7 plus nine Pilot")
     table other = FDRL_NewRun()
     FDRL_Check( other.shared.augments.len() == 0 && other.shared.ranks.magazine == 0, "New runs and humans are independent" )
     foreach ( string type in FDRL_TYPES )
@@ -1934,7 +1946,7 @@ void function FDRL_TestModel()
                 }
             }
         }
-        int expected = type == "vanguard" ? 42 : (type == "northstar" || type == "ronin") ? 43 : 44
+        int expected = type == "vanguard" ? 44 : (type == "northstar" || type == "ronin") ? 45 : 46
         // Overdrive and Extended Operation are timed-Core only.
         if ( ![ "ion", "northstar", "ronin", "legion", "brute4" ].contains( type ) ) expected -= 2
         FDRL_Check( reachable.len() == expected, "Eligible pool reachability " + type )

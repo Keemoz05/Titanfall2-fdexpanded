@@ -129,7 +129,7 @@ table function FDRL_CommandState(entity player)
     }
     // Every player commands the shared units; the key stays for a future room leader.
     return {canCommand=true,rows=FDTitanTeam_Status(),mortarCount=FDRL_MortarTeamCount(),
-        infantryOrder=FDRL_InfantryOwned()?fdrlInfantry.active.state.order:"defend",infantryRevision=FDRL_InfantryOwned()?fdrlInfantry.active.orderRevision:0,
+        infantryActive=FDRL_InfantryOwned(),infantryOrder=FDRL_InfantryOwned()?fdrlInfantry.active.state.order:"defend",infantryRevision=FDRL_InfantryOwned()?fdrlInfantry.active.orderRevision:0,
         infantryRank=rank,infantryRemaining=remaining,infantryInbound=inbound,infantryQueued=queued,infantryBlocked=blocked,
         infantryCount=infantryCount,infantryCapacity=infantry!=null?FDRL_InfantryCapacity(expect table(infantry)):10,
         supportBuy=FDRL_CanBuySupport(player),infantryUpgrade=FDRL_InfantryUpgradeAvailable(player)}
@@ -260,6 +260,7 @@ struct
     float infantryDeadline=0.0
     int infantryTimerSerial=0
     int infantryPressRevision=-1
+    string infantryOrderPress=""
     string actionTarget=""
     string feedback=""
     float nextToggle=0.0
@@ -353,6 +354,7 @@ void function FDRL_CommandMenuInit()
         fdCommandUI.actionTarget=""
         fdCommandUI.feedback=""
         fdCommandUI.infantryPressRevision=-1
+        fdCommandUI.infantryOrderPress=""
         fdCommandUI.infantryTimerSerial++
         FDRL_CommandTooltip("","")
     })
@@ -399,10 +401,17 @@ void function FDRL_CommandBeginAction(string target)
 void function FDRL_CommandInfantryOrder(string order)
 {
     table state=fdCommandUI.state
-    if(fdCommandUI.waiting || !state.infantryOwned || !state.command.canCommand || state.command.infantryOrder==order) return
+    if(fdCommandUI.waiting || !state.infantryOwned || !FDRL_CommandInfantryActive() || !state.command.canCommand || state.command.infantryOrder==order) return
     FDRL_CommandBeginAction(order=="attack"?"InfantryAttack":"InfantryDefend")
     ClientCommand("cmd fd_command infantry -1 "+state.command.infantryRevision+" "+order)
     FDRL_CommandDraw()
+}
+
+// A squad waiting for its retry drop is bought but cannot take orders yet.
+bool function FDRL_CommandInfantryActive()
+{
+    table command=expect table(fdCommandUI.state.command)
+    return !("infantryActive" in command) || expect bool(command.infantryActive)
 }
 
 void function FDRL_CommandBuyUnit(string kind)
@@ -425,10 +434,27 @@ bool function FDRL_CommandInfantryUpgradePointed()
         FDRL_CatalogPointInside(button,expect vector(cursor))
 }
 
+// Attack and Defend use the cursor position like Upgrade. A button that was
+// disabled while an order was in flight does not regain focus until the mouse
+// leaves and re-enters, so its native click could be lost.
+string function FDRL_CommandInfantryOrderPointed()
+{
+    if(fdCommandUI.menu==null || GetActiveMenu()!=fdCommandUI.menu || !fdCommandUI.state.len()) return ""
+    vector ornull cursor=NSGetCursorPosition()
+    if(cursor==null) return ""
+    foreach(string order in ["attack","defend"])
+    {
+        var button=Hud_GetChild(fdCommandUI.menu,order=="attack"?"InfantryAttack":"InfantryDefend")
+        if(Hud_IsVisible(button) && FDRL_CatalogPointInside(button,expect vector(cursor))) return order
+    }
+    return ""
+}
+
 void function FDRL_CommandInfantryUpgradePress()
 {
     if(FDRL_CommandInfantryUpgradePointed())
         fdCommandUI.infantryPressRevision=expect int(fdCommandUI.state.command.infantryRevision)
+    fdCommandUI.infantryOrderPress=FDRL_CommandInfantryOrderPointed()
 }
 
 void function FDRL_CommandInfantryUpgradeRelease()
@@ -437,6 +463,10 @@ void function FDRL_CommandInfantryUpgradeRelease()
     fdCommandUI.infantryPressRevision=-1
     if(revision>=0 && FDRL_CommandInfantryUpgradePointed() && revision==fdCommandUI.state.command.infantryRevision)
         FDRL_CommandInfantryUpgrade()
+    string order=fdCommandUI.infantryOrderPress
+    fdCommandUI.infantryOrderPress=""
+    // The waiting check in FDRL_CommandInfantryOrder stops a second send if the native click also fires.
+    if(order!="" && FDRL_CommandInfantryOrderPointed()==order) FDRL_CommandInfantryOrder(order)
 }
 
 void function FDRL_CommandInfantryUpgrade()
@@ -648,7 +678,7 @@ void function FDRL_CommandDraw()
         FDRL_CommandButtonRect(name,buttonX,y+74*s,254*s,44*s)
         if(current) FDRL_UIRect(Hud_GetChild(menu,name+"Fill"),buttonX+3*s,y+77*s,248*s,38*s)
         Hud_SetText(Hud_GetChild(menu,name+"Text"),order.toupper())
-        Hud_SetEnabled(Hud_GetChild(menu,name),owned && state.command.canCommand && !fdCommandUI.waiting && !current)
+        Hud_SetEnabled(Hud_GetChild(menu,name),owned && FDRL_CommandInfantryActive() && state.command.canCommand && !fdCommandUI.waiting && !current)
         FDRL_CommandPaint(name)
     }
     foreach(string suffix in ["","Frame","Fill","Text"]) Hud_SetVisible(Hud_GetChild(menu,"InfantryUpgrade"+suffix),upgradeVisible)

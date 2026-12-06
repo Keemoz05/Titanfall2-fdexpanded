@@ -2,7 +2,8 @@
 
 The release is a standalone folder on GitHub Releases. Thunderstore or Nexus pages may
 point to it. The root [player guide](../../README.md) is the listing text. Players use
-the [installation steps](../INSTALLATION.md). The first release is a friends test.
+the [installation steps](../INSTALLATION.md). The 0.1.0 build is the friends test; the
+public alpha release is 0.1.1.
 
 ## Why standalone
 
@@ -22,7 +23,12 @@ started by `Play FD Expanded.bat` (`NorthstarLauncher.exe -profile=R2FDExpanded`
 The ZIP holds `Play FD Expanded.bat` and `R2FDExpanded/` (Northstar 1.31.13 `Northstar.dll`,
 `LEGAL.txt`, 12 mods, `enabledmods.json`, `fd-package.json` and `docs/` with licenses).
 Test helpers (`Local.FDQuickTest`, `fd_test_run`, free Titan and Core commands) are
-included on purpose for the friends test.
+included on purpose. They stay in the public 0.1.1 build (owner decision, 2026-12-06).
+
+Other mods in your own `R2NorthstarSoloFD/mods` folder, such as the Freecam mod used to
+record the trailer, never go into the release. The build copies only the mods in
+`manifests/source-layout.json` and `dependencies.lock.json`, and packaging stops if the
+build has any other mod. Never add a recording mod to those manifests.
 
 ## 0.1.0 friends test build (2026-11-25)
 
@@ -35,8 +41,10 @@ included on purpose for the friends test.
 ## Before a public release
 
 - Play the friends test: install from the ZIP, full match, Retry, Save/Resume, LAN and internet join.
+  The 0.1.0 ZIP stays as the friends test build while that test runs.
+- Build, package and test `FD-Expanded-0.1.1.zip` from the tested source. Record its numbers here.
 - Record TitanFramework and EntityStatus permission evidence and notices. Review adapted game material.
-- Decide whether test helpers stay in the public build.
+- Fill in the 0.1.1 [changelog](../../CHANGELOG.md) entry.
 - Add the release link and showcase video to the README. Upload only on request.
 
 See the [distribution status](../../manifests/distribution-status.json) for release records.

@@ -1,0 +1,19 @@
+{
+  "Name": "Local.FDBetterKits",
+  "Description": "Better Titan Kits: reworked kits for a player's own Titans. Frontier Defense only for now.",
+  "Version": "0.1.0",
+  "LoadPriority": 4,
+  "RequiredOnClient": true,
+  "Localisation": [
+    "resource/fd_better_kits_localisation_%language%.txt"
+  ],
+  "Scripts": [
+    {
+      "Path": "fd_better_kits.nut",
+      "RunOn": "SERVER && MP",
+      "ServerCallback": {
+        "After": "BetterKits_Init"
+      }
+    }
+  ]
+}

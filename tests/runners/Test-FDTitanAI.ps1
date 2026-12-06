@@ -16,7 +16,7 @@ if (Get-NetUDPEndpoint -LocalPort $aiPort -ErrorAction SilentlyContinue) { throw
 if (Test-Path -LiteralPath $aiProfile) { throw 'AI verification profile already exists; choose a fresh label' }
 New-Item -ItemType Directory -Path (Join-Path $aiProfile 'mods'),$aiReport -Force | Out-Null
 Copy-Item -LiteralPath (Join-Path $aiRoot 'R2NorthstarSoloFD\Northstar.dll') -Destination (Join-Path $aiProfile 'Northstar.dll')
-foreach ($aiName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDRoguelike','Local.FDSolo','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4','Raintrap341.EntityStatus')) {
+foreach ($aiName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDBetterKits','Local.FDRoguelike','Local.FDSolo','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4','Raintrap341.EntityStatus')) {
     Copy-Item -LiteralPath (Join-Path $aiRoot ('R2NorthstarSoloFD\mods\' + $aiName)) -Destination (Join-Path $aiProfile 'mods') -Recurse
 }
 $aiMod = Join-Path $aiProfile 'mods\Local.FDNativeTitans'

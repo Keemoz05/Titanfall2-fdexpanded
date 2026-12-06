@@ -158,5 +158,23 @@ fdrl_cd_titan_5
 
 
 
+		// Better Kits (Local.FDBetterKits): added only to a player's own Titan. Bulwark: the bar is the shield health. Raise it from 10%; script drains and refills it.
+		bk_legion_bulwark
+		{
+			"ammo_min_to_fire"		"20"
+			"ammo_per_shot"		"1"
+			"ammo_drains_to_empty_on_fire"		"0"
+			"fire_duration"		"0.0"
+		}
+		// Bulwark: after a break, wait for a full bar (20 + 180 = 200; a second fixed value would clash).
+		bk_legion_bulwark_broken
+		{
+			"ammo_min_to_fire"		"++180"
+		}
+		// Bulwark: marker while the shield is up, so the client knows when it ends. No recharge while up.
+		bk_legion_bulwark_up
+		{
+			"regen_ammo_refill_rate"		"0"
+		}
 }
 }

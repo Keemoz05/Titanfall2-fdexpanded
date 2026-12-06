@@ -38,7 +38,7 @@ try {
         Expand-Archive -LiteralPath (Resolve-Path -LiteralPath $PackageZip).Path -DestinationPath $fdProfile
     } else {
         New-Item -ItemType Directory -Path (Join-Path $fdProfile 'mods') -Force|Out-Null
-        foreach($fdName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDRoguelike','Local.FDSolo','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4','Raintrap341.EntityStatus')){
+        foreach($fdName in @('Northstar.Client','Northstar.Custom','Northstar.CustomServers','Local.FDNativeTitans','Local.FDQuickTest','Local.FDPowers','Local.FDBetterKits','Local.FDRoguelike','Local.FDSolo','peepee.Titanframework','Moblin.Archon','Dinorush.Brute4','Raintrap341.EntityStatus')){
             Copy-Item -LiteralPath (Join-Path $fdRoot ('R2NorthstarSoloFD/mods/'+$fdName)) -Destination (Join-Path $fdProfile 'mods') -Recurse
         }
     }
@@ -212,7 +212,7 @@ try {
     }
     [IO.File]::WriteAllText($fdMetaPath,($fdMeta|ConvertTo-Json -Depth 12),[Text.UTF8Encoding]::new($false))
     if($PackageZip){
-        $fdPackage=Join-Path $fdProfile 'packages/Keemoz05-Frontier_Defense_Expanded_Roguelike-0.1.0'
+        $fdPackage=Join-Path $fdProfile 'packages/Keemoz05-FrontierDefenseExpanded-0.1.1'
         $fdMoveSource=[IO.Path]::GetFullPath((Join-Path $fdProfile 'mods'))
         $fdMoveTarget=[IO.Path]::GetFullPath((Join-Path $fdPackage 'mods'))
         foreach($fdMovePath in @($fdMoveSource,$fdMoveTarget)){

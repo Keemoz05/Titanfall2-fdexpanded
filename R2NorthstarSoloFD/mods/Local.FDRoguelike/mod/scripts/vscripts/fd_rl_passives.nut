@@ -21,7 +21,10 @@ void function FDRL_PassiveTitanThink(entity titan,var build)
     if(!("fdrlLastDamageAt" in soul.s)) soul.s.fdrlLastDamageAt <- Time()
     float previous="fdrlShieldTickAt" in soul.s?FDRL_Number(soul.s.fdrlShieldTickAt):Time()
     soul.s.fdrlShieldTickAt <- Time()
-    if(!build.augments.contains("shield_recovery") || FDRL_IsCleanup() || !IsAlive(titan) ||
+    // Assault Chip gives an Auto-Titan the same effect; owning both adds nothing more.
+    bool recovery=BetterKits_AutoShieldRecovery(titan)
+    if(!recovery && expect bool(build.augments.contains("shield_recovery"))) recovery=true
+    if(!recovery || FDRL_IsCleanup() || !IsAlive(titan) ||
         titan.ContextAction_IsActive() || Time()-FDRL_Number(soul.s.fdrlLastDamageAt)<10.0) return
     float elapsed=min(1.0,max(0.0,Time()-previous))
     int amount=int(floor(soul.GetShieldHealthMax()*0.05*elapsed))

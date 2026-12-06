@@ -3,6 +3,7 @@
   "profile": "R2NorthstarSoloFD",
   "mods_root": "R2NorthstarSoloFD/mods",
   "local_mods": [
+    "Local.FDBetterKits",
     "Local.FDNativeTitans",
     "Local.FDPowers",
     "Local.FDQuickTest",

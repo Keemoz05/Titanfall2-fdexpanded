@@ -6,11 +6,13 @@
 
 A modded solo-friendly run for Titanfall 2's Frontier Defense gamemode , with new gameplay mechanics and features. 
 
+Your own Titans use **Better Titan Kits**: 11 weak kits are reworked, based on R3eech's video "Fixing the Worst Titan Kits". The kit menu shows the new text.
+
 ## Install
 
 You need **Windows**, **Titanfall 2** and **[Northstar](https://github.com/R2Northstar/Northstar/releases)** installed.
 
-1. Download `FD-Expanded-0.1.0.zip` from [Releases](https://github.com/Keemoz05/Titanfall2FDModding/releases).
+1. Download `FD-Expanded-0.1.1.zip` from [Releases](https://github.com/Keemoz05/Titanfall2-fdexpanded/releases).
 2. Open your Titanfall 2 folder. It is the folder with `Titanfall2.exe`.
    - Steam: right-click Titanfall 2 → **Manage** → **Browse local files**.
    - EA app: open Titanfall 2's options and use **View properties** to find the install folder.

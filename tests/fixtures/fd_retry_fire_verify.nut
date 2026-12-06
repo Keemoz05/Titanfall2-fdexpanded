@@ -61,7 +61,7 @@ void function FDCommand_ServerInit()
 void function FDRetryFire_Weapons()
 {
     entity point=GetEntArrayByClass_Expensive("info_spawnpoint_titan")[0]
-    foreach(string type in ["legion","northstar"])
+    foreach(string type in ["legion","northstar","tone"])
     {
         TitanLoadoutDef loadout=GetBaseTitanByClassNoPersist(type)
         entity titan=CreateNPCTitan(loadout.setFile,TEAM_MILITIA,point.GetOrigin(),point.GetAngles())
@@ -69,15 +69,18 @@ void function FDRetryFire_Weapons()
         DispatchSpawn(titan)
         entity gun=titan.GetMainWeapons()[0]
         bool legion=type=="legion"
-        int timing=legion?eWeaponVar.zoom_time_in:eWeaponVar.charge_time
+        bool tone=type=="tone"
+        // Tone: Burst Loader waits burst_fire_delay after each shot.
+        int timing=legion?eWeaponVar.zoom_time_in:tone?eWeaponVar.burst_fire_delay:eWeaponVar.charge_time
         array<string> original=gun.GetMods()
         foreach(bool alternate in [false,true])
         {
             array<string> nativeMods=clone original
-            string mod=legion?"LongRangeAmmo":"fd_upgrade_charge"
+            string mod=legion?"LongRangeAmmo":tone?"pas_tone_burst":"fd_upgrade_charge"
             if(alternate && !nativeMods.contains(mod)) nativeMods.append(mod)
             gun.SetMods(nativeMods)
             float baseTime=gun.GetWeaponSettingFloat(timing)
+            if(tone && alternate) FDRetryFire_Check(fabs(baseTime-0.75)<0.002,"tone Burst Loader pause is not 0.75")
             float baseRate=gun.GetWeaponSettingFloat(eWeaponVar.fire_rate)
             table model=FDRL_NewRun()
             for(int rank=1;rank<=5;rank++)

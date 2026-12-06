@@ -404,6 +404,10 @@ fd_evo_tone
 
 
 
+		fd_tone_weapon_2
+		{
+			"ammo_clip_size"   							"24"
+		}
 fdrl_clip_0
 {
 "ammo_clip_size" "1++"
@@ -434,20 +438,8 @@ fdrl_clip_5
 "ammo_clip_size" "32++"
 }
 
-fdrl_clip_6
-{
-"ammo_clip_size" "64++"
-}
 
-fdrl_clip_7
-{
-"ammo_clip_size" "128++"
-}
 
-fdrl_clip_8
-{
-"ammo_clip_size" "256++"
-}
 
 
 
@@ -617,25 +609,60 @@ fdrl_clip_8
 			"explosionradius" 								"225"
 			"impact_effect_table" 							"40mm_splasher_rounds"
 		}
-		fd_tone_weapon_2
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+		// Better Kits (Local.FDBetterKits): added only to a player's own Titan. Replaces pas_tone_burst. 3 shots at 5/s (stock 1.75 x 2.857), then 0.97s: 25% more than stock. Relative so the Tone Evolution rate still stacks.
+		bk_tone_burst
 		{
-			"ammo_clip_size"   							"24"
+			"burst_fire_count"		"3"
+			"burst_fire_delay"		"0.97"
+			"fire_rate"		"*2.857143"
+			"ammo_clip_size"		"6++"
+			"viewkick_pitch_base"		"-0.1"
+			"viewkick_pitch_random"		"0.0"
+			"viewkick_yaw_base"		"0.0"
+			"viewkick_yaw_random"		"0.5"
+			"burst_or_looping_fire_sound_start_1p"		"Weapon_40mm_Fire_1P"
+			"burst_or_looping_fire_sound_middle_1p"		"Weapon_40mm_Fire_1P"
+			"burst_or_looping_fire_sound_end_1p"		"Weapon_40mm_Fire_1P"
+			"burst_or_looping_fire_sound_start_3p"		"Weapon_40mm_Fire_3P"
+			"burst_or_looping_fire_sound_middle_3p"		"Weapon_40mm_Fire_3P"
+			"burst_or_looping_fire_sound_end_3p"		"Weapon_40mm_Fire_3P"
 		}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+		// Enhanced Tracker Rounds without the Splasher Aegis rank.
+		bk_tone_splasher
+		{
+			"explosion_inner_radius"		"100"
+			"explosionradius"		"225"
+			"impact_effect_table"		"40mm_splasher_rounds"
+			"damage_near_value"		"*1.2"
+			"damage_far_value"		"*1.2"
+			"damage_near_value_titanarmor"		"*1.2"
+			"damage_far_value_titanarmor"		"*1.2"
+		}
+		// Enhanced Tracker Rounds with the Splasher Aegis rank: 25% more radius.
+		bk_tone_splasher_aegis
+		{
+			"explosion_inner_radius"		"*1.25"
+			"explosionradius"		"*1.25"
+			"damage_near_value"		"*1.2"
+			"damage_far_value"		"*1.2"
+			"damage_near_value_titanarmor"		"*1.2"
+			"damage_far_value_titanarmor"		"*1.2"
+		}
 // FD strafe BEGIN
 fdrl_strafe_50
 {
@@ -647,22 +674,27 @@ ads_move_speed_scale "0.850000000"
 fdrl_fire_rate_1
 {
 "fire_rate" "*1.1"
+"burst_fire_delay" "*0.909091"
 }
 fdrl_fire_rate_2
 {
 "fire_rate" "*1.2"
+"burst_fire_delay" "*0.833333"
 }
 fdrl_fire_rate_3
 {
 "fire_rate" "*1.3"
+"burst_fire_delay" "*0.769231"
 }
 fdrl_fire_rate_4
 {
 "fire_rate" "*1.4"
+"burst_fire_delay" "*0.714286"
 }
 fdrl_fire_rate_5
 {
 "fire_rate" "*1.5"
+"burst_fire_delay" "*0.666667"
 }
 // FD primary fire rate END
 }

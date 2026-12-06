@@ -186,6 +186,10 @@ WeaponData
 
 	Mods
 	{
+		pas_scorch_firewall
+		{
+			"regen_ammo_refill_rate"						"25"
+		}
 fdrl_cd_titan_1
 {
 "regen_ammo_refill_rate" "*1.086956522"
@@ -275,22 +279,25 @@ fdrl_addon
 			"explosion_damage_heavy_armor"					"*1.15"
 			"is_burn_mod"		"1"
 		}
-		pas_scorch_firewall
+
+
+
+
+
+
+
+
+
+
+
+
+
+		// Better Kits (Local.FDBetterKits): added only to a player's own Titan. Fuel for the Fire: two Firewall charges.
+		bk_scorch_firewall
 		{
-			"regen_ammo_refill_rate"						"25"
+			"ammo_clip_size"		"400"
+			"ammo_default_total"		"400"
+			"ammo_stockpile_max"		"400"
 		}
-
-
-
-
-
-
-
-
-
-
-
-
-
 }
 }

@@ -2,7 +2,8 @@
 
 Use simple English. Explain what changed and what still needs player testing.
 Keep custom in-game descriptions simple, using one or two sentences; wrapping is
-allowed. Leave stock weapon, kit and Aegis descriptions unchanged.
+allowed. Leave stock weapon, kit and Aegis descriptions unchanged. Exception: the
+kits reworked by `Local.FDBetterKits` keep their stock names with new text.
 
 Read the [README](README.md), [current plan](docs/design/FD-Roguelike-Plan.md)
 and [remaining work](docs/design/FD-Roguelike-TODO.md). Keep feature details there.
@@ -13,7 +14,7 @@ Old reports are in `docs/history`; local test evidence is in `.fd-preparation`.
 - Edit the live files in `R2NorthstarSoloFD/mods`. Keep one source copy.
 - Open `NorthstarLauncher.exe` and use the in-game Frontier Defense Expanded menu.
   `R2Northstar` is a folder link to `R2NorthstarSoloFD`.
-- Keep all five local mods. Keep the three upstream FD mods together, using the
+- Keep all six local mods. Keep the three upstream FD mods together, using the
   versions in `dependencies.lock.json`. List changed upstream files in
   `manifests/dependency-overrides.json`.
 - Old fallback profiles and retired bot plugins were removed. Do not restore them.

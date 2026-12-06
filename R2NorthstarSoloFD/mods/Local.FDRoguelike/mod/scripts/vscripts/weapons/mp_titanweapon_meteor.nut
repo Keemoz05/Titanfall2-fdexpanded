@@ -38,6 +38,7 @@ global const SP_THERMITE_DURATION_SCALE = 1.25
 const METEOR_FX_CHARGED = $"P_wpn_meteor_exp_amp"
 global const METEOR_FX_TRAIL = $"P_wpn_meteor_exp_trail"
 global const METEOR_FX_BASE = $"P_wpn_meteor_exp"
+const asset NAPALM_FX_BURST = $"P_meteor_trap_EXP" // native Incendiary Trap explosion
 
 const FLAME_WALL_SPLIT = false
 const METEOR_LIFE_TIME = 1.2
@@ -61,6 +62,7 @@ function MpTitanweaponMeteor_Init()
 
 	PrecacheParticleSystem( METEOR_FX_TRAIL )
 	PrecacheParticleSystem( METEOR_FX_CHARGED )
+	PrecacheParticleSystem( NAPALM_FX_BURST )
 
 	#if SERVER
 	AddDamageCallbackSourceID( eDamageSourceId.mp_titanweapon_meteor_thermite, MeteorThermite_DamagedTarget )
@@ -193,6 +195,9 @@ function Proto_MeteorCreatesThermite( entity projectile, entity hitEnt = null )
 			thermiteLifetimeMax *= SP_THERMITE_DURATION_SCALE
 		}
 	}
+	float fdEvoLinger = FDRL_EvolutionThermiteLinger( owner )
+	thermiteLifetimeMin += fdEvoLinger
+	thermiteLifetimeMax += fdEvoLinger
 	entity inflictor = CreateOncePerTickDamageInflictorHelper( thermiteLifetimeMax )
 	entity base = CreatePhysicsThermiteTrail( origin, owner, inflictor, projectile, velocity, thermiteLifetimeMax, METEOR_FX_BASE, eDamageSourceId.mp_titanweapon_meteor_thermite )
 
@@ -205,6 +210,12 @@ function Proto_MeteorCreatesThermite( entity projectile, entity hitEnt = null )
 	float fireSpeed
 
 	array<string> mods = projectile.ProjectileGetMods()
+	if ( mods.contains( "fd_evo_napalm" ) )
+	{
+		// Scorch Evolution Napalm Launcher: 12 blobs (24 with Wildfire Launcher) in a ring.
+		FDRL_NapalmRing( projectile, owner, inflictor, origin, velocity, mods.contains( "pas_scorch_weapon" ) ? 24 : 12, thermiteLifetimeMin, thermiteLifetimeMax )
+		return
+	}
 	if ( mods.contains( "pas_scorch_weapon" ) )
 	{
 		fireCount = 8
@@ -225,6 +236,26 @@ function Proto_MeteorCreatesThermite( entity projectile, entity hitEnt = null )
 
 		trailAngles = VectorToAngles( v )
 		prop.SetAngles( trailAngles )
+	}
+}
+
+// Native fire effects and an even ring of physics thermite landing about 2-4 m out.
+void function FDRL_NapalmRing( entity projectile, entity owner, entity inflictor, vector origin, vector velocity, int count, float lifeMin, float lifeMax )
+{
+	entity blast = StartParticleEffectInWorld_ReturnEntity( GetParticleSystemIndex( METEOR_FX_CHARGED ), origin, <0,0,0> )
+	EntFireByHandle( blast, "Kill", "", 3.0, null, null )
+	entity burst = StartParticleEffectInWorld_ReturnEntity( GetParticleSystemIndex( NAPALM_FX_BURST ), origin, <0,0,0> )
+	EntFireByHandle( burst, "Kill", "", 3.0, null, null )
+	EmitSoundAtPosition( TEAM_UNASSIGNED, origin, "incendiary_trap_explode" )
+	vector start = origin + <0,0,16> // keep blobs out of the floor
+	vector drift = velocity * 0.25
+	float offset = RandomFloatRange( 0.0, 360.0 )
+	for ( int i = 0; i < count; i++ )
+	{
+		float yaw = offset + 360.0 * float( i ) / float( count ) + RandomFloatRange( -8.0, 8.0 )
+		vector v = drift + AnglesToForward( <0,yaw,0> ) * RandomFloatRange( 200.0, 400.0 ) + <0,0,RandomFloatRange( 140.0, 180.0 )>
+		entity prop = CreatePhysicsThermiteTrail( start, owner, inflictor, projectile, v, RandomFloatRange( lifeMin, lifeMax ), METEOR_FX_TRAIL, eDamageSourceId.mp_titanweapon_meteor_thermite )
+		prop.SetAngles( VectorToAngles( v ) )
 	}
 }
 
@@ -390,6 +421,14 @@ entity function CreatePhysicsThermiteTrail( vector origin, entity owner, entity 
 entity function CreateThermiteTrail( vector origin, vector angles, entity owner, entity inflictor, float killDelay, asset overrideFX = METEOR_FX_TRAIL, int damageSourceId = eDamageSourceId.mp_titanweapon_meteor_thermite )
 {
 	Assert( IsValid( owner ) )
+	// Better Kits Scorched Earth sets the base time; the Scorch Evolution adds on top.
+	float bkDelay = killDelay > 0.0 ? BetterKits_ThermiteDelay( owner, killDelay, damageSourceId ) : killDelay
+	float fdEvoLinger = killDelay > 0.0 ? FDRL_EvolutionThermiteLinger( owner ) : 0.0
+	if ( ( fdEvoLinger > 0.0 || bkDelay > killDelay ) && !( IsValid( inflictor ) && "fdEvoPhaseFire" in inflictor.s ) )
+	{
+		killDelay = bkDelay + fdEvoLinger
+		inflictor = FDRL_EvolutionThermiteInflictor( inflictor, killDelay + 2.0 )
+	}
 
 	entity particle = StartParticleEffectInWorld_ReturnEntity( GetParticleSystemIndex( overrideFX ), origin, angles )
 	particle.SetOwner( owner )
@@ -407,6 +446,14 @@ entity function CreateThermiteTrail( vector origin, vector angles, entity owner,
 entity function CreateThermiteTrailOnMovingGeo( entity movingGeo, vector origin, vector angles, entity owner, entity inflictor, float killDelay, asset overrideFX = METEOR_FX_TRAIL, int damageSourceId = eDamageSourceId.mp_titanweapon_meteor_thermite )
 {
 	Assert( IsValid( owner ) )
+	// Better Kits Scorched Earth sets the base time; the Scorch Evolution adds on top.
+	float bkDelay = killDelay > 0.0 ? BetterKits_ThermiteDelay( owner, killDelay, damageSourceId ) : killDelay
+	float fdEvoLinger = killDelay > 0.0 ? FDRL_EvolutionThermiteLinger( owner ) : 0.0
+	if ( ( fdEvoLinger > 0.0 || bkDelay > killDelay ) && !( IsValid( inflictor ) && "fdEvoPhaseFire" in inflictor.s ) )
+	{
+		killDelay = bkDelay + fdEvoLinger
+		inflictor = FDRL_EvolutionThermiteInflictor( inflictor, killDelay + 2.0 )
+	}
 
 	entity script_mover = CreateScriptMover( origin, angles )
 	script_mover.SetParent( movingGeo, "", true, 0 )
@@ -443,6 +490,8 @@ void function OnProjectileCollision_Meteor( entity projectile, vector pos, vecto
 	if ( !IsValid( owner ) )
 		return
 
+	// Better Kits Scorched Earth: a direct hit cuts cooldowns.
+	BetterKits_MeteorDirectHit( projectile, hitEnt )
 	if ( IsValid( owner ) )
 		thread Proto_MeteorCreatesThermite( projectile, hitEnt )
 	#endif

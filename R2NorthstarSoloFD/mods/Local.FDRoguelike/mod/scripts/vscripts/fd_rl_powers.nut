@@ -200,7 +200,7 @@ void function FDRL_ExpansionPower( entity player, string id, bool release )
     if ( !( "powerReady" in build ) ) build.powerReady <- {}
     if ( id in build.powerReady && build.powerReady[id] > Time() ) { FDRL_PowerBlocked(player,id,"cooldown "+(build.powerReady[id]-Time())); return }
     bool held = id == "heat_shield" || id == "vortex_shield"
-    if ( "fdrlHeldShield" in player.s || IsVortexing( player ) ) { FDRL_PowerBlocked(player,id,"native/borrowed shield active"); return }
+    if ( "fdrlHeldShield" in player.s || IsVortexing( player ) || BetterKits_GunShieldUp( player ) ) { FDRL_PowerBlocked(player,id,"native/borrowed shield active"); return }
     // One borrowed carrier may lend an inventory slot at a time. A second cast
     // must wait for that exact gun to return rather than displace the carrier.
     foreach ( entity carried in player.GetMainWeapons() ) if ( "fdrlCarrier" in carried.s ) { FDRL_PowerBlocked(player,id,"carrier still present: "+carried.GetWeaponClassName()); return }

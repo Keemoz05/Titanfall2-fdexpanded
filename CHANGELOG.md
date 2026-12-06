@@ -1,8 +1,16 @@
 # Changelog
 
+## 0.1.1
+
+First public alpha release of Frontier Defense Expanded.
+
+- Test helpers stay in the public build: `fd_test_run`, the free Titan and Core
+  commands and `fd_test_titan`.
+- (List the gameplay changes since the 0.1.0 friends test here before release.)
+
 ## 0.1.0
 
-First local release candidate for Frontier Defense Expanded - Roguelike.
+Friends test build of Frontier Defense Expanded.
 
 - Three friendly NPC Titans, a Mortar Hunter drone squad and shared builds across nine chassis.
 - Shared nine-person Militia Support Squad with between-wave dropships, dome and accepted battery support.
@@ -14,5 +22,4 @@ First local release candidate for Frontier Defense Expanded - Roguelike.
 - Wave-1 New Starts with normal earnings; `fd_test_run` starts a fresh wave-5 test with 5,000 coins from the main menu.
 - The free Titan and Core test commands remain enabled at the owner's request.
 
-Public release and full player acceptance are still pending. Internal module
-versions are independent of this package's 0.1.0 release version.
+Internal module versions are independent of the package release version.

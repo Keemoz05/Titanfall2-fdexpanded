@@ -246,5 +246,11 @@ fdrl_cd_titan_5
 
 
 
+		// Better Kits (Local.FDBetterKits): added only to a player's own Titan. Fuel for the Fire: one extra Incendiary Trap.
+		bk_scorch_trap
+		{
+			"ammo_clip_size"		"135"
+			"ammo_default_total"		"135"
+		}
 }
 }

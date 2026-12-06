@@ -205,6 +205,8 @@ void function FDRL_EvolutionWeapon(entity titan,entity weapon)
         titan.s.fdEvoToneInput <- true
     }
     if(name=="mp_titancore_salvo_core") FDRL_EvolutionMod(weapon,"fd_evo_salvo",FDRL_EvolutionHas(titan,"super_salvo"))
+    // Napalm Launcher: player Scorch only; friendly NPC Scorches keep the native gun.
+    if(name=="mp_titanweapon_meteor") FDRL_EvolutionMod(weapon,"fd_evo_napalm",titan.IsPlayer() && FDRL_TitanType(titan)=="scorch" && FDRL_EvolutionHas(titan,"thermite_shields"))
 }
 
 void function FDRL_EvolutionApply(entity titan)
@@ -366,6 +368,32 @@ bool function FDRL_EvolutionOwnThermite(entity victim,var info)
     if(IsValid(soul)) soul.s.fdEvoThermiteUntil <- Time()+0.12
     DamageInfo_SetDamage(info,0.0)
     return true
+}
+
+// Scorch Evolution: every thermite pool from an evolved Scorch (gun, Firewall,
+// Incendiary Trap, Scorched Earth) lingers this many seconds longer.
+const float FDRL_EVO_THERMITE_LINGER = 5.0
+
+float function FDRL_EvolutionThermiteLinger(entity owner)
+{
+    if(!FDRL_EvolutionHas(owner,"thermite_shields") || FDRL_TitanType(owner)!="scorch") return 0.0
+    return FDRL_EVO_THERMITE_LINGER
+}
+
+// Native thermite stops when its shared damage helper expires. Swap in one
+// longer-lived helper per original, so every segment keeps the native
+// once-per-tick rule and the run's damage tags.
+entity function FDRL_EvolutionThermiteInflictor(entity inflictor,float lifetime)
+{
+    if(!IsValid(inflictor)) return inflictor
+    if("fdEvoLongInflictor" in inflictor.s && IsValid(inflictor.s.fdEvoLongInflictor)) return expect entity(inflictor.s.fdEvoLongInflictor)
+    entity longer=CreateOncePerTickDamageInflictorHelper(lifetime)
+    longer.SetOrigin(inflictor.GetOrigin())
+    foreach(key,value in inflictor.s) longer.s[key] <- value
+    longer.e.onlyDamageEntitiesOnce=inflictor.e.onlyDamageEntitiesOnce
+    longer.e.onlyDamageEntitiesOncePerTick=inflictor.e.onlyDamageEntitiesOncePerTick
+    inflictor.s.fdEvoLongInflictor <- longer
+    return longer
 }
 
 void function FDRL_EvolutionTagCore(entity source,entity owner)
@@ -534,7 +562,9 @@ void function FDRL_EvolutionManager()
             entity soul=titan.GetTitanSoul()
             if(IsValid(soul) && "fdEvoThermiteUntil" in soul.s && soul.s.fdEvoThermiteUntil>Time())
             {
-                float gain=soul.GetShieldHealthMax()*0.1*dt+("fdEvoShieldFraction" in soul.s?FDRL_Number(soul.s.fdEvoShieldFraction):0.0)
+                // Tempered Plating doubles Thermite Shields: 20% of max shields per second.
+                float rate=SoulHasPassive(soul,ePassives.PAS_SCORCH_SELFDMG)?0.2:0.1
+                float gain=soul.GetShieldHealthMax()*rate*dt+("fdEvoShieldFraction" in soul.s?FDRL_Number(soul.s.fdEvoShieldFraction):0.0)
                 int amount=int(floor(gain))
                 soul.s.fdEvoShieldFraction <- gain-amount
                 soul.SetShieldHealth(minint(soul.GetShieldHealthMax(),soul.GetShieldHealth()+amount))

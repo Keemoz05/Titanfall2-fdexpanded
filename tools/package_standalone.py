@@ -156,7 +156,7 @@ def package(profile, output):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--profile', type=Path, default=ROOT / '.local/build/R2NorthstarSoloFD', help='Clean build folder.')
-    parser.add_argument('--output', type=Path, required=True, help='New .zip path, e.g. .fd-preparation/releases/FD-Expanded-0.1.0.zip')
+    parser.add_argument('--output', type=Path, required=True, help='New .zip path, e.g. .fd-preparation/releases/FD-Expanded-0.1.1.zip')
     args = parser.parse_args()
     try:
         package(args.profile, args.output)

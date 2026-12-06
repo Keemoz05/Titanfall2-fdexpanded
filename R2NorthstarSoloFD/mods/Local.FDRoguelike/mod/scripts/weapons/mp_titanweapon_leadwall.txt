@@ -546,6 +546,11 @@ fdrl_strafe_50
 ads_move_speed_scale "0.850000000"
 }
 // FD strafe END
+		// Better Kits (Local.FDBetterKits): added only to a player's own Titan. Ricochet Rounds bounce twice (bounces keep full speed in the base settings).
+		bk_ronin_ricochet
+		{
+			"projectile_ricochet_max_count"		"++1"
+		}
 
 // FD primary fire rate BEGIN
 fdrl_fire_rate_1

@@ -27,6 +27,7 @@ var function OnWeaponPrimaryAttack_titanability_phase_dash( entity weapon, Weapo
 					EmitSoundOnEntityExceptToPlayer( player, player, "Stryder.Dash" )
 					thread PhaseDash( weapon, player )
                     FDRL_EvolutionPhase(player)
+                    BetterKits_PhaseUsed( player, weapon )
 					entity soul = player.GetTitanSoul()
 					if ( soul == null )
 						soul = player

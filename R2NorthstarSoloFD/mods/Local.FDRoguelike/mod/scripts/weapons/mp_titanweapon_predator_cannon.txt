@@ -772,6 +772,12 @@ fd_powershot_common
 		pas_legion_spinup
 		{
 			"ads_move_speed_scale"							"0.75"
+			// Better Kits (Local.FDBetterKits) Lightweight Alloys. This weapon has no free mod slot
+			// (engine limit 31), so the rework lives in the native kit mod. NPC Titans get no kits.
+			"zoom_time_in"		"*0.666667"
+			"reload_time"		"*0.769231"
+			"reloadempty_time"		"*0.769231"
+			"charge_time"		"*0.769231"
 		}
 		fd_piercing_shots
 		{

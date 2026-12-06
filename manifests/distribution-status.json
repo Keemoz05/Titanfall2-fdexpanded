@@ -3,15 +3,25 @@
   "original_code_license": "MIT",
   "personal_data_included": false,
   "permissions": {
-    "titanframework": {"status": "owner_reported_granted", "reported_on": "2026-10-27", "evidence": null},
-    "entity-status": {"status": "owner_reported_granted", "reported_on": "2026-10-27", "evidence": null}
+    "titanframework": {
+      "status": "owner_reported_granted",
+      "reported_on": "2026-10-27",
+      "evidence": null
+    },
+    "entity-status": {
+      "status": "owner_reported_granted",
+      "reported_on": "2026-10-27",
+      "evidence": null
+    }
   },
   "pending": [
     "Record TitanFramework and EntityStatus permission evidence and any required notices",
     "Adapted native game material distribution review",
     "Natural full-match, retry, Save/Resume and installation player acceptance",
-    "Owner-requested Titan/Core test helpers remain enabled; public package policy review required",
+    "Build, package and test FD-Expanded-0.1.1.zip after the friends test",
     "Push README screenshots to the owner's GitHub repository and verify public image URLs",
     "Add YouTube showcase URL"
-  ]
+  ],
+  "release_version": "0.1.1",
+  "test_helpers_in_public_build": true
 }

@@ -64,79 +64,8 @@ void function FDNext_Balance(entity player)
         FDNext_Check(run.shared.powerReady.multi_missiles>Time(),"Missile use did not start the shared refill")
     }
     print("[FD-NEXT] PASS borrowed Expedition missiles: tap, 12 locks, partial locks, lost target, one lock on infantry/drones, two Titans, partial pool and primary fire while painting; guns, ammo and ordnance kept")
-    if(GetConVarString("fd_next_mode")=="missile-volley") {SetConVarInt("fd_next_done",1);return}
-
-    FDRL_StopCarriers(player)
-    entity old=CreateAutoTitanForPlayer_ForTitanBecomesPilot(player)
-    DispatchSpawn(old)
-    TitanBecomesPilot(player,old)
-    wait 2.0
-    old.Destroy()
-    kit=GetBaseTitanByClassNoPersist("vanguard")
-    npc=CreateAutoTitanForPlayer_FromTitanLoadout(player,kit,origin,<0,0,0>)
-    DispatchSpawn(npc)
-    PilotBecomesTitan(player,npc)
-    wait 3.0
-    while(player.ContextAction_IsActive() || player.GetParent()!=null) WaitFrame()
-    entity soul=player.GetTitanSoul()
-    array<int> passives=[ePassives.PAS_VANGUARD_CORE1,ePassives.PAS_VANGUARD_CORE2,ePassives.PAS_VANGUARD_CORE3,ePassives.PAS_VANGUARD_CORE4,ePassives.PAS_VANGUARD_CORE5,ePassives.PAS_VANGUARD_CORE6,ePassives.PAS_VANGUARD_CORE7,ePassives.PAS_VANGUARD_CORE8,ePassives.PAS_VANGUARD_CORE9]
-    foreach(int passive in passives) if(SoulHasPassive(soul,passive)) TakePassive(soul,passive)
-    foreach(int id in [2,4,7]) GivePassive(soul,passives[id-1])
-    run.shared.augments=["encore","overdrive","extended_operation","core_guard"]
-    run.monarch={count=0,owned=[],scaling=0}
-    FDRL_Apply(player)
-    int shieldMax=soul.GetShieldHealthMax()
-    entity core=player.GetOffhandWeapon(OFFHAND_EQUIPMENT)
-    WeaponPrimaryAttackParams attack
-    attack.pos=player.EyePosition()
-    attack.dir=player.GetPlayerOrNPCViewVector()
-    for(int use=0;use<11;use++)
-    {
-        run.builds.vanguard.encoreReady=false
-        player.SetHealth(1234)
-        soul.SetShieldHealth(0)
-        SoulTitanCore_SetNextAvailableTime(soul,4.0)
-        FDNext_Check(OnWeaponPrimaryAttack_UpgradeCore(core,attack)==1,"Native normal Monarch Core rejected")
-        FDNext_Check(player.GetHealth()==1234 && soul.GetShieldHealth()==shieldMax && soul.GetShieldHealthMax()==shieldMax && run.monarch.scaling==0,"Core healed health or changed shield capacity")
-        if(use==2) FDNext_Check(run.monarch.owned.contains(7),"Third selected native Core did not grant missiles")
-        wait core.GetCoreDuration()+0.3
-        FDNext_Check(fabs(soul.GetNextCoreChargeAvailable()-3.0)<0.001,"Normal Monarch use did not spend exactly 100 percent")
-    }
-    FDNext_Check(run.monarch.owned.len()==9 && run.monarch.count==9,"Monarch did not exhaust exactly nine native upgrades")
-    // Recreate the other native tier-3 selection with all other upgrades present.
-    // Only ID 7 remains in the later Core pool, including pre-owned native effects.
-    TakePassive(soul,ePassives.PAS_VANGUARD_CORE7)
-    GivePassive(soul,ePassives.PAS_VANGUARD_CORE8)
-    player.TakeOffhandWeapon(OFFHAND_RIGHT)
-    player.GiveOffhandWeapon("mp_titanweapon_salvo_rockets",OFFHAND_RIGHT,["missile_racks","fd_balance"])
-    entity salvo=player.GetOffhandWeapon(OFFHAND_RIGHT)
-    salvo.SetWeaponPrimaryClipCount(int(float(salvo.GetWeaponPrimaryClipCountMax())*0.4))
-    float expectedCharge=1.0-float(salvo.GetWeaponPrimaryClipCount())/float(salvo.GetWeaponPrimaryClipCountMax())
-    FDNext_Check(expectedCharge>0.5 && expectedCharge<0.7,"Later grant fixture must start partly recharging")
-    print("[FD-NEXT] Later grant source charged="+salvo.IsChargeWeapon()+" debt="+expectedCharge+" clip="+salvo.GetWeaponPrimaryClipCount())
-    run.monarch={count=3,scaling=0,owned=[1,2,3,4,5,6,8,9]}
-    run.builds.vanguard.encoreReady=false
-    SoulTitanCore_SetNextAvailableTime(soul,4.0)
-    FDNext_Check(OnWeaponPrimaryAttack_UpgradeCore(core,attack)==1 && run.monarch.owned.contains(7),"Later normal Core failed to grant missing ID 7")
-    entity upgraded=player.GetOffhandWeapon(OFFHAND_RIGHT)
-    print("[FD-NEXT] Later grant result mods="+EncodeJSON({items=upgraded.GetMods()})+" debt="+upgraded.GetWeaponChargeFraction()+" expected="+expectedCharge)
-    FDNext_Check(upgraded.GetWeaponClassName()=="mp_titanweapon_shoulder_rockets" && upgraded.HasMod("upgradeCore_MissileRack_Vanguard") && fabs(upgraded.GetWeaponChargeFraction()-expectedCharge)<0.001,"Later tier-3 grant lost Missile Racks or spent missile charge")
-    wait core.GetCoreDuration()+0.3
-    print("[FD-NEXT] PASS later native ID-7 Core grant with other tier-3 selection, pre-owned upgrades, Missile Racks and retained charge")
-    string progression=EncodeJSON(run.monarch)
-    int seed=expect int(run.seed)
-    run.builds.vanguard.encoreReady=true
-    soul.SetShieldHealth(0)
-    FDNext_Check(OnWeaponPrimaryAttack_UpgradeCore(core,attack)==1 && player.GetHealth()==1234 && soul.GetShieldHealth()==shieldMax/2,"Encore health/shield rule")
-    wait core.GetCoreDuration()+0.3
-    FDNext_Check(progression==EncodeJSON(run.monarch) && seed==run.seed && fabs(soul.GetNextCoreChargeAvailable()-3.0)<0.001,"Encore changed progression/random seed/charge")
-    run.shared.augments.append("second_wind")
-    FDRL_Apply(player)
-    run.builds.vanguard.encoreReady=true
-    soul.SetShieldHealth(0)
-    FDNext_Check(OnWeaponPrimaryAttack_UpgradeCore(core,attack)==1 && soul.GetShieldHealth()==shieldMax && player.GetHealth()==1234,"Independent Second Wind full-shield effect changed")
-    wait core.GetCoreDuration()+0.3
-    print("[FD-NEXT] PASS Monarch: 12 native normal Cores, selected/later missiles, all nine upgrades, exhaustion shields, no healing/scaling, 100-percent spending, free half-shield Encore and independent Second Wind")
+    // Retired 2026-12-06: the old Monarch Core section expected 11 normal Cores to grant
+    // all nine upgrades. Monarch Cores are covered by the monarch-rearm mode instead.
     SetConVarInt("fd_next_done",1)
 }
 

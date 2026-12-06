@@ -1,8 +1,8 @@
 {
-  "name": "Frontier_Defense_Expanded_Roguelike",
-  "version_number": "0.1.0",
-  "website_url": "https://github.com/Keemoz05/Titanfall2FDModding",
-  "description": "Roguelike builds with 45 augments, borrowed Titan powers, shared upgrades across nine chassis, three friendly NPC Titans, Titan Evolutions and manual save/resume. Development alpha.",
+  "name": "FrontierDefenseExpanded",
+  "version_number": "0.1.1",
+  "website_url": "https://github.com/Keemoz05/Titanfall2-fdexpanded",
+  "description": "Frontier Defense with a lot more to do: coins, 45 augments, Titan Evolutions, friendly Titans and a Militia squad. Standalone install, see README. Alpha.",
   "dependencies": [
     "northstar-Northstar-1.31.13"
   ]

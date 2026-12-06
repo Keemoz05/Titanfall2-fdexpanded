@@ -16,4 +16,4 @@ On first launch, choose **Normal Progression** or **Fully Maxed** and enter a na
 
 In multiplayer, the team wave bonus is 2,400 plus 800 per extra player, split evenly. A late joiner gets the start coins plus half of each wave bonus already paid, instead of the native catch-up. A player who joins during combat gets a Retry baseline at once.
 
-Augments cost 350 coins. Stat points cost 200 coins, with five points per row. Keep native Armory prices and actual payment records.
+Augments cost 500 coins, so the 500 starting coins buy exactly one. Stat points cost 200 coins, with five points per row. Keep native Armory prices and actual payment records.

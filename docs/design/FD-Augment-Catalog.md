@@ -1,6 +1,6 @@
 # Augment effects and bonuses
 
-The shop has 44 normal augments. It offers eligible, unowned effects for 350 coins. See [pool, names and descriptions](../../R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_shared.nut). Gold Evolution bundles use separate rules. Keep names and descriptions short enough to read in Tab without overflow: borrowed powers drop the chassis prefix in their name (for example, Laser Shot), and descriptions stay within about 64 characters. Extra detail belongs in the shop detail line.
+The shop has 46 normal augments. It offers eligible, unowned effects for 500 coins. See [pool, names and descriptions](../../R2NorthstarSoloFD/mods/Local.FDRoguelike/mod/scripts/vscripts/fd_rl_shared.nut). Gold Evolution bundles use separate rules. Keep names and descriptions short enough to read in Tab without overflow: borrowed powers drop the chassis prefix in their name (for example, Laser Shot), and descriptions stay within about 64 characters. Extra detail belongs in the shop detail line.
 
 Count distinct compatible Titan augments. The four-item bonus replaces the two-item bonus. Each category works independently. Shop ranks and Pilot augments do not count.
 
@@ -8,6 +8,10 @@ Count distinct compatible Titan augments. The four-item bonus replaces the two-i
 - **Mobility** — Reduce dash recharge by 25% or 50%.
 - **Firepower** — Deal 15% or 30% more damage.
 - **Core** — Store up to 200% or 400% charge.
+
+Titan Slide is a Mobility augment for every chassis. On the ground, press Ctrl (hold or toggle crouch) while sprinting, dashing or moving fast to slide about 8 metres. The slide starts at 480 to 650 speed, eases to 260 over 0.75 seconds, steers slightly with movement keys and has a 1.2-second cooldown after it ends. A dash, a wall or leaving the ground ends it. The values are first guesses and wait for a feel test; they are constants at the top of the slide code in `fd_rl_mobility.nut`.
+
+Clear Sight is a Mobility augment for every chassis. A Titan dash clears any FD sky smoke wall (the smoke canisters dropped during waves) that the Titan touches for 0.45 seconds after the dash. The whole wall goes at once: its smoke, sight blocker and sound. Electric Smoke and other smoke stay. Enemy units cloaked by Cloak Drones within 40 metres of the Titan get the native sonar outline for the whole team. The outline ends one second after the enemy leaves range or uncloaks. These reveals give no sonar score. A 2026-12-02 probe found that only the DestroyImmediately effect input hides the wall at once; plain removal leaves the smoke on screen for several seconds.
 
 Shield Recovery starts after ten seconds without damage. Restore 5% of maximum shields each second. Damage restarts the delay. Restore shields only.
 

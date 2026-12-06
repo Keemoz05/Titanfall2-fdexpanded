@@ -75,7 +75,7 @@
       {
         "path": "mod/scripts/vscripts/mp/spawn_wave.gnut",
         "before_sha256_lf": "825cc54a2fbf7b157535fbcc167d1400975bbfe5fb7ac68261e79c1e06ea4070",
-        "after_sha256_lf": "68610f8e72502421cc792d68ccac6b51eaed6bf4db8d9c82d7966c318e400221"
+        "after_sha256_lf": "2b613219b5bebddcf8d58bcc10ddf35b73cb1c9b879231eee091d513c749ff01"
       },
       {
         "path": "mod/scripts/vscripts/rodeo/_rodeo_titan.gnut",
@@ -185,7 +185,7 @@
       {
         "path": "mod/scripts/vscripts/superbar/smokescreen.nut",
         "before_sha256_lf": "34034b4ff4f56a470c6cbfec643867404aebe22c7ad0acb51e7b04eaaff09ed3",
-        "after_sha256_lf": "6ec999d43759653917657d99849f2c29ad216a117ccda80cc75b0c6f633266d9"
+        "after_sha256_lf": "1862eb2e6392150e5306a31b45ba55c05e7a100278c93165ab66eda4f91bd920"
       },
       {
         "path": "mod/scripts/vscripts/mp/_score.nut",
@@ -396,6 +396,11 @@
         "path": "mod/scripts/vscripts/ui/_loadout_shared.nut",
         "before_sha256_lf": "15d160eef8b8f6474ca2b923a3fda26445ad809ac4db7098d13d862d85da35a2",
         "after_sha256_lf": "068ca43b45f98f7a49620f6ff93ed65f4289b3de7599bf998c7cd2fe37308594"
+      },
+      {
+        "path": "mod/scripts/vscripts/titan/cl_titan_dialogue.gnut",
+        "before_sha256_lf": "b2aaced8990f1e60e8a14ea4d9254a550cdd70db258b944e6ce5252761a79756",
+        "after_sha256_lf": "48abea6459eade536ec3c1a15814c80276dd3ff979c74e7f863a2c32792dde04"
       },
       {
         "path": "mod/scripts/vscripts/titan/sh_titan.gnut",

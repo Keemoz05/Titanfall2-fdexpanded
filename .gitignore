@@ -23,6 +23,7 @@
 /R2NorthstarSoloFD/*
 !/R2NorthstarSoloFD/mods/
 /R2NorthstarSoloFD/mods/*
+!/R2NorthstarSoloFD/mods/Local.FDBetterKits/
 !/R2NorthstarSoloFD/mods/Local.FDNativeTitans/
 !/R2NorthstarSoloFD/mods/Local.FDPowers/
 !/R2NorthstarSoloFD/mods/Local.FDQuickTest/
@@ -154,6 +155,7 @@
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_progression.nut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_titan_xp.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/sh_weapon_xp.gnut
+!/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titan/cl_titan_dialogue.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titan/sh_titan.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titan_xp.gnut
 !/R2NorthstarSoloFD/mods/peepee.Titanframework/mod/scripts/vscripts/titanframework/fd_framework_bridge.gnut
